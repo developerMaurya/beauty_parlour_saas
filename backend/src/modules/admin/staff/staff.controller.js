@@ -61,14 +61,22 @@ export const createStaff = async (req, res) => {
     const userQuery = { tenantId: req.tenantId, $or: [{ phone: phone.trim() }] };
     if (email) userQuery.$or.push({ email: email.trim().toLowerCase() });
 
+    const assignedVertical = (req.body.targetBusiness || businessVertical || 'PARLOUR').toUpperCase();
+
     const existingUser = await TenantUser.findOne(userQuery);
     if (existingUser) {
       user = existingUser;
+      let hasChanges = false;
       if (password) {
         const salt = await bcrypt.genSalt(10);
         user.passwordHash = await bcrypt.hash(password, salt);
-        await user.save();
+        hasChanges = true;
       }
+      if (assignedVertical && user.targetBusiness !== assignedVertical) {
+        user.targetBusiness = assignedVertical;
+        hasChanges = true;
+      }
+      if (hasChanges) await user.save();
     } else {
       const defaultPassword = password || 'Staff@123';
       const salt = await bcrypt.genSalt(10);
@@ -81,6 +89,8 @@ export const createStaff = async (req, res) => {
         username: email ? email.split('@')[0] : `staff_${Date.now()}`,
         passwordHash,
         role: 'STAFF',
+        userType: 'STAFF',
+        targetBusiness: assignedVertical,
         branchId: finalBranchId,
         allowedBranches: [finalBranchId],
         status: 'active',
@@ -215,13 +225,15 @@ export const updateStaff = async (req, res) => {
     Object.assign(staff, data);
     await staff.save();
 
-    // If name, phone, or email updated, sync TenantUser
-    if (staff.userId && (data.name || data.phone || data.email)) {
+    // If name, phone, email, or targetBusiness updated, sync TenantUser
+    if (staff.userId && (data.name || data.phone || data.email || data.targetBusiness || data.businessVertical)) {
       const TenantUser = getTenantModel(req, 'TenantUser');
       const userUpdates = {};
       if (data.name) userUpdates.name = data.name.trim();
       if (data.phone) userUpdates.phone = data.phone.trim();
       if (data.email) userUpdates.email = data.email.trim().toLowerCase();
+      const v = (data.targetBusiness || data.businessVertical);
+      if (v) userUpdates.targetBusiness = v.toUpperCase();
       await TenantUser.findByIdAndUpdate(staff.userId, userUpdates);
     }
 

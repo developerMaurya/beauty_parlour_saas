@@ -104,6 +104,7 @@ export const StaffManagementPage = () => {
       branch: row.branchId?._id || row.branchId || row.branch || '',
       dob: row.dateOfBirth || row.dob || '',
       joiningDate: row.joiningDate || '',
+      targetBusiness: row.targetBusiness || row.businessVertical || 'PARLOUR',
     });
     setModalOpen(true);
   };
@@ -160,6 +161,19 @@ export const StaffManagementPage = () => {
     { name: 'email', label: 'Email Address', type: 'email', placeholder: 'alisha@salon.com' },
     { name: 'photo', label: 'Staff Profile Photo / Avatar', type: 'image', placeholder: 'Choose image file or enter URL' },
     { name: 'password', label: 'Staff Portal Password (For /staff/login)', type: 'password', placeholder: 'e.g. Staff@123' },
+    {
+      name: 'targetBusiness',
+      label: 'Business Vertical (Staff Portal Workspace)',
+      type: 'select',
+      required: true,
+      options: [
+        { label: '💄 Beauty Parlour & Salon (PARLOUR)', value: 'PARLOUR' },
+        { label: '💻 RB Software Hub (SOFTWARE)', value: 'SOFTWARE' },
+        { label: '🎪 Jaygurudev Events & Management (EVENTS)', value: 'EVENTS' },
+        { label: '🏡 Kashi Plotting & Real Estate (PLOTTING)', value: 'PLOTTING' },
+      ],
+      placeholder: 'Select Business Vertical',
+    },
     { name: 'employeeId', label: 'Employee ID', placeholder: 'STF-001' },
     {
       name: 'gender',
@@ -272,6 +286,40 @@ export const StaffManagementPage = () => {
           </div>
         </div>
       ),
+    },
+    {
+      header: 'Business Vertical',
+      accessor: 'targetBusiness',
+      render: (row) => {
+        const v = (row.targetBusiness || row.businessVertical || 'PARLOUR').toUpperCase();
+        const map = {
+          SOFTWARE: { label: 'RB Software Hub', emoji: '💻', bg: 'rgba(56, 189, 248, 0.1)', color: '#0284c7', border: 'rgba(56, 189, 248, 0.3)' },
+          EVENTS: { label: 'Jaygurudev Events', emoji: '🎪', bg: 'rgba(245, 158, 11, 0.1)', color: '#d97706', border: 'rgba(245, 158, 11, 0.3)' },
+          PLOTTING: { label: 'Plotting & Realty', emoji: '🏡', bg: 'rgba(16, 185, 129, 0.1)', color: '#059669', border: 'rgba(16, 185, 129, 0.3)' },
+          PARLOUR: { label: 'Beauty Parlour', emoji: '💄', bg: 'rgba(236, 72, 153, 0.1)', color: '#db2777', border: 'rgba(236, 72, 153, 0.3)' },
+          BEAUTY: { label: 'Beauty Parlour', emoji: '💄', bg: 'rgba(236, 72, 153, 0.1)', color: '#db2777', border: 'rgba(236, 72, 153, 0.3)' },
+        };
+        const item = map[v] || map.PARLOUR;
+        return (
+          <span
+            style={{
+              padding: '3px 8px',
+              borderRadius: '6px',
+              background: item.bg,
+              color: item.color,
+              border: `1px solid ${item.border}`,
+              fontSize: '11.5px',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+            }}
+          >
+            <span>{item.emoji}</span>
+            <span>{item.label}</span>
+          </span>
+        );
+      },
     },
     {
       header: 'Branch',

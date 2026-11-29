@@ -5,7 +5,7 @@
  * @module frontend/src/modules/staff/pages/StaffPlottingDashboardPage
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Home,
   MapPin,
@@ -24,12 +24,66 @@ import {
   FileCheck,
 } from 'lucide-react';
 import { useStaff } from '../../../context/StaffContext.jsx';
+import { useToast } from '../../../context/ToastContext.jsx';
+import * as attApi from '../../../services/api/staff/attendanceFetcher.js';
+import { getPlottingDashboard } from '../../../services/api/staff/dashboardFetcher.js';
 
 export default function StaffPlottingDashboardPage() {
   const { staffUser } = useStaff();
+  const { success, error: toastError } = useToast();
 
   const [activeTab, setActiveTab] = useState('TODAY_VISITS');
   const [selectedColony, setSelectedColony] = useState('ALL');
+  const [loading, setLoading] = useState(true);
+  const [attendanceToday, setAttendanceToday] = useState(null);
+  const [clockLoading, setClockLoading] = useState(false);
+  const [serverData, setServerData] = useState(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [dashRes, attRes] = await Promise.allSettled([
+        getPlottingDashboard(),
+        attApi.getTodayAttendance(),
+      ]);
+
+      if (dashRes.status === 'fulfilled' && dashRes.value?.data) {
+        setServerData(dashRes.value.data);
+      }
+      if (attRes.status === 'fulfilled' && attRes.value?.data) {
+        setAttendanceToday(attRes.value.data);
+      }
+    } catch (err) {
+      console.warn('Plotting dashboard fetch error:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handlePunch = async () => {
+    try {
+      setClockLoading(true);
+      if (attendanceToday?.checkIn && !attendanceToday?.checkOut) {
+        const res = await attApi.checkOut({ notes: 'Punch out via plotting field desk' });
+        success('Field shift ended & checked out successfully!');
+        setAttendanceToday(res?.data || { status: 'present', checkOut: new Date() });
+      } else {
+        const res = await attApi.checkIn({ notes: 'Punch in via plotting field desk' });
+        success('Field shift started & clocked in successfully!');
+        setAttendanceToday(res?.data || { status: 'present', checkIn: new Date() });
+      }
+    } catch (err) {
+      toastError(err?.response?.data?.message || err?.message || 'Attendance action failed');
+    } finally {
+      setClockLoading(false);
+    }
+  };
+
+  const isCheckedIn = attendanceToday?.checkIn && !attendanceToday?.checkOut;
 
   // Today's Scheduled Site Visits
   const todayVisits = [
@@ -174,8 +228,31 @@ export default function StaffPlottingDashboardPage() {
           </div>
         </div>
 
-        {/* Quick Commission Stats Pill */}
-        <div style={{ display: 'flex', gap: '12px' }}>
+        {/* Quick Commission Stats Pill & Attendance Punch */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <button
+            onClick={handlePunch}
+            disabled={clockLoading}
+            style={{
+              padding: '10px 18px',
+              borderRadius: '12px',
+              border: 'none',
+              background: isCheckedIn ? '#ef4444' : '#10b981',
+              color: '#ffffff',
+              fontWeight: '800',
+              fontSize: '13px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: isCheckedIn ? '0 4px 12px rgba(239, 68, 68, 0.35)' : '0 4px 12px rgba(16, 185, 129, 0.35)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <Clock className="w-4 h-4" />
+            <span>{isCheckedIn ? 'Clock Out (Shift End)' : 'Clock In (Field Shift)'}</span>
+          </button>
+
           <div
             style={{
               background: 'rgba(15, 23, 42, 0.8)',
@@ -189,7 +266,7 @@ export default function StaffPlottingDashboardPage() {
               Plots Closed (Month)
             </div>
             <div style={{ fontSize: '20px', fontWeight: '800', color: '#4ade80' }}>
-              4 Units
+              {serverData?.salesStats?.plotsSoldThisMonth || '4'} Units
             </div>
           </div>
           <div
@@ -205,7 +282,7 @@ export default function StaffPlottingDashboardPage() {
               Earned Commission
             </div>
             <div style={{ fontSize: '20px', fontWeight: '800', color: '#facc15' }}>
-              ₹1,45,000
+              {serverData?.salesStats?.commissionEarned ? `₹${serverData.salesStats.commissionEarned.toLocaleString()}` : '₹1,45,000'}
             </div>
           </div>
         </div>
