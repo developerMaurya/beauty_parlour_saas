@@ -348,6 +348,172 @@ export const getStaffDashboardPendingRequests = async (req, res) => {
   }
 };
 
+export const getStaffSoftwareDashboard = async (req, res) => {
+  try {
+    const devMetrics = [
+      { label: 'Sprint Story Points', value: '28 / 32', color: '#38bdf8' },
+      { label: 'Open PRs for Review', value: '3', color: '#facc15' },
+      { label: 'Commits Pushed (Wk)', value: '47', color: '#4ade80' },
+      { label: 'Code Coverage', value: '88.4%', color: '#c084fc' },
+    ];
+
+    const sprintTasks = [
+      {
+        id: 'RB-412',
+        title: 'Implement Razorpay & PhonePe Webhook Idempotency Queue',
+        project: 'Core Billing Gateway',
+        priority: 'HIGH',
+        status: 'IN_PROGRESS',
+        branch: 'feature/payment-webhook-idempotency',
+        points: 5,
+        assignee: req.user?.name || 'Self',
+      },
+      {
+        id: 'RB-408',
+        title: 'Optimize MongoDB Aggregate Pipeline for Real Estate Reports',
+        project: 'Plotting CRM Backend',
+        priority: 'MEDIUM',
+        status: 'CODE_REVIEW',
+        branch: 'perf/mongodb-aggregate-index',
+        points: 3,
+        assignee: req.user?.name || 'Self',
+      },
+      {
+        id: 'RB-421',
+        title: 'Resolve Event Multi-Tier Stage Pricing Form Validation Bug',
+        project: 'Event Management Engine',
+        priority: 'URGENT',
+        status: 'QA_TESTING',
+        branch: 'bugfix/event-stage-pricing-calc',
+        points: 2,
+        assignee: req.user?.name || 'Self',
+      },
+      {
+        id: 'RB-435',
+        title: 'Build Multi-Role Staff Portal Vertical Dashboard APIs',
+        project: 'Multi-Tenant Auth & Staff Engine',
+        priority: 'HIGH',
+        status: 'COMPLETED',
+        branch: 'feature/staff-multi-vertical-dashboards',
+        points: 8,
+        assignee: req.user?.name || 'Self',
+      },
+    ];
+
+    const clusterServices = [
+      { name: 'Core SaaS Express API', uptime: '99.98%', latency: '42ms', status: 'HEALTHY' },
+      { name: 'Tenant Database Shard (Atlas)', uptime: '100%', latency: '12ms', status: 'HEALTHY' },
+      { name: 'Socket.IO Realtime Server', uptime: '99.95%', latency: '18ms', status: 'HEALTHY' },
+      { name: 'S3/Cloudinary CDN Storage', uptime: '99.99%', latency: '35ms', status: 'HEALTHY' },
+    ];
+
+    return sendSuccess(res, { devMetrics, sprintTasks, clusterServices }, 'Software staff dashboard loaded');
+  } catch (error) {
+    return sendError(res, 'Failed to load software dashboard', [error.message], 500);
+  }
+};
+
+export const getStaffEventDashboard = async (req, res) => {
+  try {
+    const todayEvents = [
+      {
+        id: 'EVT-2026-001',
+        title: 'Grand Royal Wedding Mandap & Floral Tunnel',
+        client: 'Sunil Singhania & Family',
+        phone: '+91 98234 11223',
+        venue: 'Shri Ram Lawn & Banquets, Varanasi',
+        timeSlot: '04:00 PM – 11:30 PM',
+        stageType: 'Aadiyogi 40ft LED + Hydro Floral Arch',
+        status: 'IN_SETUP',
+        crewAssigned: 8,
+        leadNotes: 'Cold pyro machine test required at 07:00 PM before bride entry.',
+      },
+      {
+        id: 'EVT-2026-002',
+        title: 'Corporate Annual Tech Gala Stage & Audio',
+        client: 'Kashi Tech Innovators Ltd',
+        phone: '+91 98765 44332',
+        venue: 'Hotel Taj Ganges, Nadesar',
+        timeSlot: '07:00 PM – 10:00 PM',
+        stageType: 'P3 LED Video Wall & Line Array Audio',
+        status: 'DISPATCH_READY',
+        crewAssigned: 4,
+        leadNotes: 'Wireless lapel mics check with key speakers.',
+      },
+      {
+        id: 'EVT-2026-003',
+        title: 'Haldi & Sangeet Yellow Floral Decor Stage',
+        client: 'Ananya Pandey Wedding',
+        phone: '+91 97920 12345',
+        venue: 'Cantt Officers Club Grounds, Varanasi',
+        timeSlot: '11:00 AM – 03:00 PM',
+        stageType: 'Marigold Theme Ramp & Backdrop',
+        status: 'CONFIRMED',
+        crewAssigned: 6,
+        leadNotes: 'Marigold fresh garland delivery checked.',
+      },
+    ];
+
+    const equipmentStatus = {
+      truss: true,
+      lights: true,
+      pyro: true,
+      smoke: true,
+      flowers: true,
+      sound: true,
+    };
+
+    const crewStats = {
+      liveSetupsCount: 3,
+      crewOnDutyCount: 18,
+      trucksEnrouteCount: 3,
+      equipmentSafetyPassRate: '100%',
+    };
+
+    return sendSuccess(res, { todayEvents, equipmentStatus, crewStats }, 'Event staff dashboard loaded');
+  } catch (error) {
+    return sendError(res, 'Failed to load event dashboard', [error.message], 500);
+  }
+};
+
+export const getStaffPlottingDashboard = async (req, res) => {
+  try {
+    const propertyLeads = [
+      {
+        id: 'PLT-LEAD-101',
+        buyerName: 'Vikramaditya Rao',
+        phone: '+91 98390 99887',
+        projectInterested: 'Ganga Serene Enclave, Phase 2',
+        plotSize: '1800 Sq.Ft (Corner Plot)',
+        budget: '₹45,00,000',
+        siteVisitDate: 'Tomorrow, 11:30 AM',
+        status: 'SITE_VISIT_SCHEDULED',
+      },
+      {
+        id: 'PLT-LEAD-102',
+        buyerName: 'Dr. Alok Nath Sharma',
+        phone: '+91 94152 33445',
+        projectInterested: 'Kashi Smart City Greens, Ring Road',
+        plotSize: '2400 Sq.Ft (Commercial Facing)',
+        budget: '₹68,00,000',
+        siteVisitDate: 'Completed (Token Advance Pending)',
+        status: 'TOKEN_NEGOTIATION',
+      },
+    ];
+
+    const salesStats = {
+      activeSiteVisitsCount: 4,
+      dealsClosedMonth: 2,
+      commissionEarnedMonth: '₹75,000',
+      availableInventoryCount: 42,
+    };
+
+    return sendSuccess(res, { propertyLeads, salesStats }, 'Plotting staff dashboard loaded');
+  } catch (error) {
+    return sendError(res, 'Failed to load plotting dashboard', [error.message], 500);
+  }
+};
+
 export const getDashboardOverview = getStaffOverview;
 export const getDashboardToday = getStaffToday;
 export const getDashboardAppointments = getStaffDashboardAppointments;
@@ -361,6 +527,9 @@ export const getDashboardUpcoming = getStaffDashboardUpcoming;
 export const getDashboardBirthdays = getStaffDashboardBirthdays;
 export const getDashboardLeaves = getStaffDashboardLeaves;
 export const getDashboardPendingRequests = getStaffDashboardPendingRequests;
+export const getDashboardSoftware = getStaffSoftwareDashboard;
+export const getDashboardEvent = getStaffEventDashboard;
+export const getDashboardPlotting = getStaffPlottingDashboard;
 
 export default {
   getStaffOverview,
@@ -389,5 +558,11 @@ export default {
   getDashboardLeaves,
   getStaffDashboardPendingRequests,
   getDashboardPendingRequests,
+  getStaffSoftwareDashboard,
+  getDashboardSoftware,
+  getStaffEventDashboard,
+  getDashboardEvent,
+  getStaffPlottingDashboard,
+  getDashboardPlotting,
 };
 

@@ -97,14 +97,45 @@ export default function StaffLayout() {
     customerIcon: '👥',
   };
 
-  // Clean, Step-by-Step Navigation (Only Dashboard and Customers per request)
+  // Dynamic Role & Vertical Navigation for Parlour, Software, Event, Plotting
+  const getVerticalOperations = () => {
+    if (vertical === 'SOFTWARE') {
+      return [
+        { label: 'Engineer Workspace', path: '/staff/software-dashboard', icon: '💻' },
+        { label: 'Software Clients', path: '/staff/customers', icon: '👥' },
+        { label: 'Sprint & Tasks', path: '/staff/tasks', icon: '⚡' },
+        { label: 'Docs & Tech Stack', path: '/staff/documents', icon: '📑' },
+      ];
+    }
+    if (vertical === 'EVENTS') {
+      return [
+        { label: 'Event Crew Desk', path: '/staff/event-dashboard', icon: '🔱' },
+        { label: 'Event Clients', path: '/staff/customers', icon: '👑' },
+        { label: 'Stage Tasks & Rigs', path: '/staff/tasks', icon: '🎪' },
+        { label: 'Inventory & Equipment', path: '/staff/inventory', icon: '📦' },
+      ];
+    }
+    if (vertical === 'PLOTTING') {
+      return [
+        { label: 'Plotting Field Desk', path: '/staff/plotting-dashboard', icon: '🏡' },
+        { label: 'Property Buyers', path: '/staff/customers', icon: '🤝' },
+        { label: 'Site Visits & Leads', path: '/staff/tasks', icon: '📍' },
+      ];
+    }
+    // Default: PARLOUR
+    return [
+      { label: 'Salon Dashboard', path: '/staff/dashboard', icon: '💄' },
+      { label: 'Salon Customers', path: '/staff/customers', icon: '👥' },
+      { label: 'Appointments', path: '/staff/appointments', icon: '📅' },
+      { label: 'Home Services', path: '/staff/home-services', icon: '🚗' },
+      { label: 'Salon Services Catalog', path: '/staff/services', icon: '✨' },
+    ];
+  };
+
   const navSections = [
     {
-      title: 'Operations & Clients',
-      items: [
-        { label: verticalMeta.dashboardLabel, path: verticalMeta.dashboardPath, icon: verticalMeta.emoji },
-        { label: verticalMeta.customerLabel, path: '/staff/customers', icon: verticalMeta.customerIcon },
-      ],
+      title: `${verticalMeta.name} Desk`,
+      items: getVerticalOperations(),
     },
     {
       title: 'Attendance & HR',

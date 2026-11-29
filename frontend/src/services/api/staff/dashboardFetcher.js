@@ -13,3 +13,9 @@ export const getUpcoming = () => client.get('/staff/dashboard/upcoming');
 export const getBirthdays = () => client.get('/staff/dashboard/birthdays');
 export const getLeaves = () => client.get('/staff/dashboard/leaves');
 export const getPendingRequests = () => client.get('/staff/dashboard/pending-requests');
+
+// Multi-Vertical Role Dashboards
+export const getSoftwareDashboard = () => client.get('/staff/dashboard/software');
+export const getEventDashboard = () => client.get('/staff/dashboard/event');
+export const getPlottingDashboard = () => client.get('/staff/dashboard/plotting');
+

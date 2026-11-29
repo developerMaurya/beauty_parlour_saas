@@ -269,6 +269,30 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
     roleOrId: '',
   });
 
+  // Inline Catalog Browser inside Step 1 of Modal
+  const [showAddMorePicker, setShowAddMorePicker] = useState(false);
+  const [addMoreSearch, setAddMoreSearch] = useState('');
+  const [addMoreCategory, setAddMoreCategory] = useState('ALL');
+
+  const addMoreFilteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (addMoreCategory !== 'ALL' && p.category !== addMoreCategory) {
+        return false;
+      }
+      if (addMoreSearch.trim()) {
+        const q = addMoreSearch.toLowerCase();
+        const name = (p.name || '').toLowerCase();
+        const brand = (p.brand || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        const sku = (p.sku || p.id || '').toLowerCase();
+        if (!name.includes(q) && !brand.includes(q) && !cat.includes(q) && !sku.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [products, addMoreCategory, addMoreSearch]);
+
   // Billing calculation states
   const [discountAmount, setDiscountAmount] = useState(0);
   const [taxPercent, setTaxPercent] = useState(0);
@@ -1614,7 +1638,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
               background: '#0f172a',
               border: '1.5px solid rgba(236, 72, 153, 0.45)',
               borderRadius: '20px',
-              maxWidth: '680px',
+              maxWidth: showAddMorePicker ? '840px' : '680px',
               width: '100%',
               padding: '24px 26px',
               color: '#f8fafc',
@@ -1833,55 +1857,367 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                       )}
                     </div>
 
-                    {/* "+ Add More Products" Visual Catalog Trigger (No Dropdown) */}
-                    <div
-                      style={{
-                        background: 'rgba(30, 41, 59, 0.4)',
-                        padding: '12px 16px',
-                        borderRadius: '10px',
-                        border: '1px dashed rgba(236, 72, 153, 0.35)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: '10px',
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <Plus size={14} /> Add More Products to this Bill
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                          Click below to browse and add any other cosmetic or parlour products
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCheckoutModalOpen(false);
-                          setActiveTab('catalog');
-                        }}
+                    {/* "+ Add More Products" Visual Catalog Trigger & Interactive Product Shelf */}
+                    {!showAddMorePicker ? (
+                      <div
                         style={{
-                          padding: '9px 18px',
-                          borderRadius: '8px',
-                          background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
-                          border: 'none',
-                          color: '#ffffff',
-                          fontSize: '12.5px',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
+                          background: 'rgba(30, 41, 59, 0.4)',
+                          padding: '12px 16px',
+                          borderRadius: '10px',
+                          border: '1px dashed rgba(236, 72, 153, 0.35)',
+                          display: 'flex',
                           alignItems: 'center',
-                          gap: '6px',
-                          boxShadow: '0 4px 14px rgba(139, 92, 246, 0.4)',
-                          transition: 'all 0.15s ease',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '10px',
                         }}
                       >
-                        <Sparkles size={14} />
-                        + Browse & Add More Products
-                      </button>
-                    </div>
+                        <div>
+                          <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <Plus size={14} /> Add More Products to this Bill
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
+                            Click below to browse and add any other cosmetic or parlour products
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowAddMorePicker(true)}
+                          style={{
+                            padding: '9px 18px',
+                            borderRadius: '8px',
+                            background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
+                            border: 'none',
+                            color: '#ffffff',
+                            fontSize: '12.5px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            boxShadow: '0 4px 14px rgba(139, 92, 246, 0.4)',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          <Sparkles size={14} />
+                          + Browse & Add More Products
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          background: 'rgba(30, 41, 59, 0.75)',
+                          padding: '16px',
+                          borderRadius: '14px',
+                          border: '1.5px solid rgba(236, 72, 153, 0.45)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          boxShadow: '0 10px 25px rgba(0, 0, 0, 0.35)',
+                        }}
+                      >
+                        {/* Header row */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                          <div>
+                            <div style={{ fontSize: '13px', fontWeight: 800, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <Sparkles size={15} /> Select More Products from Catalog
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
+                              Choose any product to instantly add into this bill · Totals auto-calculate in real time
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCheckoutModalOpen(false);
+                                setActiveTab('catalog');
+                              }}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: '7px',
+                                background: 'rgba(255, 255, 255, 0.08)',
+                                border: '1px solid rgba(255, 255, 255, 0.15)',
+                                color: '#cbd5e1',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                              title="Open background full screen catalog"
+                            >
+                              Full Page Catalog ↗
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setShowAddMorePicker(false)}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: '7px',
+                                background: 'rgba(239, 68, 68, 0.15)',
+                                border: '1px solid rgba(239, 68, 68, 0.35)',
+                                color: '#fca5a5',
+                                fontSize: '11.5px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              ✕ Close Shelf
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Search & Category Filter */}
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <div style={{ position: 'relative', flex: 1, minWidth: '180px' }}>
+                            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+                            <input
+                              type="text"
+                              placeholder="Filter by product name, brand, SKU..."
+                              value={addMoreSearch}
+                              onChange={(e) => setAddMoreSearch(e.target.value)}
+                              style={{
+                                width: '100%',
+                                padding: '8px 10px 8px 32px',
+                                borderRadius: '8px',
+                                background: 'rgba(15, 23, 42, 0.85)',
+                                border: '1px solid rgba(148, 163, 184, 0.25)',
+                                color: '#f8fafc',
+                                fontSize: '12px',
+                                outline: 'none',
+                              }}
+                            />
+                          </div>
+
+                          {categoriesList.length > 0 && (
+                            <select
+                              value={addMoreCategory}
+                              onChange={(e) => setAddMoreCategory(e.target.value)}
+                              style={{
+                                padding: '8px 12px',
+                                borderRadius: '8px',
+                                background: 'rgba(15, 23, 42, 0.85)',
+                                border: '1px solid rgba(148, 163, 184, 0.25)',
+                                color: '#f8fafc',
+                                fontSize: '12px',
+                                outline: 'none',
+                              }}
+                            >
+                              <option value="ALL">All Categories</option>
+                              {categoriesList.map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+
+                        {/* Product Grid / Cards */}
+                        <div
+                          style={{
+                            maxHeight: '270px',
+                            overflowY: 'auto',
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
+                            gap: '10px',
+                            paddingRight: '4px',
+                          }}
+                        >
+                          {addMoreFilteredProducts.length === 0 ? (
+                            <div style={{ gridColumn: '1 / -1', padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12.5px' }}>
+                              No matching parlour products available.
+                            </div>
+                          ) : (
+                            addMoreFilteredProducts.map((p) => {
+                              const stock = Number(p.stock) || 0;
+                              const isOutOfStock = stock <= 0;
+                              const inCartItem = cart.find((item) => (item.product.id || item.product._id) === (p.id || p._id));
+                              const inCartQty = inCartItem ? inCartItem.quantity : 0;
+
+                              return (
+                                <div
+                                  key={p.id || p._id}
+                                  style={{
+                                    background: inCartQty > 0 ? 'rgba(236, 72, 153, 0.12)' : 'rgba(15, 23, 42, 0.75)',
+                                    border: inCartQty > 0 ? '1.5px solid #ec4899' : '1px solid rgba(148, 163, 184, 0.2)',
+                                    borderRadius: '10px',
+                                    padding: '10px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'space-between',
+                                    gap: '8px',
+                                    transition: 'all 0.15s ease',
+                                  }}
+                                >
+                                  {/* Top row: thumb image & info */}
+                                  <div style={{ display: 'flex', gap: '10px' }}>
+                                    <img
+                                      src={p.image || p.imageUrl || ''}
+                                      alt={p.name}
+                                      style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #334155', flexShrink: 0 }}
+                                      onError={(e) => {
+                                        e.currentTarget.src = 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=120';
+                                      }}
+                                    />
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#f472b6', textTransform: 'uppercase' }}>
+                                          {p.brand || p.category || 'Parlour'}
+                                        </span>
+                                        <span
+                                          style={{
+                                            fontSize: '9.5px',
+                                            fontWeight: 700,
+                                            padding: '1px 5px',
+                                            borderRadius: '4px',
+                                            background: isOutOfStock ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)',
+                                            color: isOutOfStock ? '#f87171' : '#34d399',
+                                          }}
+                                        >
+                                          {isOutOfStock ? 'Out of Stock' : `${stock} in stock`}
+                                        </span>
+                                      </div>
+                                      <div
+                                        style={{
+                                          fontSize: '12px',
+                                          fontWeight: 800,
+                                          color: '#f8fafc',
+                                          whiteSpace: 'nowrap',
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          marginTop: '2px',
+                                        }}
+                                        title={p.name}
+                                      >
+                                        {p.name}
+                                      </div>
+                                      <div style={{ fontSize: '13px', fontWeight: 900, color: '#38bdf8', marginTop: '2px' }}>
+                                        ₹{(Number(p.price) || 0).toLocaleString()}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Bottom row: Add or Quantity adjuster */}
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '2px' }}>
+                                    {inCartQty > 0 ? (
+                                      <div
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'space-between',
+                                          width: '100%',
+                                          background: 'rgba(236, 72, 153, 0.2)',
+                                          borderRadius: '7px',
+                                          padding: '3px 8px',
+                                          border: '1px solid rgba(236, 72, 153, 0.4)',
+                                        }}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateCartQuantity(p.id || p._id, inCartQty - 1)}
+                                          style={{
+                                            width: '24px',
+                                            height: '24px',
+                                            borderRadius: '5px',
+                                            background: 'rgba(255, 255, 255, 0.1)',
+                                            border: 'none',
+                                            color: '#fff',
+                                            fontSize: '13px',
+                                            fontWeight: 800,
+                                            cursor: 'pointer',
+                                          }}
+                                        >
+                                          -
+                                        </button>
+                                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#fbcfe8' }}>
+                                          {inCartQty} in Bill (₹{((Number(p.price) || 0) * inCartQty).toLocaleString()})
+                                        </span>
+                                        <button
+                                          type="button"
+                                          disabled={inCartQty >= stock}
+                                          onClick={() => handleAddToCart(p, 1)}
+                                          style={{
+                                            width: '24px',
+                                            height: '24px',
+                                            borderRadius: '5px',
+                                            background: inCartQty >= stock ? 'rgba(255, 255, 255, 0.05)' : '#ec4899',
+                                            border: 'none',
+                                            color: inCartQty >= stock ? '#64748b' : '#fff',
+                                            fontSize: '13px',
+                                            fontWeight: 800,
+                                            cursor: inCartQty >= stock ? 'not-allowed' : 'pointer',
+                                          }}
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={isOutOfStock}
+                                        onClick={() => {
+                                          handleAddToCart(p, 1);
+                                          if (typeof showToast === 'function') {
+                                            showToast(`Added "${p.name}" to bill!`);
+                                          }
+                                        }}
+                                        style={{
+                                          width: '100%',
+                                          padding: '6px 12px',
+                                          borderRadius: '7px',
+                                          background: isOutOfStock ? 'rgba(255, 255, 255, 0.05)' : 'linear-gradient(135deg, #ec4899, #db2777)',
+                                          border: 'none',
+                                          color: isOutOfStock ? '#64748b' : '#ffffff',
+                                          fontSize: '11.5px',
+                                          fontWeight: 800,
+                                          cursor: isOutOfStock ? 'not-allowed' : 'pointer',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '5px',
+                                          boxShadow: isOutOfStock ? 'none' : '0 2px 8px rgba(236, 72, 153, 0.35)',
+                                        }}
+                                      >
+                                        <Plus size={13} />
+                                        + Add to Bill
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+
+                        {/* Done selecting footer */}
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '6px', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddMorePicker(false)}
+                            style={{
+                              padding: '7px 18px',
+                              borderRadius: '7px',
+                              background: 'linear-gradient(135deg, #10b981, #059669)',
+                              border: 'none',
+                              color: '#ffffff',
+                              fontSize: '12px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)',
+                            }}
+                          >
+                            <Check size={14} />
+                            Done Adding Products
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Step 1 Subtotal Summary Banner */}
                     <div

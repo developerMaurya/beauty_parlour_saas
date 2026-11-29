@@ -5,7 +5,7 @@
  * @module frontend/src/modules/staff/pages/StaffEventDashboardPage
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   PartyPopper,
   MapPin,
@@ -24,11 +24,19 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { useStaff } from '../../../context/StaffContext.jsx';
+import * as dashApi from '../../../services/api/staff/dashboardFetcher.js';
+import * as attApi from '../../../services/api/staff/attendanceFetcher.js';
+import { useToast } from '../../../context/ToastContext.jsx';
 
 export default function StaffEventDashboardPage() {
   const { staffUser } = useStaff();
+  const { success, error: toastError } = useToast();
 
+  const [loading, setLoading] = useState(true);
+  const [clockLoading, setClockLoading] = useState(false);
+  const [attendanceToday, setAttendanceToday] = useState(null);
   const [activeShift, setActiveShift] = useState('ON_SITE'); // 'ON_SITE', 'TRANSIT', 'COMPLETED'
+
   const [equipmentChecked, setEquipmentChecked] = useState({
     truss: true,
     lights: true,
@@ -38,11 +46,7 @@ export default function StaffEventDashboardPage() {
     sound: true,
   });
 
-  const toggleEquipment = (key) => {
-    setEquipmentChecked((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const todayEvents = [
+  const [todayEvents, setTodayEvents] = useState([
     {
       id: 'EVT-2026-001',
       title: 'Grand Royal Wedding Mandap & Floral Tunnel',
@@ -67,7 +71,67 @@ export default function StaffEventDashboardPage() {
       crewAssigned: 4,
       leadNotes: 'Wireless lapel mics check with key speakers.',
     },
-  ];
+  ]);
+
+  const [crewStats, setCrewStats] = useState({
+    liveSetupsCount: 2,
+    crewOnDutyCount: 12,
+    trucksEnrouteCount: 2,
+    equipmentSafetyPassRate: '100%',
+  });
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [evtRes, attRes] = await Promise.allSettled([
+        dashApi.getEventDashboard(),
+        attApi.getTodayAttendance(),
+      ]);
+
+      if (evtRes.status === 'fulfilled' && evtRes.value?.data) {
+        const d = evtRes.value.data;
+        if (d.todayEvents) setTodayEvents(d.todayEvents);
+        if (d.equipmentStatus) setEquipmentChecked((prev) => ({ ...prev, ...d.equipmentStatus }));
+        if (d.crewStats) setCrewStats(d.crewStats);
+      }
+      if (attRes.status === 'fulfilled' && attRes.value?.data) {
+        setAttendanceToday(attRes.value.data);
+      }
+    } catch (err) {
+      console.warn('Event dashboard fetch error:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const toggleEquipment = (key) => {
+    setEquipmentChecked((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handlePunch = async () => {
+    try {
+      setClockLoading(true);
+      if (attendanceToday?.checkIn && !attendanceToday?.checkOut) {
+        const res = await attApi.checkOut({ notes: 'Punch out via event crew dashboard' });
+        success('Crew shift ended & checked out successfully!');
+        setAttendanceToday(res?.data || { status: 'present', checkOut: new Date() });
+      } else {
+        const res = await attApi.checkIn({ notes: 'Punch in via event crew dashboard' });
+        success('Crew shift started & clocked in successfully!');
+        setAttendanceToday(res?.data || { status: 'present', checkIn: new Date() });
+      }
+    } catch (err) {
+      toastError(err?.response?.data?.message || err?.message || 'Attendance action failed');
+    } finally {
+      setClockLoading(false);
+    }
+  };
+
+  const isCheckedIn = attendanceToday?.checkIn && !attendanceToday?.checkOut;
 
   return (
     <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1400px', margin: '0 auto' }}>
@@ -100,11 +164,33 @@ export default function StaffEventDashboardPage() {
           </p>
         </div>
 
-        {/* Shift Badge & Check-in */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* Shift Badge & Attendance Punch */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            onClick={handlePunch}
+            disabled={clockLoading}
+            style={{
+              padding: '10px 18px',
+              borderRadius: '12px',
+              border: 'none',
+              background: isCheckedIn ? '#ef4444' : '#f59e0b',
+              color: isCheckedIn ? '#ffffff' : '#0f172a',
+              fontWeight: '800',
+              fontSize: '13px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: isCheckedIn ? '0 4px 12px rgba(239, 68, 68, 0.35)' : '0 4px 12px rgba(245, 158, 11, 0.35)',
+            }}
+          >
+            <Clock className="w-4 h-4" />
+            <span>{isCheckedIn ? 'Crew Shift End (Punch Out)' : 'Crew Shift Start (Punch In)'}</span>
+          </button>
+
           <div
             style={{
-              padding: '8px 16px',
+              padding: '10px 16px',
               borderRadius: '10px',
               background: 'rgba(15, 23, 42, 0.6)',
               border: '1px solid rgba(245, 158, 11, 0.3)',
@@ -113,9 +199,9 @@ export default function StaffEventDashboardPage() {
               gap: '8px',
             }}
           >
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 10px #22c55e' }} />
+            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: isCheckedIn ? '#22c55e' : '#f59e0b', boxShadow: isCheckedIn ? '0 0 10px #22c55e' : 'none' }} />
             <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#f59e0b' }}>
-              Shift Status: {activeShift.replace('_', ' ')}
+              Status: {isCheckedIn ? 'LIVE ON SITE' : 'OFF DUTY'}
             </span>
           </div>
         </div>

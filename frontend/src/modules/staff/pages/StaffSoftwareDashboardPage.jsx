@@ -5,7 +5,7 @@
  * @module frontend/src/modules/staff/pages/StaffSoftwareDashboardPage
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Code2,
   GitPullRequest,
@@ -20,14 +20,23 @@ import {
   Zap,
   ExternalLink,
   GitBranch,
+  RefreshCw,
 } from 'lucide-react';
 import { useStaff } from '../../../context/StaffContext.jsx';
+import * as dashApi from '../../../services/api/staff/dashboardFetcher.js';
+import * as attApi from '../../../services/api/staff/attendanceFetcher.js';
+import { useToast } from '../../../context/ToastContext.jsx';
 
 export default function StaffSoftwareDashboardPage() {
-  const { staffUser } = useStaff();
+  const { staffUser, staffProfile } = useStaff();
+  const { success, error: toastError } = useToast();
 
-  // Active Sprint Tasks
-  const sprintTasks = [
+  const [loading, setLoading] = useState(true);
+  const [clockLoading, setClockLoading] = useState(false);
+  const [attendanceToday, setAttendanceToday] = useState(null);
+
+  // Fallback defaults
+  const [sprintTasks, setSprintTasks] = useState([
     {
       id: 'RB-412',
       title: 'Implement Razorpay & PhonePe Webhook Idempotency Queue',
@@ -58,23 +67,70 @@ export default function StaffSoftwareDashboardPage() {
       points: 2,
       assignee: 'Self',
     },
-  ];
+  ]);
 
-  // Microservices & API Cluster Status
-  const clusterServices = [
+  const [clusterServices, setClusterServices] = useState([
     { name: 'Core SaaS Express API', uptime: '99.98%', latency: '42ms', status: 'HEALTHY' },
     { name: 'Tenant Database Shard (Atlas)', uptime: '100%', latency: '12ms', status: 'HEALTHY' },
     { name: 'Socket.IO Realtime Server', uptime: '99.95%', latency: '18ms', status: 'HEALTHY' },
     { name: 'S3/Cloudinary CDN Storage', uptime: '99.99%', latency: '35ms', status: 'HEALTHY' },
-  ];
+  ]);
 
-  // Developer Metrics
-  const devMetrics = [
+  const [devMetrics, setDevMetrics] = useState([
     { label: 'Sprint Story Points', value: '28 / 32', color: '#38bdf8' },
     { label: 'Open PRs for Review', value: '3', color: '#facc15' },
     { label: 'Commits Pushed (Wk)', value: '47', color: '#4ade80' },
     { label: 'Code Coverage', value: '88.4%', color: '#c084fc' },
-  ];
+  ]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [softRes, attRes] = await Promise.allSettled([
+        dashApi.getSoftwareDashboard(),
+        attApi.getTodayAttendance(),
+      ]);
+
+      if (softRes.status === 'fulfilled' && softRes.value?.data) {
+        const d = softRes.value.data;
+        if (d.sprintTasks) setSprintTasks(d.sprintTasks);
+        if (d.clusterServices) setClusterServices(d.clusterServices);
+        if (d.devMetrics) setDevMetrics(d.devMetrics);
+      }
+      if (attRes.status === 'fulfilled' && attRes.value?.data) {
+        setAttendanceToday(attRes.value.data);
+      }
+    } catch (err) {
+      console.warn('Software dashboard fetch error:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handlePunch = async () => {
+    try {
+      setClockLoading(true);
+      if (attendanceToday?.checkIn && !attendanceToday?.checkOut) {
+        const res = await attApi.checkOut({ notes: 'Punch out via software dashboard' });
+        success('Checked out successfully!');
+        setAttendanceToday(res?.data || { status: 'present', checkOut: new Date() });
+      } else {
+        const res = await attApi.checkIn({ notes: 'Punch in via software dashboard' });
+        success('Checked in successfully!');
+        setAttendanceToday(res?.data || { status: 'present', checkIn: new Date() });
+      }
+    } catch (err) {
+      toastError(err?.response?.data?.message || err?.message || 'Attendance action failed');
+    } finally {
+      setClockLoading(false);
+    }
+  };
+
+  const isCheckedIn = attendanceToday?.checkIn && !attendanceToday?.checkOut;
 
   return (
     <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1400px', margin: '0 auto' }}>
@@ -134,25 +190,49 @@ export default function StaffSoftwareDashboardPage() {
           </div>
         </div>
 
-        {/* Git Branch Pill */}
-        <div
-          style={{
-            background: 'rgba(15, 23, 42, 0.85)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '12px',
-            padding: '12px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <GitBranch className="w-5 h-5 text-sky-400" />
-          <div>
-            <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>
-              Current Git Environment
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: '700', color: '#38bdf8', fontFamily: 'monospace' }}>
-              main • prod-cluster-blr
+        {/* Attendance Punch & Git Branch Pill */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            onClick={handlePunch}
+            disabled={clockLoading}
+            style={{
+              padding: '10px 18px',
+              borderRadius: '12px',
+              border: 'none',
+              background: isCheckedIn ? '#ef4444' : '#10b981',
+              color: '#ffffff',
+              fontWeight: '700',
+              fontSize: '13px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: isCheckedIn ? '0 4px 12px rgba(239, 68, 68, 0.35)' : '0 4px 12px rgba(16, 185, 129, 0.35)',
+            }}
+          >
+            <Clock className="w-4 h-4" />
+            <span>{isCheckedIn ? 'Clock Out (Shift End)' : 'Clock In (Shift Start)'}</span>
+          </button>
+
+          <div
+            style={{
+              background: 'rgba(15, 23, 42, 0.85)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '12px',
+              padding: '10px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
+            <GitBranch className="w-4 h-4 text-sky-400" />
+            <div>
+              <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>
+                Environment
+              </div>
+              <div style={{ fontSize: '13px', fontWeight: '700', color: '#38bdf8', fontFamily: 'monospace' }}>
+                main • prod
+              </div>
             </div>
           </div>
         </div>

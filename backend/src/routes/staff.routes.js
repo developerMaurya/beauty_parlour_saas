@@ -74,6 +74,9 @@ router.get('/dashboard/upcoming', dashCtrl.getDashboardUpcoming);
 router.get('/dashboard/birthdays', dashCtrl.getDashboardBirthdays);
 router.get('/dashboard/leaves', dashCtrl.getDashboardLeaves);
 router.get('/dashboard/pending-requests', dashCtrl.getDashboardPendingRequests);
+router.get('/dashboard/software', dashCtrl.getDashboardSoftware);
+router.get('/dashboard/event', dashCtrl.getDashboardEvent);
+router.get('/dashboard/plotting', dashCtrl.getDashboardPlotting);
 
 /* ==========================================================================
    3. PROFILE & ROLE / PERMISSIONS / BRANCHES
