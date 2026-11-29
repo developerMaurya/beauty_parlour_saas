@@ -34,6 +34,7 @@ export default function StaffLayout() {
   const currentBranch = branches.find((b) => b._id === currentBranchId) || branches[0];
 
   const vertical = (staffUser?.targetBusiness || 'PARLOUR').toUpperCase();
+  const isSoftware = vertical === 'SOFTWARE';
 
   const verticalMeta = {
     EVENTS: {
@@ -66,7 +67,7 @@ export default function StaffLayout() {
       emoji: '💻',
       gradient: 'linear-gradient(135deg, #0284c7, #0369a1)',
       accentColor: '#38bdf8',
-      activeBg: 'linear-gradient(90deg, rgba(56, 189, 248, 0.15), rgba(2, 132, 199, 0.15))',
+      activeBg: 'linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(2, 132, 199, 0.12))',
       dashboardPath: '/staff/software-dashboard',
       dashboardLabel: 'Engineer Workspace',
       customerLabel: 'Software Clients',
@@ -96,6 +97,47 @@ export default function StaffLayout() {
     customerLabel: 'Customers',
     customerIcon: '👥',
   };
+
+  // Color & Theme Palette based on vertical
+  const theme = isSoftware
+    ? {
+        pageBg: '#0b1120',
+        contentBg: '#0f172a',
+        sidebarBg: '#0f172a',
+        headerBg: '#0f172a',
+        borderColor: '#1e293b',
+        textColor: '#f1f5f9',
+        subTextColor: '#94a3b8',
+        navHoverBg: '#1e293b',
+        cardBg: '#1e293b',
+        badgeBg: 'rgba(56, 189, 248, 0.15)',
+        badgeBorder: 'rgba(56, 189, 248, 0.3)',
+        badgeText: '#38bdf8',
+        logoBoxBg: '#1e293b',
+        quickActionBg: 'rgba(56, 189, 248, 0.12)',
+        quickActionBorder: 'rgba(56, 189, 248, 0.25)',
+        quickActionText: '#38bdf8',
+        profileAvatarBg: 'linear-gradient(135deg, #0284c7, #0369a1)',
+      }
+    : {
+        pageBg: '#f8fafc',
+        contentBg: '#f8fafc',
+        sidebarBg: '#ffffff',
+        headerBg: '#ffffff',
+        borderColor: '#e2e8f0',
+        textColor: '#0f172a',
+        subTextColor: '#64748b',
+        navHoverBg: '#f1f5f9',
+        cardBg: '#ffffff',
+        badgeBg: '#faf5ff',
+        badgeBorder: '#e9d5ff',
+        badgeText: '#7e22ce',
+        logoBoxBg: '#ffffff',
+        quickActionBg: '#fdf2f8',
+        quickActionBorder: '#fbcfe8',
+        quickActionText: '#db2777',
+        profileAvatarBg: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+      };
 
   // Dynamic Role & Vertical Navigation for Parlour Staff & Software Dev Staff
   const getVerticalOperations = () => {
@@ -138,13 +180,13 @@ export default function StaffLayout() {
   ];
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f8fafc', color: '#0f172a', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: theme.pageBg, color: theme.textColor, fontFamily: 'Inter, system-ui, sans-serif' }}>
       {/* Sidebar Navigation */}
       <aside
         style={{
           width: '260px',
-          background: '#ffffff',
-          borderRight: '1px solid #e2e8f0',
+          background: theme.sidebarBg,
+          borderRight: `1px solid ${theme.borderColor}`,
           display: 'flex',
           flexDirection: 'column',
           position: 'fixed',
@@ -152,7 +194,7 @@ export default function StaffLayout() {
           bottom: 0,
           left: 0,
           zIndex: 40,
-          boxShadow: '2px 0 12px rgba(0, 0, 0, 0.03)',
+          boxShadow: isSoftware ? '4px 0 24px rgba(0, 0, 0, 0.4)' : '2px 0 12px rgba(0, 0, 0, 0.03)',
           transform: mobileMenuOpen ? 'translateX(0)' : undefined,
           transition: 'transform 0.3s ease',
         }}
@@ -162,19 +204,28 @@ export default function StaffLayout() {
         <div
           style={{
             padding: '16px 18px 14px',
-            borderBottom: '1px solid #e2e8f0',
-            background: '#ffffff',
+            borderBottom: `1px solid ${theme.borderColor}`,
+            background: isSoftware ? '#0f172a' : '#ffffff',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '6px',
+              borderRadius: '10px',
+              background: isSoftware ? 'rgba(255, 255, 255, 0.95)' : 'transparent',
+            }}
+          >
             <img
               src="/kashi-logo.png"
               alt="Kashi Service Logo"
               style={{
-                maxHeight: '48px',
+                maxHeight: '42px',
                 width: 'auto',
                 maxWidth: '100%',
                 objectFit: 'contain',
@@ -188,8 +239,8 @@ export default function StaffLayout() {
               alignItems: 'center',
               gap: '10px',
               padding: '8px 10px',
-              background: '#faf5ff',
-              border: '1px solid #e9d5ff',
+              background: theme.cardBg,
+              border: `1px solid ${theme.borderColor}`,
               borderRadius: '10px',
             }}
           >
@@ -210,10 +261,10 @@ export default function StaffLayout() {
               {verticalMeta.emoji}
             </div>
             <div style={{ overflow: 'hidden' }}>
-              <div style={{ fontWeight: '800', fontSize: '13px', color: '#0f172a', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+              <div style={{ fontWeight: '800', fontSize: '13px', color: theme.textColor, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                 {verticalMeta.name}
               </div>
-              <div style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '600' }}>
+              <div style={{ fontSize: '10px', color: theme.subTextColor, textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '600' }}>
                 {verticalMeta.subtitle}
               </div>
             </div>
@@ -238,7 +289,7 @@ export default function StaffLayout() {
                   style={{
                     fontSize: '11px',
                     textTransform: 'uppercase',
-                    color: '#64748b',
+                    color: theme.subTextColor,
                     fontWeight: '800',
                     letterSpacing: '0.8px',
                     padding: '0 12px 6px',
@@ -247,7 +298,7 @@ export default function StaffLayout() {
                   {section.title}
                 </div>
                 {filteredItems.map((item) => {
-                  const isActive = location.pathname === item.path || (item.path !== '/staff/dashboard' && location.pathname.startsWith(`${item.path}/`));
+                  const isActive = location.pathname === item.path || (item.path !== '/staff/dashboard' && item.path !== '/staff/software-dashboard' && location.pathname.startsWith(`${item.path}/`));
                   return (
                     <NavLink
                       key={item.path}
@@ -260,15 +311,15 @@ export default function StaffLayout() {
                         padding: '9px 12px',
                         borderRadius: '8px',
                         textDecoration: 'none',
-                        color: isActive ? '#6b21a8' : '#334155',
-                        background: isActive ? '#faf5ff' : 'transparent',
-                        borderLeft: isActive ? `3px solid #7e22ce` : '3px solid transparent',
-                        border: isActive ? '1px solid #d8b4fe' : '1px solid transparent',
+                        color: isActive ? (isSoftware ? '#38bdf8' : '#7e22ce') : theme.textColor,
+                        background: isActive ? (isSoftware ? 'rgba(56, 189, 248, 0.15)' : '#faf5ff') : 'transparent',
+                        borderLeft: isActive ? `3px solid ${verticalMeta.accentColor}` : '3px solid transparent',
+                        border: isActive ? `1px solid ${isSoftware ? 'rgba(56, 189, 248, 0.35)' : '#d8b4fe'}` : '1px solid transparent',
                         fontWeight: isActive ? '750' : '500',
                         fontSize: '13.5px',
                         marginBottom: '4px',
                         transition: 'all 0.15s ease',
-                        boxShadow: isActive ? '0 2px 6px rgba(126, 34, 206, 0.08)' : 'none',
+                        boxShadow: isActive ? (isSoftware ? '0 2px 8px rgba(56, 189, 248, 0.15)' : '0 2px 6px rgba(126, 34, 206, 0.08)') : 'none',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -278,7 +329,7 @@ export default function StaffLayout() {
                       {item.badge > 0 && (
                         <span
                           style={{
-                            background: '#7e22ce',
+                            background: verticalMeta.accentColor,
                             color: '#fff',
                             fontSize: '10px',
                             fontWeight: '700',
@@ -301,8 +352,8 @@ export default function StaffLayout() {
         <div
           style={{
             padding: '14px 16px',
-            borderTop: '1px solid #e2e8f0',
-            background: '#ffffff',
+            borderTop: `1px solid ${theme.borderColor}`,
+            background: isSoftware ? '#0b1120' : '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -314,7 +365,7 @@ export default function StaffLayout() {
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                background: staffProfile?.photo ? `url(${staffProfile.photo}) center/cover` : 'linear-gradient(135deg, #7e22ce, #9333ea)',
+                background: staffProfile?.photo ? `url(${staffProfile.photo}) center/cover` : theme.profileAvatarBg,
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -327,10 +378,10 @@ export default function StaffLayout() {
               {!staffProfile?.photo && (staffProfile?.name?.[0] || staffUser?.username?.[0] || 'S')}
             </div>
             <div style={{ overflow: 'hidden' }}>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#0f172a', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+              <div style={{ fontSize: '13px', fontWeight: '700', color: theme.textColor, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                 {staffProfile?.name || staffUser?.username}
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>
+              <div style={{ fontSize: '11px', color: theme.subTextColor }}>
                 ID: {staffProfile?.employeeId || 'STAFF'}
               </div>
             </div>
@@ -339,8 +390,8 @@ export default function StaffLayout() {
             onClick={handleLogout}
             title="Sign out"
             style={{
-              background: '#fef2f2',
-              border: '1px solid #fee2e2',
+              background: isSoftware ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2',
+              border: `1px solid ${isSoftware ? 'rgba(239, 68, 68, 0.3)' : '#fee2e2'}`,
               borderRadius: '6px',
               color: '#ef4444',
               cursor: 'pointer',
@@ -357,14 +408,14 @@ export default function StaffLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, marginLeft: '260px', display: 'flex', flexDirection: 'column', minWidth: 0, background: '#f8fafc' }} className="main-content-layout">
+      <div style={{ flex: 1, marginLeft: '260px', display: 'flex', flexDirection: 'column', minWidth: 0, background: theme.pageBg }} className="main-content-layout">
         {/* Top Header Bar */}
         <header
           style={{
             height: '64px',
-            background: '#ffffff',
-            borderBottom: '1px solid #e2e8f0',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.02)',
+            background: theme.headerBg,
+            borderBottom: `1px solid ${theme.borderColor}`,
+            boxShadow: isSoftware ? '0 4px 20px rgba(0, 0, 0, 0.25)' : '0 1px 3px rgba(0, 0, 0, 0.02)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -380,9 +431,9 @@ export default function StaffLayout() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               style={{
                 display: 'none',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                color: '#0f172a',
+                background: theme.cardBg,
+                border: `1px solid ${theme.borderColor}`,
+                color: theme.textColor,
                 fontSize: '18px',
                 borderRadius: '8px',
                 padding: '6px 10px',
@@ -395,7 +446,7 @@ export default function StaffLayout() {
 
             {/* Branch Switcher Dropdown */}
             {branches.length > 1 ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f8fafc', padding: '5px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: theme.cardBg, padding: '5px 12px', borderRadius: '8px', border: `1px solid ${theme.borderColor}` }}>
                 <span style={{ fontSize: '13px' }}>🏢</span>
                 <select
                   value={currentBranchId}
@@ -403,7 +454,7 @@ export default function StaffLayout() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#0f172a',
+                    color: theme.textColor,
                     fontSize: '13px',
                     fontWeight: '600',
                     outline: 'none',
@@ -411,59 +462,83 @@ export default function StaffLayout() {
                   }}
                 >
                   {branches.map((b) => (
-                    <option key={b._id} value={b._id} style={{ background: '#ffffff', color: '#0f172a' }}>
+                    <option key={b._id} value={b._id} style={{ background: theme.headerBg, color: theme.textColor }}>
                       {b.name} {b.isDefault ? '(Main)' : ''}
                     </option>
                   ))}
                 </select>
               </div>
             ) : currentBranch ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#64748b' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: theme.subTextColor }}>
                 <span>🏢</span>
-                <span style={{ fontWeight: '700', color: '#0f172a' }}>{currentBranch.name}</span>
+                <span style={{ fontWeight: '700', color: theme.textColor }}>{currentBranch.name}</span>
               </div>
             ) : null}
           </div>
 
           {/* Right: Quick Actions & Profile Dropdown */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            {/* Quick Home Service Status Shortcut */}
-            <NavLink
-              to="/staff/home-services"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: '#faf5ff',
-                border: '1px solid #e9d5ff',
-                padding: '5px 12px',
-                borderRadius: '8px',
-                textDecoration: 'none',
-                color: '#7e22ce',
-                fontSize: '12.5px',
-                fontWeight: '700',
-              }}
-            >
-              <span>🚗</span>
-              <span className="hide-on-mobile">Home Visit</span>
-            </NavLink>
+            {/* Quick Home Service Status Shortcut (Only for Parlour staff) */}
+            {!isSoftware && (
+              <NavLink
+                to="/staff/home-services"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: theme.quickActionBg,
+                  border: `1px solid ${theme.quickActionBorder}`,
+                  padding: '5px 12px',
+                  borderRadius: '8px',
+                  textDecoration: 'none',
+                  color: theme.quickActionText,
+                  fontSize: '12.5px',
+                  fontWeight: '700',
+                }}
+              >
+                <span>🚗</span>
+                <span className="hide-on-mobile">Home Visit</span>
+              </NavLink>
+            )}
+
+            {/* Software Environment Pill for Software Staff */}
+            {isSoftware && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'rgba(56, 189, 248, 0.1)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                  padding: '5px 12px',
+                  borderRadius: '8px',
+                  color: '#38bdf8',
+                  fontSize: '12px',
+                  fontWeight: '700',
+                  fontFamily: 'monospace',
+                }}
+              >
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                <span>v2.4.0 • prod</span>
+              </div>
+            )}
 
             {/* Chat Icon */}
             <NavLink
               to="/staff/chat"
-              title="Salon Chat"
+              title={isSoftware ? 'Team Dev Chat' : 'Salon Chat'}
               style={{
                 width: '36px',
                 height: '36px',
                 borderRadius: '8px',
-                background: '#f8fafc',
+                background: theme.cardBg,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 textDecoration: 'none',
-                color: '#475569',
+                color: theme.textColor,
                 fontSize: '16px',
-                border: '1px solid #e2e8f0',
+                border: `1px solid ${theme.borderColor}`,
               }}
             >
               💬
@@ -477,14 +552,14 @@ export default function StaffLayout() {
                 width: '36px',
                 height: '36px',
                 borderRadius: '8px',
-                background: '#f8fafc',
+                background: theme.cardBg,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 textDecoration: 'none',
-                color: '#475569',
+                color: theme.textColor,
                 fontSize: '16px',
-                border: '1px solid #e2e8f0',
+                border: `1px solid ${theme.borderColor}`,
                 position: 'relative',
               }}
             >
@@ -505,7 +580,7 @@ export default function StaffLayout() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '2px solid #ffffff',
+                    border: `2px solid ${theme.headerBg}`,
                   }}
                 >
                   {unreadCount > 9 ? '9+' : unreadCount}
@@ -521,12 +596,12 @@ export default function StaffLayout() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: theme.cardBg,
+                  border: `1px solid ${theme.borderColor}`,
                   borderRadius: '20px',
                   padding: '4px 10px 4px 4px',
                   cursor: 'pointer',
-                  color: '#0f172a',
+                  color: theme.textColor,
                 }}
               >
                 <div
@@ -534,7 +609,7 @@ export default function StaffLayout() {
                     width: '28px',
                     height: '28px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #7e22ce, #9333ea)',
+                    background: verticalMeta.gradient,
                     color: '#fff',
                     display: 'flex',
                     alignItems: 'center',
@@ -545,10 +620,10 @@ export default function StaffLayout() {
                 >
                   {staffProfile?.name?.[0] || 'S'}
                 </div>
-                <span style={{ fontSize: '13px', fontWeight: '600' }}>
+                <span style={{ fontSize: '13px', fontWeight: '600', color: theme.textColor }}>
                   {staffProfile?.name?.split(' ')?.[0] || 'Staff'}
                 </span>
-                <span style={{ fontSize: '10px', color: '#64748b' }}>▼</span>
+                <span style={{ fontSize: '10px', color: theme.subTextColor }}>▼</span>
               </button>
 
               {profileDropdownOpen && (
@@ -558,20 +633,20 @@ export default function StaffLayout() {
                     top: '42px',
                     right: 0,
                     width: '210px',
-                    background: '#ffffff',
+                    background: theme.sidebarBg,
                     borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 12px 30px rgba(0, 0, 0, 0.1)',
+                    border: `1px solid ${theme.borderColor}`,
+                    boxShadow: isSoftware ? '0 12px 30px rgba(0, 0, 0, 0.4)' : '0 12px 30px rgba(0, 0, 0, 0.1)',
                     padding: '8px 0',
                     zIndex: 50,
                   }}
                 >
-                  <div style={{ padding: '8px 16px', borderBottom: '1px solid #e2e8f0' }}>
-                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#0f172a' }}>
+                  <div style={{ padding: '8px 16px', borderBottom: `1px solid ${theme.borderColor}` }}>
+                    <div style={{ fontSize: '13px', fontWeight: '700', color: theme.textColor }}>
                       {staffProfile?.name || staffUser?.username}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>
-                      {staffProfile?.department || 'Salon Specialist'}
+                    <div style={{ fontSize: '11px', color: theme.subTextColor }}>
+                      {staffProfile?.department || (isSoftware ? 'Software Engineering' : 'Salon Specialist')}
                     </div>
                   </div>
                   <NavLink
@@ -580,7 +655,7 @@ export default function StaffLayout() {
                     style={{
                       display: 'block',
                       padding: '8px 16px',
-                      color: '#334155',
+                      color: theme.textColor,
                       textDecoration: 'none',
                       fontSize: '13px',
                     }}
@@ -593,7 +668,7 @@ export default function StaffLayout() {
                     style={{
                       display: 'block',
                       padding: '8px 16px',
-                      color: '#334155',
+                      color: theme.textColor,
                       textDecoration: 'none',
                       fontSize: '13px',
                     }}
@@ -606,7 +681,7 @@ export default function StaffLayout() {
                     style={{
                       display: 'block',
                       padding: '8px 16px',
-                      color: '#334155',
+                      color: theme.textColor,
                       textDecoration: 'none',
                       fontSize: '13px',
                     }}
@@ -619,14 +694,14 @@ export default function StaffLayout() {
                     style={{
                       display: 'block',
                       padding: '8px 16px',
-                      color: '#334155',
+                      color: theme.textColor,
                       textDecoration: 'none',
                       fontSize: '13px',
                     }}
                   >
                     🛡️ Active Devices & Sessions
                   </NavLink>
-                  <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                  <div style={{ borderTop: `1px solid ${theme.borderColor}`, margin: '4px 0' }} />
                   <button
                     onClick={handleLogout}
                     style={{

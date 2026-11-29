@@ -137,12 +137,12 @@ export default function StaffSoftwareDashboardPage() {
   const isCheckedIn = attendanceToday?.checkIn && !attendanceToday?.checkOut;
 
   return (
-    <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1400px', margin: '0 auto' }}>
       {/* ── Top Software Dev Hero Header ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(14, 165, 233, 0.05) 100%)',
-          border: '1px solid rgba(56, 189, 248, 0.3)',
+          background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.22) 0%, rgba(15, 23, 42, 0.95) 100%)',
+          border: '1px solid rgba(56, 189, 248, 0.35)',
           borderRadius: '18px',
           padding: '24px 28px',
           display: 'flex',
@@ -150,6 +150,7 @@ export default function StaffSoftwareDashboardPage() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '20px',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
@@ -189,7 +190,7 @@ export default function StaffSoftwareDashboardPage() {
               </span>
             </div>
             <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: '14px' }}>
-              Logged in as <strong style={{ color: '#fff' }}>{staffUser?.name || 'Software Engineer'}</strong> • Sprint: <strong>Sprint 24 (Q4 Production Release)</strong>
+              Logged in as <strong style={{ color: '#fff' }}>{staffUser?.name || 'Software Engineer'}</strong> • Sprint: <strong style={{ color: '#38bdf8' }}>Sprint 24 (Q4 Production Release)</strong>
             </p>
           </div>
         </div>
@@ -248,13 +249,14 @@ export default function StaffSoftwareDashboardPage() {
           <div
             key={i}
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
+              background: 'rgba(15, 23, 42, 0.75)',
               border: '1px solid rgba(255, 255, 255, 0.08)',
               borderRadius: '14px',
               padding: '18px 20px',
               display: 'flex',
               flexDirection: 'column',
               gap: '6px',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
             }}
           >
             <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
@@ -286,13 +288,14 @@ export default function StaffSoftwareDashboardPage() {
               <div
                 key={task.id}
                 style={{
-                  background: 'rgba(30, 41, 59, 0.65)',
+                  background: 'rgba(15, 23, 42, 0.75)',
                   border: '1px solid rgba(255, 255, 255, 0.08)',
                   borderRadius: '16px',
                   padding: '20px',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '14px',
+                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
@@ -339,7 +342,7 @@ export default function StaffSoftwareDashboardPage() {
                 {/* Git branch line */}
                 <div
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: 'rgba(11, 17, 32, 0.8)',
                     borderRadius: '8px',
                     padding: '8px 12px',
                     display: 'flex',
@@ -402,7 +405,7 @@ export default function StaffSoftwareDashboardPage() {
           {/* Tech Interns & Course Mentoring Desk */}
           <div
             style={{
-              background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(30, 41, 59, 0.8) 100%)',
+              background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(15, 23, 42, 0.9) 100%)',
               border: '1px solid rgba(56, 189, 248, 0.35)',
               borderRadius: '16px',
               padding: '20px',
@@ -418,13 +421,13 @@ export default function StaffSoftwareDashboardPage() {
                 Training & Interns Desk
               </h3>
               <span style={{ fontSize: '11px', fontWeight: '800', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>
-                4 Active
+                5 Active
               </span>
             </div>
             <p style={{ fontSize: '12px', color: '#cbd5e1', margin: 0 }}>
               Track industrial training students, syllabus progress ("Kya Padhana Hai") & PR code reviews.
             </p>
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', borderRadius: '8px', padding: '10px 12px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+            <div style={{ background: 'rgba(11, 17, 32, 0.8)', borderRadius: '8px', padding: '10px 12px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
               <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Active Track Topics</div>
               <div style={{ fontSize: '12.5px', color: '#f1f5f9', fontWeight: '700', marginTop: '2px' }}>
                 MERN Stack · MongoDB Aggregations & Docker
@@ -458,13 +461,14 @@ export default function StaffSoftwareDashboardPage() {
           {/* Quick Worklog Logger */}
           <div
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
+              background: 'rgba(15, 23, 42, 0.75)',
               border: '1px solid rgba(255, 255, 255, 0.08)',
               borderRadius: '16px',
               padding: '20px',
               display: 'flex',
               flexDirection: 'column',
               gap: '12px',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
             }}
           >
             <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -476,7 +480,7 @@ export default function StaffSoftwareDashboardPage() {
               rows={3}
               style={{
                 width: '100%',
-                background: 'rgba(15, 23, 42, 0.8)',
+                background: 'rgba(11, 17, 32, 0.8)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
                 borderRadius: '8px',
                 padding: '10px',
@@ -512,7 +516,7 @@ export default function StaffSoftwareDashboardPage() {
           {/* Microservices Cluster Health */}
           <div
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
+              background: 'rgba(15, 23, 42, 0.75)',
               border: '1px solid rgba(255, 255, 255, 0.08)',
               borderRadius: '16px',
               padding: '20px',
