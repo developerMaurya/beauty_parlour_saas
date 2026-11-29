@@ -102,10 +102,10 @@ export default function StaffDashboardPage() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', color: '#94a3b8' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', color: '#db2777' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '32px', marginBottom: '12px' }}>✂️</div>
-          <div>Loading your specialist workspace...</div>
+          <div style={{ fontSize: '38px', marginBottom: '12px' }}>💄</div>
+          <div style={{ fontWeight: '700', fontSize: '15px' }}>Loading Golden Beauty Parlour Sanctuary...</div>
         </div>
       </div>
     );
@@ -114,45 +114,83 @@ export default function StaffDashboardPage() {
   const isCheckedIn = attendanceToday?.checkIn && !attendanceToday?.checkOut;
 
   return (
-    <div style={{ maxWidth: '1300px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Welcome Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          borderRadius: '16px',
+          background: 'linear-gradient(135deg, #ffffff 0%, #fdf2f8 60%, #fae8ff 100%)',
+          border: '1.5px solid #fbcfe8',
+          borderRadius: '20px',
           padding: '24px 28px',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
+          gap: '20px',
+          boxShadow: '0 10px 28px rgba(236, 72, 153, 0.08)',
         }}
       >
-        <div>
-          <h1 style={{ fontSize: '24px', fontWeight: '800', margin: '0 0 6px', color: '#fff' }}>
-            Welcome back, {staffProfile?.name || staffUser?.name || 'Specialist'}! ✨
-          </h1>
-          <p style={{ margin: 0, color: '#cbd5e1', fontSize: '14px' }}>
-            {staffProfile?.department || 'Salon Team'} • {staffProfile?.designation || 'Beauty Artist'} •{' '}
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
-          </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+          <div
+            style={{
+              width: '60px',
+              height: '60px',
+              borderRadius: '16px',
+              background: 'linear-gradient(135deg, #ec4899, #db2777)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '28px',
+              boxShadow: '0 8px 20px rgba(236, 72, 153, 0.3)',
+              flexShrink: 0,
+            }}
+          >
+            💄
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h1 style={{ fontSize: '24px', fontWeight: '800', margin: 0, color: '#831843' }}>
+                Golden Beauty Parlour Sanctuary ✨
+              </h1>
+              <span
+                style={{
+                  background: '#fdf2f8',
+                  color: '#be185d',
+                  border: '1px solid #fbcfe8',
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  fontSize: '11px',
+                  fontWeight: '700',
+                  letterSpacing: '0.5px',
+                }}
+              >
+                SPECIALIST ACTIVE
+              </span>
+            </div>
+            <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: '14px' }}>
+              Welcome back, <strong style={{ color: '#0f172a' }}>{staffProfile?.name || staffUser?.name || 'Stylist Specialist'}</strong> •{' '}
+              <span style={{ color: '#be185d', fontWeight: '600' }}>{staffProfile?.designation || 'Master Cosmetologist'}</span> •{' '}
+              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
+            </p>
+          </div>
         </div>
 
         {/* Quick Attendance Widget */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.7)',
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '14px',
               padding: '10px 16px',
-              borderRadius: '12px',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              textAlign: 'right',
               fontSize: '13px',
+              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.02)',
             }}
           >
-            <div style={{ color: '#94a3b8', fontSize: '11px', textTransform: 'uppercase' }}>Shift Status</div>
-            <div style={{ fontWeight: '600', color: isCheckedIn ? '#10b981' : '#f59e0b' }}>
-              {isCheckedIn ? '🟢 Active On Duty' : '⚪ Not Clocked In'}
+            <div style={{ color: '#64748b', fontSize: '11px', textTransform: 'uppercase', fontWeight: '700' }}>Duty Shift</div>
+            <div style={{ fontWeight: '800', color: isCheckedIn ? '#059669' : '#d97706', marginTop: '2px' }}>
+              {isCheckedIn ? '🟢 Active On Floor' : '⚪ Not Clocked In'}
             </div>
           </div>
 
@@ -164,37 +202,39 @@ export default function StaffDashboardPage() {
                 background: 'linear-gradient(135deg, #10b981, #059669)',
                 color: '#fff',
                 border: 'none',
-                padding: '12px 20px',
+                padding: '12px 22px',
                 borderRadius: '12px',
                 fontWeight: '700',
+                fontSize: '13.5px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)',
+                boxShadow: '0 6px 18px rgba(16, 185, 129, 0.3)',
               }}
             >
-              ⏱️ Clock In
+              ⏱️ Clock In (Start Shift)
             </button>
           ) : (
             <button
               onClick={handleCheckOut}
               disabled={clockLoading}
               style={{
-                background: 'linear-gradient(135deg, #ef4444, #b91c1c)',
+                background: 'linear-gradient(135deg, #ef4444, #dc2626)',
                 color: '#fff',
                 border: 'none',
-                padding: '12px 20px',
+                padding: '12px 22px',
                 borderRadius: '12px',
                 fontWeight: '700',
+                fontSize: '13.5px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                boxShadow: '0 4px 14px rgba(239, 68, 68, 0.3)',
+                boxShadow: '0 6px 18px rgba(239, 68, 68, 0.3)',
               }}
             >
-              🛑 Clock Out
+              🛑 Clock Out (End Shift)
             </button>
           )}
         </div>
@@ -282,46 +322,47 @@ export default function StaffDashboardPage() {
       {/* ── Parlour Quick Operations Launchpad ── */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.75)',
-          border: '1px solid rgba(236, 72, 153, 0.3)',
-          borderRadius: '16px',
-          padding: '16px 20px',
+          background: '#ffffff',
+          border: '1.5px solid #fbcfe8',
+          borderRadius: '18px',
+          padding: '20px 24px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
+          gap: '14px',
+          boxShadow: '0 6px 20px rgba(236, 72, 153, 0.05)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <div style={{ fontSize: '13px', fontWeight: '800', color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span>⚡</span> Salon Staff Operations & Client Management Desk
+          <div style={{ fontSize: '14px', fontWeight: '800', color: '#be185d', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>⚡</span> Salon Specialist Desk & Client Management Shortcuts
           </div>
-          <span style={{ fontSize: '11px', color: '#94a3b8' }}>All salon modules directly accessible for duty staff</span>
+          <span style={{ fontSize: '12px', color: '#64748b' }}>Quick access to bookings, billing, students and services</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
           <button
             type="button"
             onClick={() => navigate('/staff/appointments')}
             style={{
-              padding: '10px 14px',
-              borderRadius: '10px',
-              background: 'rgba(236, 72, 153, 0.12)',
-              border: '1px solid rgba(236, 72, 153, 0.35)',
-              color: '#f8fafc',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#fdf2f8',
+              border: '1px solid #fbcfe8',
+              color: '#0f172a',
               fontWeight: '700',
-              fontSize: '12.5px',
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
               textAlign: 'left',
+              transition: 'transform 0.15s ease',
             }}
           >
-            <span style={{ fontSize: '16px' }}>📅</span>
+            <span style={{ fontSize: '20px' }}>📅</span>
             <div>
-              <div>Appointments</div>
-              <div style={{ fontSize: '10px', color: '#f472b6' }}>Assign Specialist</div>
+              <div style={{ fontWeight: '800', color: '#9d174d' }}>Appointments</div>
+              <div style={{ fontSize: '11px', color: '#db2777' }}>Assign Specialist Stylist</div>
             </div>
           </button>
 
@@ -329,24 +370,25 @@ export default function StaffDashboardPage() {
             type="button"
             onClick={() => navigate('/staff/products')}
             style={{
-              padding: '10px 14px',
-              borderRadius: '10px',
-              background: 'rgba(16, 185, 129, 0.12)',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              color: '#f8fafc',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#ecfdf5',
+              border: '1px solid #a7f3d0',
+              color: '#0f172a',
               fontWeight: '700',
-              fontSize: '12.5px',
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
               textAlign: 'left',
+              transition: 'transform 0.15s ease',
             }}
           >
-            <span style={{ fontSize: '16px' }}>🛍️</span>
+            <span style={{ fontSize: '20px' }}>🛍️</span>
             <div>
-              <div>Parlour Products</div>
-              <div style={{ fontSize: '10px', color: '#34d399' }}>POS Retail Billing</div>
+              <div style={{ fontWeight: '800', color: '#065f46' }}>Parlour Products</div>
+              <div style={{ fontSize: '11px', color: '#059669' }}>POS Retail Billing & Stocks</div>
             </div>
           </button>
 
@@ -354,24 +396,25 @@ export default function StaffDashboardPage() {
             type="button"
             onClick={() => navigate('/staff/students')}
             style={{
-              padding: '10px 14px',
-              borderRadius: '10px',
-              background: 'rgba(139, 92, 246, 0.12)',
-              border: '1px solid rgba(139, 92, 246, 0.35)',
-              color: '#f8fafc',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#faf5ff',
+              border: '1px solid #e9d5ff',
+              color: '#0f172a',
               fontWeight: '700',
-              fontSize: '12.5px',
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
               textAlign: 'left',
+              transition: 'transform 0.15s ease',
             }}
           >
-            <span style={{ fontSize: '16px' }}>🎓</span>
+            <span style={{ fontSize: '20px' }}>🎓</span>
             <div>
-              <div>Academy Students</div>
-              <div style={{ fontSize: '10px', color: '#c084fc' }}>Courses & Dues</div>
+              <div style={{ fontWeight: '800', color: '#581c87' }}>Academy Students</div>
+              <div style={{ fontSize: '11px', color: '#7e22ce' }}>Course Progress & Dues</div>
             </div>
           </button>
 
@@ -379,24 +422,25 @@ export default function StaffDashboardPage() {
             type="button"
             onClick={() => navigate('/staff/customers')}
             style={{
-              padding: '10px 14px',
-              borderRadius: '10px',
-              background: 'rgba(56, 189, 248, 0.12)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              color: '#f8fafc',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#f0f9ff',
+              border: '1px solid #bae6fd',
+              color: '#0f172a',
               fontWeight: '700',
-              fontSize: '12.5px',
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
               textAlign: 'left',
+              transition: 'transform 0.15s ease',
             }}
           >
-            <span style={{ fontSize: '16px' }}>👥</span>
+            <span style={{ fontSize: '20px' }}>👥</span>
             <div>
-              <div>Customer CRM</div>
-              <div style={{ fontSize: '10px', color: '#38bdf8' }}>Client Registry</div>
+              <div style={{ fontWeight: '800', color: '#075985' }}>Customer CRM</div>
+              <div style={{ fontSize: '11px', color: '#0284c7' }}>Loyalty & Client History</div>
             </div>
           </button>
 
@@ -404,30 +448,31 @@ export default function StaffDashboardPage() {
             type="button"
             onClick={() => navigate('/staff/services')}
             style={{
-              padding: '10px 14px',
-              borderRadius: '10px',
-              background: 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              color: '#f8fafc',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+              color: '#0f172a',
               fontWeight: '700',
-              fontSize: '12.5px',
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
               textAlign: 'left',
+              transition: 'transform 0.15s ease',
             }}
           >
-            <span style={{ fontSize: '16px' }}>✨</span>
+            <span style={{ fontSize: '20px' }}>✨</span>
             <div>
-              <div>Salon Services</div>
-              <div style={{ fontSize: '10px', color: '#fbbf24' }}>Price & Duration</div>
+              <div style={{ fontWeight: '800', color: '#92400e' }}>Salon Services</div>
+              <div style={{ fontSize: '11px', color: '#d97706' }}>Rates, Time & Rituals</div>
             </div>
           </button>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
+      {/* ── KPI Cards Grid ── */}
       <div
         style={{
           display: 'grid',
@@ -436,10 +481,10 @@ export default function StaffDashboardPage() {
         }}
       >
         <div style={kpiCardStyle}>
-          <div style={kpiIconStyle('rgba(236, 72, 153, 0.15)', '#f472b6')}>✂️</div>
+          <div style={kpiIconStyle('#fdf2f8', '#db2777')}>✂️</div>
           <div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Today's Salon Bookings</div>
-            <div style={{ fontSize: '24px', fontWeight: '800', color: '#fff' }}>
+            <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '700', textTransform: 'uppercase' }}>Today's Bookings</div>
+            <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a' }}>
               {overview?.todayAppointmentsCount ?? todayAppts.length}
             </div>
           </div>
@@ -447,10 +492,10 @@ export default function StaffDashboardPage() {
 
         {hasPermission('home_service') && (
           <div style={kpiCardStyle}>
-            <div style={kpiIconStyle('rgba(59, 130, 246, 0.15)', '#60a5fa')}>🚗</div>
+            <div style={kpiIconStyle('#eff6ff', '#2563eb')}>🚗</div>
             <div>
-              <div style={{ fontSize: '12px', color: '#94a3b8' }}>Home Visits</div>
-              <div style={{ fontSize: '24px', fontWeight: '800', color: '#fff' }}>
+              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '700', textTransform: 'uppercase' }}>Home Visits</div>
+              <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a' }}>
                 {overview?.todayHomeServicesCount ?? todayHome.length}
               </div>
             </div>
@@ -458,20 +503,20 @@ export default function StaffDashboardPage() {
         )}
 
         <div style={kpiCardStyle}>
-          <div style={kpiIconStyle('rgba(16, 185, 129, 0.15)', '#34d399')}>📋</div>
+          <div style={kpiIconStyle('#ecfdf5', '#059669')}>📋</div>
           <div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Active Tasks</div>
-            <div style={{ fontSize: '24px', fontWeight: '800', color: '#fff' }}>
+            <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '700', textTransform: 'uppercase' }}>Active Tasks</div>
+            <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a' }}>
               {overview?.pendingTasksCount ?? tasks.length}
             </div>
           </div>
         </div>
 
         <div style={kpiCardStyle}>
-          <div style={kpiIconStyle('rgba(245, 158, 11, 0.15)', '#fbbf24')}>💰</div>
+          <div style={kpiIconStyle('#fffbeb', '#d97706')}>💰</div>
           <div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Est. Month Commission</div>
-            <div style={{ fontSize: '24px', fontWeight: '800', color: '#fff' }}>
+            <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '700', textTransform: 'uppercase' }}>Est. Commission</div>
+            <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a' }}>
               ₹{overview?.monthCommission ?? '0'}
             </div>
           </div>
@@ -482,20 +527,20 @@ export default function StaffDashboardPage() {
       {announcements.length > 0 && (
         <div
           style={{
-            background: 'rgba(59, 130, 246, 0.1)',
-            border: '1px solid rgba(59, 130, 246, 0.3)',
-            borderRadius: '12px',
+            background: '#f0fdf4',
+            border: '1.5px solid #bbf7d0',
+            borderRadius: '14px',
             padding: '14px 20px',
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
-            color: '#93c5fd',
+            color: '#15803d',
             fontSize: '14px',
           }}
         >
-          <span style={{ fontSize: '18px' }}>📢</span>
+          <span style={{ fontSize: '20px' }}>📢</span>
           <div style={{ flex: 1 }}>
-            <strong>Announcement:</strong> {announcements[0]?.title} — {announcements[0]?.content}
+            <strong style={{ color: '#166534' }}>Notice:</strong> {announcements[0]?.title} — {announcements[0]?.content}
           </div>
         </div>
       )}
@@ -505,17 +550,17 @@ export default function StaffDashboardPage() {
         {/* Salon Appointments */}
         <div style={sectionCardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '17px', fontWeight: '700', margin: 0, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span>✂️</span> Today's In-Salon Appointments
             </h2>
-            <Link to="/staff/appointments" style={{ color: '#ec4899', fontSize: '13px', textDecoration: 'none', fontWeight: '600' }}>
+            <Link to="/staff/appointments" style={{ color: '#db2777', fontSize: '13px', textDecoration: 'none', fontWeight: '700' }}>
               View All →
             </Link>
           </div>
 
           {todayAppts.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '36px 16px', color: '#64748b' }}>
-              <div style={{ fontSize: '28px', marginBottom: '8px' }}>🛋️</div>
+              <div style={{ fontSize: '32px', marginBottom: '8px' }}>🛋️</div>
               <p style={{ margin: 0, fontSize: '14px' }}>No in-salon appointments scheduled for today.</p>
             </div>
           ) : (
@@ -524,10 +569,10 @@ export default function StaffDashboardPage() {
                 <div
                   key={appt._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
-                    borderRadius: '12px',
-                    padding: '14px 16px',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '16px 18px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -535,11 +580,11 @@ export default function StaffDashboardPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: '600', color: '#fff', fontSize: '14px' }}>
+                    <div style={{ fontWeight: '800', color: '#0f172a', fontSize: '15px' }}>
                       {appt.customer?.name || 'Walk-in Client'}
                     </div>
-                    <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '2px' }}>
-                      {appt.service?.name || 'Service'} • {appt.scheduledTime || 'Slot'}
+                    <div style={{ fontSize: '13px', color: '#64748b', marginTop: '3px' }}>
+                      {appt.service?.name || (appt.services?.[0]?.name) || 'Salon Ritual'} • <strong style={{ color: '#db2777' }}>{appt.scheduledStartTime || appt.scheduledTime || 'Slot'}</strong>
                     </div>
                     <div style={{ marginTop: '6px' }}>
                       <span style={statusBadgeStyle(appt.status)}>{appt.status}</span>
@@ -547,32 +592,32 @@ export default function StaffDashboardPage() {
                   </div>
 
                   <div style={{ display: 'flex', gap: '6px' }}>
-                    {appt.status === 'confirmed' && (
+                    {appt.status?.toLowerCase() === 'confirmed' && (
                       <button
                         onClick={() => handleApptAction(appt._id, 'check-in')}
-                        style={actionBtnStyle('#3b82f6')}
+                        style={actionBtnStyle('#2563eb')}
                       >
                         Check In
                       </button>
                     )}
-                    {appt.status === 'checked_in' && (
+                    {appt.status?.toLowerCase() === 'checked_in' && (
                       <button
                         onClick={() => handleApptAction(appt._id, 'start')}
-                        style={actionBtnStyle('#10b981')}
+                        style={actionBtnStyle('#059669')}
                       >
                         Start
                       </button>
                     )}
-                    {appt.status === 'working' && (
+                    {appt.status?.toLowerCase() === 'working' && (
                       <button
                         onClick={() => handleApptAction(appt._id, 'complete')}
-                        style={actionBtnStyle('#8b5cf6')}
+                        style={actionBtnStyle('#9333ea')}
                       >
                         Complete
                       </button>
                     )}
                     <button
-                      onClick={() => navigate(`/staff/appointments/${appt._id}`)}
+                      onClick={() => navigate(`/staff/appointments`)}
                       style={actionBtnStyle('#475569')}
                     >
                       Details
@@ -589,17 +634,17 @@ export default function StaffDashboardPage() {
           {hasPermission('home_service') ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h2 style={{ fontSize: '17px', fontWeight: '700', margin: 0, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span>🚗</span> Today's Home Care Visits
                 </h2>
-                <Link to="/staff/home-services" style={{ color: '#3b82f6', fontSize: '13px', textDecoration: 'none', fontWeight: '600' }}>
+                <Link to="/staff/home-services" style={{ color: '#2563eb', fontSize: '13px', textDecoration: 'none', fontWeight: '700' }}>
                   Manage Doorstep →
                 </Link>
               </div>
 
               {todayHome.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '36px 16px', color: '#64748b' }}>
-                  <div style={{ fontSize: '28px', marginBottom: '8px' }}>🏡</div>
+                  <div style={{ fontSize: '32px', marginBottom: '8px' }}>🏡</div>
                   <p style={{ margin: 0, fontSize: '14px' }}>No home visits scheduled today.</p>
                 </div>
               ) : (
@@ -608,20 +653,20 @@ export default function StaffDashboardPage() {
                     <div
                       key={home._id}
                       style={{
-                        background: 'rgba(15, 23, 42, 0.6)',
-                        border: '1px solid rgba(255, 255, 255, 0.06)',
-                        borderRadius: '12px',
-                        padding: '14px 16px',
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '14px',
+                        padding: '16px 18px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: '600', color: '#fff', fontSize: '14px' }}>
+                        <div style={{ fontWeight: '800', color: '#0f172a', fontSize: '15px' }}>
                           {home.customer?.name}
                         </div>
-                        <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '2px' }}>
+                        <div style={{ fontSize: '13px', color: '#64748b', marginTop: '3px' }}>
                           📍 {typeof home.customer?.address === 'object' && home.customer?.address
                             ? [home.customer.address.street, home.customer.address.city].filter(Boolean).join(', ') || 'Client Address'
                             : home.customer?.address || 'Client Address'}
@@ -633,7 +678,7 @@ export default function StaffDashboardPage() {
 
                       <button
                         onClick={() => navigate(`/staff/home-services/${home._id}`)}
-                        style={actionBtnStyle('#3b82f6')}
+                        style={actionBtnStyle('#2563eb')}
                       >
                         Open Journey →
                       </button>
@@ -646,17 +691,17 @@ export default function StaffDashboardPage() {
             <>
               {/* Daily Tasks for Non-Home Service Specialists */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h2 style={{ fontSize: '17px', fontWeight: '700', margin: 0, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span>📋</span> Assigned Salon Tasks
                 </h2>
-                <Link to="/staff/tasks" style={{ color: '#10b981', fontSize: '13px', textDecoration: 'none', fontWeight: '600' }}>
+                <Link to="/staff/tasks" style={{ color: '#059669', fontSize: '13px', textDecoration: 'none', fontWeight: '700' }}>
                   View All →
                 </Link>
               </div>
 
               {tasks.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '36px 16px', color: '#64748b' }}>
-                  <div style={{ fontSize: '28px', marginBottom: '8px' }}>✨</div>
+                  <div style={{ fontSize: '32px', marginBottom: '8px' }}>✨</div>
                   <p style={{ margin: 0, fontSize: '14px' }}>All caught up! No pending tasks.</p>
                 </div>
               ) : (
@@ -665,17 +710,18 @@ export default function StaffDashboardPage() {
                     <div
                       key={t._id}
                       style={{
-                        background: 'rgba(15, 23, 42, 0.6)',
-                        borderRadius: '10px',
-                        padding: '12px 14px',
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: '13.5px', fontWeight: '600', color: '#fff' }}>{t.title}</div>
-                        <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>Due: {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'Today'}</div>
+                        <div style={{ fontSize: '14px', fontWeight: '700', color: '#0f172a' }}>{t.title}</div>
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>Due: {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'Today'}</div>
                       </div>
                       <span style={statusBadgeStyle(t.status)}>{t.status}</span>
                     </div>
@@ -691,70 +737,73 @@ export default function StaffDashboardPage() {
 }
 
 const kpiCardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
-  backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
-  borderRadius: '14px',
-  padding: '18px 20px',
+  background: '#ffffff',
+  border: '1px solid #e2e8f0',
+  borderRadius: '16px',
+  padding: '20px 22px',
   display: 'flex',
   alignItems: 'center',
   gap: '16px',
+  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.02)',
 };
 
 const kpiIconStyle = (bg, color) => ({
-  width: '46px',
-  height: '46px',
-  borderRadius: '12px',
+  width: '50px',
+  height: '50px',
+  borderRadius: '14px',
   background: bg,
   color: color,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  fontSize: '20px',
+  fontSize: '22px',
+  boxShadow: `0 3px 8px ${color}20`,
 });
 
 const sectionCardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
-  backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
-  borderRadius: '16px',
-  padding: '22px',
+  background: '#ffffff',
+  border: '1px solid #e2e8f0',
+  borderRadius: '18px',
+  padding: '24px',
+  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.02)',
 };
 
 const actionBtnStyle = (color) => ({
   background: color,
   color: '#fff',
   border: 'none',
-  padding: '6px 12px',
+  padding: '7px 14px',
   borderRadius: '8px',
-  fontSize: '12px',
-  fontWeight: '600',
+  fontSize: '12.5px',
+  fontWeight: '700',
   cursor: 'pointer',
 });
 
 const statusBadgeStyle = (status) => {
-  let bg = 'rgba(100, 116, 139, 0.2)';
-  let color = '#94a3b8';
-  if (status === 'confirmed' || status === 'accepted') {
-    bg = 'rgba(59, 130, 246, 0.2)';
-    color = '#60a5fa';
-  } else if (status === 'working' || status === 'in_progress') {
-    bg = 'rgba(236, 72, 153, 0.2)';
-    color = '#f472b6';
-  } else if (status === 'completed') {
-    bg = 'rgba(16, 185, 129, 0.2)';
-    color = '#34d399';
-  } else if (status === 'checked_in') {
-    bg = 'rgba(245, 158, 11, 0.2)';
-    color = '#fbbf24';
+  let bg = '#f1f5f9';
+  let color = '#475569';
+  const s = String(status || '').toLowerCase();
+  if (s === 'confirmed' || s === 'accepted') {
+    bg = '#eff6ff';
+    color = '#2563eb';
+  } else if (s === 'working' || s === 'in_progress') {
+    bg = '#fdf2f8';
+    color = '#db2777';
+  } else if (s === 'completed') {
+    bg = '#ecfdf5';
+    color = '#059669';
+  } else if (s === 'checked_in') {
+    bg = '#fffbeb';
+    color = '#d97706';
   }
   return {
     background: bg,
     color: color,
-    padding: '3px 8px',
+    padding: '4px 10px',
     borderRadius: '6px',
     fontSize: '11px',
-    fontWeight: '600',
+    fontWeight: '800',
     textTransform: 'uppercase',
+    letterSpacing: '0.4px',
   };
 };
