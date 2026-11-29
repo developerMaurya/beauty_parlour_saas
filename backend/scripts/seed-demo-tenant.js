@@ -83,6 +83,9 @@ export const seedDemoTenant = async () => {
   const ServiceModel = getTenantModel(fakeReq, 'Service');
   const PackageModel = getTenantModel(fakeReq, 'Package');
   const CouponModel = getTenantModel(fakeReq, 'Coupon');
+  const ProductModel = getTenantModel(fakeReq, 'Product');
+  const CourseModel = getTenantModel(fakeReq, 'Course');
+  const AppointmentModel = getTenantModel(fakeReq, 'Appointment');
 
   // 3. Seed Default Branch
   let branch = await BranchModel.findOne({ tenantId, isMain: true });
@@ -209,7 +212,20 @@ export const seedDemoTenant = async () => {
       salary: 25000,
       gender: 'female',
       rating: 4.9,
+      targetBusiness: 'PARLOUR',
       photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    },
+    {
+      name: 'Aman Verma',
+      email: 'aman.dev@kashiservice.com',
+      username: 'aman_dev',
+      phone: '9839188001',
+      designation: 'Senior Full-Stack Cloud Engineer & Tech Lead',
+      salary: 65000,
+      gender: 'male',
+      rating: 4.98,
+      targetBusiness: 'SOFTWARE',
+      photo: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
     },
   ];
 
@@ -224,9 +240,18 @@ export const seedDemoTenant = async () => {
         phone: st.phone,
         passwordHash: staffPasswordHash,
         role: 'STAFF',
+        userType: 'STAFF',
+        targetBusiness: st.targetBusiness || 'PARLOUR',
         status: 'active',
         branchId: branch._id,
       });
+    } else {
+      staffUser.passwordHash = staffPasswordHash;
+      staffUser.role = 'STAFF';
+      staffUser.userType = 'STAFF';
+      staffUser.targetBusiness = st.targetBusiness || 'PARLOUR';
+      staffUser.status = 'active';
+      await staffUser.save();
     }
 
     let staffProfile = await StaffModel.findOne({ tenantId, email: st.email });
@@ -440,6 +465,487 @@ export const seedDemoTenant = async () => {
       validUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
     });
     console.log('[SEED] Coupon created: GLOW20');
+  }
+
+  // 10. Seed 5 Retail Products for Parlour POS & Inventory
+  const sampleProducts = [
+    {
+      name: "L'Oréal Professionnel Serie Expert Absolut Repair Mask 500ml",
+      sku: 'SKU-HAIR-001',
+      barcode: '8901234567890',
+      category: 'Hair Care',
+      brand: "L'Oréal Professionnel",
+      description: 'Deep nourishing hair repair treatment mask infused with Gold Quinoa and Wheat Protein.',
+      costPrice: 650,
+      sellingPrice: 1150,
+      stockQuantity: 45,
+      minStockAlert: 10,
+      unit: 'pcs',
+      status: 'active',
+    },
+    {
+      name: 'MAC Studio Fix Fluid SPF 15 Foundation (NC25) 30ml',
+      sku: 'SKU-MAKEUP-002',
+      barcode: '8901234567891',
+      category: 'Bridal & Makeup',
+      brand: 'MAC Cosmetics',
+      description: '24-hour long-wear matte finish foundation with oil control and flawless camera coverage.',
+      costPrice: 2200,
+      sellingPrice: 3600,
+      stockQuantity: 28,
+      minStockAlert: 8,
+      unit: 'pcs',
+      status: 'active',
+    },
+    {
+      name: 'O3+ Bridal Oxygen Glowing Facial Kit with Micro-Derma Dermabasion',
+      sku: 'SKU-SKIN-003',
+      barcode: '8901234567892',
+      category: 'Skin Care',
+      brand: 'O3+ Professional',
+      description: 'Complete 10-step bridal radiance and whitening salon facial treatment box.',
+      costPrice: 1400,
+      sellingPrice: 2850,
+      stockQuantity: 34,
+      minStockAlert: 6,
+      unit: 'pcs',
+      status: 'active',
+    },
+    {
+      name: 'Moroccanoil Original Treatment Argan Oil 100ml',
+      sku: 'SKU-SPA-004',
+      barcode: '8901234567893',
+      category: 'Hair Spa',
+      brand: 'Moroccanoil',
+      description: 'Ultra-light conditioning argan oil serum for instant silkiness and frizz-free finish.',
+      costPrice: 2100,
+      sellingPrice: 3400,
+      stockQuantity: 19,
+      minStockAlert: 5,
+      unit: 'pcs',
+      status: 'active',
+    },
+    {
+      name: 'Streax Professional Canvoline Straightening & Neutralizing Cream Kit',
+      sku: 'SKU-CHEM-005',
+      barcode: '8901234567894',
+      category: 'Chemical Treatments',
+      brand: 'Streax Professional',
+      description: 'Professional rebonding and smoothening intense shine salon duo kit.',
+      costPrice: 750,
+      sellingPrice: 1450,
+      stockQuantity: 40,
+      minStockAlert: 10,
+      unit: 'pcs',
+      status: 'active',
+    },
+  ];
+
+  for (const prod of sampleProducts) {
+    let pDoc = await ProductModel.findOne({ tenantId, sku: prod.sku });
+    if (!pDoc) {
+      await ProductModel.create({
+        tenantId,
+        branchId: branch._id,
+        ...prod,
+      });
+      console.log(`[SEED] Product created: ${prod.name}`);
+    }
+  }
+
+  // 11. Seed 5 Parlour Academy Students
+  const parlourStudents = [
+    {
+      name: 'Pooja Tiwari',
+      email: 'pooja.academy@gmail.com',
+      phone: '9839188011',
+      studentId: 'ACAD-2026-001',
+      admissionNumber: 'ADM-26-001',
+      course: 'Advanced Bridal HD Artistry & Styling Masterclass',
+      totalAmount: 35000,
+      paidAmount: 25000,
+      status: 'active',
+      notes: 'Specializes in Airbrush makeup and bridal hair updos.',
+    },
+    {
+      name: 'Kavita Verma',
+      email: 'kavita.beauty@gmail.com',
+      phone: '9839188012',
+      studentId: 'ACAD-2026-002',
+      admissionNumber: 'ADM-26-002',
+      course: 'Complete Cosmetology & Skin Aesthetics Diploma',
+      totalAmount: 48000,
+      paidAmount: 48000,
+      status: 'active',
+      notes: 'Top scorer in facial massage pressure point practicals.',
+    },
+    {
+      name: 'Rupal Singh',
+      email: 'rupal.glam@gmail.com',
+      phone: '9839188013',
+      studentId: 'ACAD-2026-003',
+      admissionNumber: 'ADM-26-003',
+      course: 'Nail Art, Extensions & Gel Polish Architecture',
+      totalAmount: 22000,
+      paidAmount: 15000,
+      status: 'active',
+      notes: 'Excellent precision in 3D acrylic sculpting.',
+    },
+    {
+      name: 'Neha Pandey',
+      email: 'neha.salon@gmail.com',
+      phone: '9839188014',
+      studentId: 'ACAD-2026-004',
+      admissionNumber: 'ADM-26-004',
+      course: 'Hair Chemical Rebonding, Balayage & Botoplex Tech',
+      totalAmount: 38000,
+      paidAmount: 20000,
+      status: 'active',
+      notes: 'Hands-on practice on ombre highlights and keratin.',
+    },
+    {
+      name: 'Shweta Mishra',
+      email: 'shweta.bridal@gmail.com',
+      phone: '9839188015',
+      studentId: 'ACAD-2026-005',
+      admissionNumber: 'ADM-26-005',
+      course: 'Traditional Rajasthani & Arabic Mehendi & Draping',
+      totalAmount: 18000,
+      paidAmount: 18000,
+      status: 'active',
+      notes: 'Awarded fastest bridal saree draper of the semester.',
+    },
+  ];
+
+  for (const stu of parlourStudents) {
+    let stuUser = await TenantUserModel.findOne({ tenantId, email: stu.email });
+    if (!stuUser) {
+      stuUser = await TenantUserModel.create({
+        tenantId,
+        name: stu.name,
+        email: stu.email,
+        phone: stu.phone,
+        passwordHash: studentPasswordHash,
+        role: 'STUDENT',
+        userType: 'STUDENT',
+        targetBusiness: 'PARLOUR',
+        status: 'active',
+        branchId: branch._id,
+      });
+    }
+
+    let stuDoc = await StudentModel.findOne({ tenantId, studentId: stu.studentId });
+    if (!stuDoc) {
+      await StudentModel.create({
+        tenantId,
+        userId: stuUser._id,
+        branchId: branch._id,
+        studentId: stu.studentId,
+        admissionNumber: stu.admissionNumber,
+        name: stu.name,
+        email: stu.email,
+        phone: stu.phone,
+        course: stu.course,
+        totalAmount: stu.totalAmount,
+        paidAmount: stu.paidAmount,
+        status: stu.status,
+        notes: stu.notes,
+        joiningDate: new Date(),
+      });
+      console.log(`[SEED] Parlour Student created: ${stu.name}`);
+    }
+  }
+
+  // 12. Seed 5 Software Tech Interns & Trainees
+  const softwareInterns = [
+    {
+      name: 'Aditya Srivastava',
+      email: 'aditya.dev@gmail.com',
+      phone: '9839188776',
+      studentId: 'DEV-INT-001',
+      admissionNumber: 'INTERN-26-001',
+      course: 'Full-Stack MERN Architecture & Microservices',
+      totalAmount: 0,
+      paidAmount: 0,
+      status: 'active',
+      notes: 'IIT (BHU) B.Tech CS 3rd Yr. Building React 19 micro-frontends and Redis caching.',
+    },
+    {
+      name: 'Sneha Kumari',
+      email: 'sneha.cloud@gmail.com',
+      phone: '9839188777',
+      studentId: 'DEV-INT-002',
+      admissionNumber: 'INTERN-26-002',
+      course: 'Python Generative AI, LangChain & LLM Agent Engineering',
+      totalAmount: 0,
+      paidAmount: 0,
+      status: 'active',
+      notes: 'NIT Allahabad B.Tech IT 4th Yr. Integrating RAG vectors with Qdrant.',
+    },
+    {
+      name: 'Mohit Sharma',
+      email: 'mohit.dev@gmail.com',
+      phone: '9839188778',
+      studentId: 'DEV-INT-003',
+      admissionNumber: 'INTERN-26-003',
+      course: 'DevOps, Docker, Kubernetes & AWS Serverless Pipelines',
+      totalAmount: 0,
+      paidAmount: 0,
+      status: 'active',
+      notes: 'Kashi Institute B.Tech CS 3rd Yr. Managing GitHub Actions CI/CD and Helm charts.',
+    },
+    {
+      name: 'Anjali Patel',
+      email: 'anjali.frontend@gmail.com',
+      phone: '9839188779',
+      studentId: 'DEV-INT-004',
+      admissionNumber: 'INTERN-26-004',
+      course: 'React 19, Next.js 15 & High-Performance UI/UX Systems',
+      totalAmount: 0,
+      paidAmount: 0,
+      status: 'active',
+      notes: 'BBD Lucknow MCA 2nd Yr. Specializing in Tailwind CSS and state sync.',
+    },
+    {
+      name: 'Vikas Maurya',
+      email: 'vikas.backend@gmail.com',
+      phone: '9839188780',
+      studentId: 'DEV-INT-005',
+      admissionNumber: 'INTERN-26-005',
+      course: 'Distributed Database Systems, MongoDB Sharding & Postgres SQL',
+      totalAmount: 0,
+      paidAmount: 0,
+      status: 'active',
+      notes: 'AKTU B.Tech CS 4th Yr. Index profiling and transaction safety.',
+    },
+  ];
+
+  for (const intern of softwareInterns) {
+    let internUser = await TenantUserModel.findOne({ tenantId, email: intern.email });
+    if (!internUser) {
+      internUser = await TenantUserModel.create({
+        tenantId,
+        name: intern.name,
+        email: intern.email,
+        phone: intern.phone,
+        passwordHash: studentPasswordHash,
+        role: 'STUDENT',
+        userType: 'STUDENT',
+        targetBusiness: 'SOFTWARE',
+        status: 'active',
+        branchId: branch._id,
+      });
+    }
+
+    let internDoc = await StudentModel.findOne({ tenantId, studentId: intern.studentId });
+    if (!internDoc) {
+      await StudentModel.create({
+        tenantId,
+        userId: internUser._id,
+        branchId: branch._id,
+        studentId: intern.studentId,
+        admissionNumber: intern.admissionNumber,
+        name: intern.name,
+        email: intern.email,
+        phone: intern.phone,
+        course: intern.course,
+        totalAmount: intern.totalAmount,
+        paidAmount: intern.paidAmount,
+        status: intern.status,
+        notes: intern.notes,
+        joiningDate: new Date(),
+      });
+      console.log(`[SEED] Software Intern created: ${intern.name}`);
+    }
+  }
+
+  // 13. Seed 5 Software Tech Courses ("Kya Course Padhana Hai")
+  const softwareCourses = [
+    {
+      code: 'DEV-MERN-101',
+      name: 'Full-Stack MERN Architecture & Enterprise Cloud Microservices',
+      category: 'Software Engineering',
+      duration: 6,
+      durationUnit: 'months',
+      totalClasses: 72,
+      fee: 28000,
+      skills: ['React 19', 'Node.js', 'Express.js', 'MongoDB Aggregations', 'JWT Security', 'Docker'],
+      description: 'Industry-standard enterprise software development with microservices, Redis caching, and real-time sockets.',
+      status: 'active',
+    },
+    {
+      code: 'DEV-AI-201',
+      name: 'Generative AI Engineering, RAG Pipelines & Autonomous Agents',
+      category: 'Artificial Intelligence',
+      duration: 4,
+      durationUnit: 'months',
+      totalClasses: 48,
+      fee: 35000,
+      skills: ['Python 3.12', 'LangChain', 'Llama 3', 'Qdrant Vector DB', 'OpenAI API', 'Hugging Face'],
+      description: 'Hands-on production AI engineering: building embeddings, multi-agent frameworks, and vector search retrieval systems.',
+      status: 'active',
+    },
+    {
+      code: 'DEV-NEXT-301',
+      name: 'Next.js 15 App Router, React 19 & High-Performance UI/UX Systems',
+      category: 'Frontend Engineering',
+      duration: 3,
+      durationUnit: 'months',
+      totalClasses: 36,
+      fee: 18000,
+      skills: ['Next.js 15', 'React Server Components', 'Tailwind CSS', 'TypeScript', 'Turbopack'],
+      description: 'Modern front-end engineering focusing on Core Web Vitals, server components, and enterprise UI component design.',
+      status: 'active',
+    },
+    {
+      code: 'DEV-DEVOPS-401',
+      name: 'Cloud DevOps, Kubernetes Orchestration & GitOps CI/CD Pipelines',
+      category: 'DevOps & Cloud',
+      duration: 4,
+      durationUnit: 'months',
+      totalClasses: 48,
+      fee: 25000,
+      skills: ['AWS (ECS, S3, IAM)', 'Docker', 'Kubernetes K8s', 'GitHub Actions', 'Terraform', 'Prometheus'],
+      description: 'Zero-downtime infrastructure engineering: automated deployment pipelines, canary releases, and cluster monitoring.',
+      status: 'active',
+    },
+    {
+      code: 'DEV-DB-501',
+      name: 'Distributed Database Systems, MongoDB Sharding & High-Concurrency Scaling',
+      category: 'Data & Backend Architecture',
+      duration: 3,
+      durationUnit: 'months',
+      totalClasses: 36,
+      fee: 20000,
+      skills: ['MongoDB Sharding', 'PostgreSQL', 'Redis Clusters', 'ACID Transactions', 'Query Optimization'],
+      description: 'Backend database architecture: scaling multi-tenant databases, transactional consistency, and query optimization.',
+      status: 'active',
+    },
+  ];
+
+  for (const c of softwareCourses) {
+    let cDoc = await CourseModel.findOne({ tenantId, code: c.code });
+    if (!cDoc) {
+      await CourseModel.create({
+        tenantId,
+        branchId: branch._id,
+        ...c,
+      });
+      console.log(`[SEED] Software Course created: ${c.name}`);
+    }
+  }
+
+  // 14. Seed 5 Client Appointments with Specialist Assignment
+  const rheaStaff = await StaffModel.findOne({ tenantId, email: 'staff@blossom.com' });
+  const sumanStaff = await StaffModel.findOne({ tenantId, email: 'suman@blossom.com' });
+  const priyaStaff = await StaffModel.findOne({ tenantId, email: 'priya@blossom.com' });
+  const rekhaStaff = await StaffModel.findOne({ tenantId, email: 'rekha@blossom.com' });
+  const aartiStaff = await StaffModel.findOne({ tenantId, email: 'aarti@blossom.com' });
+
+  const apptList = [
+    {
+      appointmentNumber: 'APT-2026-001',
+      date: new Date().toISOString().split('T')[0],
+      scheduledStartTime: '10:30',
+      scheduledEndTime: '11:15',
+      staffId: rheaStaff ? rheaStaff._id : null,
+      status: 'CONFIRMED',
+      serviceMode: 'IN_STORE',
+      services: [
+        {
+          name: 'Signature Silk Blowout & Keratin Wash',
+          price: 1500,
+          durationMinutes: 45,
+        },
+      ],
+      totalAmount: 1500,
+      paidAmount: 1500,
+    },
+    {
+      appointmentNumber: 'APT-2026-002',
+      date: new Date().toISOString().split('T')[0],
+      scheduledStartTime: '12:00',
+      scheduledEndTime: '13:00',
+      staffId: rekhaStaff ? rekhaStaff._id : null,
+      status: 'IN_PROGRESS',
+      serviceMode: 'IN_STORE',
+      services: [
+        {
+          name: 'Gold Glow Radiance Facial',
+          price: 2500,
+          durationMinutes: 60,
+        },
+      ],
+      totalAmount: 2500,
+      paidAmount: 1000,
+    },
+    {
+      appointmentNumber: 'APT-2026-003',
+      date: new Date().toISOString().split('T')[0],
+      scheduledStartTime: '14:30',
+      scheduledEndTime: '17:30',
+      staffId: sumanStaff ? sumanStaff._id : null,
+      status: 'CONFIRMED',
+      serviceMode: 'IN_STORE',
+      services: [
+        {
+          name: 'Royal Bridal Couture Makeover',
+          price: 12000,
+          durationMinutes: 180,
+        },
+      ],
+      totalAmount: 12000,
+      paidAmount: 5000,
+    },
+    {
+      appointmentNumber: 'APT-2026-004',
+      date: new Date().toISOString().split('T')[0],
+      scheduledStartTime: '18:00',
+      scheduledEndTime: '19:00',
+      staffId: priyaStaff ? priyaStaff._id : null,
+      status: 'SCHEDULED',
+      serviceMode: 'IN_STORE',
+      services: [
+        {
+          name: 'Aromatherapy Balinese Deep Tissue Massage',
+          price: 3200,
+          durationMinutes: 60,
+        },
+      ],
+      totalAmount: 3200,
+      paidAmount: 0,
+    },
+    {
+      appointmentNumber: 'APT-2026-005',
+      date: new Date().toISOString().split('T')[0],
+      scheduledStartTime: '19:30',
+      scheduledEndTime: '20:30',
+      staffId: aartiStaff ? aartiStaff._id : null,
+      status: 'COMPLETED',
+      serviceMode: 'HOME_SERVICE',
+      services: [
+        {
+          name: 'Traditional Rajasthani Mehendi & Draping',
+          price: 4500,
+          durationMinutes: 60,
+        },
+      ],
+      totalAmount: 4500,
+      paidAmount: 4500,
+    },
+  ];
+
+  for (const appt of apptList) {
+    let aDoc = await AppointmentModel.findOne({ tenantId, appointmentNumber: appt.appointmentNumber });
+    if (!aDoc) {
+      await AppointmentModel.create({
+        tenantId,
+        branchId: branch._id,
+        customerId: customerProfile._id,
+        ...appt,
+      });
+      console.log(`[SEED] Appointment created: ${appt.appointmentNumber}`);
+    }
   }
 
   // 9. Seed Master SuperAdmin User

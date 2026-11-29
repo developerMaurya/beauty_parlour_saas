@@ -5,7 +5,7 @@
  * @module frontend/src/modules/staff/pages/StaffSoftwareInternsPage
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Code,
   GraduationCap,
@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { useStaff } from '../../../context/StaffContext.jsx';
+import { getSoftwareInterns, getSoftwareCourses, createSoftwareIntern } from '../../../services/api/staff/dashboardFetcher.js';
 
 export default function StaffSoftwareInternsPage() {
   const { success, error: toastError } = useToast();
@@ -178,6 +179,33 @@ export default function StaffSoftwareInternsPage() {
     },
   ]);
 
+  // Fetch initial interns and curriculum from backend
+  useEffect(() => {
+    let isMounted = true;
+    const fetchData = async () => {
+      try {
+        const [internsRes, coursesRes] = await Promise.all([
+          getSoftwareInterns().catch(() => null),
+          getSoftwareCourses().catch(() => null),
+        ]);
+        if (isMounted) {
+          if (internsRes?.data?.data && internsRes.data.data.length > 0) {
+            setStudents(internsRes.data.data);
+          }
+          if (coursesRes?.data?.data && coursesRes.data.data.length > 0) {
+            setCurriculum(coursesRes.data.data);
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load software interns data:', err);
+      }
+    };
+    fetchData();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // New Student Modal Form State
   const [newStudentForm, setNewStudentForm] = useState({
     name: '',
@@ -190,7 +218,7 @@ export default function StaffSoftwareInternsPage() {
     projectAssigned: '',
   });
 
-  const handleAddStudent = (e) => {
+  const handleAddStudent = async (e) => {
     e.preventDefault();
     const added = {
       id: `DEV-INT-0${students.length + 1}`,
@@ -209,6 +237,13 @@ export default function StaffSoftwareInternsPage() {
       progress: 10,
       status: 'ACTIVE',
     };
+
+    try {
+      await createSoftwareIntern(added);
+    } catch (err) {
+      console.warn('Backend sync error:', err);
+    }
+
     setStudents([added, ...students]);
     success(`Intern "${newStudentForm.name}" registered successfully!`);
     setShowAddModal(false);
@@ -855,3 +890,4 @@ export default function StaffSoftwareInternsPage() {
     </div>
   );
 }
+

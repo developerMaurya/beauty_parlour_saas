@@ -19,3 +19,8 @@ export const getSoftwareDashboard = () => client.get('/staff/dashboard/software'
 export const getEventDashboard = () => client.get('/staff/dashboard/event');
 export const getPlottingDashboard = () => client.get('/staff/dashboard/plotting');
 
+// Software Tech Interns & Courses Curriculum
+export const getSoftwareInterns = () => client.get('/staff/dashboard/software/interns');
+export const createSoftwareIntern = (data) => client.post('/staff/software/interns', data);
+export const getSoftwareCourses = () => client.get('/staff/dashboard/software/courses');
+

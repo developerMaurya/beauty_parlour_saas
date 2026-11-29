@@ -75,6 +75,9 @@ router.get('/dashboard/birthdays', dashCtrl.getDashboardBirthdays);
 router.get('/dashboard/leaves', dashCtrl.getDashboardLeaves);
 router.get('/dashboard/pending-requests', dashCtrl.getDashboardPendingRequests);
 router.get('/dashboard/software', dashCtrl.getDashboardSoftware);
+router.get('/dashboard/software/interns', dashCtrl.getDashboardSoftwareInterns);
+router.post('/dashboard/software/interns', dashCtrl.createDashboardSoftwareIntern);
+router.get('/dashboard/software/courses', dashCtrl.getDashboardSoftwareCourses);
 router.get('/dashboard/event', dashCtrl.getDashboardEvent);
 router.get('/dashboard/plotting', dashCtrl.getDashboardPlotting);
 
