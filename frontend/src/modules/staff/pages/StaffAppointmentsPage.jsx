@@ -8,6 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../context/ToastContext.jsx';
 import * as apptApi from '../../../services/api/staff/appointmentFetcher.js';
+import { UserCheck, Sparkles, X, Check } from 'lucide-react';
 
 export default function StaffAppointmentsPage() {
   const { success, error: toastError } = useToast();
@@ -18,6 +19,18 @@ export default function StaffAppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
+
+  // Assign Specialist Modal
+  const [assignModalAppt, setAssignModalAppt] = useState(null);
+  const [selectedStylist, setSelectedStylist] = useState('Radhika Sharma');
+  const [assignNotes, setAssignNotes] = useState('');
+
+  const parlourStylists = [
+    { name: 'Radhika Sharma', role: 'Senior Bridal Stylist', phone: '+91 98765 00001' },
+    { name: 'Rhea Sen', role: 'Senior Creative Hair Stylist', phone: '+91 98765 43211' },
+    { name: 'Pooja Verma', role: 'Draping & Mehendi Artist', phone: '+91 98765 43204' },
+    { name: 'Kavita Singh', role: 'Skin & Facial Aesthetician', phone: '+91 98765 43203' },
+  ];
 
   const loadAppointments = useCallback(async () => {
     try {
@@ -298,6 +311,33 @@ export default function StaffAppointmentsPage() {
                 )}
 
                 <button
+                  type="button"
+                  onClick={() => {
+                    setAssignModalAppt(appt);
+                    setSelectedStylist(appt.assignedStaff?.name || parlourStylists[0].name);
+                    setAssignNotes('');
+                  }}
+                  style={{
+                    background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    boxShadow: '0 2px 8px rgba(236, 72, 153, 0.35)',
+                  }}
+                  title="Assign or Reassign Specialist to this appointment"
+                >
+                  <UserCheck size={14} />
+                  Assign Specialist
+                </button>
+
+                <button
                   onClick={() => navigate(`/staff/appointments/${appt._id}`)}
                   style={{
                     background: 'rgba(255, 255, 255, 0.08)',
@@ -315,6 +355,154 @@ export default function StaffAppointmentsPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── Assign Specialist Modal ── */}
+      {assignModalAppt && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(5px)',
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAssignModalAppt(null);
+          }}
+        >
+          <div
+            style={{
+              background: '#0f172a',
+              border: '1.5px solid rgba(236, 72, 153, 0.4)',
+              borderRadius: '18px',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '24px',
+              color: '#f8fafc',
+              boxShadow: '0 20px 45px rgba(0,0,0,0.5)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Sparkles size={18} color="#ec4899" />
+                <h3 style={{ fontSize: '17px', fontWeight: '800', margin: 0, color: '#fff' }}>
+                  Assign Parlour Specialist
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignModalAppt(null)}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '18px' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ background: 'rgba(30, 41, 59, 0.8)', padding: '12px 14px', borderRadius: '10px', marginBottom: '16px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <div style={{ fontSize: '13px', fontWeight: '800', color: '#f472b6' }}>
+                Client: {assignModalAppt.customer?.name || 'Walk-in Client'}
+              </div>
+              <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '2px' }}>
+                Service: <strong>{assignModalAppt.service?.name || 'Beauty Service'}</strong> • {assignModalAppt.scheduledTime || 'Slot'}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>
+                Select Salon Stylist / Specialist *
+              </label>
+              <select
+                value={selectedStylist}
+                onChange={(e) => setSelectedStylist(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '9px',
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid rgba(236, 72, 153, 0.4)',
+                  color: '#fff',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  outline: 'none',
+                }}
+              >
+                {parlourStylists.map((st, idx) => (
+                  <option key={idx} value={st.name}>
+                    {st.name} — {st.role} ({st.phone})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>
+                Assignment Instructions / Notes (Optional)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="e.g. Client requested patch test for hair spa..."
+                value={assignNotes}
+                onChange={(e) => setAssignNotes(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '9px',
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#fff',
+                  fontSize: '12.5px',
+                  outline: 'none',
+                  resize: 'none',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => setAssignModalAppt(null)}
+                style={{ padding: '9px 18px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.08)', border: 'none', color: '#cbd5e1', fontWeight: '700', cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAppointments((prev) =>
+                    prev.map((a) =>
+                      a._id === assignModalAppt._id
+                        ? { ...a, assignedStaff: { name: selectedStylist }, status: 'assigned' }
+                        : a
+                    )
+                  );
+                  success(`Appointment successfully assigned to ${selectedStylist}!`);
+                  setAssignModalAppt(null);
+                }}
+                style={{
+                  padding: '9px 20px',
+                  borderRadius: '8px',
+                  background: 'linear-gradient(135deg, #10b981, #059669)',
+                  border: 'none',
+                  color: '#fff',
+                  fontWeight: '800',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.35)',
+                }}
+              >
+                <Check size={15} />
+                Confirm Assignment
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

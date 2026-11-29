@@ -279,6 +279,154 @@ export default function StaffDashboardPage() {
         </div>
       </div>
 
+      {/* ── Parlour Quick Operations Launchpad ── */}
+      <div
+        style={{
+          background: 'rgba(30, 41, 59, 0.75)',
+          border: '1px solid rgba(236, 72, 153, 0.3)',
+          borderRadius: '16px',
+          padding: '16px 20px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '800', color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span>⚡</span> Salon Staff Operations & Client Management Desk
+          </div>
+          <span style={{ fontSize: '11px', color: '#94a3b8' }}>All salon modules directly accessible for duty staff</span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+          <button
+            type="button"
+            onClick={() => navigate('/staff/appointments')}
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'rgba(236, 72, 153, 0.12)',
+              border: '1px solid rgba(236, 72, 153, 0.35)',
+              color: '#f8fafc',
+              fontWeight: '700',
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '16px' }}>📅</span>
+            <div>
+              <div>Appointments</div>
+              <div style={{ fontSize: '10px', color: '#f472b6' }}>Assign Specialist</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/staff/products')}
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
+              color: '#f8fafc',
+              fontWeight: '700',
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '16px' }}>🛍️</span>
+            <div>
+              <div>Parlour Products</div>
+              <div style={{ fontSize: '10px', color: '#34d399' }}>POS Retail Billing</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/staff/students')}
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'rgba(139, 92, 246, 0.12)',
+              border: '1px solid rgba(139, 92, 246, 0.35)',
+              color: '#f8fafc',
+              fontWeight: '700',
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '16px' }}>🎓</span>
+            <div>
+              <div>Academy Students</div>
+              <div style={{ fontSize: '10px', color: '#c084fc' }}>Courses & Dues</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/staff/customers')}
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'rgba(56, 189, 248, 0.12)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              color: '#f8fafc',
+              fontWeight: '700',
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '16px' }}>👥</span>
+            <div>
+              <div>Customer CRM</div>
+              <div style={{ fontSize: '10px', color: '#38bdf8' }}>Client Registry</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/staff/services')}
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'rgba(245, 158, 11, 0.12)',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              color: '#f8fafc',
+              fontWeight: '700',
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '16px' }}>✨</span>
+            <div>
+              <div>Salon Services</div>
+              <div style={{ fontSize: '10px', color: '#fbbf24' }}>Price & Duration</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
       {/* KPI Cards Grid */}
       <div
         style={{

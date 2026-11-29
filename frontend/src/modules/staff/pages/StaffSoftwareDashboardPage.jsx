@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Code2,
   GitPullRequest,
@@ -21,6 +22,8 @@ import {
   ExternalLink,
   GitBranch,
   RefreshCw,
+  GraduationCap,
+  BookOpen,
 } from 'lucide-react';
 import { useStaff } from '../../../context/StaffContext.jsx';
 import * as dashApi from '../../../services/api/staff/dashboardFetcher.js';
@@ -30,6 +33,7 @@ import { useToast } from '../../../context/ToastContext.jsx';
 export default function StaffSoftwareDashboardPage() {
   const { staffUser, staffProfile } = useStaff();
   const { success, error: toastError } = useToast();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [clockLoading, setClockLoading] = useState(false);
@@ -393,8 +397,64 @@ export default function StaffSoftwareDashboardPage() {
           </div>
         </div>
 
-        {/* Right Column: Microservice Health & Quick Worklog */}
+        {/* Right Column: Training Interns & Microservice Health & Quick Worklog */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Tech Interns & Course Mentoring Desk */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(30, 41, 59, 0.8) 100%)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              borderRadius: '16px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <GraduationCap className="w-5 h-5 text-sky-400" />
+                Training & Interns Desk
+              </h3>
+              <span style={{ fontSize: '11px', fontWeight: '800', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>
+                4 Active
+              </span>
+            </div>
+            <p style={{ fontSize: '12px', color: '#cbd5e1', margin: 0 }}>
+              Track industrial training students, syllabus progress ("Kya Padhana Hai") & PR code reviews.
+            </p>
+            <div style={{ background: 'rgba(15, 23, 42, 0.6)', borderRadius: '8px', padding: '10px 12px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+              <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Active Track Topics</div>
+              <div style={{ fontSize: '12.5px', color: '#f1f5f9', fontWeight: '700', marginTop: '2px' }}>
+                MERN Stack · MongoDB Aggregations & Docker
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/staff/interns')}
+              style={{
+                width: '100%',
+                padding: '9px 14px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+                color: '#fff',
+                border: 'none',
+                fontWeight: '800',
+                fontSize: '12.5px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.35)',
+              }}
+            >
+              <BookOpen size={14} />
+              Open Interns Desk & Syllabus →
+            </button>
+          </div>
+
           {/* Quick Worklog Logger */}
           <div
             style={{

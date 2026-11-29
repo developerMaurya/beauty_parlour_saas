@@ -49,42 +49,26 @@ export default function StaffLoginPage() {
     }
   };
 
-  // 4 Business Vertical Demo Accounts (Staff / Employee only - Rent excluded per requirements)
+  // 2 Core Business Verticals: Parlour Staff & Software Hub Staff (Event staff excluded per instructions)
   const demoAccounts = [
     {
       id: 'PARLOUR',
-      label: 'Parlour Stylist',
+      label: 'Golden Beauty Parlour Staff',
+      sublabel: 'Appointments, Salon POS, Services & Academy Students',
       emoji: '💄',
       email: 'staff@blossom.com',
       password: 'Staff@123',
-      color: '#c084fc',
+      color: '#ec4899',
       route: '/staff/dashboard',
     },
     {
-      id: 'EVENTS',
-      label: 'Event Operations Lead',
-      emoji: '🔱',
-      email: 'vikram.event@kashiservice.com',
-      password: 'Staff@123',
-      color: '#fbbf24',
-      route: '/staff/event-dashboard',
-    },
-    {
-      id: 'PLOTTING',
-      label: 'Real Estate Sales Officer',
-      emoji: '🏡',
-      email: 'rajesh.plot@kashiservice.com',
-      password: 'Staff@123',
-      color: '#4ade80',
-      route: '/staff/plotting-dashboard',
-    },
-    {
       id: 'SOFTWARE',
-      label: 'Software Engineer',
+      label: 'RB Software Hub Developer',
+      sublabel: 'Sprint Tasks, Tech Interns & Training Curriculum, Attendance',
       emoji: '💻',
       email: 'aman.dev@kashiservice.com',
       password: 'Staff@123',
-      color: '#38bdf8',
+      color: '#0284c7',
       route: '/staff/software-dashboard',
     },
   ];
@@ -111,11 +95,7 @@ export default function StaffLoginPage() {
 
     if (res.success) {
       const biz = (res.data?.user?.targetBusiness || 'PARLOUR').toUpperCase();
-      if (biz === 'EVENTS') {
-        navigate('/staff/event-dashboard');
-      } else if (biz === 'PLOTTING') {
-        navigate('/staff/plotting-dashboard');
-      } else if (biz === 'SOFTWARE') {
+      if (biz === 'SOFTWARE') {
         navigate('/staff/software-dashboard');
       } else {
         navigate('/staff/dashboard');
@@ -181,13 +161,13 @@ export default function StaffLoginPage() {
             borderRadius: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#7e22ce' }}>
-              ⚡ 1-Click Auto Fill Vertical Test Staff
+              ⚡ Select Your Staff Role to Auto-Fill Login
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {demoAccounts.map((acc) => {
               const isSelected = selectedDemo === acc.id;
               return (
@@ -198,24 +178,28 @@ export default function StaffLoginPage() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
+                    gap: '12px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
                     border: isSelected ? `2px solid ${acc.color}` : '1px solid #e2e8f0',
                     background: isSelected ? '#ffffff' : '#f8fafc',
                     color: '#0f172a',
-                    fontSize: '12px',
-                    fontWeight: isSelected ? '750' : '600',
                     cursor: 'pointer',
                     textAlign: 'left',
-                    boxShadow: isSelected ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                    boxShadow: isSelected ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <span style={{ fontSize: '15px' }}>{acc.emoji}</span>
-                  <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    <div style={{ fontSize: '11.5px', fontWeight: '750', color: isSelected ? '#0f172a' : '#334155' }}>{acc.label}</div>
+                  <span style={{ fontSize: '24px' }}>{acc.emoji}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '13px', fontWeight: '800', color: isSelected ? acc.color : '#0f172a' }}>{acc.label}</div>
+                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>{acc.sublabel}</div>
                   </div>
+                  {isSelected && (
+                    <span style={{ fontSize: '11px', fontWeight: '800', color: acc.color, background: `${acc.color}15`, padding: '2px 8px', borderRadius: '6px' }}>
+                      Selected ✓
+                    </span>
+                  )}
                 </button>
               );
             })}

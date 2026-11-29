@@ -97,38 +97,25 @@ export default function StaffLayout() {
     customerIcon: '👥',
   };
 
-  // Dynamic Role & Vertical Navigation for Parlour, Software, Event, Plotting
+  // Dynamic Role & Vertical Navigation for Parlour Staff & Software Dev Staff
   const getVerticalOperations = () => {
     if (vertical === 'SOFTWARE') {
       return [
         { label: 'Engineer Workspace', path: '/staff/software-dashboard', icon: '💻' },
-        { label: 'Software Clients', path: '/staff/customers', icon: '👥' },
+        { label: 'Training & Tech Interns', path: '/staff/interns', icon: '🎓' },
         { label: 'Sprint & Tasks', path: '/staff/tasks', icon: '⚡' },
         { label: 'Docs & Tech Stack', path: '/staff/documents', icon: '📑' },
       ];
     }
-    if (vertical === 'EVENTS') {
-      return [
-        { label: 'Event Crew Desk', path: '/staff/event-dashboard', icon: '🔱' },
-        { label: 'Event Clients', path: '/staff/customers', icon: '👑' },
-        { label: 'Stage Tasks & Rigs', path: '/staff/tasks', icon: '🎪' },
-        { label: 'Inventory & Equipment', path: '/staff/inventory', icon: '📦' },
-      ];
-    }
-    if (vertical === 'PLOTTING') {
-      return [
-        { label: 'Plotting Field Desk', path: '/staff/plotting-dashboard', icon: '🏡' },
-        { label: 'Property Buyers', path: '/staff/customers', icon: '🤝' },
-        { label: 'Site Visits & Leads', path: '/staff/tasks', icon: '📍' },
-      ];
-    }
-    // Default: PARLOUR
+    // Default: PARLOUR (Comprehensive Beauty & Salon Operations)
     return [
       { label: 'Salon Dashboard', path: '/staff/dashboard', icon: '💄' },
-      { label: 'Salon Customers', path: '/staff/customers', icon: '👥' },
-      { label: 'Appointments', path: '/staff/appointments', icon: '📅' },
-      { label: 'Home Services', path: '/staff/home-services', icon: '🚗' },
+      { label: 'Appointments & Staff Assign', path: '/staff/appointments', icon: '📅' },
+      { label: 'Salon Customer CRM', path: '/staff/customers', icon: '👥' },
+      { label: 'Academy Students', path: '/staff/students', icon: '🎓' },
+      { label: 'Parlour Products & POS', path: '/staff/products', icon: '🛍️' },
       { label: 'Salon Services Catalog', path: '/staff/services', icon: '✨' },
+      { label: 'Home Beauty Visits', path: '/staff/home-services', icon: '🚗' },
     ];
   };
 
@@ -143,6 +130,9 @@ export default function StaffLayout() {
         { label: 'Staff Attendance', path: '/staff/attendance', icon: '⏱️' },
         { label: 'Leave Requests', path: '/staff/leaves', icon: '🏖️' },
         { label: 'Salary & Payslips', path: '/staff/salary', icon: '💰' },
+        ...(vertical === 'SOFTWARE'
+          ? [{ label: 'Birthdays & Announcements', path: '/staff/notifications', icon: '🎂' }]
+          : []),
       ],
     },
   ];

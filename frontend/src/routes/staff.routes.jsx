@@ -42,6 +42,9 @@ import StaffReportsPage from '../modules/staff/pages/StaffReportsPage.jsx';
 import StaffSettingsPage from '../modules/staff/pages/StaffSettingsPage.jsx';
 import StaffSecurityPage from '../modules/staff/pages/StaffSecurityPage.jsx';
 import StaffCRMPage from '../modules/staff/pages/StaffCRMPage.jsx';
+import StaffStudentsPage from '../modules/staff/pages/StaffStudentsPage.jsx';
+import StaffProductsPOSPage from '../modules/staff/pages/StaffProductsPOSPage.jsx';
+import StaffSoftwareInternsPage from '../modules/staff/pages/StaffSoftwareInternsPage.jsx';
 
 function StaffIndexRedirect() {
   const storedUser = (() => {
@@ -52,8 +55,6 @@ function StaffIndexRedirect() {
     }
   })();
   const biz = (storedUser?.targetBusiness || 'PARLOUR').toUpperCase();
-  if (biz === 'EVENTS') return <Navigate to="/staff/event-dashboard" replace />;
-  if (biz === 'PLOTTING') return <Navigate to="/staff/plotting-dashboard" replace />;
   if (biz === 'SOFTWARE') return <Navigate to="/staff/software-dashboard" replace />;
   return <Navigate to="/staff/dashboard" replace />;
 }
@@ -90,6 +91,12 @@ export const StaffRoutes = (
       <Route path="crm" element={<StaffCRMPage />} />
       <Route path="customers" element={<StaffCustomersPage />} />
       <Route path="customers/:id" element={<StaffCustomerDetailPage />} />
+      <Route path="students" element={<StaffStudentsPage />} />
+      <Route path="academy" element={<StaffStudentsPage />} />
+      <Route path="products" element={<StaffProductsPOSPage />} />
+      <Route path="sales" element={<StaffProductsPOSPage />} />
+      <Route path="interns" element={<StaffSoftwareInternsPage />} />
+      <Route path="tech-students" element={<StaffSoftwareInternsPage />} />
       <Route path="services" element={<StaffServicesPage />} />
       <Route path="packages" element={<StaffPackagesOffersPage />} />
       <Route path="offers" element={<StaffPackagesOffersPage />} />
