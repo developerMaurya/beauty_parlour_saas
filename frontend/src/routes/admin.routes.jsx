@@ -115,6 +115,8 @@ export const AdminRoutes = (
       <Route path="parlour-payments" element={<Navigate to="/admin/golden-beauty-parlour" replace />} />
       <Route path="parlour-ledger" element={<Navigate to="/admin/golden-beauty-parlour" replace />} />
       <Route path="parlour-assignments" element={<AdminParlourDashboard defaultTab="assignments" />} />
+      <Route path="parlour-queue" element={<AdminParlourDashboard defaultTab="queue" />} />
+      <Route path="parlour-slots" element={<AdminParlourDashboard defaultTab="queue" />} />
       <Route path="parlour-salary" element={<AdminParlourDashboard defaultTab="salary" />} />
       <Route path="parlour-payroll" element={<AdminParlourDashboard defaultTab="salary" />} />
       <Route path="parlour-attendance" element={<Navigate to="/admin/golden-beauty-parlour" replace />} />

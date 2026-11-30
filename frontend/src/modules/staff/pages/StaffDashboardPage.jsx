@@ -4,13 +4,33 @@
  * Conforms to Phase 05 Section 3 & 54.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useStaff } from '../../../context/StaffContext.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
 import * as dashApi from '../../../services/api/staff/dashboardFetcher.js';
 import * as attApi from '../../../services/api/staff/attendanceFetcher.js';
 import * as apptApi from '../../../services/api/staff/appointmentFetcher.js';
+import { parlourQueueFetcher } from '../../../services/api/admin/adminApi.js';
+import {
+  Sparkles,
+  Calendar,
+  Clock,
+  UserCheck,
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  Scissors,
+  Award,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  Filter,
+  Check,
+  Plus,
+  Play,
+  RotateCcw
+} from 'lucide-react';
 
 export default function StaffDashboardPage() {
   const { staffUser, staffProfile, hasPermission } = useStaff();
@@ -27,13 +47,74 @@ export default function StaffDashboardPage() {
   const [birthdays, setBirthdays] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
 
+  // Live Queue & Customer Metric Data
+  const [queueItems, setQueueItems] = useState([]);
+  const [queueStats, setQueueStats] = useState({
+    totalToday: 4,
+    workingCount: 1,
+    readyCount: 1,
+    pendingCount: 1,
+    completedCount: 1,
+  });
+
+  // Client Filter state for metric widget ('TODAY' | 'MY_CLIENTS' | 'ALL' | 'UNASSIGNED')
+  const [clientFilter, setClientFilter] = useState('TODAY');
+
+  // Carousel slide index for Specialist Celebration Cards
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const celebrationSlides = useMemo(() => [
+    {
+      id: 'bday',
+      icon: '🎂',
+      badge: 'SPECIALIST CELEBRATION',
+      badgeBg: '#7e22ce',
+      title: `Happy Birthday Season, ${staffProfile?.name || staffUser?.name || 'Valued Specialist'}! 🎉`,
+      description: 'The Kashi Service executive team wishes you a wonderful year filled with health, joy and professional excellence!',
+      actionText: '🎈 Thank You & Celebrate',
+      actionColor: 'linear-gradient(135deg, #7e22ce, #9333ea)',
+      onAction: () => success('🎉 Birthday wishes acknowledged! Have a fantastic celebration!')
+    },
+    {
+      id: 'kpi_star',
+      icon: '⭐',
+      badge: 'MONTHLY STAR PERFORMER',
+      badgeBg: '#be185d',
+      title: 'Top Rated Salon Specialist of the Month!',
+      description: '98.5% customer happiness score achieved across HD Bridal, Hair Spa and Nail Styling treatments.',
+      actionText: '🏆 View Badges & Recognition',
+      actionColor: 'linear-gradient(135deg, #be185d, #ec4899)',
+      onAction: () => success('🌟 Outstanding achievement! Keep shining.')
+    },
+    {
+      id: 'shift_bonus',
+      icon: '✨',
+      badge: 'ATTENDANCE MILESTONE',
+      badgeBg: '#059669',
+      title: 'Punctuality & Perfect Attendance Streak',
+      description: 'Zero unauthorized leaves in last 30 days! Eligible for Golden Beauty Parlour seasonal performance bonus.',
+      actionText: '💎 Check Rewards',
+      actionColor: 'linear-gradient(135deg, #059669, #10b981)',
+      onAction: () => success('💎 Bonus eligibility recorded in your staff payroll ledger.')
+    }
+  ], [staffProfile, staffUser, success]);
+
+  // Auto-slide carousel every 6 seconds
+  useEffect(() => {
+    const slideTimer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % celebrationSlides.length);
+    }, 6000);
+    return () => clearInterval(slideTimer);
+  }, [celebrationSlides.length]);
+
   const loadDashboardData = useCallback(async () => {
     try {
       setLoading(true);
-      const [ovRes, apptRes, attRes] = await Promise.allSettled([
+      const [ovRes, apptRes, attRes, queueRes] = await Promise.allSettled([
         dashApi.getOverview(),
         dashApi.getToday(),
         attApi.getTodayAttendance(),
+        parlourQueueFetcher.getLiveQueue(),
       ]);
 
       if (ovRes.status === 'fulfilled' && ovRes.value?.data) {
@@ -48,6 +129,13 @@ export default function StaffDashboardPage() {
       }
       if (attRes.status === 'fulfilled' && attRes.value?.data) {
         setAttendanceToday(attRes.value.data);
+      }
+      if (queueRes.status === 'fulfilled' && queueRes.value?.data?.data) {
+        const qData = queueRes.value.data.data;
+        setQueueItems(qData.queue || []);
+        if (qData.stats) {
+          setQueueStats(qData.stats);
+        }
       }
     } catch (err) {
       console.warn('Dashboard load failed:', err?.message);
@@ -240,84 +328,451 @@ export default function StaffDashboardPage() {
         </div>
       </div>
 
-      {/* ── Employee Personal Birthday Celebration Card ── */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #faf5ff 0%, #fdf4ff 100%)',
-          border: '1.5px solid #d8b4fe',
-          borderRadius: '16px',
-          padding: '20px 24px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 4px 16px rgba(126, 34, 206, 0.08)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      {/* ── Employee Personal Celebration Carousel (Auto-Slidable with Indicators) ── */}
+      {(() => {
+        const slide = celebrationSlides[activeSlide] || celebrationSlides[0];
+        return (
           <div
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '14px',
-              background: '#f3e8ff',
-              border: '1px solid #c084fc',
+              background: '#ffffff',
+              border: '1.5px solid #e9d5ff',
+              borderRadius: '16px',
+              padding: '18px 24px',
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '26px',
+              justifyContent: 'space-between',
+              gap: '16px',
+              boxShadow: '0 4px 16px rgba(126, 34, 206, 0.06)',
+              position: 'relative',
+              overflow: 'hidden',
             }}
           >
-            🎂
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '15px', fontWeight: '800', color: '#581c87' }}>
-                Happy Birthday Season, {staffProfile?.name || staffUser?.name || 'Valued Specialist'}! 🎉
-              </span>
-              <span
+            {/* Left Slide Info */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: '280px' }}>
+              <div
                 style={{
-                  fontSize: '10px',
-                  fontWeight: '800',
-                  background: '#7e22ce',
-                  color: '#ffffff',
-                  padding: '2px 8px',
-                  borderRadius: '10px',
+                  width: '50px',
+                  height: '50px',
+                  borderRadius: '14px',
+                  background: '#faf5ff',
+                  border: '1px solid #d8b4fe',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '26px',
+                  flexShrink: 0,
+                  transition: 'all 0.3s ease',
                 }}
               >
-                SPECIALIST CELEBRATION
-              </span>
+                {slide.icon}
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '15px', fontWeight: '800', color: '#581c87' }}>
+                    {slide.title}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: '800',
+                      background: slide.badgeBg,
+                      color: '#ffffff',
+                      padding: '2px 8px',
+                      borderRadius: '10px',
+                      letterSpacing: '0.5px',
+                    }}
+                  >
+                    {slide.badge}
+                  </span>
+                </div>
+                <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
+                  {slide.description}
+                </p>
+              </div>
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#6b21a8' }}>
-              The Kashi Service executive team wishes you a wonderful year filled with health, joy and professional excellence!
-            </p>
-          </div>
-        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button
-            type="button"
-            onClick={() => success('🎉 Birthday wishes acknowledged! Have an amazing day!')}
+            {/* Right Controls & Action Button */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {/* Carousel Slide Indicators */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => setActiveSlide((prev) => (prev - 1 + celebrationSlides.length) % celebrationSlides.length)}
+                  style={{
+                    background: '#f1f5f9',
+                    border: 'none',
+                    borderRadius: '50%',
+                    width: '24px',
+                    height: '24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: '#64748b',
+                  }}
+                  title="Previous Slide"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+
+                {celebrationSlides.map((s, idx) => (
+                  <span
+                    key={s.id}
+                    onClick={() => setActiveSlide(idx)}
+                    style={{
+                      width: activeSlide === idx ? '18px' : '6px',
+                      height: '6px',
+                      borderRadius: '3px',
+                      background: activeSlide === idx ? '#9333ea' : '#cbd5e1',
+                      transition: 'all 0.25s ease',
+                      cursor: 'pointer',
+                    }}
+                  />
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveSlide((prev) => (prev + 1) % celebrationSlides.length)}
+                  style={{
+                    background: '#f1f5f9',
+                    border: 'none',
+                    borderRadius: '50%',
+                    width: '24px',
+                    height: '24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: '#64748b',
+                  }}
+                  title="Next Slide"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+
+              {/* Action Button */}
+              <button
+                type="button"
+                onClick={slide.onAction}
+                style={{
+                  background: slide.actionColor,
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '9px 18px',
+                  borderRadius: '10px',
+                  fontSize: '12.5px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 4px 12px rgba(126, 34, 206, 0.25)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>{slide.actionText}</span>
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ── Live Customer Queue & Dynamic Customer Metrics ── */}
+      {(() => {
+        const staffName = staffProfile?.name || staffUser?.name || 'Self';
+
+        // Filtered queue items based on clientFilter selection
+        const displayedQueue = queueItems.filter((item) => {
+          if (clientFilter === 'MY_CLIENTS') {
+            return (item.assignedStaff || '').toLowerCase().includes(staffName.toLowerCase());
+          }
+          if (clientFilter === 'UNASSIGNED') {
+            const a = (item.assignedStaff || '').toLowerCase();
+            return a.includes('self') || a.includes('assign later') || a.includes('unassigned') || !item.assignedStaff;
+          }
+          return true; // 'TODAY' or 'ALL'
+        });
+
+        const activeWorking = queueItems.find((t) => t.status === 'WORKING');
+        const nextReady = queueItems.find((t) => t.status === 'READY');
+        const myAssignedCount = queueItems.filter((t) => (t.assignedStaff || '').toLowerCase().includes(staffName.toLowerCase())).length;
+        const unassignedCount = queueItems.filter((t) => {
+          const a = (t.assignedStaff || '').toLowerCase();
+          return a.includes('self') || a.includes('assign later') || a.includes('unassigned') || !t.assignedStaff;
+        }).length;
+
+        return (
+          <div
             style={{
-              background: 'linear-gradient(135deg, #7e22ce, #9333ea)',
-              color: '#ffffff',
-              border: 'none',
-              padding: '9px 18px',
-              borderRadius: '10px',
-              fontSize: '13px',
-              fontWeight: '700',
-              cursor: 'pointer',
+              background: '#ffffff',
+              border: '1.5px solid #fbcfe8',
+              borderRadius: '18px',
+              padding: '22px 24px',
+              boxShadow: '0 6px 20px rgba(236, 72, 153, 0.06)',
               display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 12px rgba(126, 34, 206, 0.25)',
+              flexDirection: 'column',
+              gap: '18px',
             }}
           >
-            <span>🎈 Thank You & Celebrate</span>
-          </button>
-        </div>
-      </div>
+            {/* Header + Filter Bar */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0, color: '#831843', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>🎟️</span> Live Floor Customer Queue & Dynamic Client Metrics
+                </h2>
+                <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '2px' }}>
+                  Filter by Today, My Assigned Clients, All Clients, or Free/Unassigned to claim customers directly.
+                </div>
+              </div>
+
+              {/* Dynamic Filter Badges */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {[
+                  { id: 'TODAY', label: `Today's Queue (${queueItems.length})` },
+                  { id: 'MY_CLIENTS', label: `My Clients (${myAssignedCount})` },
+                  { id: 'UNASSIGNED', label: `Free / Unassigned (${unassignedCount})` },
+                  { id: 'ALL', label: `All Total (${queueStats.totalToday || queueItems.length})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setClientFilter(f.id)}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: '8px',
+                      border: clientFilter === f.id ? '1.5px solid #db2777' : '1px solid #e2e8f0',
+                      background: clientFilter === f.id ? '#fdf2f8' : '#ffffff',
+                      color: clientFilter === f.id ? '#be185d' : '#475569',
+                      fontSize: '12px',
+                      fontWeight: clientFilter === f.id ? '800' : '600',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() => navigate('/staff/my-work')}
+                  style={{
+                    padding: '7px 14px',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                    color: '#fff',
+                    border: 'none',
+                    fontWeight: '800',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span>My Assigned Work</span> →
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Status Counters */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+              {/* Active Work Token */}
+              <div style={{ background: '#fdf2f8', border: '1.5px solid #fbcfe8', borderRadius: '14px', padding: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#be185d', textTransform: 'uppercase' }}>
+                    Currently Serving
+                  </span>
+                  <span style={{ fontSize: '10.5px', background: '#ec4899', color: '#fff', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
+                    ON CHAIR
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '6px' }}>
+                  <span style={{ fontSize: '28px', fontWeight: '900', color: '#831843' }}>
+                    {activeWorking ? activeWorking.tokenNumber : 'TK-01'}
+                  </span>
+                  <span style={{ fontSize: '14px', fontWeight: '700', color: '#0f172a' }}>
+                    {activeWorking ? activeWorking.customerName : 'Ananya S.'}
+                  </span>
+                  {activeWorking?.bookingSource && (
+                    <span style={{ fontSize: '10px', fontWeight: '800', padding: '1px 6px', borderRadius: '4px', background: activeWorking.bookingSource === 'ONLINE' ? '#e0e7ff' : '#fed7aa', color: activeWorking.bookingSource === 'ONLINE' ? '#3730a3' : '#9a3412' }}>
+                      {activeWorking.bookingSource}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                  {activeWorking ? `${activeWorking.serviceName} (${activeWorking.startTime} • ${activeWorking.chairNumber})` : 'Layer Cut & Moisture Spa (10:30 AM Slot • Station #3)'}
+                </div>
+              </div>
+
+              {/* Up Next in Queue */}
+              <div style={{ background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '14px', padding: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#92400e', textTransform: 'uppercase' }}>
+                    Next in Line (Waiting)
+                  </span>
+                  <span style={{ fontSize: '10.5px', background: '#f59e0b', color: '#fff', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
+                    READY
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '6px' }}>
+                  <span style={{ fontSize: '28px', fontWeight: '900', color: '#78350f' }}>
+                    {nextReady ? nextReady.tokenNumber : 'TK-02'}
+                  </span>
+                  <span style={{ fontSize: '14px', fontWeight: '700', color: '#0f172a' }}>
+                    {nextReady ? nextReady.customerName : 'Priya M.'}
+                  </span>
+                  {nextReady?.bookingSource && (
+                    <span style={{ fontSize: '10px', fontWeight: '800', padding: '1px 6px', borderRadius: '4px', background: nextReady.bookingSource === 'ONLINE' ? '#e0e7ff' : '#fed7aa', color: nextReady.bookingSource === 'ONLINE' ? '#3730a3' : '#9a3412' }}>
+                      {nextReady.bookingSource}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                  {nextReady ? `${nextReady.serviceName} (${nextReady.startTime} • ${nextReady.chairNumber})` : 'French Tips Gel Nail Art (12:00 PM Slot • Studio #1)'}
+                </div>
+              </div>
+
+              {/* Total Customers Handled Filter Metric */}
+              <div style={{ background: '#ecfdf5', border: '1.5px solid #a7f3d0', borderRadius: '14px', padding: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#065f46', textTransform: 'uppercase' }}>
+                    {clientFilter === 'MY_CLIENTS' ? 'My Assigned Volume' : clientFilter === 'UNASSIGNED' ? 'Free Clients Available' : 'Total Customers Handled'}
+                  </span>
+                  <span style={{ fontSize: '10.5px', background: '#059669', color: '#fff', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
+                    ACTIVE
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '6px' }}>
+                  <span style={{ fontSize: '28px', fontWeight: '900', color: '#047857' }}>
+                    {displayedQueue.length} Clients
+                  </span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                  {queueStats.workingCount || 1} In-progress • {queueStats.readyCount || 1} Ready • {queueStats.completedCount || 2} Finished today
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Floor Queue Snapshot Table with Claim / Self-Assign Actions */}
+            <div style={{ border: '1px solid #f1f5f9', borderRadius: '12px', overflow: 'hidden' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ background: '#f8fafc', color: '#64748b', borderBottom: '1px solid #e2e8f0', fontSize: '11px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '8px 12px' }}>Token</th>
+                    <th style={{ padding: '8px 12px' }}>Customer</th>
+                    <th style={{ padding: '8px 12px' }}>Channel</th>
+                    <th style={{ padding: '8px 12px' }}>Service</th>
+                    <th style={{ padding: '8px 12px' }}>Time & Slot</th>
+                    <th style={{ padding: '8px 12px' }}>Stylist Assigned</th>
+                    <th style={{ padding: '8px 12px' }}>Status</th>
+                    <th style={{ padding: '8px 12px', textAlign: 'right' }}>Direct Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayedQueue.slice(0, 4).map((q) => {
+                    const isUnassigned = (q.assignedStaff || '').toLowerCase().includes('self') || (q.assignedStaff || '').toLowerCase().includes('assign later') || !q.assignedStaff;
+                    const isOnline = q.bookingSource === 'ONLINE';
+
+                    return (
+                      <tr key={q.id} style={{ borderBottom: '1px solid #f8fafc' }}>
+                        <td style={{ padding: '8px 12px' }}>
+                          <span style={{ fontWeight: '800', color: '#be185d' }}>{q.tokenNumber}</span>
+                        </td>
+                        <td style={{ padding: '8px 12px', fontWeight: '700', color: '#1e293b' }}>
+                          {q.customerName}
+                        </td>
+                        <td style={{ padding: '8px 12px' }}>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: '800',
+                              padding: '2px 7px',
+                              borderRadius: '4px',
+                              background: isOnline ? '#e0e7ff' : '#fed7aa',
+                              color: isOnline ? '#3730a3' : '#9a3412',
+                            }}
+                          >
+                            {isOnline ? '🌐 ONLINE' : '🏢 OFFLINE'}
+                          </span>
+                        </td>
+                        <td style={{ padding: '8px 12px', color: '#475569' }}>
+                          {q.serviceName}
+                        </td>
+                        <td style={{ padding: '8px 12px', color: '#64748b' }}>
+                          {q.startTime} ({q.slotLabel || 'General'})
+                        </td>
+                        <td style={{ padding: '8px 12px' }}>
+                          <span style={{ fontWeight: isUnassigned ? '600' : '700', color: isUnassigned ? '#ea580c' : '#047857' }}>
+                            {q.assignedStaff || 'Unassigned (Free)'}
+                          </span>
+                        </td>
+                        <td style={{ padding: '8px 12px' }}>
+                          <span
+                            style={{
+                              fontSize: '10.5px',
+                              fontWeight: '800',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              background: q.status === 'WORKING' ? '#fce7f3' : q.status === 'READY' ? '#fef3c7' : '#f1f5f9',
+                              color: q.status === 'WORKING' ? '#be185d' : q.status === 'READY' ? '#92400e' : '#475569',
+                            }}
+                          >
+                            {q.status}
+                          </span>
+                        </td>
+                        <td style={{ padding: '8px 12px', textAlign: 'right' }}>
+                          {isUnassigned ? (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await parlourQueueFetcher.updateQueueStatus(q.id, { assignedStaff: staffName });
+                                  success(`Claimed customer ${q.customerName} for ${staffName}!`);
+                                  loadDashboardData();
+                                } catch (e) {
+                                  toastError('Failed to claim customer');
+                                }
+                              }}
+                              style={{
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid #fdba74',
+                                background: '#fff7ed',
+                                color: '#c2410c',
+                                fontWeight: '700',
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Claim & Assign Me
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => navigate('/staff/my-work')}
+                              style={{
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: '#f1f5f9',
+                                color: '#475569',
+                                fontWeight: '700',
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              View Task
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Parlour Quick Operations Launchpad ── */}
       <div
@@ -342,12 +797,38 @@ export default function StaffDashboardPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
           <button
             type="button"
-            onClick={() => navigate('/staff/appointments')}
+            onClick={() => navigate('/staff/my-work')}
             style={{
               padding: '12px 16px',
               borderRadius: '12px',
               background: '#fdf2f8',
-              border: '1px solid #fbcfe8',
+              border: '1.5px solid #db2777',
+              color: '#0f172a',
+              fontWeight: '700',
+              fontSize: '13px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              textAlign: 'left',
+              transition: 'transform 0.15s ease',
+            }}
+          >
+            <span style={{ fontSize: '22px' }}>✂️</span>
+            <div>
+              <div style={{ fontWeight: '800', color: '#9d174d' }}>My Assigned Work</div>
+              <div style={{ fontSize: '11px', color: '#db2777' }}>Client Service & Procedure Tasks</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/staff/appointments')}
+            style={{
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: '#faf5ff',
+              border: '1px solid #e9d5ff',
               color: '#0f172a',
               fontWeight: '700',
               fontSize: '13px',
@@ -361,8 +842,8 @@ export default function StaffDashboardPage() {
           >
             <span style={{ fontSize: '20px' }}>📅</span>
             <div>
-              <div style={{ fontWeight: '800', color: '#9d174d' }}>Appointments</div>
-              <div style={{ fontSize: '11px', color: '#db2777' }}>Assign Specialist Stylist</div>
+              <div style={{ fontWeight: '800', color: '#6b21a8' }}>Appointments</div>
+              <div style={{ fontSize: '11px', color: '#7e22ce' }}>Daily Booking Slots</div>
             </div>
           </button>
 

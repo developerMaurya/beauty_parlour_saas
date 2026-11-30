@@ -279,6 +279,7 @@ export const TenantAdminLayout = () => {
         { label: 'Appointment Requests', path: '/admin/parlour-appointments', icon: Calendar, badge: 'Bookings' },
         { label: 'Sale', path: '/admin/parlour-sales', icon: ShoppingBag, badge: 'Sale' },
         { label: 'Products & Stock Inventory', path: '/admin/parlour-products', icon: Box, badge: 'Stock' },
+        { label: 'Live Floor Queue & Slots', path: '/admin/parlour-queue', icon: Clock, badge: 'Live Floor' },
         { label: 'Issue Salon Product', path: '/admin/parlour-assignments', icon: Package, badge: 'Issue' },
         { label: 'Salary', path: '/admin/parlour-salary', icon: Users, badge: 'Salary' },
         { label: 'Certificate Generator', path: '/admin/parlour-certificates', icon: Award, badge: 'Certificate' },

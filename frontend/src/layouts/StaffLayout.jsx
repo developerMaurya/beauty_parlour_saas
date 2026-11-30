@@ -77,9 +77,9 @@ export default function StaffLayout() {
       name: 'Golden Beauty Parlour',
       subtitle: staffProfile?.designation || 'Salon Specialist',
       emoji: '💄',
-      gradient: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
-      accentColor: '#ec4899',
-      activeBg: 'linear-gradient(90deg, rgba(236, 72, 153, 0.15), rgba(139, 92, 246, 0.15))',
+      gradient: 'linear-gradient(135deg, #3a034e, #831843 60%, #c9820f)',
+      accentColor: '#831843',
+      activeBg: 'linear-gradient(90deg, rgba(58, 3, 78, 0.12), rgba(131, 24, 67, 0.12))',
       dashboardPath: '/staff/dashboard',
       dashboardLabel: 'Salon Dashboard',
       customerLabel: 'Salon Customers',
@@ -89,9 +89,9 @@ export default function StaffLayout() {
     name: 'Staff Portal',
     subtitle: staffProfile?.designation || 'Specialist',
     emoji: '✂️',
-    gradient: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
-    accentColor: '#ec4899',
-    activeBg: 'linear-gradient(90deg, rgba(236, 72, 153, 0.15), rgba(139, 92, 246, 0.15))',
+    gradient: 'linear-gradient(135deg, #3a034e, #831843 60%, #c9820f)',
+    accentColor: '#831843',
+    activeBg: 'linear-gradient(90deg, rgba(58, 3, 78, 0.12), rgba(131, 24, 67, 0.12))',
     dashboardPath: '/staff/dashboard',
     dashboardLabel: 'Dashboard',
     customerLabel: 'Customers',
@@ -129,14 +129,14 @@ export default function StaffLayout() {
         subTextColor: '#64748b',
         navHoverBg: '#f1f5f9',
         cardBg: '#ffffff',
-        badgeBg: '#faf5ff',
-        badgeBorder: '#e9d5ff',
-        badgeText: '#7e22ce',
+        badgeBg: '#fdf4ff',
+        badgeBorder: '#f0abfc',
+        badgeText: '#3a034e',
         logoBoxBg: '#ffffff',
-        quickActionBg: '#fdf2f8',
-        quickActionBorder: '#fbcfe8',
-        quickActionText: '#db2777',
-        profileAvatarBg: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+        quickActionBg: '#fffbeb',
+        quickActionBorder: '#fde68a',
+        quickActionText: '#a55908',
+        profileAvatarBg: 'linear-gradient(135deg, #3a034e, #831843 60%, #c9820f)',
       };
 
   // Dynamic Role & Vertical Navigation for Parlour Staff & Software Dev Staff
@@ -152,12 +152,12 @@ export default function StaffLayout() {
     // Default: PARLOUR (Comprehensive Beauty & Salon Operations)
     return [
       { label: 'Salon Dashboard', path: '/staff/dashboard', icon: '💄' },
-      { label: 'Appointments & Staff Assign', path: '/staff/appointments', icon: '📅' },
-      { label: 'Salon Customer CRM', path: '/staff/customers', icon: '👥' },
-      { label: 'Academy Students', path: '/staff/students', icon: '🎓' },
+      { label: 'My Assigned Work', path: '/staff/my-work', icon: '✂️' },
+      { label: 'Appointments & Tokens', path: '/staff/appointments', icon: '📅' },
+      { label: 'Academy Students (Limits)', path: '/staff/students', icon: '🎓' },
       { label: 'Parlour Products & POS', path: '/staff/products', icon: '🛍️' },
+      { label: 'Customer Services & Ledger', path: '/staff/customer-services', icon: '📋' },
       { label: 'Salon Services Catalog', path: '/staff/services', icon: '✨' },
-      { label: 'Home Beauty Visits', path: '/staff/home-services', icon: '🚗' },
     ];
   };
 
@@ -478,10 +478,10 @@ export default function StaffLayout() {
 
           {/* Right: Quick Actions & Profile Dropdown */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            {/* Quick Home Service Status Shortcut (Only for Parlour staff) */}
+            {/* Quick POS Shortcut for Parlour staff */}
             {!isSoftware && (
               <NavLink
-                to="/staff/home-services"
+                to="/staff/products"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -496,8 +496,8 @@ export default function StaffLayout() {
                   fontWeight: '700',
                 }}
               >
-                <span>🚗</span>
-                <span className="hide-on-mobile">Home Visit</span>
+                <span>🛍️</span>
+                <span className="hide-on-mobile">Quick POS</span>
               </NavLink>
             )}
 

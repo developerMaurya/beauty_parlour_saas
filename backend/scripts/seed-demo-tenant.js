@@ -849,7 +849,7 @@ export const seedDemoTenant = async () => {
       scheduledStartTime: '10:30',
       scheduledEndTime: '11:15',
       staffId: rheaStaff ? rheaStaff._id : null,
-      status: 'CONFIRMED',
+      status: 'confirmed',
       serviceMode: 'IN_STORE',
       services: [
         {
@@ -867,7 +867,7 @@ export const seedDemoTenant = async () => {
       scheduledStartTime: '12:00',
       scheduledEndTime: '13:00',
       staffId: rekhaStaff ? rekhaStaff._id : null,
-      status: 'IN_PROGRESS',
+      status: 'working',
       serviceMode: 'IN_STORE',
       services: [
         {
@@ -885,7 +885,7 @@ export const seedDemoTenant = async () => {
       scheduledStartTime: '14:30',
       scheduledEndTime: '17:30',
       staffId: sumanStaff ? sumanStaff._id : null,
-      status: 'CONFIRMED',
+      status: 'confirmed',
       serviceMode: 'IN_STORE',
       services: [
         {
@@ -903,7 +903,7 @@ export const seedDemoTenant = async () => {
       scheduledStartTime: '18:00',
       scheduledEndTime: '19:00',
       staffId: priyaStaff ? priyaStaff._id : null,
-      status: 'SCHEDULED',
+      status: 'pending',
       serviceMode: 'IN_STORE',
       services: [
         {
@@ -921,7 +921,7 @@ export const seedDemoTenant = async () => {
       scheduledStartTime: '19:30',
       scheduledEndTime: '20:30',
       staffId: aartiStaff ? aartiStaff._id : null,
-      status: 'COMPLETED',
+      status: 'completed',
       serviceMode: 'HOME_SERVICE',
       services: [
         {

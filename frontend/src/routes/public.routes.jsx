@@ -28,6 +28,7 @@ import PublicAboutPage from '../modules/public/pages/PublicAboutPage.jsx';
 import PublicContactPage from '../modules/public/pages/PublicContactPage.jsx';
 import PublicGalleryPage from '../modules/public/pages/PublicGalleryPage.jsx';
 import PublicAcademyPage from '../modules/public/pages/PublicAcademyPage.jsx';
+import PublicLiveQueueDisplay from '../modules/public/pages/PublicLiveQueueDisplay.jsx';
 
 export const PublicRoutes = (
   <>
@@ -71,6 +72,11 @@ export const PublicRoutes = (
     <Route path="/videography" element={<RBSoftwareWebsite />} />
     <Route path="/camera" element={<RBSoftwareWebsite />} />
     <Route path="/rb-media" element={<RBSoftwareWebsite />} />
+
+    {/* Public Live Floor Queue & Stopwatch Monitor (TV & Common Waiting Display) */}
+    <Route path="/live-queue" element={<PublicLiveQueueDisplay />} />
+    <Route path="/parlour/queue" element={<PublicLiveQueueDisplay />} />
+    <Route path="/floor-status" element={<PublicLiveQueueDisplay />} />
 
     {/* Booking and Salon Inner Pages */}
     <Route element={<PublicLayout />}>

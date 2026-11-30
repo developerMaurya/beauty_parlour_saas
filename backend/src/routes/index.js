@@ -20,6 +20,7 @@ import softwareRoutes from '../modules/software/routes/software.routes.js';
 import eventRoutes from '../modules/events/routes/event.routes.js';
 import plottingRoutes from '../modules/plotting/routes/plotting.routes.js';
 import rentRoutes from '../modules/rent/routes/rent.routes.js';
+import parlourQueueRoutes from '../modules/parlour/routes/parlourQueue.routes.js';
 
 const router = Router();
 
@@ -29,6 +30,7 @@ router.use('/kashi', platformRoutes); // Backwards-compatible alias
 
 // ── 5 Direct Modular Monolith Vertical Routes ──
 router.use('/beauty-parlour', beautyParlourRoutes);
+router.use('/parlour-queue', parlourQueueRoutes);
 router.use('/software', softwareRoutes);
 router.use('/events', eventRoutes);
 router.use('/plotting', plottingRoutes);

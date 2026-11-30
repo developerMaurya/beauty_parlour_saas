@@ -31,12 +31,23 @@
   --text-muted: #94A3B8;
   --text-inverse: #0B1120;
 
+  /* Kashi Service Corporate Brand Colors (from official Logo) */
+  --kashi-wine: #3a034e;
+  --kashi-wine-deep: #1e022d;
+  --kashi-wine-light: #510566;
+  --kashi-gold: #c9820f;
+  --kashi-gold-deep: #a55908;
+  --kashi-gold-light: #f5b041;
+  --kashi-gold-gradient: linear-gradient(135deg, #a55908 0%, #c9820f 50%, #f5b041 100%);
+  --kashi-brand-gradient: linear-gradient(135deg, #3a034e 0%, #700b84 50%, #c9820f 100%);
+  --kashi-rose-gradient: linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%);
+
   /* Accents & Gradients */
-  --primary: #6366F1;
-  --primary-hover: #4F46E5;
-  --primary-gradient: linear-gradient(135deg, #6366F1 0%, #A855F7 100%);
-  --rose-gradient: linear-gradient(135deg, #F43F5E 0%, #FB7185 100%);
-  --amber-gradient: linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%);
+  --primary: #510566;
+  --primary-hover: #3a034e;
+  --primary-gradient: linear-gradient(135deg, #3a034e 0%, #831843 60%, #c9820f 100%);
+  --rose-gradient: linear-gradient(135deg, #831843 0%, #be185d 60%, #ec4899 100%);
+  --amber-gradient: linear-gradient(135deg, #a55908 0%, #c9820f 60%, #f5b041 100%);
   --emerald-gradient: linear-gradient(135deg, #10B981 0%, #34D399 100%);
 
   /* Status Colors */

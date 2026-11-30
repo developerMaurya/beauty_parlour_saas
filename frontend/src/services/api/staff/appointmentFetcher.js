@@ -13,5 +13,6 @@ export const startAppointment = (id) => client.post(`/staff/appointments/${id}/s
 export const pauseAppointment = (id) => client.post(`/staff/appointments/${id}/pause`);
 export const resumeAppointment = (id) => client.post(`/staff/appointments/${id}/resume`);
 export const completeAppointment = (id) => client.post(`/staff/appointments/${id}/complete`);
+export const assignSpecialist = (id, data) => client.patch(`/staff/appointments/${id}/assign`, data);
 export const cancelAppointmentRequest = (id, reason) => client.post(`/staff/appointments/${id}/cancel-request`, { reason });
 export const rescheduleAppointmentRequest = (id, data) => client.post(`/staff/appointments/${id}/reschedule-request`, data);

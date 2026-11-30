@@ -67,6 +67,7 @@ import {
 import { ParlourProductAssignments } from '../components/parlour/ParlourProductAssignments.jsx';
 import { ParlourStaffSalaryManager } from '../components/parlour/ParlourStaffSalaryManager.jsx';
 import { ParlourProductSalesManager } from '../components/parlour/ParlourProductSalesManager.jsx';
+import { ParlourWorkingSlotsQueueManager } from '../components/parlour/ParlourWorkingSlotsQueueManager.jsx';
 import { MasterBusinessGalleryManager } from '../components/MasterBusinessGalleryManager.jsx';
 import { productFetcher, inquiryFetcher, appointmentFetcher, staffFetcher, userFetcher } from '../../../services/api/admin/adminApi.js';
 
@@ -138,6 +139,8 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
     activeView = 'certificates';
   } else if (location.pathname.includes('assignments') || location.pathname.includes('allocate') || location.pathname.includes('issue')) {
     activeView = 'assignments';
+  } else if (location.pathname.includes('parlour-queue') || location.pathname.includes('parlour-slots') || location.pathname.includes('floor-queue')) {
+    activeView = 'queue';
   } else if (location.pathname.includes('salary') || location.pathname.includes('payroll')) {
     activeView = 'salary';
   } else if (location.pathname.includes('parlour-gallery') || location.pathname.includes('gallery')) {
@@ -3680,6 +3683,15 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
             ══════════════════════════════════════════════════════════════════════ */}
         {activeView === 'salary' && (
           <ParlourStaffSalaryManager
+            showToast={showToast}
+          />
+        )}
+
+        {/* ══════════════════════════════════════════════════════════════════════
+            VIEW 9: WORKING SLOTS & LIVE FLOOR QUEUE STOPWATCH
+            ══════════════════════════════════════════════════════════════════════ */}
+        {activeView === 'queue' && (
+          <ParlourWorkingSlotsQueueManager
             showToast={showToast}
           />
         )}

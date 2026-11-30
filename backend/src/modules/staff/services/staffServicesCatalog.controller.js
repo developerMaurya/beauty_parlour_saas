@@ -11,24 +11,29 @@ import { sendSuccess, sendError } from '../../../utils/response.utils.js';
 export const getServices = async (req, res) => {
   try {
     const ServiceModel = getTenantModel(req, 'Service');
-    const filter = { tenantId: req.tenantId, status: 'active' };
-
-    // If staff has assigned services, include those or branch-allowed services
-    if (req.staff?.assignedServices?.length > 0) {
-      filter.$or = [
-        { _id: { $in: req.staff.assignedServices } },
-        { branch: req.currentBranchId || req.staff?.branchId },
-      ];
-    } else if (req.currentBranchId) {
-      filter.branch = req.currentBranchId;
+    const filter = {};
+    if (req.tenantId) {
+      filter.tenantId = req.tenantId;
     }
 
     const services = await ServiceModel.find(filter)
-      .populate('category', 'name')
-      .populate('subcategory', 'name')
-      .sort({ name: 1 });
+      .sort({ name: 1 })
+      .lean();
 
-    return sendSuccess(res, services, 'Staff assigned services fetched');
+    // Map fields so frontend has clean predictable schema
+    const formatted = services.map((s) => ({
+      _id: s._id.toString(),
+      name: s.name,
+      category: s.category || s.optionName || 'Salon Ritual',
+      description: s.description || `${s.name} - Professional salon treatment performed by certified cosmetologists.`,
+      price: s.price || 999,
+      duration: s.durationMinutes || s.duration || 45,
+      gender: s.gender || 'All / Female',
+      status: s.status || 'active',
+      image: s.image || s.coverImage || 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400',
+    }));
+
+    return sendSuccess(res, formatted, 'Staff services fetched');
   } catch (error) {
     return sendError(res, 'Failed to fetch services', [error.message], 500);
   }

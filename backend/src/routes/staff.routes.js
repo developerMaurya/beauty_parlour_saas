@@ -144,6 +144,8 @@ router.get('/appointments/today', apptCtrl.getTodayAppointments);
 router.get('/appointments/upcoming', apptCtrl.getUpcomingAppointments);
 router.get('/appointments/history', apptCtrl.getAppointmentHistory);
 router.get('/appointments/:appointmentId', apptCtrl.getAppointmentById);
+router.patch('/appointments/:appointmentId/assign', apptCtrl.assignStaffToAppointment);
+router.post('/appointments/:appointmentId/assign', apptCtrl.assignStaffToAppointment);
 
 router.post('/appointments/:appointmentId/accept', apptCtrl.acceptAppointment);
 router.post('/appointments/:appointmentId/reject', apptCtrl.rejectAppointment);
@@ -153,8 +155,8 @@ router.post('/appointments/:appointmentId/start', apptCtrl.startAppointment);
 router.post('/appointments/:appointmentId/pause', apptCtrl.pauseAppointment);
 router.post('/appointments/:appointmentId/resume', apptCtrl.resumeAppointment);
 router.post('/appointments/:appointmentId/complete', apptCtrl.completeAppointment);
-router.post('/appointments/:appointmentId/cancel-request', apptCtrl.cancelAppointmentRequest);
-router.post('/appointments/:appointmentId/reschedule-request', apptCtrl.rescheduleAppointmentRequest);
+router.post('/appointments/:appointmentId/cancel-request', apptCtrl.cancelAppointmentRequest || apptCtrl.cancelRequestAppointment);
+router.post('/appointments/:appointmentId/reschedule-request', apptCtrl.rescheduleAppointmentRequest || apptCtrl.rescheduleRequestAppointment);
 
 /* ==========================================================================
    7. CUSTOMER CRM & NOTES

@@ -63,6 +63,7 @@ import {
   Share2,
   Sliders,
 } from 'lucide-react';
+import { parlourQueueFetcher } from '../../../services/api/admin/adminApi.js';
 
 export default function GoldenBeautyWebsite() {
   const { isAuthenticated, customer, openAuthModal, submitServiceBooking } = useCustomer();
@@ -107,9 +108,39 @@ export default function GoldenBeautyWebsite() {
     serviceName: '',
     date: '',
     time: '11:00 AM',
+    slotId: 'slot_1',
     mode: 'IN_SALON', // 'IN_SALON' | 'DOORSTEP_HOME'
   });
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [workingSlots, setWorkingSlots] = useState([
+    { id: 'slot_1', label: 'Morning Slot (09:00 AM – 01:00 PM)', title: 'Morning Slot' },
+    { id: 'slot_2', label: 'Afternoon Slot (01:00 PM – 05:00 PM)', title: 'Afternoon Slot' },
+    { id: 'slot_3', label: 'Evening Prime (05:00 PM – 08:00 PM)', title: 'Evening Prime' },
+  ]);
+  const [liveQueuePreview, setLiveQueuePreview] = useState({ workingNow: 1, readyNext: 1, totalCompleted: 8 });
+
+  useEffect(() => {
+    async function loadSlots() {
+      try {
+        const res = await parlourQueueFetcher.getWorkingSlots();
+        if (res.data?.success && res.data?.data?.length > 0) {
+          setWorkingSlots(res.data.data);
+        }
+        const qRes = await parlourQueueFetcher.getLiveQueue();
+        if (qRes.data?.success && qRes.data?.data) {
+          const stats = qRes.data.data.stats || {};
+          setLiveQueuePreview({
+            workingNow: stats.workingNow || 1,
+            readyNext: stats.readyNext || 1,
+            totalCompleted: stats.completedToday || 8,
+          });
+        }
+      } catch (err) {
+        // Fallback default slots
+      }
+    }
+    loadSlots();
+  }, []);
 
   const [enrollForm, setEnrollForm] = useState({
     studentName: '',
@@ -2664,17 +2695,55 @@ export default function GoldenBeautyWebsite() {
                   </div>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
-                      Preferred Mode
+                      Working Time Slot
                     </label>
                     <select
-                      value={bookingForm.mode}
-                      onChange={(e) => setBookingForm({ ...bookingForm, mode: e.target.value })}
+                      value={bookingForm.slotId}
+                      onChange={(e) => setBookingForm({ ...bookingForm, slotId: e.target.value })}
                       style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
                     >
-                      <option value="IN_SALON">In-Salon (Naibazar)</option>
-                      <option value="DOORSTEP_HOME">Doorstep Home Service</option>
+                      {workingSlots.map((slot) => (
+                        <option key={slot.id} value={slot.id}>
+                          {slot.label || slot.title}
+                        </option>
+                      ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                    Preferred Mode
+                  </label>
+                  <select
+                    value={bookingForm.mode}
+                    onChange={(e) => setBookingForm({ ...bookingForm, mode: e.target.value })}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  >
+                    <option value="IN_SALON">In-Salon (Naibazar Sathwa Road)</option>
+                    <option value="DOORSTEP_HOME">Doorstep Home Service</option>
+                  </select>
+                </div>
+
+                {/* Live floor status pill inside modal */}
+                <div
+                  style={{
+                    background: '#fdf2f8',
+                    border: '1px solid #fbcfe8',
+                    borderRadius: '10px',
+                    padding: '8px 12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '11.5px',
+                    color: '#831843',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ec4899', display: 'inline-block' }} />
+                    <span>Live Floor: <strong>{liveQueuePreview.workingNow} In Chair</strong></span>
+                  </div>
+                  <span>Today Completed: <strong>{liveQueuePreview.totalCompleted}</strong></span>
                 </div>
 
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}>

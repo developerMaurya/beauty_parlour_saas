@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as guestApi from '../../../services/api/guest/bookingFetcher.js';
 import * as srvApi from '../../../services/api/public/serviceFetcher.js';
 import * as brApi from '../../../services/api/public/branchFetcher.js';
+import { parlourQueueFetcher } from '../../../services/api/admin/adminApi.js';
 
 export default function PublicBookingPage() {
   const [searchParams] = useSearchParams();
@@ -21,6 +22,18 @@ export default function PublicBookingPage() {
   const [services, setServices] = useState([]);
   const [branches, setBranches] = useState([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
+  const [workingSlots, setWorkingSlots] = useState([
+    { id: 'slot_1', label: 'Morning Slot (09:00 AM – 01:00 PM)', title: 'Morning Slot' },
+    { id: 'slot_2', label: 'Afternoon Slot (01:00 PM – 05:00 PM)', title: 'Afternoon Slot' },
+    { id: 'slot_3', label: 'Evening Prime (05:00 PM – 08:00 PM)', title: 'Evening Prime' },
+  ]);
+  const [liveFloorStats, setLiveFloorStats] = useState({
+    activeToken: 'TK-01',
+    activeService: 'HD Bridal Glow Airbrush Makeover',
+    workingNow: 1,
+    nextInLine: 'TK-02',
+    approxWait: '~15 Mins',
+  });
 
   // Form State
   const [formData, setFormData] = useState({
@@ -29,6 +42,7 @@ export default function PublicBookingPage() {
     bookingType: 'IN_BRANCH', // 'IN_BRANCH' | 'HOME_SERVICE'
     date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
     startTime: '11:00',
+    slotId: 'slot_1',
     // Guest info
     name: '',
     phone: '',
@@ -70,6 +84,32 @@ export default function PublicBookingPage() {
           if (!formData.branchId && bList.length > 0) {
             setFormData((prev) => ({ ...prev, branchId: bList[0]._id || bList[0].id }));
           }
+        }
+
+        // Fetch live queue & working slots
+        try {
+          const [slotsRes, qRes] = await Promise.allSettled([
+            parlourQueueFetcher.getWorkingSlots(),
+            parlourQueueFetcher.getLiveQueue(),
+          ]);
+          if (slotsRes.status === 'fulfilled' && slotsRes.value.data?.success && slotsRes.value.data.data?.length > 0) {
+            setWorkingSlots(slotsRes.value.data.data);
+            setFormData((prev) => ({ ...prev, slotId: slotsRes.value.data.data[0].id }));
+          }
+          if (qRes.status === 'fulfilled' && qRes.value.data?.success && qRes.value.data.data) {
+            const data = qRes.value.data.data;
+            const currentWorking = data.tokens?.find((t) => t.status === 'WORKING');
+            const readyToken = data.tokens?.find((t) => t.status === 'READY');
+            setLiveFloorStats({
+              activeToken: currentWorking?.tokenNumber || 'TK-01',
+              activeService: currentWorking?.serviceName || 'Active Hair & Glow Styling',
+              workingNow: data.stats?.workingNow || 1,
+              nextInLine: readyToken?.tokenNumber || 'TK-02',
+              approxWait: currentWorking ? `~${currentWorking.estimatedMinutes || 20} Mins` : '~10 Mins',
+            });
+          }
+        } catch (e) {
+          // Keep defaults
         }
       } catch (err) {
         console.error('Failed to initialize booking options', err);
@@ -398,16 +438,16 @@ export default function PublicBookingPage() {
               LIVE SALON FLOOR STATUS
             </div>
             <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
-              Currently Serving: <strong style={{ color: '#10b981' }}>Token #04</strong> (Bridal Suite & Hair)
+              Currently Serving: <strong style={{ color: '#10b981' }}>{liveFloorStats.activeToken}</strong> ({liveFloorStats.activeService})
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
-          <span>4 In-Service</span>
+          <span>{liveFloorStats.workingNow} On Chair</span>
           <span>•</span>
-          <span>Next Token: <strong style={{ color: '#0284c7' }}>#07</strong></span>
+          <span>Next Token: <strong style={{ color: '#0284c7' }}>{liveFloorStats.nextInLine}</strong></span>
           <span>•</span>
-          <span>Avg Wait: <strong style={{ color: '#d97706' }}>~12 Mins</strong></span>
+          <span>Avg Wait: <strong style={{ color: '#d97706' }}>{liveFloorStats.approxWait}</strong></span>
         </div>
       </div>
 
@@ -565,9 +605,9 @@ export default function PublicBookingPage() {
           {/* Step 2: Date & Slot */}
           <div>
             <h3 style={{ margin: '0 0 1rem 0', color: '#0f172a', fontSize: '1.15rem', fontWeight: 800, borderBottom: '1px solid #f1e6ea', paddingBottom: '0.5rem' }}>
-              2. Appointment Schedule
+              2. Appointment Schedule & Working Shift Slot
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
               <div>
                 <label style={{ display: 'block', color: '#334155', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.375rem' }}>Preferred Date</label>
                 <input
@@ -581,13 +621,35 @@ export default function PublicBookingPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', color: '#334155', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.375rem' }}>Time Slot</label>
+                <label style={{ display: 'block', color: '#334155', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.375rem' }}>Working Shift Slot</label>
+                <select
+                  value={formData.slotId}
+                  onChange={(e) => {
+                    const chosen = workingSlots.find((s) => s.id === e.target.value);
+                    setFormData({
+                      ...formData,
+                      slotId: e.target.value,
+                      startTime: chosen ? chosen.startTime : formData.startTime,
+                    });
+                  }}
+                  style={{ width: '100%', padding: '0.625rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '0.875rem' }}
+                >
+                  {workingSlots.map((slot) => (
+                    <option key={slot.id} value={slot.id}>
+                      {slot.label || slot.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', color: '#334155', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.375rem' }}>Preferred Hour</label>
                 <select
                   value={formData.startTime}
                   onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                   style={{ width: '100%', padding: '0.625rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '0.875rem' }}
                 >
-                  {['10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'].map((t) => (
+                  {['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'].map((t) => (
                     <option key={t} value={t}>
                       {t} HRS
                     </option>

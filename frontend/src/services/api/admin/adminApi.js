@@ -807,3 +807,13 @@ export const rentalFloorsFetcher = {
   createResidentialRental: (data) => adminAxiosClient.post('/rent/residential-rentals', data),
   recordMonthlyRentalPayment: (propertyId, data) => adminAxiosClient.post(`/rent/residential-rentals/${propertyId}/payment`, data),
 };
+
+// 59. Parlour Live Queue & Working Slot Management Fetcher
+export const parlourQueueFetcher = {
+  getLiveQueue: () => adminAxiosClient.get('/parlour-queue/live'),
+  getWorkingSlots: () => adminAxiosClient.get('/parlour-queue/slots'),
+  createWorkingSlot: (data) => adminAxiosClient.post('/parlour-queue/slots', data),
+  deleteWorkingSlot: (id) => adminAxiosClient.delete(`/parlour-queue/slots/${id}`),
+  addWalkinCustomer: (data) => adminAxiosClient.post('/parlour-queue/walkin', data),
+  updateQueueStatus: (id, data) => adminAxiosClient.patch(`/parlour-queue/${id}/status`, data),
+};

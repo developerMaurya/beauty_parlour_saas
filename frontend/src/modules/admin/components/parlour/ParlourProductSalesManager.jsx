@@ -777,10 +777,10 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
         }
       `}</style>
 
-      {/* ── 1. Top Luxury Header & Action Banner ── */}
+      {/* ── 1. Top Luxury Header & Action Banner (Kashi Service Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #241434 0%, #3b0764 50%, #1e112a 100%)',
+          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
           borderRadius: '16px',
           padding: '1.5rem 1.75rem',
           display: 'flex',
@@ -788,8 +788,8 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          boxShadow: '0 10px 25px -5px rgba(59, 7, 100, 0.4)',
-          border: '1px solid rgba(192, 132, 252, 0.25)',
+          boxShadow: '0 8px 24px rgba(58, 3, 78, 0.25)',
+          border: '1px solid rgba(255, 255, 255, 0.15)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -798,36 +798,36 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
               width: '52px',
               height: '52px',
               borderRadius: '14px',
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 8px 16px rgba(236, 72, 153, 0.35)',
+              color: '#3a034e',
+              boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
             }}
           >
             <ShoppingBag size={28} />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#f8fafc', margin: 0, letterSpacing: '-0.3px' }}>
+              <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#ffffff', margin: 0, letterSpacing: '-0.3px' }}>
                 Parlour Product Sales (POS & Billing)
               </h1>
               <span
                 style={{
-                  background: 'rgba(236, 72, 153, 0.2)',
-                  color: '#f472b6',
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  color: '#ffffff',
                   fontSize: '11px',
                   fontWeight: 800,
                   padding: '2px 8px',
                   borderRadius: '6px',
-                  border: '1px solid rgba(236, 72, 153, 0.35)',
+                  border: '1px solid rgba(255, 255, 255, 0.3)',
                 }}
               >
                 SALE / RETAIL
               </span>
             </div>
-            <div style={{ fontSize: '13px', color: '#c084fc', marginTop: '3px' }}>
+            <div style={{ fontSize: '13px', color: '#fef08a', marginTop: '3px' }}>
               Step-by-step product checkout, buyer registration, inventory deduction & Thermal/A4 invoicing
             </div>
           </div>

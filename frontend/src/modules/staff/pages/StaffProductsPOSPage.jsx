@@ -22,7 +22,22 @@ export default function StaffProductsPOSPage() {
       const res = await productFetcher.list({ limit: 100 });
       const raw = Array.isArray(res?.data) ? res.data : res?.data?.items || res?.data?.products || [];
       if (raw.length > 0) {
-        setProducts(raw);
+        // Map database fields (sellingPrice -> price, stockQuantity -> stock)
+        const mapped = raw.map((p) => {
+          const qty = p.stock !== undefined ? p.stock : (p.stockQuantity !== undefined ? p.stockQuantity : 25);
+          const pr = p.price || p.sellingPrice || 999;
+          return {
+            ...p,
+            id: p._id || p.id,
+            price: Number(pr) || 999,
+            stock: Number(qty) || 20,
+            stockQuantity: Number(qty) || 20,
+            category: p.category || 'Salon Retail',
+            brand: p.brand || 'Professional Salon',
+            image: p.imageUrl || p.image || 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=400',
+          };
+        });
+        setProducts(mapped);
       } else {
         // Fallback default parlour retail products
         setProducts([
