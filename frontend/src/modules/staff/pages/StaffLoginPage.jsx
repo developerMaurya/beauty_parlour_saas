@@ -49,7 +49,7 @@ export default function StaffLoginPage() {
     }
   };
 
-  // 2 Core Business Verticals: Parlour Staff & Software Hub Staff (Event staff excluded per instructions)
+  // 2 Core Business Verticals: Parlour Staff & Software Hub Staff
   const demoAccounts = [
     {
       id: 'PARLOUR',
@@ -58,17 +58,17 @@ export default function StaffLoginPage() {
       emoji: '💄',
       email: 'staff@blossom.com',
       password: 'Staff@123',
-      color: '#ec4899',
+      color: '#831843',
       route: '/staff/dashboard',
     },
     {
       id: 'SOFTWARE',
       label: 'RB Software Hub Developer',
-      sublabel: 'Sprint Tasks, Tech Interns & Training Curriculum, Attendance',
+      sublabel: 'Sprint Tasks, Tech Interns & Training, Attendance',
       emoji: '💻',
       email: 'aman.dev@kashiservice.com',
       password: 'Staff@123',
-      color: '#0284c7',
+      color: '#3a034e',
       route: '/staff/software-dashboard',
     },
   ];
@@ -109,61 +109,62 @@ export default function StaffLoginPage() {
     <div
       style={{
         minHeight: '100vh',
-        background: 'radial-gradient(ellipse at top, #faf5ff 0%, #f1f5f9 100%)',
+        background: 'radial-gradient(ellipse at top, #fdf4ff 0%, #fffdfa 60%, #f8fafc 100%)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '24px 16px',
-        color: '#0f172a',
+        padding: 'clamp(16px, 4vw, 28px) 16px',
+        color: '#1f0728',
         fontFamily: 'Inter, system-ui, sans-serif',
       }}
     >
       <div
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: '450px',
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '18px',
-          padding: '36px 32px',
-          boxShadow: '0 20px 45px -10px rgba(0, 0, 0, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.04)',
+          border: '1px solid #f1e4f3',
+          borderRadius: '20px',
+          padding: 'clamp(22px, 4vw, 34px) clamp(18px, 4vw, 30px)',
+          boxShadow: '0 20px 50px -12px rgba(58, 3, 78, 0.12)',
+          boxSizing: 'border-box',
         }}
       >
         {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '22px' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
             <img
               src="/kashi-logo.png"
               alt="Kashi Service Logo"
               style={{
-                maxHeight: '68px',
-                maxWidth: '250px',
+                maxHeight: '62px',
+                maxWidth: '230px',
                 objectFit: 'contain',
                 display: 'block',
               }}
             />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: '800', margin: '0 0 6px', letterSpacing: '-0.5px', color: '#0f172a' }}>
+          <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.5rem)', fontWeight: '900', margin: '0 0 5px', letterSpacing: '-0.02em', color: '#3a034e' }}>
             Staff & Employee Portal
           </h1>
-          <p style={{ fontSize: '13.5px', color: '#64748b', margin: 0 }}>
-            Sign in with your email & password to access your vertical dashboard
+          <p style={{ fontSize: '13px', color: '#6b5b76', margin: 0 }}>
+            Sign in with your credentials to access your staff workspace
           </p>
         </div>
 
         {/* 1-Click Demo Accounts by Business Vertical */}
         <div
           style={{
-            marginBottom: '20px',
-            padding: '12px 14px',
-            background: '#faf5ff',
-            border: '1px solid #e9d5ff',
-            borderRadius: '12px',
+            marginBottom: '18px',
+            padding: '12px',
+            background: '#fffdfa',
+            border: '1px solid #f1e4f3',
+            borderRadius: '14px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#7e22ce' }}>
-              ⚡ Select Your Staff Role to Auto-Fill Login
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+            <span style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#831843' }}>
+              Quick Staff Role Fill
             </span>
           </div>
 
@@ -179,25 +180,25 @@ export default function StaffLoginPage() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '12px',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    border: isSelected ? `2px solid ${acc.color}` : '1px solid #e2e8f0',
-                    background: isSelected ? '#ffffff' : '#f8fafc',
-                    color: '#0f172a',
+                    padding: '10px 12px',
+                    borderRadius: '11px',
+                    border: isSelected ? `1.5px solid ${acc.color}` : '1px solid #f1e4f3',
+                    background: isSelected ? '#fdf4ff' : '#ffffff',
+                    color: '#1f0728',
                     cursor: 'pointer',
                     textAlign: 'left',
-                    boxShadow: isSelected ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
+                    boxShadow: isSelected ? '0 4px 12px rgba(58, 3, 78, 0.08)' : 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <span style={{ fontSize: '24px' }}>{acc.emoji}</span>
+                  <span style={{ fontSize: '22px' }}>{acc.emoji}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', fontWeight: '800', color: isSelected ? acc.color : '#0f172a' }}>{acc.label}</div>
-                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>{acc.sublabel}</div>
+                    <div style={{ fontSize: '13px', fontWeight: '800', color: isSelected ? acc.color : '#1f0728' }}>{acc.label}</div>
+                    <div style={{ fontSize: '11px', color: '#6b5b76', marginTop: '1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{acc.sublabel}</div>
                   </div>
                   {isSelected && (
-                    <span style={{ fontSize: '11px', fontWeight: '800', color: acc.color, background: `${acc.color}15`, padding: '2px 8px', borderRadius: '6px' }}>
-                      Selected ✓
+                    <span style={{ fontSize: '10.5px', fontWeight: '800', color: '#ffffff', background: acc.color, padding: '2px 8px', borderRadius: '999px', flexShrink: 0 }}>
+                      Selected
                     </span>
                   )}
                 </button>
@@ -299,15 +300,15 @@ export default function StaffLoginPage() {
             style={{
               width: '100%',
               padding: '13px',
-              background: 'linear-gradient(135deg, #7e22ce, #6b21a8)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: '10px',
               color: '#fff',
               fontSize: '14px',
-              fontWeight: '700',
+              fontWeight: '800',
               cursor: isSubmitting ? 'not-allowed' : 'pointer',
               opacity: isSubmitting ? 0.7 : 1,
-              boxShadow: '0 8px 20px rgba(126, 34, 206, 0.25)',
+              boxShadow: '0 8px 20px rgba(131, 24, 67, 0.28)',
               transition: 'opacity 0.2s ease',
             }}
           >
@@ -317,9 +318,9 @@ export default function StaffLoginPage() {
 
         {/* OR Divider & Google Staff Sign-In */}
         <div style={{ display: 'flex', alignItems: 'center', margin: '18px 0 14px', color: '#94a3b8', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>
-          <div style={{ flex: 1, height: '1px', background: '#e2e8f0' }} />
+          <div style={{ flex: 1, height: '1px', background: '#f1e4f3' }} />
           <span style={{ padding: '0 10px' }}>or continue with</span>
-          <div style={{ flex: 1, height: '1px', background: '#e2e8f0' }} />
+          <div style={{ flex: 1, height: '1px', background: '#f1e4f3' }} />
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -328,15 +329,15 @@ export default function StaffLoginPage() {
             onError={() => setErrorMsg('Google Sign-In was cancelled')}
             shape="pill"
             text="continue_with"
-            width="320"
+            width="280"
           />
         </div>
 
-        <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '12px', color: '#64748b' }}>
+        <div style={{ marginTop: '18px', textAlign: 'center', fontSize: '12px', color: '#6b5b76' }}>
           Switch portal:&nbsp;
-          <a href="/admin/login" style={{ color: '#7e22ce', fontWeight: 600, textDecoration: 'underline', marginRight: '8px' }}>Salon Admin</a>|
-          <a href="/student/login" style={{ color: '#7e22ce', fontWeight: 600, textDecoration: 'underline', margin: '0 8px' }}>Academy</a>|
-          <a href="/customer/login" style={{ color: '#7e22ce', fontWeight: 600, textDecoration: 'underline', marginLeft: '8px' }}>Customer</a>
+          <a href="/admin/login" style={{ color: '#831843', fontWeight: 700, textDecoration: 'underline', marginRight: '8px' }}>Admin</a>|
+          <a href="/student/login" style={{ color: '#831843', fontWeight: 700, textDecoration: 'underline', margin: '0 8px' }}>Academy</a>|
+          <a href="/customer/login" style={{ color: '#831843', fontWeight: 700, textDecoration: 'underline', marginLeft: '8px' }}>Customer</a>
         </div>
       </div>
     </div>

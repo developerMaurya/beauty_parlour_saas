@@ -123,98 +123,86 @@ export default function StaffServicesPage() {
   }, [services, selectedCategory, searchTerm]);
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* ── TOP HEADER / BANNER (Kashi Brand) ── */}
+    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {/* ── TOP HEADER (Luminous White + Kashi Hairline Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
-          borderRadius: '18px',
-          padding: '24px 28px',
-          color: '#ffffff',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
+          borderRadius: '16px',
+          padding: '20px 24px',
+          color: '#1f0728',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 8px 24px rgba(58, 3, 78, 0.25)',
+          gap: '14px',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '26px' }}>✨</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0 }}>
-              Authorized Services & Specialist Skills Catalog
-            </h1>
-            <span
-              style={{
-                fontSize: '11px',
-                background: 'rgba(255, 255, 255, 0.2)',
-                padding: '3px 10px',
-                borderRadius: '999px',
-                fontWeight: '700',
-                letterSpacing: '0.5px',
-              }}
-            >
-              DB SYNCHRONIZED
-            </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', background: '#fdf4ff', border: '1px solid #f1e4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
+            ✨
           </div>
-          <p style={{ margin: '6px 0 0', opacity: 0.9, fontSize: '13.5px' }}>
-            Official salon treatment rituals, duration slots, and verified cosmetologist certifications.
-          </p>
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', margin: 0, color: '#1f0728' }}>
+              Salon Services & Skills Catalog
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              Authorized treatment rituals, duration slots, and cosmetologist skills
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => setShowModal(true)}
-            style={{
-              background: '#ffffff',
-              color: '#3a034e',
-              border: 'none',
-              padding: '10px 18px',
-              borderRadius: '10px',
-              fontWeight: '800',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
-            }}
-          >
-            <Plus size={16} /> Request Skill Upgrade
-          </button>
-        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          style={{
+            background: '#3a034e',
+            color: '#ffffff',
+            border: 'none',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            fontWeight: '700',
+            fontSize: '13px',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <Plus size={15} /> Request Skill Upgrade
+        </button>
       </div>
 
-      {/* ── FILTER & TAB BAR ── */}
+      {/* ── FILTER BAR ── */}
       <div
         style={{
           background: '#ffffff',
-          borderRadius: '16px',
-          border: '1.5px solid #e2e8f0',
-          padding: '16px 20px',
+          borderRadius: '14px',
+          border: '1px solid #f1e4f3',
+          padding: '12px 16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+          gap: '12px',
+          boxShadow: '0 2px 8px rgba(58, 3, 78, 0.03)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {[
               { id: 'services', label: 'Authorized Services', count: services.length },
-              { id: 'skills', label: 'My Skills & Badges', count: skills.length },
+              { id: 'skills', label: 'My Skills', count: skills.length },
               { id: 'requests', label: 'Skill Requests', count: skillRequests.length },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
-                  background: activeTab === tab.id ? 'linear-gradient(135deg, #3a034e, #831843)' : '#f8fafc',
+                  background: activeTab === tab.id ? '#3a034e' : '#fffdfa',
                   color: activeTab === tab.id ? '#ffffff' : '#334155',
-                  border: activeTab === tab.id ? 'none' : '1px solid #cbd5e1',
-                  padding: '8px 16px',
-                  borderRadius: '10px',
+                  border: activeTab === tab.id ? '1px solid #3a034e' : '1px solid #e2e8f0',
+                  padding: '7px 14px',
+                  borderRadius: '8px',
                   fontSize: '12.5px',
                   fontWeight: '700',
                   cursor: 'pointer',
@@ -227,8 +215,8 @@ export default function StaffServicesPage() {
                 <span
                   style={{
                     fontSize: '10.5px',
-                    background: activeTab === tab.id ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-                    color: activeTab === tab.id ? '#ffffff' : '#475569',
+                    background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : '#f1e4f3',
+                    color: activeTab === tab.id ? '#ffffff' : '#3a034e',
                     padding: '1px 6px',
                     borderRadius: '8px',
                   }}
@@ -404,7 +392,7 @@ export default function StaffServicesPage() {
               <h2 style={{ fontSize: '17px', fontWeight: '800', margin: '0 0 16px', color: '#3a034e' }}>
                 🌟 Verified Cosmetologist Badges & Specializations
               </h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
                 {skills.map((sk, idx) => (
                   <div
                     key={idx}

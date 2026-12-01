@@ -93,9 +93,9 @@ export default function StaffCustomerDetailPage() {
       {/* Top Banner */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
         }}
@@ -110,7 +110,7 @@ export default function StaffCustomerDetailPage() {
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               color: '#fff',
               display: 'flex',
               alignItems: 'center',
@@ -123,7 +123,7 @@ export default function StaffCustomerDetailPage() {
           </div>
 
           <div>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               {c.name || 'Client Profile'}
             </h1>
             <div style={{ fontSize: '13.5px', color: '#94a3b8', marginTop: '4px' }}>
@@ -140,7 +140,7 @@ export default function StaffCustomerDetailPage() {
 
       {/* Professional Notes Section */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 14px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 14px', color: '#1f0728' }}>
           📝 Professional Service & Styling Preferences
         </h2>
         <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px' }}>
@@ -154,11 +154,11 @@ export default function StaffCustomerDetailPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               style={{
-                background: 'rgba(15, 23, 42, 0.8)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: '#fffdfa',
+                border: '1px solid #f1e4f3',
                 borderRadius: '8px',
                 padding: '8px 12px',
-                color: '#fff',
+                color: '#1f0728',
                 fontSize: '12.5px',
                 outline: 'none',
               }}
@@ -179,11 +179,11 @@ export default function StaffCustomerDetailPage() {
             placeholder="Type confidential client service note here..."
             style={{
               width: '100%',
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: '#fffdfa',
+              border: '1px solid #f1e4f3',
               borderRadius: '8px',
               padding: '10px 14px',
-              color: '#fff',
+              color: '#1f0728',
               fontSize: '13px',
               outline: 'none',
               resize: 'vertical',
@@ -196,7 +196,7 @@ export default function StaffCustomerDetailPage() {
               type="submit"
               disabled={submittingNote || !newNote.trim()}
               style={{
-                background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#fff',
                 border: 'none',
                 padding: '8px 18px',
@@ -220,8 +220,8 @@ export default function StaffCustomerDetailPage() {
               <div
                 key={n._id}
                 style={{
-                  background: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(255, 255, 255, 0.05)',
+                  background: '#fffdfa',
+                  border: '1px solid #f1e4f3',
                   borderRadius: '10px',
                   padding: '12px 16px',
                   display: 'flex',
@@ -236,7 +236,7 @@ export default function StaffCustomerDetailPage() {
                       {n.createdAt ? new Date(n.createdAt).toLocaleDateString() : ''}
                     </span>
                   </div>
-                  <div style={{ fontSize: '13px', color: '#cbd5e1' }}>{n.note}</div>
+                  <div style={{ fontSize: '13px', color: '#475569' }}>{n.note}</div>
                 </div>
 
                 <button
@@ -254,7 +254,7 @@ export default function StaffCustomerDetailPage() {
 
       {/* Appointment History */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 14px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 14px', color: '#1f0728' }}>
           ✂️ Past Appointments with Client
         </h2>
 
@@ -266,7 +266,7 @@ export default function StaffCustomerDetailPage() {
               <div
                 key={a._id}
                 style={{
-                  background: 'rgba(15, 23, 42, 0.6)',
+                  background: '#fffdfa',
                   padding: '12px 16px',
                   borderRadius: '10px',
                   display: 'flex',
@@ -275,7 +275,7 @@ export default function StaffCustomerDetailPage() {
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: '600', color: '#fff', fontSize: '13.5px' }}>
+                  <div style={{ fontWeight: '600', color: '#1f0728', fontSize: '13.5px' }}>
                     {a.service?.name || 'Salon Treatment'}
                   </div>
                   <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
@@ -297,9 +297,9 @@ export default function StaffCustomerDetailPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };

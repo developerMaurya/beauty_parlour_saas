@@ -76,32 +76,56 @@ export default function StaffAttendancePage() {
         corrApi.getCorrectionRequests(),
       ]);
 
-      if (tRes.status === 'fulfilled' && tRes.value?.data) setTodayRecord(tRes.value.data);
+      let apiToday = null;
+      let apiHistory = [];
+
+      if (tRes.status === 'fulfilled' && tRes.value?.data) {
+        const rec = tRes.value.data;
+        const hasCheckIn = Boolean(rec.checkIn);
+        const hasCheckOut = Boolean(rec.checkOut);
+        apiToday = {
+          ...rec,
+          checkIn: rec.checkIn ? new Date(rec.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null,
+          checkOut: rec.checkOut ? new Date(rec.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null,
+          checkInTimestamp: rec.checkIn ? new Date(rec.checkIn).getTime() : null,
+          isActive: hasCheckIn && !hasCheckOut,
+          workHours: rec.workingHours ? `${rec.workingHours} hrs` : (hasCheckIn && !hasCheckOut ? 'Active' : '—'),
+        };
+      }
       if (hRes.status === 'fulfilled' && hRes.value?.data) {
-        setHistory(Array.isArray(hRes.value.data) ? hRes.value.data : []);
+        const rawList = Array.isArray(hRes.value.data) ? hRes.value.data : hRes.value.data.records || [];
+        apiHistory = rawList.map((rec) => ({
+          ...rec,
+          checkIn: rec.checkIn ? new Date(rec.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—',
+          checkOut: rec.checkOut ? new Date(rec.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (rec.checkIn && !rec.checkOut ? 'In Progress' : '—'),
+          workHours: rec.workingHours ? `${rec.workingHours} hrs` : '—',
+          status: (rec.status || 'PRESENT').toUpperCase(),
+        }));
       }
       if (sRes.status === 'fulfilled' && sRes.value?.data) setSummary(sRes.value.data);
       if (cRes.status === 'fulfilled' && cRes.value?.data) {
         setCorrections(Array.isArray(cRes.value.data) ? cRes.value.data : []);
       }
 
-      // Sync with real-time shared HR storage
+      // Sync with real-time shared HR storage (matching by ID or Name)
       const masterList = getMasterAttendance();
       const today = getTodayDateStr();
-      const myTodayRec = masterList.find((r) => (myId ? r.staffId === myId : true) && r.date === today);
+      const myNameLower = myName.trim().toLowerCase();
+      const matchesMe = (r) =>
+        (myId && r.staffId === myId) ||
+        (myNameLower && (r.staffName || '').trim().toLowerCase() === myNameLower);
 
-      if (myTodayRec) {
-        setTodayRecord(myTodayRec);
-      }
-      if (!history || history.length === 0) {
-        setHistory(masterList.filter((r) => (myId ? r.staffId === myId : true)));
-      }
+      const myTodayRec = masterList.find((r) => matchesMe(r) && r.date === today);
+      setTodayRecord(myTodayRec || apiToday || null);
+
+      const localHistory = masterList.filter(matchesMe);
+      setHistory(localHistory.length > 0 ? localHistory : apiHistory);
     } catch (err) {
       console.warn('Attendance load error:', err);
     } finally {
       setLoading(false);
     }
-  }, [staffUser, staffProfile, myId]);
+  }, [myId, myName]);
 
   useEffect(() => {
     loadData();
@@ -235,7 +259,7 @@ export default function StaffAttendancePage() {
           gap: '20px',
         }}
       >
-        <div style={{ minWidth: '280px' }}>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
             <div
               style={{
@@ -273,7 +297,7 @@ export default function StaffAttendancePage() {
             display: 'flex',
             alignItems: 'center',
             gap: '14px',
-            minWidth: '240px',
+            minWidth: 0,
           }}
         >
           <div
@@ -417,7 +441,7 @@ export default function StaffAttendancePage() {
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px' }}>
             {punchesList.map((p, idx) => (
               <div
                 key={idx}
@@ -458,7 +482,7 @@ export default function StaffAttendancePage() {
       )}
 
       {/* ── KPI Summary Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
         <div style={kpiCardStyle}>
           <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '600' }}>Present Days (This Month)</div>
           <div style={{ fontSize: '26px', fontWeight: '900', color: '#16a34a', marginTop: '4px' }}>
@@ -489,20 +513,19 @@ export default function StaffAttendancePage() {
       </div>
 
       {/* ── Tabs Switcher: Clock Log vs Corrections ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px' }}>
+      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #f1e4f3', paddingBottom: '10px' }}>
         <button
           type="button"
           onClick={() => setActiveTab('attendance')}
           style={{
-            background: activeTab === 'attendance' ? '#7e22ce' : '#f8fafc',
+            background: activeTab === 'attendance' ? '#3a034e' : '#fffdfa',
             color: activeTab === 'attendance' ? '#ffffff' : '#475569',
-            border: `1px solid ${activeTab === 'attendance' ? '#7e22ce' : '#e2e8f0'}`,
-            padding: '8px 18px',
+            border: `1px solid ${activeTab === 'attendance' ? '#3a034e' : '#e2e8f0'}`,
+            padding: '8px 16px',
             borderRadius: '8px',
-            fontSize: '13px',
+            fontSize: '12.5px',
             fontWeight: '700',
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
           }}
         >
           Daily Clock Log
@@ -511,15 +534,14 @@ export default function StaffAttendancePage() {
           type="button"
           onClick={() => setActiveTab('corrections')}
           style={{
-            background: activeTab === 'corrections' ? '#7e22ce' : '#f8fafc',
+            background: activeTab === 'corrections' ? '#3a034e' : '#fffdfa',
             color: activeTab === 'corrections' ? '#ffffff' : '#475569',
-            border: `1px solid ${activeTab === 'corrections' ? '#7e22ce' : '#e2e8f0'}`,
-            padding: '8px 18px',
+            border: `1px solid ${activeTab === 'corrections' ? '#3a034e' : '#e2e8f0'}`,
+            padding: '8px 16px',
             borderRadius: '8px',
-            fontSize: '13px',
+            fontSize: '12.5px',
             fontWeight: '700',
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
           }}
         >
           Correction Requests ({corrections.length})
@@ -531,71 +553,71 @@ export default function StaffAttendancePage() {
         <div style={{ textAlign: 'center', padding: '60px', color: '#64748b' }}>Loading records...</div>
       ) : activeTab === 'attendance' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 16px', color: '#0f172a' }}>
-            📅 Monthly Attendance History & Time Logs
+          <h2 style={{ fontSize: '16px', fontWeight: '800', margin: '0 0 14px', color: '#1f0728' }}>
+            📅 Monthly Attendance History
           </h2>
           {history.length === 0 ? (
             <p style={{ color: '#64748b', fontSize: '13px', margin: 0 }}>No attendance records found.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {history.map((rec, rIdx) => {
-                const isHalfDay = rec.status === 'HALF_DAY';
-                const isLate = rec.status === 'LATE' || (rec.lateMinutes && rec.lateMinutes > 0);
-                const isPresent = rec.status === 'PRESENT' || rec.status === 'present';
+            <div className="responsive-table-wrap" style={{ overflowX: 'auto', border: '1px solid #f1e4f3', borderRadius: '12px' }}>
+              <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                <thead>
+                  <tr style={{ background: '#fffdfa', borderBottom: '1px solid #f1e4f3', color: '#6b5b76', fontSize: '11px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '10px 14px', width: '120px', whiteSpace: 'nowrap' }}>Date</th>
+                    <th style={{ padding: '10px 14px', minWidth: '140px' }}>Staff</th>
+                    <th style={{ padding: '10px 14px', width: '110px', whiteSpace: 'nowrap' }}>Clock In</th>
+                    <th style={{ padding: '10px 14px', width: '115px', whiteSpace: 'nowrap' }}>Clock Out</th>
+                    <th style={{ padding: '10px 14px', width: '110px', whiteSpace: 'nowrap' }}>Duration</th>
+                    <th style={{ padding: '10px 14px', width: '135px', whiteSpace: 'nowrap' }}>Status</th>
+                    <th style={{ padding: '10px 14px', minWidth: '160px' }}>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((rec, rIdx) => {
+                    const isHalfDay = rec.status === 'HALF_DAY' || rec.status === 'half_day';
+                    const isLate = rec.status === 'LATE' || rec.status === 'late' || (rec.lateMinutes && rec.lateMinutes > 0);
+                    const isPresent = rec.status === 'PRESENT' || rec.status === 'present';
 
-                return (
-                  <div
-                    key={rec._id || rIdx}
-                    style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      padding: '12px 18px',
-                      borderRadius: '10px',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: '750', color: '#0f172a', fontSize: '13.5px' }}>
-                        {rec.date} {rec.staffName ? `• ${rec.staffName}` : ''}
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                        Clock In: <strong>{rec.checkIn || '—'}</strong> • Clock Out:{' '}
-                        <strong>{rec.checkOut || (rec.isActive ? 'In Progress' : '—')}</strong> • Duration:{' '}
-                        <strong>{rec.workHours || '-'}</strong>
-                      </div>
-                      {rec.notes && (
-                        <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                          Note: {rec.notes}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isLate && (
-                        <span style={{ fontSize: '11px', color: '#b45309', background: '#fef3c7', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
-                          Late Arrival
-                        </span>
-                      )}
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          padding: '4px 10px',
-                          borderRadius: '6px',
-                          background: isHalfDay ? '#fef3c7' : isPresent ? '#dcfce7' : '#fee2e2',
-                          color: isHalfDay ? '#b45309' : isPresent ? '#15803d' : '#b91c1c',
-                        }}
-                      >
-                        {isHalfDay ? 'HALF DAY' : isPresent ? 'PRESENT (FULL DAY)' : rec.status || 'RECORDED'}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                    return (
+                      <tr key={rec._id || rIdx} style={{ borderBottom: '1px solid #f8fafc' }}>
+                        <td style={{ padding: '10px 14px', fontWeight: '700', color: '#1f0728', whiteSpace: 'nowrap' }}>
+                          {rec.date}
+                        </td>
+                        <td style={{ padding: '10px 14px', fontWeight: '600', color: '#334155' }}>
+                          {rec.staffName || myName}
+                        </td>
+                        <td style={{ padding: '10px 14px', fontWeight: '700', color: '#15803d', whiteSpace: 'nowrap' }}>
+                          {rec.checkIn || '—'}
+                        </td>
+                        <td style={{ padding: '10px 14px', fontWeight: '700', color: rec.isActive ? '#a55908' : '#334155', whiteSpace: 'nowrap' }}>
+                          {rec.checkOut || (rec.isActive ? 'In Progress' : '—')}
+                        </td>
+                        <td style={{ padding: '10px 14px', color: '#475569', whiteSpace: 'nowrap' }}>
+                          {rec.workHours || '—'}
+                        </td>
+                        <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              fontSize: '10.5px',
+                              fontWeight: '700',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              background: isHalfDay ? '#fffbeb' : isPresent ? '#ecfdf5' : isLate ? '#fffbeb' : '#fef2f2',
+                              color: isHalfDay ? '#a55908' : isPresent ? '#15803d' : isLate ? '#b45309' : '#b91c1c',
+                              border: '1px solid #e2e8f0',
+                            }}
+                          >
+                            {isHalfDay ? 'HALF DAY' : isPresent ? 'PRESENT' : isLate ? 'LATE' : rec.status || 'RECORDED'}
+                          </span>
+                        </td>
+                        <td style={{ padding: '10px 14px', color: '#64748b', fontSize: '12px' }}>
+                          {rec.notes || '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
@@ -695,7 +717,7 @@ export default function StaffAttendancePage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>Actual Check In</label>
                   <input
@@ -773,7 +795,7 @@ const inputStyle = {
 };
 
 const btnPrimaryStyle = {
-  background: 'linear-gradient(135deg, #7e22ce, #6b21a8)',
+  background: '#3a034e',
   color: '#fff',
   border: 'none',
   padding: '10px 18px',
@@ -798,7 +820,7 @@ const modalOverlayStyle = {
   left: 0,
   right: 0,
   bottom: 0,
-  background: 'rgba(15, 23, 42, 0.6)',
+  background: '#fffdfa',
   backdropFilter: 'blur(4px)',
   display: 'flex',
   alignItems: 'center',

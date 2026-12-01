@@ -277,8 +277,8 @@ export default function StaffSoftwareInternsPage() {
       {/* ── Top Hero Header ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.2) 0%, rgba(30, 41, 59, 0.8) 100%)',
-          border: '1px solid rgba(56, 189, 248, 0.3)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '18px',
           padding: '24px 28px',
           display: 'flex',
@@ -288,43 +288,28 @@ export default function StaffSoftwareInternsPage() {
           gap: '16px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
             style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '16px',
-              background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '11px',
+              background: '#fdf4ff',
+              border: '1px solid #f1e4f3',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '28px',
-              boxShadow: '0 8px 24px rgba(2, 132, 199, 0.4)',
+              fontSize: '20px',
             }}
           >
             💻
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#f8fafc', margin: 0 }}>
-                Training Students & Tech Interns Desk
-              </h1>
-              <span
-                style={{
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  color: '#38bdf8',
-                  border: '1px solid rgba(56, 189, 248, 0.35)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                }}
-              >
-                SOFTWARE STAFF DESK
-              </span>
-            </div>
-            <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '13px' }}>
-              Logged in as <strong style={{ color: '#fff' }}>{staffUser?.name || 'Software Engineer'}</strong> • Manage interns, course syllabus & daily engineering mentoring
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', color: '#1f0728', margin: 0 }}>
+              Tech Interns & Training Desk
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              Mentor: <strong style={{ color: '#1f0728' }}>{staffUser?.name || 'Software Engineer'}</strong> • Syllabus progress & daily mentoring
             </p>
           </div>
         </div>
@@ -336,27 +321,26 @@ export default function StaffSoftwareInternsPage() {
             style={{
               padding: '10px 18px',
               borderRadius: '10px',
-              background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+              background: '#3a034e',
               color: '#ffffff',
               border: 'none',
-              fontWeight: '800',
+              fontWeight: '700',
               fontSize: '13px',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
             }}
           >
-            <Plus size={16} />
-            + Enroll Tech Intern
+            <Plus size={15} />
+            Enroll Tech Intern
           </button>
         </div>
       </div>
 
       {/* ── KPI Metric Stats ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
-        <div style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '16px 20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px 20px' }}>
           <div style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8' }}>Active Tech Interns</div>
           <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#38bdf8', marginTop: '4px' }}>
             {students.length} Interns
@@ -366,7 +350,7 @@ export default function StaffSoftwareInternsPage() {
           </div>
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '16px 20px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px 20px' }}>
           <div style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8' }}>Industry Tracks Taught</div>
           <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#c084fc', marginTop: '4px' }}>
             4 Tech Tracks
@@ -376,7 +360,7 @@ export default function StaffSoftwareInternsPage() {
           </div>
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '16px 20px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px 20px' }}>
           <div style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8' }}>Avg. Attendance</div>
           <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#4ade80', marginTop: '4px' }}>
             92.0%
@@ -386,7 +370,7 @@ export default function StaffSoftwareInternsPage() {
           </div>
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '16px 20px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px 20px' }}>
           <div style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8' }}>Pull Requests Reviewed</div>
           <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#facc15', marginTop: '4px' }}>
             38 PRs
@@ -398,7 +382,7 @@ export default function StaffSoftwareInternsPage() {
       </div>
 
       {/* ── View Switcher Tabs ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '12px' }}>
+      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #f1e4f3', paddingBottom: '12px' }}>
         <button
           type="button"
           onClick={() => setActiveTab('STUDENTS')}
@@ -449,7 +433,7 @@ export default function StaffSoftwareInternsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Search bar */}
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
               <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input
                 type="text"
@@ -460,9 +444,9 @@ export default function StaffSoftwareInternsPage() {
                   width: '100%',
                   padding: '9px 12px 9px 36px',
                   borderRadius: '9px',
-                  background: 'rgba(30, 41, 59, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: '#fff',
+                  background: '#ffffff',
+                  border: '1px solid #f1e4f3',
+                  color: '#1f0728',
                   fontSize: '13px',
                   outline: 'none',
                 }}
@@ -475,9 +459,9 @@ export default function StaffSoftwareInternsPage() {
               style={{
                 padding: '9px 14px',
                 borderRadius: '9px',
-                background: 'rgba(30, 41, 59, 0.7)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#fff',
+                background: '#ffffff',
+                border: '1px solid #f1e4f3',
+                color: '#1f0728',
                 fontSize: '13px',
                 fontWeight: '600',
                 outline: 'none',
@@ -496,8 +480,8 @@ export default function StaffSoftwareInternsPage() {
               <div
                 key={s.id}
                 style={{
-                  background: 'rgba(30, 41, 59, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  background: '#ffffff',
+                  border: '1px solid #f1e4f3',
                   borderRadius: '16px',
                   padding: '18px 20px',
                   display: 'flex',
@@ -525,7 +509,7 @@ export default function StaffSoftwareInternsPage() {
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#f8fafc', margin: '10px 0 4px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#1f0728', margin: '10px 0 4px' }}>
                     {s.name}
                   </h3>
                   <div style={{ fontSize: '12px', color: '#94a3b8' }}>
@@ -538,11 +522,11 @@ export default function StaffSoftwareInternsPage() {
                   {/* Project Assigned */}
                   <div
                     style={{
-                      background: 'rgba(15, 23, 42, 0.6)',
+                      background: '#fffdfa',
                       borderRadius: '8px',
                       padding: '10px 12px',
                       marginTop: '10px',
-                      border: '1px solid rgba(255, 255, 255, 0.05)',
+                      border: '1px solid #f1e4f3',
                     }}
                   >
                     <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '800' }}>
@@ -562,7 +546,7 @@ export default function StaffSoftwareInternsPage() {
                 </div>
 
                 {/* Actions */}
-                <div style={{ display: 'flex', gap: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ display: 'flex', gap: '8px', paddingTop: '8px', borderTop: '1px solid #f1e4f3' }}>
                   <button
                     type="button"
                     onClick={() => success(`Reviewing Git code for ${s.name}!`)}
@@ -570,8 +554,8 @@ export default function StaffSoftwareInternsPage() {
                       flex: 1,
                       padding: '7px 12px',
                       borderRadius: '7px',
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
+                      background: '#fdf4ff',
+                      border: '1px solid #f1e4f3',
                       color: '#e2e8f0',
                       fontSize: '12px',
                       fontWeight: '700',
@@ -624,8 +608,8 @@ export default function StaffSoftwareInternsPage() {
             <div
               key={course.id}
               style={{
-                background: 'rgba(30, 41, 59, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: '#ffffff',
+                border: '1px solid #f1e4f3',
                 borderRadius: '16px',
                 padding: '22px 24px',
               }}
@@ -643,7 +627,7 @@ export default function StaffSoftwareInternsPage() {
                   >
                     {course.tag} • {course.duration}
                   </span>
-                  <h2 style={{ fontSize: '18px', fontWeight: '800', color: '#f8fafc', margin: '4px 0 0' }}>
+                  <h2 style={{ fontSize: '18px', fontWeight: '800', color: '#1f0728', margin: '4px 0 0' }}>
                     {course.title}
                   </h2>
                 </div>
@@ -653,8 +637,8 @@ export default function StaffSoftwareInternsPage() {
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    background: '#fdf4ff',
+                    border: '1px solid #f1e4f3',
                     color: '#e2e8f0',
                     fontSize: '12px',
                     fontWeight: '700',
@@ -670,13 +654,13 @@ export default function StaffSoftwareInternsPage() {
               </div>
 
               {/* Modules breakdown */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '12px' }}>
                 {course.modules.map((mod, idx) => (
                   <div
                     key={idx}
                     style={{
-                      background: 'rgba(15, 23, 42, 0.65)',
-                      border: mod.completed ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
+                      background: '#fffdfa',
+                      border: mod.completed ? '1px solid #f1e4f3' : '1px solid #f1e4f3',
                       borderRadius: '12px',
                       padding: '14px 16px',
                       display: 'flex',
@@ -698,7 +682,7 @@ export default function StaffSoftwareInternsPage() {
                           </span>
                         )}
                       </div>
-                      <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: '#f1f5f9', margin: '6px 0 8px' }}>
+                      <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: '#1f0728', margin: '6px 0 8px' }}>
                         {mod.title}
                       </h4>
                       <ul style={{ margin: 0, paddingLeft: '18px', color: '#94a3b8', fontSize: '12px', lineHeight: '1.6' }}>
@@ -752,23 +736,23 @@ export default function StaffSoftwareInternsPage() {
         >
           <div
             style={{
-              background: '#0f172a',
-              border: '1.5px solid rgba(56, 189, 248, 0.35)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '18px',
               maxWidth: '540px',
               width: '100%',
-              padding: '26px',
-              color: '#f8fafc',
-              boxShadow: '0 25px 50px rgba(0,0,0,0.5)',
+              padding: '24px',
+              color: '#1f0728',
+              boxShadow: '0 25px 50px rgba(58, 3, 78, 0.22)',
             }}
           >
-            <h2 style={{ fontSize: '18px', fontWeight: '800', margin: '0 0 16px', color: '#fff' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: '900', margin: '0 0 16px', color: '#3a034e' }}>
               Enroll Software Training Student / Intern
             </h2>
 
             <form onSubmit={handleAddStudent} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                   Student / Intern Full Name *
                 </label>
                 <input
@@ -777,13 +761,13 @@ export default function StaffSoftwareInternsPage() {
                   placeholder="e.g. Rahul Singh"
                   value={newStudentForm.name}
                   onChange={(e) => setNewStudentForm({ ...newStudentForm, name: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#fffdfa', border: '1px solid #cbd5e1', color: '#1e293b', fontSize: '13px', boxSizing: 'border-box' }}
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                     Phone Number *
                   </label>
                   <input
@@ -792,11 +776,11 @@ export default function StaffSoftwareInternsPage() {
                     placeholder="+91 98765 00000"
                     value={newStudentForm.phone}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, phone: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#fffdfa', border: '1px solid #cbd5e1', color: '#1e293b', fontSize: '13px', boxSizing: 'border-box' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                     Email Address *
                   </label>
                   <input
@@ -805,14 +789,14 @@ export default function StaffSoftwareInternsPage() {
                     placeholder="intern@example.com"
                     value={newStudentForm.email}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, email: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#ffffff', border: '1px solid #f1e4f3', color: '#1f0728', fontSize: '13px' }}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                     College / Institute
                   </label>
                   <input
@@ -820,17 +804,17 @@ export default function StaffSoftwareInternsPage() {
                     placeholder="e.g. IIT BHU / KNIT"
                     value={newStudentForm.college}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, college: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#ffffff', border: '1px solid #f1e4f3', color: '#1f0728', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                     Enrollment Type
                   </label>
                   <select
                     value={newStudentForm.type}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, type: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#ffffff', border: '1px solid #f1e4f3', color: '#1f0728', fontSize: '13px' }}
                   >
                     <option value="Software Internship (6 Months)">Software Internship (6 Months)</option>
                     <option value="Industrial Summer Training (3 Months)">Industrial Summer Training (3 Months)</option>
@@ -840,13 +824,13 @@ export default function StaffSoftwareInternsPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                   Assigned Tech Track ("Kya Padhana Hai") *
                 </label>
                 <select
                   value={newStudentForm.track}
                   onChange={(e) => setNewStudentForm({ ...newStudentForm, track: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px', fontWeight: '700' }}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#ffffff', border: '1px solid #f1e4f3', color: '#1f0728', fontSize: '13px', fontWeight: '700' }}
                 >
                   <option value="Full-Stack MERN Development">Full-Stack MERN Development (React 19, Node.js, Mongo)</option>
                   <option value="Python & AI / LLM Engineering">Python & AI / LLM Engineering (FastAPI, Gemini API, RAG)</option>
@@ -856,7 +840,7 @@ export default function StaffSoftwareInternsPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                   Assigned Capstone Project Title
                 </label>
                 <input
@@ -864,7 +848,7 @@ export default function StaffSoftwareInternsPage() {
                   placeholder="e.g. Real-Time Chat & Ticket Notification Webhook"
                   value={newStudentForm.projectAssigned}
                   onChange={(e) => setNewStudentForm({ ...newStudentForm, projectAssigned: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: 'rgba(30, 41, 59, 0.8)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', background: '#ffffff', border: '1px solid #f1e4f3', color: '#1f0728', fontSize: '13px' }}
                 />
               </div>
 
@@ -872,7 +856,7 @@ export default function StaffSoftwareInternsPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  style={{ padding: '9px 18px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.08)', border: 'none', color: '#cbd5e1', fontWeight: '700', cursor: 'pointer' }}
+                  style={{ padding: '9px 18px', borderRadius: '8px', background: '#fdf4ff', border: 'none', color: '#475569', fontWeight: '700', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>

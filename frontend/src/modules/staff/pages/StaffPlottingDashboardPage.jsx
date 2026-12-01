@@ -175,8 +175,8 @@ export default function StaffPlottingDashboardPage() {
       {/* ── Top Plotting Hero Header ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.05) 100%)',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '18px',
           padding: '24px 28px',
           display: 'flex',
@@ -204,14 +204,14 @@ export default function StaffPlottingDashboardPage() {
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#f8fafc', margin: 0 }}>
+              <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#1f0728', margin: 0 }}>
                 Plotting & Real Estate Field Desk
               </h1>
               <span
                 style={{
                   background: 'rgba(16, 185, 129, 0.25)',
                   color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
+                  border: '1px solid #f1e4f3',
                   padding: '3px 10px',
                   borderRadius: '999px',
                   fontSize: '11px',
@@ -223,7 +223,7 @@ export default function StaffPlottingDashboardPage() {
               </span>
             </div>
             <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: '14px' }}>
-              Logged in as <strong style={{ color: '#fff' }}>{staffUser?.name || 'Real Estate Sales Officer'}</strong> • Assigned Vertical: <strong>Plotting & Real Estate</strong>
+              Logged in as <strong style={{ color: '#1f0728' }}>{staffUser?.name || 'Real Estate Sales Officer'}</strong> • Assigned Vertical: <strong>Plotting & Real Estate</strong>
             </p>
           </div>
         </div>
@@ -255,8 +255,8 @@ export default function StaffPlottingDashboardPage() {
 
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: '#fffdfa',
+              border: '1px solid #f1e4f3',
               borderRadius: '12px',
               padding: '12px 18px',
               textAlign: 'center',
@@ -271,8 +271,8 @@ export default function StaffPlottingDashboardPage() {
           </div>
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: '#fffdfa',
+              border: '1px solid #f1e4f3',
               borderRadius: '12px',
               padding: '12px 18px',
               textAlign: 'center',
@@ -289,13 +289,13 @@ export default function StaffPlottingDashboardPage() {
       </div>
 
       {/* ── Key Metrics Grid ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
         {plotStats.map((st, i) => (
           <div
             key={i}
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '14px',
               padding: '18px 20px',
               display: 'flex',
@@ -314,11 +314,11 @@ export default function StaffPlottingDashboardPage() {
       </div>
 
       {/* ── Main Two Column Layout ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '24px' }}>
         {/* Left Column: Scheduled Site Visits */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+            <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#1f0728', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
               <Calendar className="w-5 h-5 text-emerald-400" />
               Today's Colony Site Visits ({todayVisits.length})
             </h2>
@@ -332,8 +332,8 @@ export default function StaffPlottingDashboardPage() {
               <div
                 key={visit.id}
                 style={{
-                  background: 'rgba(30, 41, 59, 0.65)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  background: '#ffffff',
+                  border: '1px solid #f1e4f3',
                   borderRadius: '16px',
                   padding: '20px',
                   display: 'flex',
@@ -345,7 +345,7 @@ export default function StaffPlottingDashboardPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '16px', fontWeight: '700', color: '#f8fafc' }}>{visit.client}</span>
+                      <span style={{ fontSize: '16px', fontWeight: '700', color: '#1f0728' }}>{visit.client}</span>
                       <span
                         style={{
                           background:
@@ -390,7 +390,7 @@ export default function StaffPlottingDashboardPage() {
                 {/* Colony & Interested Plot Info */}
                 <div
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     borderRadius: '10px',
                     padding: '12px 14px',
                     display: 'flex',
@@ -419,7 +419,7 @@ export default function StaffPlottingDashboardPage() {
                         background: 'rgba(245, 158, 11, 0.1)',
                         padding: '4px 10px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(245, 158, 11, 0.25)',
+                        border: '1px solid #f1e4f3',
                       }}
                     >
                       <Car className="w-3.5 h-3.5" />
@@ -433,8 +433,8 @@ export default function StaffPlottingDashboardPage() {
                   <a
                     href={`tel:${visit.phone.replace(/[^0-9]/g, '')}`}
                     style={{
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      color: '#e2e8f0',
+                      background: '#fdf4ff',
+                      color: '#3a034e',
                       padding: '7px 14px',
                       borderRadius: '8px',
                       fontSize: '12px',
@@ -476,8 +476,8 @@ export default function StaffPlottingDashboardPage() {
           {/* Quick Actions Panel */}
           <div
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '16px',
               padding: '20px',
               display: 'flex',
@@ -485,7 +485,7 @@ export default function StaffPlottingDashboardPage() {
               gap: '12px',
             }}
           >
-            <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1f0728', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <TrendingUp className="w-4 h-4 text-emerald-400" />
               Real Estate Sales Actions
             </h3>
@@ -515,9 +515,9 @@ export default function StaffPlottingDashboardPage() {
                 width: '100%',
                 padding: '10px 14px',
                 borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.08)',
-                color: '#e2e8f0',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: '#fdf4ff',
+                color: '#3a034e',
+                border: '1px solid #f1e4f3',
                 fontWeight: '600',
                 fontSize: '13px',
                 cursor: 'pointer',
@@ -535,8 +535,8 @@ export default function StaffPlottingDashboardPage() {
           {/* Hot Fast-Selling Plot Inventory */}
           <div
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '16px',
               padding: '20px',
               display: 'flex',
@@ -544,7 +544,7 @@ export default function StaffPlottingDashboardPage() {
               gap: '14px',
             }}
           >
-            <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#1f0728', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Layers className="w-4 h-4 text-emerald-400" />
               Hot Plot Inventory (Fast Deal)
             </h3>
@@ -553,10 +553,10 @@ export default function StaffPlottingDashboardPage() {
                 <div
                   key={idx}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.7)',
+                    background: '#fffdfa',
                     borderRadius: '10px',
                     padding: '12px',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    border: '1px solid #f1e4f3',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -565,10 +565,10 @@ export default function StaffPlottingDashboardPage() {
                       {item.facing}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>{item.colony}</div>
+                  <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>{item.colony}</div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px', color: '#94a3b8' }}>
                     <span>{item.size} • {item.rate}</span>
-                    <strong style={{ color: '#fff' }}>{item.total}</strong>
+                    <strong style={{ color: '#1f0728' }}>{item.total}</strong>
                   </div>
                 </div>
               ))}

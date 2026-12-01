@@ -5,7 +5,7 @@
  * @module frontend/src/layouts/StaffLayout
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useStaff } from '../context/StaffContext.jsx';
 
@@ -23,8 +23,31 @@ export default function StaffLayout() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setProfileDropdownOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setProfileDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -65,9 +88,9 @@ export default function StaffLayout() {
       name: 'RB Software Hub',
       subtitle: staffProfile?.designation || 'Software Engineer',
       emoji: '💻',
-      gradient: 'linear-gradient(135deg, #0284c7, #0369a1)',
-      accentColor: '#38bdf8',
-      activeBg: 'linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(2, 132, 199, 0.12))',
+      gradient: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+      accentColor: '#831843',
+      activeBg: 'linear-gradient(90deg, rgba(58, 3, 78, 0.12), rgba(131, 24, 67, 0.12))',
       dashboardPath: '/staff/software-dashboard',
       dashboardLabel: 'Engineer Workspace',
       customerLabel: 'Software Clients',
@@ -134,9 +157,10 @@ export default function StaffLayout() {
       { label: 'Salon Dashboard', path: '/staff/dashboard', icon: '💄' },
       { label: 'My Assigned Work', path: '/staff/my-work', icon: '✂️' },
       { label: 'Appointments & Tokens', path: '/staff/appointments', icon: '📅' },
-      { label: 'Academy Students (Limits)', path: '/staff/students', icon: '🎓' },
+      { label: 'Academy Students', path: '/staff/students', icon: '🎓' },
       { label: 'Parlour Products & POS', path: '/staff/products', icon: '🛍️' },
-      { label: 'Customer Services & Ledger', path: '/staff/customer-services', icon: '📋' },
+      { label: 'Salon Customers', path: '/staff/customers', icon: '👥' },
+      { label: 'Services & Sales Ledger', path: '/staff/customer-services', icon: '📋' },
       { label: 'Salon Services Catalog', path: '/staff/services', icon: '✨' },
     ];
   };
@@ -432,14 +456,16 @@ export default function StaffLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, marginLeft: '260px', display: 'flex', flexDirection: 'column', minWidth: 0, background: theme.pageBg }} className="main-content-layout">
+      <div style={{ flex: 1, marginLeft: '260px', display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: 'calc(100% - 260px)', overflowX: 'hidden', background: theme.pageBg }} className="main-content-layout staff-main-viewport">
         {/* Top Header Bar */}
         <header
           style={{
-            height: '64px',
-            background: theme.headerBg,
+            height: '58px',
+            background: 'rgba(255, 255, 255, 0.96)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
             borderBottom: `1px solid ${theme.borderColor}`,
-            boxShadow: '0 1px 4px rgba(58, 3, 78, 0.04)',
+            boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -447,7 +473,7 @@ export default function StaffLayout() {
             gap: '8px',
             position: 'sticky',
             top: 0,
-            zIndex: 30,
+            zIndex: 45,
           }}
         >
           {/* Left: Mobile hamburger & Active Branch */}
@@ -513,74 +539,8 @@ export default function StaffLayout() {
             ) : null}
           </div>
 
-          {/* Right: Quick Actions & Profile Dropdown */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 1.5vw, 14px)', flexShrink: 0 }}>
-            {/* Quick POS Shortcut for Parlour staff */}
-            {!isSoftware && (
-              <NavLink
-                to="/staff/products"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: theme.quickActionBg,
-                  border: `1px solid ${theme.quickActionBorder}`,
-                  padding: '5px 12px',
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                  color: theme.quickActionText,
-                  fontSize: '12.5px',
-                  fontWeight: '700',
-                }}
-              >
-                <span>🛍️</span>
-                <span className="hide-on-mobile">Quick POS</span>
-              </NavLink>
-            )}
-
-            {/* Software Environment Pill for Software Staff */}
-            {isSoftware && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'rgba(56, 189, 248, 0.1)',
-                  border: '1px solid rgba(56, 189, 248, 0.25)',
-                  padding: '5px 12px',
-                  borderRadius: '8px',
-                  color: '#38bdf8',
-                  fontSize: '12px',
-                  fontWeight: '700',
-                  fontFamily: 'monospace',
-                }}
-              >
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
-                <span>v2.4.0 • prod</span>
-              </div>
-            )}
-
-            {/* Chat Icon */}
-            <NavLink
-              to="/staff/chat"
-              title={isSoftware ? 'Team Dev Chat' : 'Salon Chat'}
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                background: theme.cardBg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textDecoration: 'none',
-                color: theme.textColor,
-                fontSize: '16px',
-                border: `1px solid ${theme.borderColor}`,
-              }}
-            >
-              💬
-            </NavLink>
-
+            {/* Right: Notification Bell & Profile Dropdown */}
+            <div ref={dropdownRef} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, position: 'relative' }}>
             {/* Notification Bell */}
             <NavLink
               to="/staff/notifications"
@@ -588,7 +548,7 @@ export default function StaffLayout() {
               style={{
                 width: '36px',
                 height: '36px',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 background: theme.cardBg,
                 display: 'flex',
                 alignItems: 'center',
@@ -763,7 +723,7 @@ export default function StaffLayout() {
         </header>
 
         {/* Child Routes Outlet */}
-        <main style={{ flex: 1, padding: 'clamp(12px, 2.5vw, 24px)', maxWidth: '1440px', width: '100%', margin: '0 auto', boxSizing: 'border-box', minWidth: 0 }}>
+        <main className="staff-outlet-shell" style={{ flex: 1, padding: 'clamp(12px, 2.2vw, 22px)', maxWidth: '1440px', width: '100%', margin: '0 auto', boxSizing: 'border-box', minWidth: 0 }}>
           <Outlet />
         </main>
       </div>

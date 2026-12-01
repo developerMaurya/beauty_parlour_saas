@@ -96,9 +96,9 @@ export default function StaffRequestsPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -111,7 +111,7 @@ export default function StaffRequestsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>📬</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Specialist Request Desk
             </h1>
           </div>
@@ -123,7 +123,7 @@ export default function StaffRequestsPage() {
         <button
           onClick={() => setShowModal(true)}
           style={{
-            background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+            background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
             color: '#fff',
             border: 'none',
             padding: '12px 22px',
@@ -144,11 +144,11 @@ export default function StaffRequestsPage() {
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
           style={{
-            background: 'rgba(30, 41, 59, 0.6)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: '#ffffff',
+            border: '1px solid #f1e4f3',
             borderRadius: '10px',
             padding: '10px 14px',
-            color: '#fff',
+            color: '#1f0728',
             fontSize: '13px',
             outline: 'none',
           }}
@@ -165,11 +165,11 @@ export default function StaffRequestsPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
-            background: 'rgba(30, 41, 59, 0.6)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: '#ffffff',
+            border: '1px solid #f1e4f3',
             borderRadius: '10px',
             padding: '10px 14px',
-            color: '#fff',
+            color: '#1f0728',
             fontSize: '13px',
             outline: 'none',
           }}
@@ -198,8 +198,8 @@ export default function StaffRequestsPage() {
               <div
                 key={r._id}
                 style={{
-                  background: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(255, 255, 255, 0.05)',
+                  background: '#fffdfa',
+                  border: '1px solid #f1e4f3',
                   borderRadius: '12px',
                   padding: '18px 22px',
                   display: 'flex',
@@ -216,7 +216,7 @@ export default function StaffRequestsPage() {
                     </span>
                     <span style={priorityBadgeStyle(r.priority)}>{r.priority || 'NORMAL'}</span>
                   </div>
-                  <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '4px' }}>
+                  <div style={{ fontSize: '13px', color: '#475569', marginTop: '4px' }}>
                     {r.description}
                   </div>
                   <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
@@ -253,10 +253,10 @@ export default function StaffRequestsPage() {
       {showModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>Submit Operational Request</h3>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>Submit Operational Request</h3>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Request Type</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Request Type</label>
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData((p) => ({ ...p, type: e.target.value }))}
@@ -271,7 +271,7 @@ export default function StaffRequestsPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Priority</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Priority</label>
                 <select
                   value={formData.priority}
                   onChange={(e) => setFormData((p) => ({ ...p, priority: e.target.value }))}
@@ -285,7 +285,7 @@ export default function StaffRequestsPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Subject</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Subject</label>
                 <input
                   type="text"
                   value={formData.subject}
@@ -297,7 +297,7 @@ export default function StaffRequestsPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Detailed Description</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Detailed Description</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
@@ -325,27 +325,27 @@ export default function StaffRequestsPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   marginTop: '4px',
   boxSizing: 'border-box',
 };
 
 const btnPrimaryStyle = {
-  background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
   color: '#fff',
   border: 'none',
   padding: '10px 18px',
@@ -355,8 +355,8 @@ const btnPrimaryStyle = {
 };
 
 const btnCancelStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '8px',
@@ -381,7 +381,7 @@ const modalOverlayStyle = {
 
 const modalContentStyle = {
   background: '#1e293b',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
   width: '100%',

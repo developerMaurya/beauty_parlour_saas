@@ -300,203 +300,156 @@ export default function StaffAppointmentsPage() {
   }, [activeTab, search, selectedSource, selectedStatus]);
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* ── TOP HEADER / BANNER ── */}
+    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {/* ── TOP HEADER (Luminous White + Kashi Hairline Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #831843 0%, #be185d 100%)',
-          borderRadius: '18px',
-          padding: '24px 28px',
-          color: '#ffffff',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
+          borderRadius: '16px',
+          padding: '20px 24px',
+          color: '#1f0728',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 8px 24px rgba(190, 24, 93, 0.25)',
+          gap: '14px',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '26px' }}>📅</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0 }}>
-              Salon Appointments & Working Slot Schedule
-            </h1>
-            <span
-              style={{
-                fontSize: '11px',
-                background: 'rgba(255, 255, 255, 0.2)',
-                padding: '3px 10px',
-                borderRadius: '999px',
-                fontWeight: '700',
-                letterSpacing: '0.5px',
-              }}
-            >
-              SALON SPECIALIST DESK
-            </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', background: '#fdf4ff', border: '1px solid #f1e4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
+            📅
           </div>
-          <p style={{ margin: '6px 0 0', opacity: 0.9, fontSize: '13.5px' }}>
-            Manage client appointments, online vs offline walk-in bookings, stylist assignment, and lifecycle check-ins.
-          </p>
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', margin: 0, color: '#1f0728' }}>
+              Appointments & Tokens
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              Daily bookings, specialist assignments, and client check-ins
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <button
-            onClick={() => navigate('/staff/my-work')}
-            style={{
-              padding: '10px 18px',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#ffffff',
-              color: '#831843',
-              fontWeight: '800',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
-            }}
-          >
-            <Scissors size={16} />
-            <span>Go to Live Floor Stopwatch</span>
-          </button>
-        </div>
+        <button
+          onClick={() => navigate('/staff/my-work')}
+          style={{
+            padding: '10px 18px',
+            borderRadius: '10px',
+            border: 'none',
+            background: '#3a034e',
+            color: '#ffffff',
+            fontWeight: '700',
+            fontSize: '13px',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <Scissors size={15} />
+          <span>Open Live Queue</span>
+        </button>
       </div>
 
-      {/* ── FILTER & TAB CONTROL BAR ── */}
+      {/* ── FILTER BAR ── */}
       <div
         style={{
           background: '#ffffff',
-          borderRadius: '16px',
-          border: '1.5px solid #fbcfe8',
-          padding: '16px 20px',
+          borderRadius: '14px',
+          border: '1px solid #f1e4f3',
+          padding: '12px 16px',
           display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-          boxShadow: '0 4px 16px rgba(236, 72, 153, 0.05)',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '10px',
+          boxShadow: '0 2px 8px rgba(58, 3, 78, 0.03)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          {/* Main Tab Switcher */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {[
-              { id: 'all', label: 'All Bookings', count: appointments.length },
-              { id: 'today', label: "Today's Schedule", count: appointments.filter(a => a.status !== 'cancelled').length },
-              { id: 'my_assigned', label: 'My Assigned Work', count: appointments.filter(a => (a.assignedStaff?.name || '').toLowerCase().includes(currentSpecialistName.toLowerCase())).length },
-              { id: 'unassigned', label: 'Free / Unassigned', count: appointments.filter(a => {
-                const s = (a.assignedStaff?.name || '').toLowerCase();
-                return s.includes('self') || s.includes('assign later') || s.includes('unassigned') || !s;
-              }).length },
-              { id: 'upcoming', label: 'Upcoming', count: appointments.filter(a => a.status === 'confirmed' || a.status === 'checked_in').length },
-              { id: 'history', label: 'Completed', count: appointments.filter(a => a.status === 'completed').length },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  padding: '7px 14px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #db2777)' : '#fdf2f8',
-                  color: activeTab === tab.id ? '#ffffff' : '#be185d',
-                  fontWeight: '700',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <span>{tab.label}</span>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    background: activeTab === tab.id ? 'rgba(255,255,255,0.3)' : '#fbcfe8',
-                    padding: '1px 6px',
-                    borderRadius: '10px',
-                  }}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Online vs Offline Channel Filter */}
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>Channel:</span>
-            {[
-              { id: '', label: 'All Sources' },
-              { id: 'ONLINE', label: '🌐 Online Portal' },
-              { id: 'OFFLINE', label: '🏢 Offline Walk-in' },
-            ].map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelectedSource(c.id)}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: '6px',
-                  border: selectedSource === c.id ? '1px solid #db2777' : '1px solid #e2e8f0',
-                  background: selectedSource === c.id ? '#fdf2f8' : '#ffffff',
-                  color: selectedSource === c.id ? '#be185d' : '#64748b',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                }}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Search Bar */}
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by client name, token (TK-01) or service ritual..."
-              style={{
-                width: '100%',
-                background: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                padding: '9px 12px 9px 34px',
-                color: '#0f172a',
-                fontSize: '13px',
-                outline: 'none',
-              }}
-            />
-            <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '11px', top: '11px' }} />
-          </div>
-
-          <button
-            onClick={() => {
-              setSearch('');
-              setSelectedSource('');
-              setSelectedStatus('');
-              setActiveTab('all');
-            }}
+        <div style={{ position: 'relative', flex: '1 1 240px', minWidth: 0 }}>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search client, token (TK-01) or service..."
             style={{
-              padding: '9px 14px',
+              width: '100%',
+              background: '#fffdfa',
+              border: '1px solid #e2e8f0',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#475569',
-              fontWeight: '700',
-              fontSize: '12.5px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
+              padding: '9px 12px 9px 34px',
+              color: '#1f0728',
+              fontSize: '13px',
+              outline: 'none',
             }}
-          >
-            <RotateCcw size={14} /> Reset Filters
-          </button>
+          />
+          <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '11px', top: '11px' }} />
         </div>
+
+        <select
+          value={activeTab}
+          onChange={(e) => setActiveTab(e.target.value)}
+          style={{
+            padding: '8px 12px',
+            borderRadius: '8px',
+            border: '1px solid #e2e8f0',
+            background: '#fffdfa',
+            color: '#1f0728',
+            fontWeight: '600',
+            fontSize: '12.5px',
+            outline: 'none',
+          }}
+        >
+          <option value="all">All Bookings ({appointments.length})</option>
+          <option value="today">Today&apos;s Schedule</option>
+          <option value="my_assigned">My Assigned Work</option>
+          <option value="unassigned">Unassigned Bookings</option>
+          <option value="upcoming">Upcoming / Checked In</option>
+          <option value="history">Completed</option>
+        </select>
+
+        <select
+          value={selectedSource}
+          onChange={(e) => setSelectedSource(e.target.value)}
+          style={{
+            padding: '8px 12px',
+            borderRadius: '8px',
+            border: '1px solid #e2e8f0',
+            background: '#fffdfa',
+            color: '#1f0728',
+            fontWeight: '600',
+            fontSize: '12.5px',
+            outline: 'none',
+          }}
+        >
+          <option value="">All Channels</option>
+          <option value="ONLINE">Online Bookings</option>
+          <option value="OFFLINE">Walk-In Entries</option>
+        </select>
+
+        <button
+          onClick={() => {
+            setSearch('');
+            setSelectedSource('');
+            setSelectedStatus('');
+            setActiveTab('all');
+          }}
+          style={{
+            padding: '8px 12px',
+            borderRadius: '8px',
+            border: '1px solid #e2e8f0',
+            background: '#ffffff',
+            color: '#475569',
+            fontWeight: '700',
+            fontSize: '12.5px',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+          }}
+        >
+          <RotateCcw size={13} /> Reset
+        </button>
       </div>
 
       {/* ── APPOINTMENTS LIST CARDS ── */}
@@ -527,6 +480,7 @@ export default function StaffAppointmentsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {paginatedItems.map((appt) => {
             const isOnline = appt.bookingSource === 'ONLINE';
+            const normStatus = (appt.status || '').toLowerCase();
             const isUnassigned =
               (appt.assignedStaff?.name || '').toLowerCase().includes('self') ||
               (appt.assignedStaff?.name || '').toLowerCase().includes('assign later') ||
@@ -538,28 +492,28 @@ export default function StaffAppointmentsPage() {
                 key={appt._id}
                 style={{
                   background: '#ffffff',
-                  border: '1.5px solid #fbcfe8',
-                  borderRadius: '16px',
-                  padding: '20px 24px',
+                  border: '1px solid #f1e4f3',
+                  borderRadius: '14px',
+                  padding: '18px 20px',
                   display: 'flex',
                   flexWrap: 'wrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '16px',
-                  boxShadow: '0 4px 14px rgba(236, 72, 153, 0.05)',
-                  transition: 'transform 0.15s ease',
+                  gap: '14px',
+                  boxShadow: '0 2px 8px rgba(58, 3, 78, 0.04)',
                 }}
               >
                 {/* Left Details */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: '300px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: 'min(100%, 280px)' }}>
                   {/* Token Box */}
                   <div
                     style={{
-                      width: '56px',
-                      height: '56px',
-                      borderRadius: '14px',
-                      background: 'linear-gradient(135deg, #831843, #be185d)',
-                      color: '#ffffff',
+                      width: '52px',
+                      height: '52px',
+                      borderRadius: '12px',
+                      background: '#fdf4ff',
+                      border: '1px solid #f0abfc',
+                      color: '#3a034e',
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
@@ -568,51 +522,49 @@ export default function StaffAppointmentsPage() {
                       flexShrink: 0,
                     }}
                   >
-                    <span style={{ fontSize: '9px', opacity: 0.85 }}>TOKEN</span>
-                    <span style={{ fontSize: '16px' }}>{appt.tokenNumber || 'TK-XX'}</span>
+                    <span style={{ fontSize: '9px', color: '#831843' }}>TOKEN</span>
+                    <span style={{ fontSize: '15px' }}>{appt.tokenNumber || 'TK-XX'}</span>
                   </div>
 
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                      <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <h3 style={{ fontSize: '15.5px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
                         {appt.customer?.name || 'Walk-in Client'}
                       </h3>
 
-                      {/* Online vs Offline Badge */}
                       <span
                         style={{
                           fontSize: '10.5px',
-                          fontWeight: '800',
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          background: isOnline ? '#e0e7ff' : '#fed7aa',
-                          color: isOnline ? '#3730a3' : '#9a3412',
+                          fontWeight: '700',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          background: isOnline ? '#eff6ff' : '#fffbeb',
+                          color: isOnline ? '#1d4ed8' : '#a55908',
                         }}
                       >
-                        {isOnline ? '🌐 ONLINE APPOINTMENT' : '🏢 OFFLINE WALK-IN'}
+                        {isOnline ? 'Online' : 'Walk-In'}
                       </span>
 
-                      {/* Status Badge */}
                       <span style={statusBadgeStyle(appt.status)}>{appt.status}</span>
                     </div>
 
                     <div style={{ fontSize: '13px', color: '#475569', marginTop: '4px' }}>
-                      <strong style={{ color: '#be185d' }}>{appt.service?.name || 'Beauty Treatment'}</strong> •{' '}
-                      Slot: <strong style={{ color: '#0f172a' }}>{appt.slotLabel || 'General Shift'}</strong> • Scheduled:{' '}
-                      <strong style={{ color: '#0f172a' }}>{appt.scheduledTime || '10:30 AM'}</strong>
+                      <strong style={{ color: '#831843' }}>{appt.service?.name || 'Beauty Treatment'}</strong> •{' '}
+                      <strong style={{ color: '#1f0728' }}>{appt.slotLabel || 'General Shift'}</strong> •{' '}
+                      <strong style={{ color: '#1f0728' }}>{appt.scheduledTime || '10:30 AM'}</strong>
                     </div>
 
                     <div style={{ fontSize: '12px', color: '#64748b', marginTop: '3px', display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
                       <span>📞 {appt.customer?.phone || 'Customer Phone'}</span>
                       <span>
                         Stylist:{' '}
-                        <strong style={{ color: isUnassigned ? '#ea580c' : '#047857' }}>
-                          {appt.assignedStaff?.name || 'Unassigned (Free)'}
+                        <strong style={{ color: isUnassigned ? '#a55908' : '#15803d' }}>
+                          {appt.assignedStaff?.name || 'Unassigned'}
                         </strong>
                       </span>
                       <span>
                         Payment:{' '}
-                        <strong style={{ color: appt.paymentStatus === 'paid' ? '#16a34a' : '#d97706' }}>
+                        <strong style={{ color: appt.paymentStatus === 'paid' ? '#15803d' : '#a55908' }}>
                           {appt.paymentStatus?.toUpperCase() || 'PAID'}
                         </strong>
                       </span>
@@ -622,7 +574,6 @@ export default function StaffAppointmentsPage() {
 
                 {/* Right Action Buttons */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-                  {/* Claim Button if Unassigned */}
                   {isUnassigned && (
                     <button
                       onClick={() => {
@@ -636,49 +587,49 @@ export default function StaffAppointmentsPage() {
                         success(`Claimed appointment ${appt.tokenNumber} for ${currentSpecialistName}!`);
                       }}
                       style={{
-                        padding: '7px 14px',
+                        padding: '7px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #fdba74',
-                        background: '#fff7ed',
-                        color: '#c2410c',
-                        fontWeight: '800',
+                        border: '1px solid #fde68a',
+                        background: '#fffbeb',
+                        color: '#a55908',
+                        fontWeight: '700',
                         fontSize: '12px',
                         cursor: 'pointer',
-                        display: 'flex',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
                       }}
                     >
-                      <UserCheck size={14} /> Claim / Assign Me
+                      <UserCheck size={14} /> Claim
                     </button>
                   )}
 
-                  {appt.status === 'confirmed' && (
+                  {(normStatus === 'pending' || normStatus === 'confirmed' || normStatus === 'accepted') && (
                     <button
                       onClick={() => handleAction(appt._id, 'check-in')}
-                      style={actionBtnStyle('#ea580c')}
+                      style={actionBtnStyle('#a55908')}
                     >
-                      Check In Client
+                      Check In
                     </button>
                   )}
 
-                  {(appt.status === 'checked_in' || appt.status === 'confirmed') && (
+                  {(normStatus === 'checked_in' || normStatus === 'confirmed' || normStatus === 'ready') && (
                     <button
                       onClick={() => handleAction(appt._id, 'start')}
-                      style={actionBtnStyle('#be185d')}
+                      style={actionBtnStyle('#3a034e')}
                     >
-                      <Play size={12} style={{ display: 'inline', marginRight: '4px' }} />
-                      Start Service Timer
+                      <Play size={12} style={{ marginRight: '4px' }} />
+                      Start Service
                     </button>
                   )}
 
-                  {appt.status === 'working' && (
+                  {(normStatus === 'working' || normStatus === 'in_progress') && (
                     <button
                       onClick={() => handleAction(appt._id, 'complete')}
-                      style={actionBtnStyle('#16a34a')}
+                      style={actionBtnStyle('#15803d')}
                     >
-                      <CheckCircle2 size={13} style={{ display: 'inline', marginRight: '4px' }} />
-                      Complete Service
+                      <CheckCircle2 size={13} style={{ marginRight: '4px' }} />
+                      Complete
                     </button>
                   )}
 
@@ -688,15 +639,15 @@ export default function StaffAppointmentsPage() {
                       setSelectedStylist(appt.assignedStaff?.name || 'Pooja (Senior Stylist)');
                     }}
                     style={{
-                      background: '#fdf2f8',
-                      color: '#be185d',
-                      border: '1px solid #fbcfe8',
+                      background: '#fffdfa',
+                      color: '#3a034e',
+                      border: '1px solid #e2e8f0',
                       padding: '7px 12px',
                       borderRadius: '8px',
                       fontSize: '12px',
                       fontWeight: '700',
                       cursor: 'pointer',
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
                       gap: '4px',
                     }}
@@ -760,8 +711,8 @@ export default function StaffAppointmentsPage() {
                       width: '32px',
                       height: '32px',
                       borderRadius: '8px',
-                      border: 'none',
-                      background: currentPage === pg ? 'linear-gradient(135deg, #3a034e, #831843)' : '#fdf2f8',
+                      border: currentPage === pg ? 'none' : '1px solid #f1e4f3',
+                      background: currentPage === pg ? '#3a034e' : '#fffdfa',
                       color: currentPage === pg ? '#ffffff' : '#831843',
                       fontSize: '12.5px',
                       fontWeight: '800',

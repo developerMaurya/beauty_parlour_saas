@@ -108,9 +108,9 @@ export default function StaffNotificationsPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -123,7 +123,7 @@ export default function StaffNotificationsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>🔔</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Notifications & Salon Bulletin
             </h1>
           </div>
@@ -133,7 +133,7 @@ export default function StaffNotificationsPage() {
         </div>
 
         {/* Tab Controls */}
-        <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+        <div style={{ display: 'flex', background: '#fffdfa', padding: '4px', borderRadius: '10px' }}>
           {[
             { id: 'notifications', label: `Alerts (${notifications.filter((n) => !n.read).length})` },
             { id: 'announcements', label: `Announcements (${announcements.length})` },
@@ -144,7 +144,7 @@ export default function StaffNotificationsPage() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
+                background: activeTab === tab.id ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                 color: activeTab === tab.id ? '#fff' : '#94a3b8',
                 border: 'none',
                 padding: '8px 14px',
@@ -165,7 +165,7 @@ export default function StaffNotificationsPage() {
       ) : activeTab === 'notifications' ? (
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               🔔 Activity & Appointment Alerts
             </h2>
             {notifications.some((n) => !n.read) && (
@@ -186,8 +186,8 @@ export default function StaffNotificationsPage() {
                 <div
                   key={n._id}
                   style={{
-                    background: n.read ? 'rgba(15, 23, 42, 0.4)' : 'rgba(236, 72, 153, 0.1)',
-                    border: n.read ? '1px solid rgba(255, 255, 255, 0.04)' : '1px solid rgba(236, 72, 153, 0.25)',
+                    background: n.read ? '#ffffff' : '#fdf2f8',
+                    border: n.read ? '1px solid #f1e4f3' : '1px solid #fbcfe8',
                     borderRadius: '12px',
                     padding: '14px 18px',
                     display: 'flex',
@@ -196,10 +196,10 @@ export default function StaffNotificationsPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14px' }}>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14px' }}>
                       {n.title || 'System Notification'}
                     </div>
-                    <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '2px' }}>
+                    <div style={{ fontSize: '13px', color: '#475569', marginTop: '2px' }}>
                       {n.message || n.body}
                     </div>
                     <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
@@ -231,7 +231,7 @@ export default function StaffNotificationsPage() {
         </div>
       ) : activeTab === 'announcements' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             📢 Salon Official Announcements
           </h2>
           {announcements.length === 0 ? (
@@ -242,14 +242,14 @@ export default function StaffNotificationsPage() {
                 <div
                   key={ann._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    background: '#fffdfa',
+                    border: '1px solid #f1e4f3',
                     borderRadius: '12px',
                     padding: '18px',
                   }}
                 >
-                  <div style={{ fontSize: '16px', fontWeight: '700', color: '#fff' }}>{ann.title}</div>
-                  <div style={{ fontSize: '13.5px', color: '#cbd5e1', marginTop: '6px' }}>{ann.content}</div>
+                  <div style={{ fontSize: '16px', fontWeight: '700', color: '#1f0728' }}>{ann.title}</div>
+                  <div style={{ fontSize: '13.5px', color: '#475569', marginTop: '6px' }}>{ann.content}</div>
                   <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '8px' }}>
                     Published by Salon Management • {ann.createdAt ? new Date(ann.createdAt).toLocaleDateString() : ''}
                   </div>
@@ -260,18 +260,18 @@ export default function StaffNotificationsPage() {
         </div>
       ) : activeTab === 'birthdays' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             🎂 Upcoming Colleague Birthdays
           </h2>
           {birthdays.length === 0 ? (
             <p style={{ color: '#64748b', fontSize: '13.5px', margin: 0 }}>No birthdays this month.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px' }}>
               {birthdays.map((b, idx) => (
                 <div
                   key={idx}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     padding: '16px',
                     borderRadius: '12px',
                     display: 'flex',
@@ -281,7 +281,7 @@ export default function StaffNotificationsPage() {
                 >
                   <div style={{ fontSize: '28px' }}>🎉</div>
                   <div>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14px' }}>{b.name}</div>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14px' }}>{b.name}</div>
                     <div style={{ fontSize: '12px', color: '#ec4899', marginTop: '2px', fontWeight: '600' }}>
                       Birthday: {b.date ? new Date(b.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Soon'}
                     </div>
@@ -294,7 +294,7 @@ export default function StaffNotificationsPage() {
       ) : (
         /* Preferences Tab */
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             ⚙️ Personal Notification Preferences
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -313,11 +313,11 @@ export default function StaffNotificationsPage() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   paddingBottom: '12px',
-                  borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+                  borderBottom: '1px solid #f1e4f3',
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: '600', color: '#fff', fontSize: '14px' }}>{p.label}</div>
+                  <div style={{ fontWeight: '600', color: '#1f0728', fontSize: '14px' }}>{p.label}</div>
                   <div style={{ fontSize: '12px', color: '#94a3b8' }}>{p.desc}</div>
                 </div>
                 <input
@@ -336,9 +336,9 @@ export default function StaffNotificationsPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };

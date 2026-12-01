@@ -226,8 +226,8 @@ export default function StaffHomeServiceDetailPage() {
       {/* Top Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -274,7 +274,7 @@ export default function StaffHomeServiceDetailPage() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{ fontSize: '26px' }}>🚗</span>
-              <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+              <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
                 Doorstep Visit Console
               </h1>
               <span style={statusBadgeStyle(currentStatus)}>{currentStatus}</span>
@@ -308,9 +308,9 @@ export default function StaffHomeServiceDetailPage() {
       {/* MOBILE-FIRST BIG TOUCH ACTION BAR (Section 55) */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px',
           textAlign: 'center',
@@ -419,21 +419,21 @@ export default function StaffHomeServiceDetailPage() {
 
       {/* Client Address & Navigation Card */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 14px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 14px', color: '#1f0728' }}>
           📍 Doorstep Address & Navigation
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px' }}>
           <div>
-            <strong style={{ color: '#fff' }}>Client Name:</strong> {c.name || 'Doorstep Customer'}
+            <strong style={{ color: '#1f0728' }}>Client Name:</strong> {c.name || 'Doorstep Customer'}
           </div>
           <div>
-            <strong style={{ color: '#fff' }}>Phone:</strong>{' '}
+            <strong style={{ color: '#1f0728' }}>Phone:</strong>{' '}
             <a href={`tel:${c.phone}`} style={{ color: '#38bdf8', textDecoration: 'none' }}>
               {c.phone || 'N/A'}
             </a>
           </div>
           <div>
-            <strong style={{ color: '#fff' }}>Address:</strong>{' '}
+            <strong style={{ color: '#1f0728' }}>Address:</strong>{' '}
             {typeof c.address === 'object' && c.address
               ? [c.address.street, c.address.city].filter(Boolean).join(', ')
               : c.address || a.homeAddress || 'Not Provided'}
@@ -468,7 +468,7 @@ export default function StaffHomeServiceDetailPage() {
         {/* Expenses Card */}
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               🚕 Travel Expenses
             </h3>
             <button
@@ -484,9 +484,9 @@ export default function StaffHomeServiceDetailPage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {expenses.map((exp, idx) => (
-                <div key={idx} style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '10px 14px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
+                <div key={idx} style={{ background: '#fffdfa', padding: '10px 14px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                   <div>
-                    <div style={{ fontWeight: '600', color: '#fff' }}>{exp.type?.toUpperCase()}</div>
+                    <div style={{ fontWeight: '600', color: '#1f0728' }}>{exp.type?.toUpperCase()}</div>
                     <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>{exp.notes || 'No description'}</div>
                   </div>
                   <div style={{ color: '#10b981', fontWeight: '700' }}>₹{exp.amount}</div>
@@ -499,13 +499,13 @@ export default function StaffHomeServiceDetailPage() {
         {/* Work Report Card */}
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               📋 Completion Work Report
             </h3>
             {!report && (
               <button
                 onClick={() => setShowReportModal(true)}
-                style={{ background: '#8b5cf6', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer', fontWeight: '600' }}
+                style={{ background: '#8b5cf6', color: '#1f0728', border: 'none', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer', fontWeight: '600' }}
               >
                 Submit Report
               </button>
@@ -528,10 +528,10 @@ export default function StaffHomeServiceDetailPage() {
       {showExpenseModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>Record Travel / Parking Expense</h3>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>Record Travel / Parking Expense</h3>
             <form onSubmit={handleAddExpense} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Expense Category</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Expense Category</label>
                 <select
                   value={expenseForm.type}
                   onChange={(e) => setExpenseForm((p) => ({ ...p, type: e.target.value }))}
@@ -545,7 +545,7 @@ export default function StaffHomeServiceDetailPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Amount (₹)</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Amount (₹)</label>
                 <input
                   type="number"
                   value={expenseForm.amount}
@@ -557,7 +557,7 @@ export default function StaffHomeServiceDetailPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Notes</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Notes</label>
                 <input
                   type="text"
                   value={expenseForm.notes}
@@ -584,10 +584,10 @@ export default function StaffHomeServiceDetailPage() {
       {showReportModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>Submit Doorstep Work Report</h3>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>Submit Doorstep Work Report</h3>
             <form onSubmit={handleSubmitReport} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Products Used</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Products Used</label>
                 <input
                   type="text"
                   value={reportForm.productsUsed}
@@ -598,7 +598,7 @@ export default function StaffHomeServiceDetailPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Work Summary & Notes</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Work Summary & Notes</label>
                 <textarea
                   value={reportForm.notes}
                   onChange={(e) => setReportForm((p) => ({ ...p, notes: e.target.value }))}
@@ -610,7 +610,7 @@ export default function StaffHomeServiceDetailPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Client Feedback</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Client Feedback</label>
                 <input
                   type="text"
                   value={reportForm.customerFeedback}
@@ -646,14 +646,14 @@ const bigButtonStyle = (color) => ({
   fontWeight: '800',
   cursor: 'pointer',
   boxShadow: `0 6px 20px ${color}44`,
-  minWidth: '220px',
+  minWidth: 0,
   transition: 'transform 0.15s ease',
 });
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '22px',
 };
@@ -669,11 +669,11 @@ const backLinkStyle = {
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   marginTop: '4px',
   boxSizing: 'border-box',
@@ -690,8 +690,8 @@ const btnPrimaryStyle = {
 };
 
 const btnCancelStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '8px',
@@ -716,7 +716,7 @@ const modalOverlayStyle = {
 
 const modalContentStyle = {
   background: '#1e293b',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
   width: '100%',

@@ -55,9 +55,9 @@ export default function StaffTasksPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -70,7 +70,7 @@ export default function StaffTasksPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>📋</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Specialist Assigned Tasks
             </h1>
           </div>
@@ -83,11 +83,11 @@ export default function StaffTasksPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
-            background: 'rgba(15, 23, 42, 0.8)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: '#fffdfa',
+            border: '1px solid #f1e4f3',
             borderRadius: '8px',
             padding: '8px 14px',
-            color: '#fff',
+            color: '#1f0728',
             fontSize: '13px',
             outline: 'none',
           }}
@@ -106,16 +106,16 @@ export default function StaffTasksPage() {
       ) : tasks.length === 0 ? (
         <div
           style={{
-            background: 'rgba(30, 41, 59, 0.4)',
+            background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
+            border: '1px solid #f1e4f3',
             textAlign: 'center',
             padding: '60px 20px',
             color: '#64748b',
           }}
         >
           <div style={{ fontSize: '36px', marginBottom: '8px' }}>✨</div>
-          <p style={{ margin: 0, fontSize: '15px', color: '#cbd5e1' }}>No tasks found in this view.</p>
+          <p style={{ margin: 0, fontSize: '15px', color: '#475569' }}>No tasks found in this view.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -123,9 +123,9 @@ export default function StaffTasksPage() {
             <div
               key={t._id}
               style={{
-                background: 'rgba(30, 41, 59, 0.65)',
+                background: '#ffffff',
                 backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: '1px solid #f1e4f3',
                 borderRadius: '14px',
                 padding: '18px 22px',
                 display: 'flex',
@@ -154,7 +154,7 @@ export default function StaffTasksPage() {
 
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <h3 style={{ fontSize: '15.5px', fontWeight: '700', margin: 0, color: '#fff' }}>
+                    <h3 style={{ fontSize: '15.5px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
                       {t.title}
                     </h3>
                     <span style={statusBadgeStyle(t.status)}>{t.status}</span>
@@ -201,8 +201,8 @@ export default function StaffTasksPage() {
                 <button
                   onClick={() => navigate(`/staff/tasks/${t._id}`)}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    color: '#fff',
+                    background: '#fdf4ff',
+                    color: '#3a034e',
                     border: 'none',
                     padding: '8px 14px',
                     borderRadius: '8px',

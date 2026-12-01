@@ -35,9 +35,9 @@ export default function StaffSchedulePage() {
       {/* Banner */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -50,7 +50,7 @@ export default function StaffSchedulePage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>🗓️</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Work Shift Roster & Hours
             </h1>
           </div>
@@ -59,7 +59,7 @@ export default function StaffSchedulePage() {
           </p>
         </div>
 
-        <span style={{ fontSize: '12px', color: '#f59e0b', background: 'rgba(245, 158, 11, 0.1)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+        <span style={{ fontSize: '12px', color: '#f59e0b', background: 'rgba(245, 158, 11, 0.1)', padding: '6px 12px', borderRadius: '8px', border: '1px solid #f1e4f3' }}>
           🔒 Managed by Salon Admin
         </span>
       </div>
@@ -67,7 +67,7 @@ export default function StaffSchedulePage() {
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>Loading schedule...</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
           {daysOfWeek.map((day) => {
             const dayKey = day.toLowerCase();
             const dayConfig = schedule?.shifts?.[dayKey] || {
@@ -84,18 +84,18 @@ export default function StaffSchedulePage() {
               <div
                 key={day}
                 style={{
-                  background: isOff ? 'rgba(15, 23, 42, 0.5)' : 'rgba(30, 41, 59, 0.65)',
-                  border: isOff ? '1px dashed rgba(255, 255, 255, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)',
+                  background: isOff ? '#fffdfa' : '#ffffff',
+                  border: isOff ? '1px dashed #cbd5e1' : '1px solid #f1e4f3',
                   borderRadius: '14px',
                   padding: '20px',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span style={{ fontWeight: '700', fontSize: '15px', color: '#fff' }}>{day}</span>
+                  <span style={{ fontWeight: '800', fontSize: '15px', color: '#1f0728' }}>{day}</span>
                   <span
                     style={{
-                      background: isOff ? 'rgba(100, 116, 139, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                      color: isOff ? '#94a3b8' : '#34d399',
+                      background: isOff ? '#f1f5f9' : '#dcfce7',
+                      color: isOff ? '#64748b' : '#15803d',
                       padding: '2px 8px',
                       borderRadius: '4px',
                       fontSize: '11px',
@@ -109,7 +109,7 @@ export default function StaffSchedulePage() {
 
                 {!isOff ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
-                    <div style={{ color: '#cbd5e1' }}>
+                    <div style={{ color: '#475569' }}>
                       Shift: <strong style={{ color: '#38bdf8' }}>{dayConfig.startTime} — {dayConfig.endTime}</strong>
                     </div>
                     <div style={{ color: '#94a3b8', fontSize: '12px' }}>

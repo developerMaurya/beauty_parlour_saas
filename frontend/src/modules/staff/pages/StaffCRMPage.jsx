@@ -214,10 +214,10 @@ export default function StaffCRMPage() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                padding: '0.6rem 1rem',
-                borderRadius: '10px',
-                border: isActive ? 'none' : '1px solid #f1e4f3',
-                background: isActive ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : '#ffffff',
+                padding: '0.55rem 0.95rem',
+                borderRadius: '8px',
+                border: isActive ? '1px solid #3a034e' : '1px solid #f1e4f3',
+                background: isActive ? '#3a034e' : '#ffffff',
                 color: isActive ? '#ffffff' : '#52415c',
                 fontSize: '0.85rem',
                 fontWeight: isActive ? 700 : 600,
@@ -336,15 +336,15 @@ export default function StaffCRMPage() {
             <h3 style={{ margin: '0 0 1rem 0', color: '#3a034e', fontSize: '1rem', fontWeight: 800 }}>
               Recent Punch Logs & Biometric Verification
             </h3>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+            <div className="responsive-table-wrap" style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: '820px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #f1e4f3', color: '#6b5b76' }}>
-                    <th style={{ padding: '0.75rem' }}>Date</th>
-                    <th style={{ padding: '0.75rem' }}>Check-In (Green)</th>
-                    <th style={{ padding: '0.75rem' }}>Check-Out (Red)</th>
-                    <th style={{ padding: '0.75rem' }}>Duration</th>
-                    <th style={{ padding: '0.75rem' }}>Location / Mode</th>
+                  <tr style={{ background: '#fffdfa', borderBottom: '1px solid #f1e4f3', color: '#6b5b76', fontSize: '11px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '0.75rem', width: '125px', whiteSpace: 'nowrap' }}>Date</th>
+                    <th style={{ padding: '0.75rem', width: '140px', whiteSpace: 'nowrap' }}>Check-In</th>
+                    <th style={{ padding: '0.75rem', width: '140px', whiteSpace: 'nowrap' }}>Check-Out</th>
+                    <th style={{ padding: '0.75rem', width: '110px', whiteSpace: 'nowrap' }}>Duration</th>
+                    <th style={{ padding: '0.75rem', minWidth: '220px' }}>Location / Mode</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -396,7 +396,7 @@ export default function StaffCRMPage() {
               </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '1rem' }}>
               <div>
                 <label style={{ display: 'block', color: '#3a034e', fontWeight: 700, fontSize: '0.8rem', marginBottom: '4px' }}>Start Date:</label>
                 <input
@@ -445,7 +445,7 @@ export default function StaffCRMPage() {
               Leave History & Quota Balances
             </h3>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', textAlign: 'center' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: '0.75rem', textAlign: 'center' }}>
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '0.75rem', borderRadius: '10px' }}>
                 <div style={{ fontSize: '0.7rem', color: '#166534', fontWeight: 700 }}>CASUAL</div>
                 <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#15803d' }}>8 / 12</div>

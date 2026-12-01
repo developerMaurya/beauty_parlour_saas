@@ -81,9 +81,9 @@ export default function StaffTaskDetailPage() {
       {/* Top Banner */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
         }}
@@ -95,7 +95,7 @@ export default function StaffTaskDetailPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: '#fff' }}>
+              <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
                 {t.title || 'Task Details'}
               </h1>
               <span style={statusBadgeStyle(t.status)}>{t.status}</span>
@@ -107,7 +107,7 @@ export default function StaffTaskDetailPage() {
 
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: '11px', color: '#94a3b8' }}>DUE DATE</div>
-            <div style={{ fontSize: '14px', fontWeight: '700', color: '#fff' }}>
+            <div style={{ fontSize: '14px', fontWeight: '700', color: '#1f0728' }}>
               {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'Today'}
             </div>
           </div>
@@ -116,7 +116,7 @@ export default function StaffTaskDetailPage() {
 
       {/* Discussion Thread */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
           💬 Task Discussion & Operational Updates
         </h2>
 
@@ -159,7 +159,7 @@ export default function StaffTaskDetailPage() {
               <div
                 key={cm._id}
                 style={{
-                  background: 'rgba(15, 23, 42, 0.6)',
+                  background: '#fffdfa',
                   padding: '12px 16px',
                   borderRadius: '10px',
                   display: 'flex',
@@ -169,14 +169,14 @@ export default function StaffTaskDetailPage() {
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontWeight: '600', color: '#fff', fontSize: '13px' }}>
+                    <span style={{ fontWeight: '600', color: '#1f0728', fontSize: '13px' }}>
                       {cm.authorName || 'Team Member'}
                     </span>
                     <span style={{ fontSize: '11px', color: '#64748b' }}>
                       {cm.createdAt ? new Date(cm.createdAt).toLocaleString() : ''}
                     </span>
                   </div>
-                  <div style={{ fontSize: '13px', color: '#cbd5e1' }}>{cm.comment}</div>
+                  <div style={{ fontSize: '13px', color: '#475569' }}>{cm.comment}</div>
                 </div>
 
                 <button
@@ -196,9 +196,9 @@ export default function StaffTaskDetailPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
@@ -214,11 +214,11 @@ const backLinkStyle = {
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px 14px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   outline: 'none',
   resize: 'vertical',

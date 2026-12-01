@@ -52,9 +52,9 @@ export default function StaffReportsPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -67,7 +67,7 @@ export default function StaffReportsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>📊</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Specialist Reports & Statements
             </h1>
           </div>
@@ -79,8 +79,8 @@ export default function StaffReportsPage() {
         <button
           onClick={() => window.print()}
           style={{
-            background: 'rgba(255, 255, 255, 0.08)',
-            color: '#fff',
+            background: '#fdf4ff',
+            color: '#3a034e',
             border: 'none',
             padding: '10px 18px',
             borderRadius: '10px',
@@ -100,9 +100,9 @@ export default function StaffReportsPage() {
             key={r.id}
             onClick={() => handleGenerate(r.id)}
             style={{
-              background: activeReport === r.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'rgba(30, 41, 59, 0.6)',
-              color: activeReport === r.id ? '#fff' : '#cbd5e1',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: activeReport === r.id ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : '#ffffff',
+              color: activeReport === r.id ? '#ffffff' : '#334155',
+              border: '1px solid #f1e4f3',
               padding: '10px 16px',
               borderRadius: '10px',
               fontSize: '13px',
@@ -121,7 +121,7 @@ export default function StaffReportsPage() {
       {/* Report Content View */}
       <div style={cardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2 style={{ fontSize: '17px', fontWeight: '700', margin: 0, color: '#fff' }}>
+          <h2 style={{ fontSize: '17px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
             {reportTypes.find((r) => r.id === activeReport)?.label}
           </h2>
           <span style={{ fontSize: '12px', color: '#64748b' }}>
@@ -137,19 +137,19 @@ export default function StaffReportsPage() {
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', borderRadius: '12px', padding: '20px' }}>
+            <div style={{ background: '#fffdfa', borderRadius: '12px', padding: '20px' }}>
               <div style={{ fontSize: '14px', fontWeight: '700', color: '#38bdf8', marginBottom: '12px' }}>
                 Summary Totals
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '12px' }}>
                 {Object.entries(reportData).map(([key, val]) => {
                   if (typeof val === 'object' && val !== null) return null;
                   return (
-                    <div key={key} style={{ background: 'rgba(30, 41, 59, 0.5)', padding: '10px 14px', borderRadius: '8px' }}>
+                    <div key={key} style={{ background: '#ffffff', padding: '10px 14px', borderRadius: '8px' }}>
                       <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'capitalize' }}>
                         {key.replace(/([A-Z])/g, ' $1')}
                       </div>
-                      <div style={{ fontSize: '18px', fontWeight: '800', color: '#fff', marginTop: '2px' }}>
+                      <div style={{ fontSize: '18px', fontWeight: '800', color: '#1f0728', marginTop: '2px' }}>
                         {typeof val === 'number' && key.toLowerCase().includes('amount') ? `₹${val.toLocaleString()}` : String(val)}
                       </div>
                     </div>
@@ -169,9 +169,9 @@ export default function StaffReportsPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };

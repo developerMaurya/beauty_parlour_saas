@@ -99,7 +99,7 @@ export default function StaffProfileEditPage() {
     <div style={{ maxWidth: '800px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', margin: '0 0 4px', color: '#fff' }}>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', margin: '0 0 4px', color: '#1f0728' }}>
             Edit Personal Information
           </h1>
           <p style={{ margin: 0, color: '#94a3b8', fontSize: '13.5px' }}>
@@ -109,8 +109,8 @@ export default function StaffProfileEditPage() {
         <button
           onClick={() => navigate('/staff/profile')}
           style={{
-            background: 'rgba(255, 255, 255, 0.08)',
-            color: '#fff',
+            background: '#fdf4ff',
+            color: '#3a034e',
             border: 'none',
             padding: '8px 16px',
             borderRadius: '8px',
@@ -125,11 +125,11 @@ export default function StaffProfileEditPage() {
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Editable Personal Section */}
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             👤 Editable Personal Information
           </h2>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
             <div>
               <label style={labelStyle}>Full Name</label>
               <input
@@ -202,10 +202,10 @@ export default function StaffProfileEditPage() {
 
         {/* Bank Details */}
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             🏦 Bank Payout Details
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
             <div>
               <label style={labelStyle}>Account Holder Name</label>
               <input
@@ -245,7 +245,7 @@ export default function StaffProfileEditPage() {
         </div>
 
         {/* Read-Only Admin Controlled Policy Display */}
-        <div style={{ ...cardStyle, background: 'rgba(15, 23, 42, 0.4)' }}>
+        <div style={{ ...cardStyle, background: '#fffdfa' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
             <span style={{ fontSize: '16px' }}>🔒</span>
             <h2 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#f59e0b' }}>
@@ -257,22 +257,22 @@ export default function StaffProfileEditPage() {
             <strong style={{ color: '#ec4899' }}>My Requests</strong>.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '12px' }}>
             <div style={lockedFieldStyle}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Department</div>
-              <div style={{ fontWeight: '600', color: '#cbd5e1' }}>{p.department || 'Service'}</div>
+              <div style={{ fontWeight: '600', color: '#475569' }}>{p.department || 'Service'}</div>
             </div>
             <div style={lockedFieldStyle}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Designation</div>
-              <div style={{ fontWeight: '600', color: '#cbd5e1' }}>{p.designation || 'Specialist'}</div>
+              <div style={{ fontWeight: '600', color: '#475569' }}>{p.designation || 'Specialist'}</div>
             </div>
             <div style={lockedFieldStyle}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Base Salary</div>
-              <div style={{ fontWeight: '600', color: '#cbd5e1' }}>₹{p.salary || 'Protected'}</div>
+              <div style={{ fontWeight: '600', color: '#475569' }}>₹{p.salary || 'Protected'}</div>
             </div>
             <div style={lockedFieldStyle}>
               <div style={{ fontSize: '11px', color: '#64748b' }}>Commission Tier</div>
-              <div style={{ fontWeight: '600', color: '#cbd5e1' }}>{p.commission ? `${p.commission}%` : 'Standard'}</div>
+              <div style={{ fontWeight: '600', color: '#475569' }}>{p.commission ? `${p.commission}%` : 'Standard'}</div>
             </div>
           </div>
         </div>
@@ -283,8 +283,8 @@ export default function StaffProfileEditPage() {
             type="button"
             onClick={() => navigate('/staff/profile')}
             style={{
-              background: 'rgba(255, 255, 255, 0.08)',
-              color: '#fff',
+              background: '#fdf4ff',
+              color: '#3a034e',
               border: 'none',
               padding: '12px 20px',
               borderRadius: '10px',
@@ -298,7 +298,7 @@ export default function StaffProfileEditPage() {
             type="submit"
             disabled={submitting}
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               color: '#fff',
               border: 'none',
               padding: '12px 28px',
@@ -317,9 +317,9 @@ export default function StaffProfileEditPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
@@ -328,25 +328,25 @@ const labelStyle = {
   display: 'block',
   fontSize: '12.5px',
   fontWeight: '600',
-  color: '#cbd5e1',
+  color: '#475569',
   marginBottom: '6px',
 };
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px 14px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13.5px',
   outline: 'none',
   boxSizing: 'border-box',
 };
 
 const lockedFieldStyle = {
-  background: 'rgba(15, 23, 42, 0.6)',
+  background: '#fffdfa',
   padding: '8px 12px',
   borderRadius: '8px',
-  border: '1px solid rgba(255, 255, 255, 0.04)',
+  border: '1px solid #f1e4f3',
 };

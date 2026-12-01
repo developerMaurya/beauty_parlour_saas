@@ -111,9 +111,9 @@ export default function StaffChatPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '18px 24px',
           display: 'flex',
@@ -124,7 +124,7 @@ export default function StaffChatPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '24px' }}>💬</span>
           <div>
-            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Salon Internal Chat
             </h1>
             <div style={{ fontSize: '12px', color: '#94a3b8' }}>
@@ -136,7 +136,7 @@ export default function StaffChatPage() {
         <button
           onClick={handleNewChat}
           style={{
-            background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+            background: '#3a034e',
             color: '#fff',
             border: 'none',
             padding: '8px 16px',
@@ -155,17 +155,17 @@ export default function StaffChatPage() {
         style={{
           flex: 1,
           display: 'grid',
-          gridTemplateColumns: '320px 1fr',
-          background: 'rgba(30, 41, 59, 0.6)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+          background: '#ffffff',
           backdropFilter: 'blur(12px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           overflow: 'hidden',
         }}
       >
         {/* Chat Threads List */}
-        <div style={{ borderRight: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', fontWeight: '700', color: '#cbd5e1', fontSize: '13.5px' }}>
+        <div style={{ borderRight: '1px solid #f1e4f3', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '16px', borderBottom: '1px solid #f1e4f3', fontWeight: '700', color: '#475569', fontSize: '13.5px' }}>
             Conversations ({chats.length})
           </div>
 
@@ -186,7 +186,7 @@ export default function StaffChatPage() {
                   }}
                   style={{
                     padding: '14px 18px',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+                    borderBottom: '1px solid #f1e4f3',
                     background: activeChatId === c._id ? 'rgba(236, 72, 153, 0.15)' : 'transparent',
                     cursor: 'pointer',
                     display: 'flex',
@@ -204,14 +204,14 @@ export default function StaffChatPage() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontWeight: '700',
-                      color: '#fff',
+                      color: '#1f0728',
                       fontSize: '16px',
                     }}
                   >
                     💬
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: '600', color: '#fff', fontSize: '13.5px' }}>
+                    <div style={{ fontWeight: '600', color: '#1f0728', fontSize: '13.5px' }}>
                       {c.title || c.participantName || 'Salon Colleague'}
                     </div>
                     <div style={{ fontSize: '12px', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -247,13 +247,14 @@ export default function StaffChatPage() {
                   >
                     <div
                       style={{
-                        maxWidth: '70%',
-                        background: isMe ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'rgba(15, 23, 42, 0.8)',
-                        color: '#fff',
-                        padding: '12px 16px',
+                        maxWidth: '75%',
+                        background: isMe ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : '#ffffff',
+                        color: isMe ? '#ffffff' : '#1f0728',
+                        border: isMe ? 'none' : '1px solid #f1e4f3',
+                        padding: '11px 15px',
                         borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                         fontSize: '13.5px',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                        boxShadow: '0 2px 8px rgba(58, 3, 78, 0.06)',
                       }}
                     >
                       {m.content || m.text}
@@ -272,10 +273,10 @@ export default function StaffChatPage() {
             onSubmit={handleSendMessage}
             style={{
               padding: '14px 20px',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              borderTop: '1px solid #f1e4f3',
               display: 'flex',
               gap: '12px',
-              background: 'rgba(15, 23, 42, 0.5)',
+              background: '#fffdfa',
             }}
           >
             <input
@@ -286,11 +287,11 @@ export default function StaffChatPage() {
               disabled={!activeChatId}
               style={{
                 flex: 1,
-                background: 'rgba(15, 23, 42, 0.8)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: '#fffdfa',
+                border: '1px solid #f1e4f3',
                 borderRadius: '10px',
                 padding: '12px 16px',
-                color: '#fff',
+                color: '#1f0728',
                 fontSize: '13.5px',
                 outline: 'none',
               }}
@@ -299,7 +300,7 @@ export default function StaffChatPage() {
               type="submit"
               disabled={sending || !messageText.trim() || !activeChatId}
               style={{
-                background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#fff',
                 border: 'none',
                 padding: '0 24px',

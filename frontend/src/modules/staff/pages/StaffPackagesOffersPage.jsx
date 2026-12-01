@@ -42,9 +42,9 @@ export default function StaffPackagesOffersPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -57,7 +57,7 @@ export default function StaffPackagesOffersPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>🎁</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Salon Packages & Active Deals
             </h1>
           </div>
@@ -66,7 +66,7 @@ export default function StaffPackagesOffersPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+        <div style={{ display: 'flex', background: '#fffdfa', padding: '4px', borderRadius: '10px' }}>
           {[
             { id: 'packages', label: 'Salon Packages' },
             { id: 'offers', label: 'Active Branch Offers' },
@@ -75,7 +75,7 @@ export default function StaffPackagesOffersPage() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
+                background: activeTab === tab.id ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                 color: activeTab === tab.id ? '#fff' : '#94a3b8',
                 border: 'none',
                 padding: '8px 16px',
@@ -103,7 +103,7 @@ export default function StaffPackagesOffersPage() {
             packages.map((pkg) => (
               <div key={pkg._id} style={cardStyle}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div style={{ fontSize: '16px', fontWeight: '700', color: '#fff' }}>{pkg.name}</div>
+                  <div style={{ fontSize: '16px', fontWeight: '700', color: '#1f0728' }}>{pkg.name}</div>
                   <div style={{ color: '#10b981', fontWeight: '800', fontSize: '16px' }}>₹{pkg.price}</div>
                 </div>
                 <p style={{ fontSize: '13px', color: '#94a3b8', margin: '8px 0 12px' }}>
@@ -112,7 +112,7 @@ export default function StaffPackagesOffersPage() {
 
                 {Array.isArray(pkg.services) && pkg.services.length > 0 && (
                   <div>
-                    <div style={{ fontSize: '11.5px', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: '600', marginBottom: '6px' }}>
                       INCLUDED SERVICES:
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
@@ -138,7 +138,7 @@ export default function StaffPackagesOffersPage() {
             offers.map((off) => (
               <div key={off._id} style={cardStyle}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div style={{ fontSize: '16px', fontWeight: '700', color: '#fff' }}>{off.title || off.name}</div>
+                  <div style={{ fontSize: '16px', fontWeight: '700', color: '#1f0728' }}>{off.title || off.name}</div>
                   <span style={{ background: 'rgba(245, 158, 11, 0.2)', color: '#fbbf24', padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '700' }}>
                     {off.discountPercent ? `${off.discountPercent}% OFF` : 'DEAL'}
                   </span>
@@ -160,9 +160,9 @@ export default function StaffPackagesOffersPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };

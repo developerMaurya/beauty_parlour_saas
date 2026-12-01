@@ -93,9 +93,9 @@ export default function StaffInventoryPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -108,7 +108,7 @@ export default function StaffInventoryPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>📦</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Salon Inventory & Treatment Products
             </h1>
           </div>
@@ -117,21 +117,21 @@ export default function StaffInventoryPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', background: '#fffdfa', border: '1px solid #f1e4f3', padding: '4px', borderRadius: '10px', gap: '4px' }}>
             {[
               { id: 'inventory', label: 'Stock Catalog' },
-              { id: 'requests', label: `Stock Requests (${requests.length})` },
+              { id: 'requests', label: `Requests (${requests.length})` },
               { id: 'usage', label: 'Usage Log' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
-                  background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
-                  color: activeTab === tab.id ? '#fff' : '#94a3b8',
+                  background: activeTab === tab.id ? '#3a034e' : 'transparent',
+                  color: activeTab === tab.id ? '#fff' : '#64748b',
                   border: 'none',
-                  padding: '8px 14px',
+                  padding: '7px 13px',
                   borderRadius: '8px',
                   fontSize: '12.5px',
                   fontWeight: '600',
@@ -146,10 +146,10 @@ export default function StaffInventoryPage() {
           <button
             onClick={() => setShowRequestModal(true)}
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: '#3a034e',
               color: '#fff',
               border: 'none',
-              padding: '10px 16px',
+              padding: '9px 15px',
               borderRadius: '10px',
               fontWeight: '700',
               fontSize: '13px',
@@ -180,7 +180,7 @@ export default function StaffInventoryPage() {
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>Loading inventory...</div>
       ) : activeTab === 'inventory' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
           {products.length === 0 ? (
             <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '60px', color: '#64748b' }}>
               No inventory products listed.
@@ -189,7 +189,7 @@ export default function StaffInventoryPage() {
             products.map((p) => (
               <div key={p._id} style={cardStyle}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div style={{ fontWeight: '700', fontSize: '15px', color: '#fff' }}>{p.name}</div>
+                  <div style={{ fontWeight: '700', fontSize: '15px', color: '#1f0728' }}>{p.name}</div>
                   <span
                     style={{
                       background: p.stockQuantity > 5 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
@@ -212,7 +212,7 @@ export default function StaffInventoryPage() {
         </div>
       ) : activeTab === 'requests' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             📬 Staff Stock Replenishment Requests
           </h2>
           {requests.length === 0 ? (
@@ -223,7 +223,7 @@ export default function StaffInventoryPage() {
                 <div
                   key={r._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     padding: '14px 18px',
                     borderRadius: '10px',
                     display: 'flex',
@@ -232,7 +232,7 @@ export default function StaffInventoryPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14px' }}>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14px' }}>
                       {r.product?.name || 'Product'} (Qty: {r.quantity})
                     </div>
                     <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
@@ -258,7 +258,7 @@ export default function StaffInventoryPage() {
         </div>
       ) : (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             🧴 In-Chair Treatment Usage History
           </h2>
           {usageList.length === 0 ? (
@@ -269,7 +269,7 @@ export default function StaffInventoryPage() {
                 <div
                   key={u._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     padding: '12px 18px',
                     borderRadius: '10px',
                     display: 'flex',
@@ -278,7 +278,7 @@ export default function StaffInventoryPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '13.5px' }}>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '13.5px' }}>
                       {u.product?.name || 'Product'} (Used: {u.quantityUsed})
                     </div>
                     <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
@@ -299,10 +299,10 @@ export default function StaffInventoryPage() {
       {showRequestModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>Request Stock Replenishment</h3>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>Request Stock Replenishment</h3>
             <form onSubmit={handleCreateRequest} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Product</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Product</label>
                 <select
                   value={requestForm.productId}
                   onChange={(e) => setRequestForm((p) => ({ ...p, productId: e.target.value }))}
@@ -319,7 +319,7 @@ export default function StaffInventoryPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Quantity Needed</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Quantity Needed</label>
                 <input
                   type="number"
                   min="1"
@@ -331,7 +331,7 @@ export default function StaffInventoryPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Reason</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Reason</label>
                 <input
                   type="text"
                   value={requestForm.reason}
@@ -359,10 +359,10 @@ export default function StaffInventoryPage() {
       {showUsageModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>Log In-Chair Product Usage</h3>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>Log In-Chair Product Usage</h3>
             <form onSubmit={handleLogUsage} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Product Consumed</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Product Consumed</label>
                 <select
                   value={usageForm.productId}
                   onChange={(e) => setUsageForm((p) => ({ ...p, productId: e.target.value }))}
@@ -379,7 +379,7 @@ export default function StaffInventoryPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Quantity Deducted</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Quantity Deducted</label>
                 <input
                   type="number"
                   min="1"
@@ -391,7 +391,7 @@ export default function StaffInventoryPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Usage Notes</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Usage Notes</label>
                 <input
                   type="text"
                   value={usageForm.notes}
@@ -418,20 +418,20 @@ export default function StaffInventoryPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   marginTop: '4px',
   boxSizing: 'border-box',
@@ -448,8 +448,8 @@ const btnPrimaryStyle = {
 };
 
 const btnCancelStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '8px',
@@ -474,7 +474,7 @@ const modalOverlayStyle = {
 
 const modalContentStyle = {
   background: '#1e293b',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
   width: '100%',

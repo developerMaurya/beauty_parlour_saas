@@ -96,9 +96,9 @@ export default function StaffSecurityPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
         }}
@@ -109,7 +109,7 @@ export default function StaffSecurityPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '10px' }}>
           <span style={{ fontSize: '24px' }}>🔐</span>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
             Account Security & Device Sessions
           </h1>
         </div>
@@ -120,7 +120,7 @@ export default function StaffSecurityPage() {
 
       {/* Change Password */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
           🔑 Change Portal Password
         </h2>
         <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -135,7 +135,7 @@ export default function StaffSecurityPage() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '14px' }}>
             <div>
               <label style={labelStyle}>New Password</label>
               <input
@@ -166,7 +166,7 @@ export default function StaffSecurityPage() {
               type="submit"
               disabled={changingPass}
               style={{
-                background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#fff',
                 border: 'none',
                 padding: '10px 20px',
@@ -186,7 +186,7 @@ export default function StaffSecurityPage() {
       <div style={cardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               📱 Active Logged-in Devices
             </h2>
             <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
@@ -214,7 +214,7 @@ export default function StaffSecurityPage() {
         {loadingSessions ? (
           <div style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>Loading active sessions...</div>
         ) : sessions.length === 0 ? (
-          <div style={{ background: 'rgba(15, 23, 42, 0.5)', padding: '14px', borderRadius: '10px', fontSize: '13px', color: '#cbd5e1' }}>
+          <div style={{ background: '#fffdfa', padding: '14px', borderRadius: '10px', fontSize: '13px', color: '#475569' }}>
             Current browser session is active.
           </div>
         ) : (
@@ -223,7 +223,7 @@ export default function StaffSecurityPage() {
               <div
                 key={sess._id || sess.sessionId}
                 style={{
-                  background: 'rgba(15, 23, 42, 0.6)',
+                  background: '#fffdfa',
                   padding: '14px 18px',
                   borderRadius: '10px',
                   display: 'flex',
@@ -232,7 +232,7 @@ export default function StaffSecurityPage() {
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: '600', color: '#fff', fontSize: '13.5px' }}>
+                  <div style={{ fontWeight: '600', color: '#1f0728', fontSize: '13.5px' }}>
                     {sess.userAgent ? sess.userAgent.slice(0, 50) + '...' : 'Staff Portal Client'}
                   </div>
                   <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
@@ -245,7 +245,7 @@ export default function StaffSecurityPage() {
                   onClick={() => handleRevokeSession(sess.sessionId || sess._id)}
                   style={{
                     background: 'none',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    border: '1px solid #f1e4f3',
                     color: '#94a3b8',
                     padding: '4px 10px',
                     borderRadius: '6px',
@@ -265,7 +265,7 @@ export default function StaffSecurityPage() {
       <div style={cardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               🛡️ Two-Factor Authentication (2FA)
             </h2>
             <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '2px' }}>
@@ -293,9 +293,9 @@ export default function StaffSecurityPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
@@ -313,17 +313,17 @@ const labelStyle = {
   display: 'block',
   fontSize: '12.5px',
   fontWeight: '600',
-  color: '#cbd5e1',
+  color: '#475569',
   marginBottom: '6px',
 };
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   boxSizing: 'border-box',
 };

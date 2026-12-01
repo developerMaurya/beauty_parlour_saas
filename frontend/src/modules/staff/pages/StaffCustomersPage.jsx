@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import { useStaff } from '../../../context/StaffContext.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
+import * as staffCustomerApi from '../../../services/api/staff/customerFetcher.js';
 
 export default function StaffCustomersPage() {
   const { staffUser } = useStaff();
@@ -272,6 +273,44 @@ export default function StaffCustomersPage() {
       console.warn('Storage save error:', e);
     }
   };
+
+  // Sync live customers from MongoDB /staff/customers endpoint
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await staffCustomerApi.getCustomers({ limit: 100 });
+        const dbList = Array.isArray(res?.data) ? res.data : [];
+        if (active && dbList.length > 0) {
+          const mapped = dbList.map((c) => ({
+            id: c._id || c.id,
+            _id: c._id,
+            name: c.name,
+            phone: c.phone || '',
+            email: c.email || '',
+            password: 'DB User',
+            targetBusiness: 'PARLOUR',
+            registrationMethod: 'DB_RECORD',
+            category: c.tags?.[0] || 'Salon Client',
+            serviceInterested: c.notes || 'Beauty & Salon Treatments',
+            skinType: 'Normal',
+            assignedStylist: 'Salon Team',
+            status: c.status === 'inactive' ? 'Inactive' : 'Active Client',
+            notes: c.notes || '',
+            createdAt: c.createdAt ? new Date(c.createdAt).toISOString().slice(0, 10) : '',
+          }));
+          setAllCustomers((prev) => {
+            const seenPhones = new Set(mapped.map((m) => m.phone).filter(Boolean));
+            const extras = prev.filter((p) => !seenPhones.has(p.phone));
+            return [...mapped, ...extras];
+          });
+        }
+      } catch (e) {
+        console.warn('Customer DB sync fallback:', e?.message);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   // State to toggle password visibility in the table
   const [revealedPasswords, setRevealedPasswords] = useState({});
@@ -589,7 +628,7 @@ export default function StaffCustomersPage() {
         <span
           style={{
             background: 'rgba(16, 185, 129, 0.16)',
-            border: '1px solid rgba(16, 185, 129, 0.45)',
+            border: '1px solid #f1e4f3',
             color: '#34d399',
             padding: '2px 7px',
             borderRadius: '6px',
@@ -662,7 +701,7 @@ export default function StaffCustomersPage() {
       {/* ── Top Header Card ── */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.75)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
           border: `1px solid ${verticalConfig.accentColor}33`,
           borderRadius: '16px',
@@ -691,27 +730,11 @@ export default function StaffCustomersPage() {
             {verticalConfig.emoji}
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#ffffff', margin: 0, letterSpacing: '-0.3px' }}>
-                {verticalConfig.title}
-              </h1>
-              <span
-                style={{
-                  background: verticalConfig.badgeBg,
-                  color: verticalConfig.accentColor,
-                  border: `1px solid ${verticalConfig.accentColor}44`,
-                  padding: '3px 10px',
-                  borderRadius: '20px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  letterSpacing: '0.5px',
-                }}
-              >
-                {activeVertical} PORTAL
-              </span>
-            </div>
-            <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '13px' }}>
-              {verticalConfig.subtitle} • Real-time password & multi-portal visibility
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', color: '#1f0728', margin: 0, letterSpacing: '-0.2px' }}>
+              {verticalConfig.title}
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              {verticalConfig.subtitle}
             </p>
           </div>
         </div>
@@ -720,17 +743,17 @@ export default function StaffCustomersPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#fffdfa',
+              border: '1px solid #f1e4f3',
               borderRadius: '10px',
-              padding: '8px 16px',
+              padding: '7px 14px',
               textAlign: 'center',
             }}
           >
-            <div style={{ fontSize: '10.5px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>
-              Visible Clients
+            <div style={{ fontSize: '10px', color: '#6b5b76', textTransform: 'uppercase', fontWeight: '700' }}>
+              Total Clients
             </div>
-            <div style={{ fontSize: '18px', fontWeight: '800', color: verticalConfig.accentColor }}>
+            <div style={{ fontSize: '17px', fontWeight: '800', color: '#3a034e' }}>
               {rawList.length}
             </div>
           </div>
@@ -739,24 +762,20 @@ export default function StaffCustomersPage() {
             type="button"
             onClick={handleOpenAdd}
             style={{
-              background: `linear-gradient(135deg, ${verticalConfig.accentColor}, #8b5cf6)`,
+              background: '#3a034e',
               color: '#ffffff',
               border: 'none',
               borderRadius: '10px',
-              padding: '11px 20px',
+              padding: '10px 18px',
               fontWeight: '700',
-              fontSize: '13.5px',
+              fontSize: '13px',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
-              boxShadow: `0 4px 14px ${verticalConfig.accentColor}44`,
-              transition: 'transform 0.15s ease',
+              gap: '6px',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
           >
-            <UserPlus size={16} />
+            <UserPlus size={15} />
             <span>{verticalConfig.addButtonText}</span>
           </button>
         </div>
@@ -765,8 +784,8 @@ export default function StaffCustomersPage() {
       {/* ── Filter & Search Toolbar ── */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.65)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '14px',
           padding: '14px 18px',
           display: 'flex',
@@ -782,11 +801,11 @@ export default function StaffCustomersPage() {
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
-            background: 'rgba(15, 23, 42, 0.7)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: '#fffdfa',
+            border: '1px solid #f1e4f3',
             borderRadius: '8px',
             padding: '8px 14px',
-            minWidth: '280px',
+            minWidth: 0,
             flex: '1 1 280px',
           }}
         >
@@ -801,7 +820,7 @@ export default function StaffCustomersPage() {
               background: 'transparent',
               border: 'none',
               outline: 'none',
-              color: '#ffffff',
+              color: '#1f0728',
               fontSize: '13.5px',
             }}
           />
@@ -892,8 +911,8 @@ export default function StaffCustomersPage() {
               onClick={handleResetFilters}
               title="Reset all filters"
               style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                color: '#cbd5e1',
+                background: '#fdf4ff',
+                color: '#3a034e',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '7px 12px',
@@ -915,20 +934,20 @@ export default function StaffCustomersPage() {
       {/* ── LIST VIEW TABLE ── */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           overflow: 'hidden',
-          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.25)',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '1060px' }}>
+        <div className="responsive-table-wrap" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '1080px' }}>
             <thead>
               <tr
                 style={{
-                  background: 'rgba(15, 23, 42, 0.85)',
-                  borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+                  background: '#fffdfa',
+                  borderBottom: '1px solid #f1e4f3',
                   fontSize: '11.5px',
                   textTransform: 'uppercase',
                   letterSpacing: '0.6px',
@@ -987,7 +1006,7 @@ export default function StaffCustomersPage() {
                 <tr>
                   <td colSpan={9} style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
                     <div style={{ fontSize: '36px', marginBottom: '8px' }}>{verticalConfig.emoji}</div>
-                    <div style={{ fontSize: '15px', color: '#cbd5e1', fontWeight: '600' }}>No customer records match your filter criteria</div>
+                    <div style={{ fontSize: '15px', color: '#475569', fontWeight: '600' }}>No customer records match your filter criteria</div>
                     <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '4px' }}>Try resetting the search or source filter</div>
                   </td>
                 </tr>
@@ -1000,10 +1019,10 @@ export default function StaffCustomersPage() {
                     <tr
                       key={cust.id}
                       style={{
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                        borderBottom: '1px solid #f1e4f3',
                         transition: 'background 0.15s ease',
                         fontSize: '13px',
-                        color: '#f8fafc',
+                        color: '#1f0728',
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
@@ -1040,7 +1059,7 @@ export default function StaffCustomersPage() {
                             {cust.name?.charAt(0) || 'C'}
                           </div>
                           <div>
-                            <div style={{ fontWeight: '700', color: '#ffffff', fontSize: '13.5px' }}>
+                            <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '13.5px' }}>
                               {cust.name}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
@@ -1115,8 +1134,8 @@ export default function StaffCustomersPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <div
                               style={{
-                                background: 'rgba(15, 23, 42, 0.8)',
-                                border: '1px solid rgba(255, 255, 255, 0.12)',
+                                background: '#fffdfa',
+                                border: '1px solid #f1e4f3',
                                 borderRadius: '6px',
                                 padding: '3px 8px',
                                 fontSize: '12px',
@@ -1149,9 +1168,9 @@ export default function StaffCustomersPage() {
                               onClick={() => copyPasswordToClipboard(cust.password || 'Client@123', cust.name)}
                               title="Copy Password"
                               style={{
-                                background: 'rgba(255, 255, 255, 0.08)',
+                                background: '#fdf4ff',
                                 border: 'none',
-                                color: '#cbd5e1',
+                                color: '#475569',
                                 borderRadius: '4px',
                                 padding: '3px 5px',
                                 cursor: 'pointer',
@@ -1173,11 +1192,11 @@ export default function StaffCustomersPage() {
                               {cust.serviceInterested || 'General Salon Care'}
                             </span>
                           </td>
-                          <td style={{ padding: '14px 16px', color: '#cbd5e1', fontSize: '12px' }}>
+                          <td style={{ padding: '14px 16px', color: '#475569', fontSize: '12px' }}>
                             {cust.skinHairType || 'Normal'}
                           </td>
                           <td style={{ padding: '14px 16px' }}>
-                            <span style={{ background: 'rgba(255, 255, 255, 0.08)', padding: '3px 7px', borderRadius: '6px', fontSize: '11.5px' }}>
+                            <span style={{ background: '#fdf4ff', padding: '3px 7px', borderRadius: '6px', fontSize: '11.5px' }}>
                               ✂️ {cust.preferredStylist || 'Any Stylist'}
                             </span>
                           </td>
@@ -1192,7 +1211,7 @@ export default function StaffCustomersPage() {
                             <div style={{ fontSize: '11px', color: '#fbbf24', marginTop: '2px' }}>📅 {cust.eventDate || 'Date TBD'}</div>
                           </td>
                           <td style={{ padding: '14px 16px' }}>
-                            <div style={{ color: '#cbd5e1', fontSize: '12px' }}>{cust.venue || 'Varanasi'}</div>
+                            <div style={{ color: '#475569', fontSize: '12px' }}>{cust.venue || 'Varanasi'}</div>
                           </td>
                           <td style={{ padding: '14px 16px', color: '#38bdf8', fontSize: '12px' }}>
                             👥 {cust.gatheringSize || 'General Gathering'}
@@ -1222,8 +1241,8 @@ export default function StaffCustomersPage() {
                             <div style={{ fontWeight: '700', color: '#e2e8f0', fontSize: '12.5px' }}>{cust.projectType || 'Software Dev'}</div>
                             {cust.company && <div style={{ fontSize: '11px', color: '#94a3b8' }}>🏢 {cust.company}</div>}
                           </td>
-                          <td style={{ padding: '14px 16px', color: '#cbd5e1', fontSize: '11.5px' }}>
-                            <code style={{ background: 'rgba(15, 23, 42, 0.8)', padding: '2px 5px', borderRadius: '4px' }}>
+                          <td style={{ padding: '14px 16px', color: '#475569', fontSize: '11.5px' }}>
+                            <code style={{ background: '#fffdfa', padding: '2px 5px', borderRadius: '4px' }}>
                               {cust.techStack || 'Full Stack'}
                             </code>
                           </td>
@@ -1242,7 +1261,7 @@ export default function StaffCustomersPage() {
                           <td style={{ padding: '14px 16px', fontWeight: '700', color: '#4ade80', fontSize: '12.5px' }}>
                             {cust.budget || '₹25,000/mo'}
                           </td>
-                          <td style={{ padding: '14px 16px', color: '#cbd5e1', fontSize: '12px' }}>
+                          <td style={{ padding: '14px 16px', color: '#475569', fontSize: '12px' }}>
                             {cust.deadline || '11 Months'}
                           </td>
                         </>
@@ -1274,9 +1293,9 @@ export default function StaffCustomersPage() {
                             onClick={() => handleOpenView(cust)}
                             title="View Details"
                             style={{
-                              background: 'rgba(255, 255, 255, 0.08)',
+                              background: '#fdf4ff',
                               border: 'none',
-                              color: '#cbd5e1',
+                              color: '#475569',
                               borderRadius: '6px',
                               padding: '5px 8px',
                               cursor: 'pointer',
@@ -1295,7 +1314,7 @@ export default function StaffCustomersPage() {
                             title="Edit Customer"
                             style={{
                               background: 'rgba(56, 189, 248, 0.15)',
-                              border: '1px solid rgba(56, 189, 248, 0.3)',
+                              border: '1px solid #f1e4f3',
                               color: '#38bdf8',
                               borderRadius: '6px',
                               padding: '5px 8px',
@@ -1340,8 +1359,8 @@ export default function StaffCustomersPage() {
         <div
           style={{
             padding: '12px 18px',
-            background: 'rgba(15, 23, 42, 0.8)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            background: '#fffdfa',
+            borderTop: '1px solid #f1e4f3',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1384,7 +1403,7 @@ export default function StaffCustomersPage() {
               borderRadius: '16px',
               padding: '28px',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-              color: '#ffffff',
+              color: '#1f0728',
             }}
           >
             {/* Modal Header */}
@@ -1392,7 +1411,7 @@ export default function StaffCustomersPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ fontSize: '24px' }}>{verticalConfig.emoji}</span>
                 <div>
-                  <h2 style={{ fontSize: '18px', fontWeight: '800', margin: 0, color: '#f8fafc' }}>
+                  <h2 style={{ fontSize: '18px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
                     {editingCustomer ? `Edit Client: ${editingCustomer.name}` : `Create New Customer`}
                   </h2>
                   <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: '#94a3b8' }}>
@@ -1418,9 +1437,9 @@ export default function StaffCustomersPage() {
             {/* Modal Form */}
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {/* Universal: Name & Phone */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                     Full Name *
                   </label>
                   <input
@@ -1433,7 +1452,7 @@ export default function StaffCustomersPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                     Phone Number (Login ID) *
                   </label>
                   <input
@@ -1448,9 +1467,9 @@ export default function StaffCustomersPage() {
               </div>
 
               {/* Universal: Email & Category */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                     Email Address <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                   </label>
                   <input
@@ -1462,7 +1481,7 @@ export default function StaffCustomersPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                     Client Category / Tier <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                   </label>
                   <input
@@ -1478,7 +1497,7 @@ export default function StaffCustomersPage() {
               {/* ── CUSTOMER PASSWORD FIELD (With Reveal & Generate Buttons) ── */}
               <div
                 style={{
-                  background: 'rgba(15, 23, 42, 0.65)',
+                  background: '#fffdfa',
                   border: '1px solid rgba(251, 191, 36, 0.3)',
                   borderRadius: '10px',
                   padding: '12px 14px',
@@ -1541,9 +1560,9 @@ export default function StaffCustomersPage() {
               </div>
 
               {/* ── TARGET BUSINESS & REGISTRATION SOURCE ── */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                     Target Department / Portal Visibility <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                   </label>
                   <select
@@ -1561,7 +1580,7 @@ export default function StaffCustomersPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                     Registration Origin / Method <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                   </label>
                   <select
@@ -1579,9 +1598,9 @@ export default function StaffCustomersPage() {
               {/* ── PARLOUR SPECIFIC FIELDS (ALL OPTIONAL) ── */}
               {activeVertical === 'PARLOUR' && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Skin & Hair Characteristics <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1593,7 +1612,7 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Preferred Stylist <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1606,7 +1625,7 @@ export default function StaffCustomersPage() {
                     </div>
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                       Primary Service Interested In <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                     </label>
                     <input
@@ -1623,9 +1642,9 @@ export default function StaffCustomersPage() {
               {/* ── EVENTS SPECIFIC FIELDS (ALL OPTIONAL, NO BUDGET) ── */}
               {activeVertical === 'EVENTS' && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Event Type <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1637,7 +1656,7 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Event Date <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1648,9 +1667,9 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Venue Location <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1662,7 +1681,7 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Expected Gathering Size <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1680,9 +1699,9 @@ export default function StaffCustomersPage() {
               {/* ── PLOTTING SPECIFIC FIELDS (ALL OPTIONAL, NO BUDGET) ── */}
               {activeVertical === 'PLOTTING' && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Interested Colony / Enclave <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1694,7 +1713,7 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Plot Size (Sq.ft / Plot No) <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1707,7 +1726,7 @@ export default function StaffCustomersPage() {
                     </div>
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                       Scheduled Site Visit <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                     </label>
                     <input
@@ -1724,9 +1743,9 @@ export default function StaffCustomersPage() {
               {/* ── SOFTWARE SPECIFIC FIELDS (ALL OPTIONAL, NO BUDGET) ── */}
               {activeVertical === 'SOFTWARE' && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Company / Business Name <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1738,7 +1757,7 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Project Category <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1750,9 +1769,9 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Tech Stack / Frameworks <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1764,7 +1783,7 @@ export default function StaffCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                         Target Deadline <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                       </label>
                       <input
@@ -1781,7 +1800,7 @@ export default function StaffCustomersPage() {
 
               {/* Notes (Optional) */}
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#cbd5e1', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: '#475569', marginBottom: '5px' }}>
                   Special Notes & Requirements <span style={{ color: '#94a3b8', fontWeight: '400' }}>(Optional)</span>
                 </label>
                 <textarea
@@ -1799,8 +1818,8 @@ export default function StaffCustomersPage() {
                   type="button"
                   onClick={() => setModalOpen(false)}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    color: '#e2e8f0',
+                    background: '#fdf4ff',
+                    color: '#3a034e',
                     border: 'none',
                     padding: '10px 18px',
                     borderRadius: '8px',
@@ -1856,7 +1875,7 @@ export default function StaffCustomersPage() {
               border: `1px solid ${verticalConfig.accentColor}44`,
               borderRadius: '16px',
               padding: '26px',
-              color: '#ffffff',
+              color: '#1f0728',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
             }}
           >
@@ -1881,7 +1900,7 @@ export default function StaffCustomersPage() {
             {/* ── LOGIN CREDENTIALS HIGHLIGHT CARD ── */}
             <div
               style={{
-                background: 'rgba(15, 23, 42, 0.85)',
+                background: '#fffdfa',
                 border: '1px solid rgba(251, 191, 36, 0.35)',
                 borderRadius: '12px',
                 padding: '14px 16px',
@@ -1895,10 +1914,10 @@ export default function StaffCustomersPage() {
                 </span>
                 <span style={{ fontSize: '11px', color: '#94a3b8' }}>URL: /customer/login</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '13px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px', fontSize: '13px' }}>
                 <div>
                   <span style={{ color: '#94a3b8', fontSize: '11px', display: 'block' }}>Login Phone / Email:</span>
-                  <strong style={{ color: '#ffffff' }}>{viewingCustomer.phone || viewingCustomer.email}</strong>
+                  <strong style={{ color: '#1f0728' }}>{viewingCustomer.phone || viewingCustomer.email}</strong>
                 </div>
                 <div>
                   <span style={{ color: '#94a3b8', fontSize: '11px', display: 'block' }}>Password:</span>
@@ -1913,7 +1932,7 @@ export default function StaffCustomersPage() {
                       style={{
                         background: 'rgba(255, 255, 255, 0.1)',
                         border: 'none',
-                        color: '#cbd5e1',
+                        color: '#475569',
                         borderRadius: '4px',
                         padding: '3px 6px',
                         cursor: 'pointer',
@@ -1932,7 +1951,7 @@ export default function StaffCustomersPage() {
             </div>
 
             {/* Client Details Grid */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#cbd5e1' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px', color: '#475569' }}>
               <div>📞 <strong>Phone:</strong> {viewingCustomer.phone}</div>
               <div>✉️ <strong>Email:</strong> {viewingCustomer.email || 'N/A'}</div>
               <div>🏷️ <strong>Category:</strong> {viewingCustomer.category || 'N/A'}</div>
@@ -1973,7 +1992,7 @@ export default function StaffCustomersPage() {
               )}
 
               {viewingCustomer.notes && (
-                <div style={{ marginTop: '6px', background: 'rgba(15, 23, 42, 0.6)', padding: '10px', borderRadius: '8px', fontSize: '12px' }}>
+                <div style={{ marginTop: '6px', background: '#fffdfa', padding: '10px', borderRadius: '8px', fontSize: '12px' }}>
                   <strong>Notes:</strong> {viewingCustomer.notes}
                 </div>
               )}
@@ -1988,7 +2007,7 @@ export default function StaffCustomersPage() {
                 }}
                 style={{
                   background: 'rgba(56, 189, 248, 0.15)',
-                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  border: '1px solid #f1e4f3',
                   color: '#38bdf8',
                   padding: '8px 16px',
                   borderRadius: '8px',
@@ -2008,7 +2027,7 @@ export default function StaffCustomersPage() {
                 onClick={() => setViewModalOpen(false)}
                 style={{
                   background: 'rgba(255, 255, 255, 0.1)',
-                  color: '#fff',
+                  color: '#1f0728',
                   border: 'none',
                   padding: '8px 18px',
                   borderRadius: '8px',
@@ -2028,10 +2047,10 @@ export default function StaffCustomersPage() {
 }
 
 const selectStyle = {
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
-  color: '#ffffff',
+  color: '#1f0728',
   fontSize: '12.5px',
   padding: '6px 10px',
   outline: 'none',
@@ -2041,10 +2060,10 @@ const selectStyle = {
 const inputStyle = {
   width: '100%',
   padding: '10px 12px',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
-  color: '#ffffff',
+  color: '#1f0728',
   fontSize: '13px',
   outline: 'none',
   boxSizing: 'border-box',

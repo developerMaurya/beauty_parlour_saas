@@ -11,7 +11,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useToast } from '../../../context/ToastContext.jsx';
-import { parlourQueueFetcher, productFetcher } from '../../../services/api/admin/adminApi.js';
+import { parlourQueueFetcher } from '../../../services/api/admin/adminApi.js';
+import * as staffProductApi from '../../../services/api/staff/productFetcher.js';
 import * as apptApi from '../../../services/api/staff/appointmentFetcher.js';
 import {
   FileText,
@@ -61,10 +62,11 @@ export default function StaffCustomerServicesLedgerPage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [queueRes, apptRes, prodRes] = await Promise.allSettled([
+      const [queueRes, apptRes, prodRes, billsRes] = await Promise.allSettled([
         parlourQueueFetcher.getLiveQueue(),
         apptApi.getMyAppointments({ limit: 100 }),
-        productFetcher.list({ limit: 100 }),
+        staffProductApi.getProducts({ limit: 100 }),
+        staffProductApi.getPosBills({ limit: 50 }),
       ]);
 
       // 1. Gather services
@@ -135,51 +137,34 @@ export default function StaffCustomerServicesLedgerPage() {
       let pList = [];
       if (prodRes.status === 'fulfilled' && prodRes.value?.data) {
         const raw = Array.isArray(prodRes.value.data) ? prodRes.value.data : prodRes.value.data.data || [];
-        pList = raw.map(p => ({
+        pList = raw.map((p) => ({
           _id: p._id,
           name: p.name,
-          price: p.price || p.sellingPrice || 1200,
-          stock: p.stock !== undefined ? p.stock : (p.stockQuantity !== undefined ? p.stockQuantity : 20),
+          price: p.price || p.sellingPrice || 0,
+          stock: p.stock !== undefined ? p.stock : (p.stockQuantity ?? 0),
           category: p.category || 'Retail',
         }));
       }
-      if (pList.length === 0) {
-        pList = [
-          { _id: 'p1', name: "L'Oréal Absolut Repair Mask 500ml", price: 1150, stock: 25, category: 'Hair Care' },
-          { _id: 'p2', name: 'MAC Studio Fix Fluid Foundation', price: 3600, stock: 15, category: 'Makeup' },
-          { _id: 'p3', name: 'O3+ Bridal Radiant Facial Kit', price: 2850, stock: 18, category: 'Skin Care' },
-          { _id: 'p4', name: 'Moroccanoil Original Treatment 100ml', price: 3400, stock: 12, category: 'Hair Spa' },
-        ];
-      }
       setProductsCatalog(pList);
 
-      // 3. Initial Retail Sales
-      setProductSales([
-        {
-          _id: 'sale_101',
-          billNumber: 'INV-2026-081',
-          customerName: 'Ananya Sharma',
-          customerPhone: '9839123450',
-          productName: "L'Oréal Absolut Repair Mask 500ml",
-          quantity: 1,
-          totalAmount: 1150,
-          date: new Date().toISOString(),
-          paymentMethod: 'UPI / Online',
-          billedBy: 'Specialist Staff Desk',
-        },
-        {
-          _id: 'sale_102',
-          billNumber: 'INV-2026-082',
-          customerName: 'Priya Maurya',
-          customerPhone: '9792044551',
-          productName: 'Moroccanoil Original Treatment 100ml',
-          quantity: 1,
-          totalAmount: 3400,
-          date: new Date().toISOString(),
-          paymentMethod: 'CASH',
-          billedBy: 'Specialist Staff Desk',
-        },
-      ]);
+      // 3. Retail Sales from DB POS Bills
+      if (billsRes.status === 'fulfilled' && Array.isArray(billsRes.value?.data)) {
+        const mappedBills = billsRes.value.data.map((b) => ({
+          _id: b._id,
+          billNumber: b.billNumber,
+          customerName: b.customerName || 'Walk-in Client',
+          customerPhone: b.customerPhone || '',
+          productName: (b.items || []).map((it) => `${it.name}${it.quantity > 1 ? ` × ${it.quantity}` : ''}`).join(', ') || 'Retail Product',
+          quantity: (b.items || []).reduce((s, it) => s + (Number(it.quantity) || 1), 0),
+          totalAmount: Number(b.grandTotal || 0),
+          date: b.createdAt || new Date().toISOString(),
+          paymentMethod: b.paymentMethod || 'CASH',
+          billedBy: b.billedByName || 'Staff Counter POS',
+        }));
+        setProductSales(mappedBills);
+      } else {
+        setProductSales([]);
+      }
     } catch (err) {
       console.warn('Error loading customer ledger data:', err);
     } finally {
@@ -249,8 +234,8 @@ export default function StaffCustomerServicesLedgerPage() {
     return filteredSales.reduce((sum, s) => sum + (Number(s.totalAmount) || 0), 0);
   }, [filteredSales]);
 
-  // Handle Quick Product Sale
-  const handleQuickSaleSubmit = (e) => {
+  // Handle Quick Product Sale (saves DB Bill & deducts DB Stock)
+  const handleQuickSaleSubmit = async (e) => {
     e.preventDefault();
     const prod = productsCatalog.find((p) => p._id === saleForm.productId);
     if (!prod) {
@@ -258,100 +243,94 @@ export default function StaffCustomerServicesLedgerPage() {
       return;
     }
     const qty = Number(saleForm.quantity) || 1;
-    const total = prod.price * qty;
-
-    const newSale = {
-      _id: `sale_${Date.now()}`,
-      billNumber: `INV-2026-${String(productSales.length + 83).padStart(3, '0')}`,
-      customerName: saleForm.customerName || 'Walk-in Client',
-      customerPhone: saleForm.customerPhone || '+91 98391 00000',
-      productName: prod.name,
-      quantity: qty,
-      totalAmount: total,
-      date: new Date().toISOString(),
-      paymentMethod: saleForm.paymentMethod,
-      billedBy: 'Staff Counter POS',
-    };
-
-    setProductSales((prev) => [newSale, ...prev]);
-    // Deduct stock locally
-    setProductsCatalog((prev) =>
-      prev.map((p) => (p._id === prod._id ? { ...p, stock: Math.max(0, p.stock - qty) } : p))
-    );
-
-    success(`Sold ${qty}x ${prod.name} for ₹${total.toLocaleString('en-IN')}! Invoice generated.`);
-    setShowQuickSaleModal(false);
-    setSaleForm({ customerName: '', customerPhone: '', productId: '', quantity: 1, paymentMethod: 'CASH' });
-    setSelectedInvoice(newSale);
+    try {
+      const res = await staffProductApi.createPosBill({
+        items: [{ productId: prod._id, quantity: qty, unitPrice: prod.price }],
+        customerName: saleForm.customerName || 'Walk-in Client',
+        customerPhone: saleForm.customerPhone || '',
+        paymentMethod: saleForm.paymentMethod || 'CASH',
+      });
+      const b = res?.data;
+      const newSale = {
+        _id: b?._id || `sale_${Date.now()}`,
+        billNumber: b?.billNumber || `INV-${Date.now()}`,
+        customerName: b?.customerName || saleForm.customerName || 'Walk-in Client',
+        customerPhone: b?.customerPhone || saleForm.customerPhone || '',
+        productName: prod.name,
+        quantity: qty,
+        totalAmount: b?.grandTotal || prod.price * qty,
+        date: b?.createdAt || new Date().toISOString(),
+        paymentMethod: b?.paymentMethod || saleForm.paymentMethod,
+        billedBy: b?.billedByName || 'Staff Counter POS',
+      };
+      setProductSales((prev) => [newSale, ...prev]);
+      setProductsCatalog((prev) =>
+        prev.map((p) => (p._id === prod._id ? { ...p, stock: Math.max(0, p.stock - qty) } : p))
+      );
+      success(`Sold ${qty}x ${prod.name} for ₹${Number(newSale.totalAmount).toLocaleString('en-IN')}!`);
+      setShowQuickSaleModal(false);
+      setSaleForm({ customerName: '', customerPhone: '', productId: '', quantity: 1, paymentMethod: 'CASH' });
+      setSelectedInvoice(newSale);
+    } catch (err) {
+      toastError(err?.message || 'Failed to record sale');
+    }
   };
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* ── TOP HEADER / BANNER (Kashi Brand) ── */}
+    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {/* ── TOP HEADER (Luminous White + Kashi Hairline Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
-          borderRadius: '18px',
-          padding: '24px 28px',
-          color: '#ffffff',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
+          borderRadius: '16px',
+          padding: '20px 24px',
+          color: '#1f0728',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 8px 24px rgba(58, 3, 78, 0.25)',
+          gap: '14px',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '26px' }}>📋</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0 }}>
-              Customer Services & Retail Sales Ledger
-            </h1>
-            <span
-              style={{
-                fontSize: '11px',
-                background: 'rgba(255, 255, 255, 0.2)',
-                padding: '3px 10px',
-                borderRadius: '999px',
-                fontWeight: '700',
-                letterSpacing: '0.5px',
-              }}
-            >
-              BILLING & LEDGER
-            </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', background: '#fdf4ff', border: '1px solid #f1e4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
+            📋
           </div>
-          <p style={{ margin: '6px 0 0', opacity: 0.9, fontSize: '13.5px' }}>
-            Complete audit trail of completed client treatments, retail product sales, and instant invoice printing.
-          </p>
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', margin: 0, color: '#1f0728' }}>
+              Customer Services & Retail Ledger
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              Completed treatments, retail sales, and instant billing invoices
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => setShowQuickSaleModal(true)}
-            style={{
-              padding: '10px 18px',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#ffffff',
-              color: '#3a034e',
-              fontWeight: '800',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
-            }}
-          >
-            <Plus size={16} />
-            <span>Sell Product to Customer</span>
-          </button>
-        </div>
+        <button
+          onClick={() => setShowQuickSaleModal(true)}
+          style={{
+            padding: '10px 18px',
+            borderRadius: '10px',
+            border: 'none',
+            background: '#3a034e',
+            color: '#ffffff',
+            fontWeight: '700',
+            fontSize: '13px',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <Plus size={15} />
+          <span>Sell Product to Customer</span>
+        </button>
       </div>
 
       {/* ── METRIC STATS ROW ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
         <div style={statCardStyle}>
           <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>Completed Treatments</div>
           <div style={{ fontSize: '24px', fontWeight: '900', color: '#3a034e', marginTop: '4px' }}>
@@ -498,21 +477,22 @@ export default function StaffCustomerServicesLedgerPage() {
         style={{
           background: '#ffffff',
           borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.02)',
+          border: '1px solid #f1e4f3',
+          overflowX: 'auto',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
         {activeTab === 'services' ? (
           /* Services Table */
-          <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <table style={{ width: '100%', minWidth: '940px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #e2e8f0', color: '#475569', fontWeight: '800' }}>
-                <th style={{ padding: '12px 18px' }}>TOKEN / CLIENT</th>
-                <th style={{ padding: '12px 18px' }}>SERVICE PERFORMED</th>
-                <th style={{ padding: '12px 18px' }}>ATTENDED BY</th>
-                <th style={{ padding: '12px 18px' }}>PRICE / BILL</th>
-                <th style={{ padding: '12px 18px' }}>DATE & STATUS</th>
-                <th style={{ padding: '12px 18px', textAlign: 'right' }}>ACTION</th>
+              <tr style={{ background: '#fffdfa', borderBottom: '1px solid #f1e4f3', color: '#6b5b76', fontWeight: '800', fontSize: '11px', letterSpacing: '0.4px' }}>
+                <th style={{ padding: '12px 16px', minWidth: '210px' }}>TOKEN / CLIENT</th>
+                <th style={{ padding: '12px 16px', minWidth: '210px' }}>SERVICE PERFORMED</th>
+                <th style={{ padding: '12px 16px', minWidth: '140px' }}>ATTENDED BY</th>
+                <th style={{ padding: '12px 16px', width: '120px', whiteSpace: 'nowrap' }}>PRICE / BILL</th>
+                <th style={{ padding: '12px 16px', width: '150px', whiteSpace: 'nowrap' }}>DATE & STATUS</th>
+                <th style={{ padding: '12px 16px', width: '110px', textAlign: 'right', whiteSpace: 'nowrap' }}>ACTION</th>
               </tr>
             </thead>
             <tbody>
@@ -589,15 +569,15 @@ export default function StaffCustomerServicesLedgerPage() {
           </table>
         ) : (
           /* Product Sales Table */
-          <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <table style={{ width: '100%', minWidth: '940px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #e2e8f0', color: '#475569', fontWeight: '800' }}>
-                <th style={{ padding: '12px 18px' }}>INVOICE / CLIENT</th>
-                <th style={{ padding: '12px 18px' }}>PRODUCT SOLD</th>
-                <th style={{ padding: '12px 18px' }}>QTY</th>
-                <th style={{ padding: '12px 18px' }}>TOTAL BILLED</th>
-                <th style={{ padding: '12px 18px' }}>PAYMENT METHOD</th>
-                <th style={{ padding: '12px 18px', textAlign: 'right' }}>ACTION</th>
+              <tr style={{ background: '#fffdfa', borderBottom: '1px solid #f1e4f3', color: '#6b5b76', fontWeight: '800', fontSize: '11px', letterSpacing: '0.4px' }}>
+                <th style={{ padding: '12px 16px', minWidth: '210px' }}>INVOICE / CLIENT</th>
+                <th style={{ padding: '12px 16px', minWidth: '220px' }}>PRODUCT SOLD</th>
+                <th style={{ padding: '12px 16px', width: '90px', whiteSpace: 'nowrap' }}>QTY</th>
+                <th style={{ padding: '12px 16px', width: '130px', whiteSpace: 'nowrap' }}>TOTAL BILLED</th>
+                <th style={{ padding: '12px 16px', width: '150px', whiteSpace: 'nowrap' }}>PAYMENT METHOD</th>
+                <th style={{ padding: '12px 16px', width: '120px', textAlign: 'right', whiteSpace: 'nowrap' }}>ACTION</th>
               </tr>
             </thead>
             <tbody>
@@ -749,7 +729,7 @@ export default function StaffCustomerServicesLedgerPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
                     Quantity

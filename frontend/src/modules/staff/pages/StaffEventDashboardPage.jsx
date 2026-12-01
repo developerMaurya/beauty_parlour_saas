@@ -138,8 +138,8 @@ export default function StaffEventDashboardPage() {
       {/* ── Top Event Hero Header ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.05) 100%)',
-          border: '1px solid rgba(245, 158, 11, 0.3)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '18px',
           padding: '24px 28px',
           display: 'flex',
@@ -156,10 +156,10 @@ export default function StaffEventDashboardPage() {
               EVENT OPERATIONS LEAD
             </span>
           </div>
-          <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#ffffff', margin: '8px 0 4px', letterSpacing: '-0.3px' }}>
+          <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#1f0728', margin: '8px 0 4px', letterSpacing: '-0.3px' }}>
             Jaygurudev Event & Management — Crew Dashboard
           </h1>
-          <p style={{ fontSize: '13px', color: '#cbd5e1', margin: 0 }}>
+          <p style={{ fontSize: '13px', color: '#475569', margin: 0 }}>
             Welcome back, <strong>{staffUser?.name || 'Event Operations Lead'}</strong>. You have 2 live event setups scheduled today across Varanasi venues.
           </p>
         </div>
@@ -192,8 +192,8 @@ export default function StaffEventDashboardPage() {
             style={{
               padding: '10px 16px',
               borderRadius: '10px',
-              background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
+              background: '#fffdfa',
+              border: '1px solid #f1e4f3',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
@@ -208,48 +208,48 @@ export default function StaffEventDashboardPage() {
       </div>
 
       {/* ── Quick KPI Stat Tiles ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-        <div style={{ background: 'rgba(30, 41, 59, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '18px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>Today's Live Setups</span>
             <span style={{ padding: '6px', borderRadius: '8px', background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' }}>
               <PartyPopper size={18} />
             </span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#ffffff', marginTop: '8px' }}>2 Venues</div>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: '#1f0728', marginTop: '8px' }}>2 Venues</div>
           <div style={{ fontSize: '11px', color: '#22c55e', fontWeight: 700, marginTop: '4px' }}>● 100% On-time schedule</div>
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '18px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>Stage Crew on Duty</span>
             <span style={{ padding: '6px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' }}>
               <Users size={18} />
             </span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#ffffff', marginTop: '8px' }}>12 Techs</div>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: '#1f0728', marginTop: '8px' }}>12 Techs</div>
           <div style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, marginTop: '4px' }}>All Geo-Attendance Logged</div>
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '18px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>Transport & Vehicles</span>
             <span style={{ padding: '6px', borderRadius: '8px', background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e' }}>
               <Truck size={18} />
             </span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#ffffff', marginTop: '8px' }}>2 Trucks</div>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: '#1f0728', marginTop: '8px' }}>2 Trucks</div>
           <div style={{ fontSize: '11px', color: '#22c55e', fontWeight: 700, marginTop: '4px' }}>Loaded & En-route</div>
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '14px', padding: '18px' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>Special FX Status</span>
             <span style={{ padding: '6px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
               <Flame size={18} />
             </span>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#ffffff', marginTop: '8px' }}>Cold Pyro OK</div>
+          <div style={{ fontSize: '24px', fontWeight: 900, color: '#1f0728', marginTop: '8px' }}>Cold Pyro OK</div>
           <div style={{ fontSize: '11px', color: '#f59e0b', fontWeight: 700, marginTop: '4px' }}>4 Guns Prepped</div>
         </div>
       </div>
@@ -258,7 +258,7 @@ export default function StaffEventDashboardPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '24px' }}>
         {/* Left Column: Live Event Setup Cards */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ fontSize: '16px', fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ fontSize: '16px', fontWeight: 800, color: '#1f0728', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Calendar size={18} color="#f59e0b" />
             <span>Today's Event Lineup & Venue Assignments</span>
           </div>
@@ -267,8 +267,8 @@ export default function StaffEventDashboardPage() {
             <div
               key={evt.id}
               style={{
-                background: 'rgba(30, 41, 59, 0.7)',
-                border: '1px solid rgba(245, 158, 11, 0.25)',
+                background: '#ffffff',
+                border: '1px solid #f1e4f3',
                 borderRadius: '16px',
                 padding: '20px',
                 display: 'flex',
@@ -296,22 +296,22 @@ export default function StaffEventDashboardPage() {
               </div>
 
               <div>
-                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#ffffff', margin: '0 0 4px' }}>{evt.title}</h3>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#1f0728', margin: '0 0 4px' }}>{evt.title}</h3>
                 <div style={{ fontSize: '13px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <MapPin size={14} color="#f59e0b" />
                   <span>{evt.venue}</span>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', background: 'rgba(15, 23, 42, 0.5)', padding: '12px', borderRadius: '10px', fontSize: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px', background: '#fffdfa', padding: '12px', borderRadius: '10px', fontSize: '12px' }}>
                 <div>
                   <div style={{ color: '#94a3b8' }}>Client Contact:</div>
-                  <div style={{ fontWeight: 700, color: '#ffffff', marginTop: '2px' }}>{evt.client}</div>
+                  <div style={{ fontWeight: 700, color: '#1f0728', marginTop: '2px' }}>{evt.client}</div>
                   <div style={{ color: '#38bdf8', fontSize: '11px', marginTop: '2px' }}>{evt.phone}</div>
                 </div>
                 <div>
                   <div style={{ color: '#94a3b8' }}>Setup Window:</div>
-                  <div style={{ fontWeight: 700, color: '#ffffff', marginTop: '2px' }}>{evt.timeSlot}</div>
+                  <div style={{ fontWeight: 700, color: '#1f0728', marginTop: '2px' }}>{evt.timeSlot}</div>
                   <div style={{ color: '#22c55e', fontSize: '11px', marginTop: '2px' }}>Crew: {evt.crewAssigned} Assigned</div>
                 </div>
               </div>
@@ -325,15 +325,15 @@ export default function StaffEventDashboardPage() {
 
         {/* Right Column: Props & Gear Checklist */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ fontSize: '16px', fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ fontSize: '16px', fontWeight: 800, color: '#1f0728', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <ClipboardList size={18} color="#f59e0b" />
             <span>Hardware & Decor Props Checklist</span>
           </div>
 
           <div
             style={{
-              background: 'rgba(30, 41, 59, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '16px',
               padding: '20px',
               display: 'flex',
@@ -364,13 +364,13 @@ export default function StaffEventDashboardPage() {
                     justifyContent: 'space-between',
                     padding: '12px 14px',
                     borderRadius: '10px',
-                    background: isDone ? 'rgba(34, 197, 94, 0.1)' : 'rgba(15, 23, 42, 0.5)',
-                    border: `1px solid ${isDone ? 'rgba(34, 197, 94, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
+                    background: isDone ? '#f0fdf4' : '#fffdfa',
+                    border: `1px solid ${isDone ? '#bbf7d0' : '#f1e4f3'}`,
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: isDone ? '#ffffff' : '#cbd5e1' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: isDone ? '#15803d' : '#1f0728' }}>
                     {item.label}
                   </span>
                   <div
@@ -383,7 +383,7 @@ export default function StaffEventDashboardPage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#ffffff',
+                      color: '#1f0728',
                     }}
                   >
                     {isDone && <CheckCircle2 size={16} />}
@@ -392,7 +392,7 @@ export default function StaffEventDashboardPage() {
               );
             })}
 
-            <div style={{ marginTop: '8px', padding: '12px', borderRadius: '10px', background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ marginTop: '8px', padding: '12px', borderRadius: '10px', background: '#fffdfa', border: '1px solid #f1e4f3', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '12px', color: '#94a3b8' }}>Checklist Completion:</span>
               <span style={{ fontSize: '13px', fontWeight: 800, color: '#22c55e' }}>5 of 6 Loaded</span>
             </div>

@@ -43,46 +43,49 @@ export default function StaffPerformancePage() {
 
   return (
     <div style={{ maxWidth: '1050px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Header */}
+      {/* Header (Luminous White + Kashi Hairline) */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(236, 72, 153, 0.2) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
-          padding: '24px 28px',
+          padding: '20px 24px',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
+          gap: '14px',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '24px' }}>📈</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
-              Specialist Performance & Reviews
-            </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', background: '#fdf4ff', border: '1px solid #f1e4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
+            📈
           </div>
-          <p style={{ margin: '4px 0 0', color: '#c4b5fd', fontSize: '13.5px' }}>
-            Customer satisfaction ratings, punctuality score, completed treatments, and client reviews
-          </p>
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', margin: 0, color: '#1f0728' }}>
+              Performance & Reviews
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              Client satisfaction ratings, completed treatments, and reviews
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+        <div style={{ display: 'flex', background: '#fffdfa', border: '1px solid #f1e4f3', padding: '4px', borderRadius: '10px', gap: '4px' }}>
           {[
-            { id: 'kpis', label: 'KPI Metrics' },
-            { id: 'reviews', label: `Client Reviews (${reviews.length})` },
+            { id: 'kpis', label: 'Metrics' },
+            { id: 'reviews', label: `Reviews (${reviews.length})` },
             { id: 'feedback', label: `Feedback (${feedback.length})` },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
-                color: activeTab === tab.id ? '#fff' : '#94a3b8',
+                background: activeTab === tab.id ? '#3a034e' : 'transparent',
+                color: activeTab === tab.id ? '#fff' : '#64748b',
                 border: 'none',
-                padding: '8px 16px',
+                padding: '7px 14px',
                 borderRadius: '8px',
                 fontSize: '12.5px',
                 fontWeight: '600',
@@ -99,7 +102,7 @@ export default function StaffPerformancePage() {
         <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>Loading performance...</div>
       ) : activeTab === 'kpis' ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
             <div style={kpiCardStyle}>
               <div style={{ fontSize: '12px', color: '#94a3b8' }}>Completed Services</div>
               <div style={{ fontSize: '26px', fontWeight: '800', color: '#10b981' }}>
@@ -130,24 +133,24 @@ export default function StaffPerformancePage() {
           </div>
 
           <div style={cardStyle}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
               🌟 Performance Summary
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13.5px' }}>
               <div style={rowStyle}>
-                <span style={{ color: '#cbd5e1' }}>Total In-Salon Bookings Handled:</span>
-                <span style={{ color: '#fff', fontWeight: '600' }}>{performance?.totalAppointments || 0}</span>
+                <span style={{ color: '#475569' }}>Total In-Salon Bookings Handled:</span>
+                <span style={{ color: '#1f0728', fontWeight: '600' }}>{performance?.totalAppointments || 0}</span>
               </div>
               <div style={rowStyle}>
-                <span style={{ color: '#cbd5e1' }}>Doorstep Home Visits Completed:</span>
-                <span style={{ color: '#fff', fontWeight: '600' }}>{performance?.totalHomeServices || 0}</span>
+                <span style={{ color: '#475569' }}>Doorstep Home Visits Completed:</span>
+                <span style={{ color: '#1f0728', fontWeight: '600' }}>{performance?.totalHomeServices || 0}</span>
               </div>
               <div style={rowStyle}>
-                <span style={{ color: '#cbd5e1' }}>Revenue Generated for Salon:</span>
+                <span style={{ color: '#475569' }}>Revenue Generated for Salon:</span>
                 <span style={{ color: '#10b981', fontWeight: '700' }}>₹{performance?.revenueContribution?.toLocaleString() || 0}</span>
               </div>
               <div style={{ ...rowStyle, borderBottom: 'none' }}>
-                <span style={{ color: '#cbd5e1' }}>Specialist Badge Tier:</span>
+                <span style={{ color: '#475569' }}>Specialist Badge Tier:</span>
                 <span style={{ color: '#fbbf24', fontWeight: '700' }}>🏆 Master Senior Stylist</span>
               </div>
             </div>
@@ -155,7 +158,7 @@ export default function StaffPerformancePage() {
         </>
       ) : activeTab === 'reviews' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             ⭐ Verified Client Service Reviews
           </h2>
           {reviews.length === 0 ? (
@@ -166,21 +169,21 @@ export default function StaffPerformancePage() {
                 <div
                   key={rev._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     padding: '16px 20px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(255, 255, 255, 0.04)',
+                    border: '1px solid #f1e4f3',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14.5px' }}>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14.5px' }}>
                       {rev.customer?.name || 'Verified Client'}
                     </div>
                     <div style={{ color: '#fbbf24', fontWeight: '700', fontSize: '14px' }}>
                       {'★'.repeat(rev.rating || 5)}{'☆'.repeat(5 - (rev.rating || 5))}
                     </div>
                   </div>
-                  <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '6px' }}>
+                  <div style={{ fontSize: '13px', color: '#475569', marginTop: '6px' }}>
                     "{rev.comment || 'Amazing service, very gentle and professional!'}"
                   </div>
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
@@ -194,7 +197,7 @@ export default function StaffPerformancePage() {
         </div>
       ) : (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             💬 Post-Treatment Feedback
           </h2>
           {feedback.length === 0 ? (
@@ -202,8 +205,8 @@ export default function StaffPerformancePage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {feedback.map((fb) => (
-                <div key={fb._id} style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '14px 18px', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '13.5px', color: '#cbd5e1' }}>{fb.feedbackText || fb.notes}</div>
+                <div key={fb._id} style={{ background: '#fffdfa', padding: '14px 18px', borderRadius: '10px' }}>
+                  <div style={{ fontSize: '13.5px', color: '#475569' }}>{fb.feedbackText || fb.notes}</div>
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
                     Client: {fb.customer?.name || 'Client'} • {fb.createdAt ? new Date(fb.createdAt).toLocaleDateString() : ''}
                   </div>
@@ -218,17 +221,17 @@ export default function StaffPerformancePage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
 
 const kpiCardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '14px',
   padding: '18px 20px',
 };
@@ -237,5 +240,5 @@ const rowStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   paddingBottom: '10px',
-  borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+  borderBottom: '1px solid #f1e4f3',
 };

@@ -122,11 +122,14 @@ export const getAttendanceList = async (req, res) => {
 
     const filter = {
       tenantId: req.tenantId,
-      staff: req.staffId,
+      staffId: req.staffId,
     };
 
     if (req.query.fromDate && req.query.toDate) {
-      filter.date = { $gte: new Date(req.query.fromDate), $lte: new Date(req.query.toDate) };
+      filter.date = {
+        $gte: String(req.query.fromDate).slice(0, 10),
+        $lte: String(req.query.toDate).slice(0, 10),
+      };
     }
 
     const [records, total] = await Promise.all([
@@ -143,15 +146,12 @@ export const getAttendanceList = async (req, res) => {
 export const getTodayAttendance = async (req, res) => {
   try {
     const AttendanceModel = getTenantModel(req, 'Attendance');
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
+    const todayStr = new Date().toISOString().slice(0, 10);
 
     const record = await AttendanceModel.findOne({
       tenantId: req.tenantId,
-      staff: req.staffId,
-      date: { $gte: todayStart, $lte: todayEnd },
+      staffId: req.staffId,
+      date: todayStr,
     });
 
     return sendSuccess(res, record, "Today's attendance record fetched");
@@ -166,7 +166,7 @@ export const getAttendanceById = async (req, res) => {
     const record = await AttendanceModel.findOne({
       _id: req.params.attendanceId,
       tenantId: req.tenantId,
-      staff: req.staffId,
+      staffId: req.staffId,
     });
 
     if (!record) {
@@ -184,15 +184,15 @@ export const getSummary = async (req, res) => {
     const AttendanceModel = getTenantModel(req, 'Attendance');
     const records = await AttendanceModel.find({
       tenantId: req.tenantId,
-      staff: req.staffId,
+      staffId: req.staffId,
     });
 
     const summary = {
       totalDays: records.length,
       presentDays: records.filter((r) => r.status === 'present').length,
       lateDays: records.filter((r) => r.status === 'late').length,
-      totalWorkingHours: records.reduce((acc, r) => acc + (r.workingHours || 0), 0),
-      totalOvertimeHours: records.reduce((acc, r) => acc + (r.overtime || 0), 0),
+      totalWorkingHours: Math.round(records.reduce((acc, r) => acc + (r.workingHours || 0), 0) * 10) / 10,
+      totalOvertimeHours: Math.round(records.reduce((acc, r) => acc + ((r.overtimeMinutes || 0) / 60), 0) * 10) / 10,
     };
 
     return sendSuccess(res, summary, 'Attendance summary fetched');
@@ -207,13 +207,15 @@ export const getMonthly = async (req, res) => {
     const year = parseInt(req.query.year) || new Date().getFullYear();
     const month = parseInt(req.query.month) || new Date().getMonth() + 1;
 
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59, 999);
+    const mm = String(month).padStart(2, '0');
+    const lastDay = String(new Date(year, month, 0).getDate()).padStart(2, '0');
+    const startStr = `${year}-${mm}-01`;
+    const endStr = `${year}-${mm}-${lastDay}`;
 
     const records = await AttendanceModel.find({
       tenantId: req.tenantId,
-      staff: req.staffId,
-      date: { $gte: startDate, $lte: endDate },
+      staffId: req.staffId,
+      date: { $gte: startStr, $lte: endStr },
     }).sort({ date: 1 });
 
     return sendSuccess(res, records, 'Monthly attendance calendar fetched');

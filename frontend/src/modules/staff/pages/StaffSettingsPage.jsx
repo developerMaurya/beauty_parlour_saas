@@ -57,9 +57,9 @@ export default function StaffSettingsPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -70,7 +70,7 @@ export default function StaffSettingsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>⚙️</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Specialist Account Settings
             </h1>
           </div>
@@ -82,7 +82,7 @@ export default function StaffSettingsPage() {
         <button
           onClick={() => navigate('/staff/security')}
           style={{
-            background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+            background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
             color: '#fff',
             border: 'none',
             padding: '10px 18px',
@@ -99,10 +99,10 @@ export default function StaffSettingsPage() {
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Localization & Theme */}
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             🎨 Display & Regional Preferences
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '16px' }}>
             <div>
               <label style={labelStyle}>Interface Language</label>
               <select
@@ -134,13 +134,13 @@ export default function StaffSettingsPage() {
 
         {/* Team Privacy */}
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             👥 Colleague Collaboration Privacy
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={toggleRowStyle}>
               <div>
-                <div style={{ fontWeight: '600', color: '#fff', fontSize: '13.5px' }}>
+                <div style={{ fontWeight: '600', color: '#1f0728', fontSize: '13.5px' }}>
                   Share Birthday with Salon Team
                 </div>
                 <div style={{ fontSize: '12px', color: '#94a3b8' }}>
@@ -157,7 +157,7 @@ export default function StaffSettingsPage() {
 
             <div style={{ ...toggleRowStyle, borderBottom: 'none' }}>
               <div>
-                <div style={{ fontWeight: '600', color: '#fff', fontSize: '13.5px' }}>
+                <div style={{ fontWeight: '600', color: '#1f0728', fontSize: '13.5px' }}>
                   Show Shift Availability to Reception
                 </div>
                 <div style={{ fontSize: '12px', color: '#94a3b8' }}>
@@ -198,9 +198,9 @@ export default function StaffSettingsPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
@@ -209,17 +209,17 @@ const labelStyle = {
   display: 'block',
   fontSize: '12.5px',
   fontWeight: '600',
-  color: '#cbd5e1',
+  color: '#475569',
   marginBottom: '6px',
 };
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   boxSizing: 'border-box',
 };
@@ -229,5 +229,5 @@ const toggleRowStyle = {
   justifyContent: 'space-between',
   alignItems: 'center',
   paddingBottom: '12px',
-  borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+  borderBottom: '1px solid #f1e4f3',
 };

@@ -227,104 +227,92 @@ export default function StaffAssignedWorkPage() {
   }, [queueItems]);
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* ── Top Header Banner with Live Clock & Quick Walkin Action ── */}
+    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {/* ── Top Header (Luminous White + Kashi Hairline Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #831843 0%, #be185d 100%)',
-          borderRadius: '18px',
-          padding: '24px 28px',
-          color: '#ffffff',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
+          borderRadius: '16px',
+          padding: '20px 24px',
+          color: '#1f0728',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '16px',
-          boxShadow: '0 8px 24px rgba(190, 24, 93, 0.25)'
+          gap: '14px',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)'
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '26px' }}>✂️</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0 }}>
-              Salon Floor Live Queue & Assigned Work
-            </h1>
-            <span
-              style={{
-                fontSize: '11px',
-                background: 'rgba(255, 255, 255, 0.2)',
-                padding: '3px 10px',
-                borderRadius: '999px',
-                fontWeight: '700',
-                letterSpacing: '0.5px'
-              }}
-            >
-              LIVE TIMER ACTIVE
-            </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', background: '#fdf4ff', border: '1px solid #f1e4f3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
+            ✂️
           </div>
-          <p style={{ margin: '6px 0 0', opacity: 0.9, fontSize: '13.5px' }}>
-            Real-time customer progress timers, slot schedules (9 AM–1 PM, 1 PM–5 PM, 5 PM–8 PM), and staff walk-in entry desk.
-          </p>
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: '800', margin: 0, color: '#1f0728' }}>
+              Floor Queue & Assigned Work
+            </h1>
+            <p style={{ margin: '2px 0 0', color: '#6b5b76', fontSize: '13px' }}>
+              Active client service timers, slot schedules, and walk-in desk
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <button
-            onClick={() => setWalkinModalOpen(true)}
-            style={{
-              padding: '10px 20px',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#ffffff',
-              color: '#831843',
-              fontWeight: '800',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)'
-            }}
-          >
-            <UserPlus size={16} />
-            <span>+ Add Walk-In Customer</span>
-          </button>
-        </div>
+        <button
+          onClick={() => setWalkinModalOpen(true)}
+          style={{
+            padding: '10px 18px',
+            borderRadius: '10px',
+            border: 'none',
+            background: '#3a034e',
+            color: '#ffffff',
+            fontWeight: '700',
+            fontSize: '13px',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}
+        >
+          <UserPlus size={15} />
+          <span>Add Walk-In Client</span>
+        </button>
       </div>
 
-      {/* ── Active Service Stopwatch Card (Visible to All Floor Staff & Common Public) ── */}
+      {/* ── Active Service Stopwatch Card ── */}
       {activeWorkingItem && (
         <div
           style={{
-            background: 'linear-gradient(135deg, #fdf2f8 0%, #fff 100%)',
-            border: '2px solid #ec4899',
+            background: '#ffffff',
+            border: '1.5px solid #e9d5ff',
             borderRadius: '16px',
-            padding: '20px 24px',
+            padding: '18px 22px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '16px',
-            boxShadow: '0 8px 24px rgba(236, 72, 153, 0.15)'
+            boxShadow: '0 4px 16px rgba(58, 3, 78, 0.05)'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <div
               style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '16px',
-                background: 'linear-gradient(135deg, #ec4899, #db2777)',
-                color: '#fff',
+                width: '56px',
+                height: '56px',
+                borderRadius: '14px',
+                background: '#fdf4ff',
+                border: '1px solid #f0abfc',
+                color: '#3a034e',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: '900',
-                boxShadow: '0 4px 12px rgba(236, 72, 153, 0.3)'
+                fontWeight: '900'
               }}
             >
-              <span style={{ fontSize: '10px', opacity: 0.85 }}>SERVING</span>
-              <span style={{ fontSize: '18px' }}>{activeWorkingItem.tokenNumber}</span>
+              <span style={{ fontSize: '9px', color: '#831843', letterSpacing: '0.4px' }}>SERVING</span>
+              <span style={{ fontSize: '16px' }}>{activeWorkingItem.tokenNumber}</span>
             </div>
 
             <div>
@@ -409,72 +397,77 @@ export default function StaffAssignedWorkPage() {
             style={{
               background: '#ffffff',
               borderRadius: '14px',
-              border: '1px solid #fbcfe8',
-              padding: '12px 18px',
+              border: '1px solid #f1e4f3',
+              padding: '12px 16px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: '12px'
+              gap: '10px'
             }}
           >
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               {[
-                { id: 'ALL', label: 'All Today', count: queueItems.length },
-                { id: 'MY_CLIENTS', label: 'My Assigned', count: myCount },
-                { id: 'UNASSIGNED', label: 'Free / Unassigned', count: unassignedCount },
-                { id: 'ONLINE', label: '🌐 Online', count: onlineCount },
-                { id: 'OFFLINE', label: '🏢 Walk-in', count: offlineCount },
-                { id: 'WORKING', label: '🔴 Working Now', count: queueItems.filter(q => q.status === 'WORKING').length },
-                { id: 'READY', label: '🟡 Ready Next', count: queueItems.filter(q => q.status === 'READY').length },
-                { id: 'COMPLETED', label: '🟢 Finished Today', count: queueItems.filter(q => q.status === 'COMPLETED').length }
+                { id: 'ALL', label: `All (${queueItems.length})` },
+                { id: 'MY_CLIENTS', label: `My Assigned (${myCount})` },
+                { id: 'UNASSIGNED', label: `Unassigned (${unassignedCount})` },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   style={{
-                    padding: '7px 12px',
+                    padding: '7px 14px',
                     borderRadius: '8px',
-                    border: 'none',
-                    background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #db2777)' : '#fdf2f8',
-                    color: activeTab === tab.id ? '#ffffff' : '#be185d',
+                    border: activeTab === tab.id ? '1px solid #3a034e' : '1px solid #e2e8f0',
+                    background: activeTab === tab.id ? '#3a034e' : '#fffdfa',
+                    color: activeTab === tab.id ? '#ffffff' : '#334155',
                     fontWeight: '700',
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
+                    fontSize: '12.5px',
+                    cursor: 'pointer'
                   }}
                 >
-                  <span>{tab.label}</span>
-                  <span
-                    style={{
-                      fontSize: '10px',
-                      background: activeTab === tab.id ? 'rgba(255,255,255,0.3)' : '#fbcfe8',
-                      padding: '1px 6px',
-                      borderRadius: '10px'
-                    }}
-                  >
-                    {tab.count}
-                  </span>
+                  {tab.label}
                 </button>
               ))}
+
+              <select
+                value={['ONLINE', 'OFFLINE', 'WORKING', 'READY', 'COMPLETED'].includes(activeTab) ? activeTab : 'ALL'}
+                onChange={(e) => setActiveTab(e.target.value)}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  background: '#fffdfa',
+                  color: '#334155',
+                  fontSize: '12.5px',
+                  fontWeight: '600',
+                  outline: 'none'
+                }}
+              >
+                <option value="ALL">Status & Channel Filter...</option>
+                <option value="WORKING">Working Now ({queueItems.filter(q => q.status === 'WORKING').length})</option>
+                <option value="READY">Ready Next ({queueItems.filter(q => q.status === 'READY').length})</option>
+                <option value="COMPLETED">Completed ({queueItems.filter(q => q.status === 'COMPLETED').length})</option>
+                <option value="ONLINE">Online Bookings ({onlineCount})</option>
+                <option value="OFFLINE">Walk-In Entries ({offlineCount})</option>
+              </select>
             </div>
 
-            <div style={{ minWidth: '240px' }}>
+            <div style={{ flex: '1 1 240px', maxWidth: '340px' }}>
               <input
                 type="text"
-                placeholder="Search by client, token (TK-01) or service..."
+                placeholder="Search client, token or service..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{
                   width: '100%',
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #fbcfe8',
+                  border: '1px solid #e2e8f0',
                   fontSize: '12.5px',
                   outline: 'none',
-                  background: '#fff'
+                  background: '#fffdfa',
+                  color: '#1f0728'
                 }}
               />
             </div>
@@ -483,25 +476,25 @@ export default function StaffAssignedWorkPage() {
       })()}
 
       {/* ── Floor Queue Table List ── */}
-      <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
+      <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #f1e4f3', overflow: 'hidden', boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)' }}>
+        <div className="responsive-table-wrap" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: '980px', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '11px', textTransform: 'uppercase' }}>
-                <th style={{ padding: '12px 16px' }}>Token #</th>
-                <th style={{ padding: '12px 16px' }}>Customer & Contact</th>
-                <th style={{ padding: '12px 16px' }}>Selected Service</th>
-                <th style={{ padding: '12px 16px' }}>Time Slot & Expected Time</th>
-                <th style={{ padding: '12px 16px' }}>Assigned Stylist</th>
-                <th style={{ padding: '12px 16px' }}>Queue Status</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+              <tr style={{ background: '#fffdfa', borderBottom: '1px solid #f1e4f3', color: '#6b5b76', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                <th style={{ padding: '12px 14px', width: '96px', whiteSpace: 'nowrap' }}>Token #</th>
+                <th style={{ padding: '12px 14px', minWidth: '210px' }}>Customer & Contact</th>
+                <th style={{ padding: '12px 14px', minWidth: '185px' }}>Selected Service</th>
+                <th style={{ padding: '12px 14px', minWidth: '155px', whiteSpace: 'nowrap' }}>Time Slot</th>
+                <th style={{ padding: '12px 14px', minWidth: '160px' }}>Assigned Stylist</th>
+                <th style={{ padding: '12px 14px', width: '115px', whiteSpace: 'nowrap' }}>Status</th>
+                <th style={{ padding: '12px 14px', minWidth: '165px', textAlign: 'right', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredQueue.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#94a3b8' }}>
-                    No customer entries found in this queue tab.
+                  <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#64748b' }}>
+                    No customer entries match the selected filter.
                   </td>
                 </tr>
               ) : (
@@ -514,73 +507,75 @@ export default function StaffAssignedWorkPage() {
                     <tr
                       key={item.id}
                       style={{
-                        borderBottom: '1px solid #f1f5f9',
-                        background: isWorking ? '#fff1f2' : 'transparent'
+                        borderBottom: '1px solid #f8fafc',
+                        background: isWorking ? '#fdf4ff' : 'transparent'
                       }}
                     >
-                      <td style={{ padding: '12px 16px' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
                         <span
                           style={{
-                            fontWeight: '900',
-                            fontSize: '14px',
-                            background: isWorking ? '#ec4899' : isReady ? '#f59e0b' : '#334155',
-                            color: '#ffffff',
-                            padding: '4px 8px',
-                            borderRadius: '6px'
+                            fontWeight: '800',
+                            fontSize: '12.5px',
+                            background: isWorking ? '#831843' : isReady ? '#fffbeb' : '#f1f5f9',
+                            color: isWorking ? '#ffffff' : isReady ? '#a55908' : '#334155',
+                            border: isWorking ? 'none' : '1px solid #e2e8f0',
+                            padding: '4px 9px',
+                            borderRadius: '6px',
+                            display: 'inline-block'
                           }}
                         >
                           {item.tokenNumber}
                         </span>
                       </td>
 
-                      <td style={{ padding: '12px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontWeight: '800', color: '#0f172a' }}>{item.customerName}</span>
+                      <td style={{ padding: '12px 14px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: '700', color: '#1f0728' }}>{item.customerName}</span>
                           <span
                             style={{
                               fontSize: '10px',
-                              fontWeight: '800',
+                              fontWeight: '700',
                               padding: '2px 6px',
                               borderRadius: '4px',
-                              background: item.bookingSource === 'ONLINE' ? '#e0e7ff' : '#fed7aa',
-                              color: item.bookingSource === 'ONLINE' ? '#3730a3' : '#9a3412',
+                              background: item.bookingSource === 'ONLINE' ? '#eff6ff' : '#fffbeb',
+                              color: item.bookingSource === 'ONLINE' ? '#1d4ed8' : '#a55908',
                             }}
                           >
-                            {item.bookingSource === 'ONLINE' ? '🌐 ONLINE' : '🏢 OFFLINE'}
+                            {item.bookingSource === 'ONLINE' ? 'Online' : 'Walk-in'}
                           </span>
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                          📞 {item.phone || 'Walk-in'} • 📍 {item.address || 'Local'}
+                        <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
+                          {item.phone || 'Walk-in'} • {item.address || 'Local'}
                         </div>
                       </td>
 
-                      <td style={{ padding: '12px 16px' }}>
+                      <td style={{ padding: '12px 14px' }}>
                         <div style={{ fontWeight: '700', color: '#1e293b' }}>{item.serviceName}</div>
-                        <span style={{ fontSize: '10.5px', background: '#fdf2f8', color: '#be185d', padding: '1px 6px', borderRadius: '4px', fontWeight: '700' }}>
+                        <span style={{ fontSize: '10.5px', background: '#fdf4ff', color: '#831843', padding: '1px 6px', borderRadius: '4px', fontWeight: '600' }}>
                           {item.serviceCategory}
                         </span>
                       </td>
 
-                      <td style={{ padding: '12px 16px' }}>
-                        <div style={{ fontSize: '12px', fontWeight: '700', color: '#0f172a' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: '#1f0728' }}>
                           {item.slotLabel || 'General Slot'}
                         </div>
-                        <div style={{ fontSize: '11px', color: '#db2777', marginTop: '2px' }}>
-                          Start: <strong>{item.startTime}</strong> ({item.estimatedEndTime || '45 mins'})
+                        <div style={{ fontSize: '11px', color: '#831843', marginTop: '2px' }}>
+                          {item.startTime} ({item.estimatedEndTime || '45 mins'})
                         </div>
                       </td>
 
-                      <td style={{ padding: '12px 16px' }}>
+                      <td style={{ padding: '12px 14px' }}>
                         {(() => {
                           const staffName = staffProfile?.name || staffUser?.name || 'Self';
                           const isUnassigned = (item.assignedStaff || '').toLowerCase().includes('self') || (item.assignedStaff || '').toLowerCase().includes('assign later') || !item.assignedStaff;
 
                           return (
                             <div>
-                              <div style={{ fontWeight: '700', color: isUnassigned ? '#ea580c' : '#0f172a' }}>
-                                {item.assignedStaff || 'Unassigned (Free)'}
+                              <div style={{ fontWeight: '700', color: isUnassigned ? '#a55908' : '#1f0728' }}>
+                                {item.assignedStaff || 'Unassigned'}
                               </div>
-                              <div style={{ fontSize: '11px', color: '#64748b' }}>📍 {item.chairNumber}</div>
+                              <div style={{ fontSize: '11px', color: '#64748b' }}>{item.chairNumber}</div>
                               {isUnassigned && (
                                 <button
                                   type="button"
@@ -596,16 +591,16 @@ export default function StaffAssignedWorkPage() {
                                   style={{
                                     marginTop: '4px',
                                     padding: '2px 8px',
-                                    borderRadius: '4px',
-                                    border: '1px solid #fdba74',
-                                    background: '#fff7ed',
-                                    color: '#c2410c',
+                                    borderRadius: '5px',
+                                    border: '1px solid #fde68a',
+                                    background: '#fffbeb',
+                                    color: '#a55908',
                                     fontSize: '10.5px',
-                                    fontWeight: '800',
+                                    fontWeight: '700',
                                     cursor: 'pointer',
                                   }}
                                 >
-                                  Claim Customer
+                                  Claim Client
                                 </button>
                               )}
                             </div>
@@ -613,48 +608,49 @@ export default function StaffAssignedWorkPage() {
                         })()}
                       </td>
 
-                      <td style={{ padding: '12px 16px' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
                         <span
                           style={{
                             fontSize: '11px',
-                            fontWeight: '800',
+                            fontWeight: '700',
                             padding: '3px 8px',
                             borderRadius: '6px',
                             background: isWorking
-                              ? '#fce7f3'
+                              ? '#fdf4ff'
                               : isReady
-                              ? '#fef3c7'
+                              ? '#fffbeb'
                               : isCompleted
                               ? '#ecfdf5'
-                              : '#f1f5f9',
+                              : '#f8fafc',
                             color: isWorking
-                              ? '#be185d'
+                              ? '#831843'
                               : isReady
-                              ? '#92400e'
+                              ? '#a55908'
                               : isCompleted
-                              ? '#047857'
-                              : '#475569'
+                              ? '#15803d'
+                              : '#475569',
+                            border: '1px solid #e2e8f0'
                           }}
                         >
                           {item.status}
                         </span>
                       </td>
 
-                      <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                      <td style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
                           {item.status === 'PENDING' && (
                             <button
                               onClick={() => handleStatusChange(item.id, 'READY')}
-                              style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #fde68a', background: '#fffbeb', color: '#92400e', fontWeight: '700', fontSize: '11px', cursor: 'pointer' }}
+                              style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #fde68a', background: '#fffbeb', color: '#a55908', fontWeight: '700', fontSize: '11px', cursor: 'pointer' }}
                             >
-                              Call Next (Ready)
+                              Call Next
                             </button>
                           )}
 
                           {(item.status === 'PENDING' || item.status === 'READY') && (
                             <button
                               onClick={() => handleOpenStartDialog(item)}
-                              style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#ec4899', color: '#fff', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                              style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#3a034e', color: '#fff', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                             >
                               <Play size={11} /> Start Timer
                             </button>
@@ -663,7 +659,7 @@ export default function StaffAssignedWorkPage() {
                           {item.status === 'WORKING' && (
                             <button
                               onClick={() => handleStatusChange(item.id, 'COMPLETED')}
-                              style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#059669', color: '#fff', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                              style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#15803d', color: '#fff', fontWeight: '700', fontSize: '11px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                             >
                               <CheckCircle2 size={11} /> Mark Done
                             </button>
@@ -741,7 +737,7 @@ export default function StaffAssignedWorkPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Mobile Number *</label>
                   <input
@@ -809,7 +805,7 @@ export default function StaffAssignedWorkPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '11px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Start Time Slot</label>
                   <input
@@ -839,7 +835,7 @@ export default function StaffAssignedWorkPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Assigned Stylist / Specialist</label>
                   <select
@@ -934,7 +930,7 @@ export default function StaffAssignedWorkPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Actual Start Time</label>
                   <input
@@ -955,7 +951,7 @@ export default function StaffAssignedWorkPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '11.5px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Styling Station / Chair</label>
                   <input

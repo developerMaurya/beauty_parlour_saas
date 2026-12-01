@@ -87,7 +87,7 @@ export default function StaffAppointmentDetailPage() {
 
   if (!appointment) {
     return (
-      <div style={{ textAlign: 'center', padding: '60px', color: '#cbd5e1' }}>
+      <div style={{ textAlign: 'center', padding: '60px', color: '#475569' }}>
         <h2>Appointment not found</h2>
         <button onClick={() => navigate('/staff/appointments')} style={btnSecondaryStyle}>
           Back to Appointments
@@ -105,9 +105,9 @@ export default function StaffAppointmentDetailPage() {
       {/* Top Banner */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -122,7 +122,7 @@ export default function StaffAppointmentDetailPage() {
             ← Back to Appointments
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '6px' }}>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Appointment #{a._id?.slice(-6)?.toUpperCase()}
             </h1>
             <span style={statusBadgeStyle(a.status)}>{a.status}</span>
@@ -176,7 +176,7 @@ export default function StaffAppointmentDetailPage() {
         {/* Customer Information */}
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               👤 Client Profile
             </h2>
             {c._id && (
@@ -192,19 +192,19 @@ export default function StaffAppointmentDetailPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13.5px' }}>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Name:</span>
-              <span style={{ color: '#fff', fontWeight: '600' }}>{c.name || 'Walk-in Guest'}</span>
+              <span style={{ color: '#1f0728', fontWeight: '600' }}>{c.name || 'Walk-in Guest'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Phone:</span>
-              <span style={{ color: '#fff' }}>{c.phone || 'N/A'}</span>
+              <span style={{ color: '#1f0728' }}>{c.phone || 'N/A'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Email:</span>
-              <span style={{ color: '#fff' }}>{c.email || 'N/A'}</span>
+              <span style={{ color: '#1f0728' }}>{c.email || 'N/A'}</span>
             </div>
             <div style={{ ...rowStyle, borderBottom: 'none' }}>
               <span style={{ color: '#94a3b8' }}>Address:</span>
-              <span style={{ color: '#fff' }}>
+              <span style={{ color: '#1f0728' }}>
                 {typeof c.address === 'object' && c.address
                   ? [c.address.street, c.address.city].filter(Boolean).join(', ') || 'In Salon'
                   : c.address || 'In Salon'}
@@ -215,17 +215,17 @@ export default function StaffAppointmentDetailPage() {
 
         {/* Service & Pricing Details */}
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             ✨ Service Specifications
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13.5px' }}>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Service Name:</span>
-              <span style={{ color: '#fff', fontWeight: '600' }}>{s.name || 'Beauty Treatment'}</span>
+              <span style={{ color: '#1f0728', fontWeight: '600' }}>{s.name || 'Beauty Treatment'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Duration:</span>
-              <span style={{ color: '#fff' }}>{s.duration ? `${s.duration} mins` : 'Standard'}</span>
+              <span style={{ color: '#1f0728' }}>{s.duration ? `${s.duration} mins` : 'Standard'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Price:</span>
@@ -239,7 +239,7 @@ export default function StaffAppointmentDetailPage() {
             </div>
             <div style={{ ...rowStyle, borderBottom: 'none' }}>
               <span style={{ color: '#94a3b8' }}>Special Instructions:</span>
-              <span style={{ color: '#cbd5e1' }}>{a.notes || a.specialInstructions || 'None'}</span>
+              <span style={{ color: '#475569' }}>{a.notes || a.specialInstructions || 'None'}</span>
             </div>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function StaffAppointmentDetailPage() {
 
       {/* Add Client Service Note */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 12px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 12px', color: '#1f0728' }}>
           📝 Add Client Service Note
         </h2>
         <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 12px' }}>
@@ -262,11 +262,11 @@ export default function StaffAppointmentDetailPage() {
             required
             style={{
               width: '100%',
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: '#fffdfa',
+              border: '1px solid #f1e4f3',
               borderRadius: '8px',
               padding: '12px',
-              color: '#fff',
+              color: '#1f0728',
               fontSize: '13px',
               outline: 'none',
               resize: 'vertical',
@@ -278,7 +278,7 @@ export default function StaffAppointmentDetailPage() {
               type="submit"
               disabled={addingNote || !newNote.trim()}
               style={{
-                background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#fff',
                 border: 'none',
                 padding: '10px 20px',
@@ -297,9 +297,9 @@ export default function StaffAppointmentDetailPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
@@ -308,7 +308,7 @@ const rowStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   paddingBottom: '10px',
-  borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+  borderBottom: '1px solid #f1e4f3',
 };
 
 const actionBtnStyle = (color) => ({
@@ -323,8 +323,8 @@ const actionBtnStyle = (color) => ({
 });
 
 const btnSecondaryStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '10px',

@@ -51,7 +51,7 @@ export default function StaffHomeServicesPage() {
       <div
         style={{
           background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(147, 51, 234, 0.2) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -64,7 +64,7 @@ export default function StaffHomeServicesPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>🚗</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Doorstep Beauty & Wellness Visits
             </h1>
           </div>
@@ -74,7 +74,7 @@ export default function StaffHomeServicesPage() {
         </div>
 
         {/* Tab Switcher */}
-        <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+        <div style={{ display: 'flex', background: '#fffdfa', padding: '4px', borderRadius: '10px' }}>
           {[
             { id: 'all', label: 'All Visits' },
             { id: 'today', label: "Today's Route" },
@@ -107,16 +107,16 @@ export default function StaffHomeServicesPage() {
       ) : homeServices.length === 0 ? (
         <div
           style={{
-            background: 'rgba(30, 41, 59, 0.4)',
+            background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
+            border: '1px solid #f1e4f3',
             textAlign: 'center',
             padding: '60px 20px',
             color: '#64748b',
           }}
         >
           <div style={{ fontSize: '36px', marginBottom: '8px' }}>🏡</div>
-          <p style={{ margin: 0, fontSize: '15px', color: '#cbd5e1' }}>No home service appointments found.</p>
+          <p style={{ margin: 0, fontSize: '15px', color: '#475569' }}>No home service appointments found.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -124,9 +124,9 @@ export default function StaffHomeServicesPage() {
             <div
               key={hs._id}
               style={{
-                background: 'rgba(30, 41, 59, 0.7)',
+                background: '#ffffff',
                 backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: '1px solid #f1e4f3',
                 borderRadius: '14px',
                 padding: '20px',
                 display: 'flex',
@@ -155,7 +155,7 @@ export default function StaffHomeServicesPage() {
 
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#fff' }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
                       {hs.customer?.name || 'Client Doorstep'}
                     </h3>
                     <span style={statusBadgeStyle(hs.status)}>{hs.status}</span>

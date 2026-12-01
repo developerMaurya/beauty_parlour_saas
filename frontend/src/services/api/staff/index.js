@@ -11,6 +11,7 @@ export * as holidayFetcher from './holidayFetcher.js';
 export * as scheduleFetcher from './scheduleFetcher.js';
 export * as appointmentFetcher from './appointmentFetcher.js';
 export * as customerFetcher from './customerFetcher.js';
+export * as studentFetcher from './studentFetcher.js';
 export * as serviceFetcher from './serviceFetcher.js';
 export * as packageFetcher from './packageFetcher.js';
 export * as offerFetcher from './offerFetcher.js';

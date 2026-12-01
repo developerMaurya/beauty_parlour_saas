@@ -122,9 +122,9 @@ export default function StaffLeavesPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -137,7 +137,7 @@ export default function StaffLeavesPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>🏖️</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Leaves & Salon Holidays
             </h1>
           </div>
@@ -146,8 +146,8 @@ export default function StaffLeavesPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', background: '#fffdfa', border: '1px solid #f1e4f3', padding: '4px', borderRadius: '10px', gap: '4px' }}>
             {[
               { id: 'leaves', label: `My Leaves (${leaves.length})` },
               { id: 'holidays', label: `Holidays (${holidays.length})` },
@@ -156,10 +156,10 @@ export default function StaffLeavesPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
-                  background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
-                  color: activeTab === tab.id ? '#fff' : '#94a3b8',
+                  background: activeTab === tab.id ? '#3a034e' : 'transparent',
+                  color: activeTab === tab.id ? '#fff' : '#64748b',
                   border: 'none',
-                  padding: '8px 16px',
+                  padding: '7px 14px',
                   borderRadius: '8px',
                   fontSize: '12.5px',
                   fontWeight: '600',
@@ -174,10 +174,10 @@ export default function StaffLeavesPage() {
           <button
             onClick={() => setShowModal(true)}
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: '#3a034e',
               color: '#fff',
               border: 'none',
-              padding: '10px 18px',
+              padding: '9px 16px',
               borderRadius: '10px',
               fontWeight: '700',
               fontSize: '13px',
@@ -193,7 +193,7 @@ export default function StaffLeavesPage() {
         <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>Loading leave records...</div>
       ) : activeTab === 'leaves' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             📋 Leave Application History
           </h2>
           {leaves.length === 0 ? (
@@ -204,7 +204,7 @@ export default function StaffLeavesPage() {
                 <div
                   key={l._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     padding: '14px 18px',
                     borderRadius: '10px',
                     display: 'flex',
@@ -215,7 +215,7 @@ export default function StaffLeavesPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14.5px' }}>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14.5px' }}>
                       {l.leaveType?.toUpperCase()} LEAVE
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '2px' }}>
@@ -242,24 +242,24 @@ export default function StaffLeavesPage() {
         </div>
       ) : (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             🎉 Upcoming Salon & National Holidays
           </h2>
           {holidays.length === 0 ? (
             <p style={{ color: '#64748b', fontSize: '13.5px', margin: 0 }}>No holidays listed.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '12px' }}>
               {holidays.map((hol) => (
                 <div
                   key={hol._id}
                   style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
+                    background: '#fffdfa',
                     padding: '14px 18px',
                     borderRadius: '10px',
-                    border: '1px solid rgba(255, 255, 255, 0.04)',
+                    border: '1px solid #f1e4f3',
                   }}
                 >
-                  <div style={{ fontSize: '15px', fontWeight: '700', color: '#fff' }}>{hol.name || hol.title}</div>
+                  <div style={{ fontSize: '15px', fontWeight: '700', color: '#1f0728' }}>{hol.name || hol.title}</div>
                   <div style={{ fontSize: '13px', color: '#ec4899', marginTop: '4px', fontWeight: '600' }}>
                     📅 {hol.date ? new Date(hol.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }) : ''}
                   </div>
@@ -277,10 +277,10 @@ export default function StaffLeavesPage() {
       {showModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>Apply For Leave</h3>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>Apply For Leave</h3>
             <form onSubmit={handleApplyLeave} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Leave Category</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Leave Category</label>
                 <select
                   value={leaveForm.leaveType}
                   onChange={(e) => setLeaveForm((p) => ({ ...p, leaveType: e.target.value }))}
@@ -294,9 +294,9 @@ export default function StaffLeavesPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '12px', color: '#cbd5e1' }}>From Date</label>
+                  <label style={{ fontSize: '12px', color: '#475569' }}>From Date</label>
                   <input
                     type="date"
                     value={leaveForm.fromDate}
@@ -306,7 +306,7 @@ export default function StaffLeavesPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '12px', color: '#cbd5e1' }}>To Date</label>
+                  <label style={{ fontSize: '12px', color: '#475569' }}>To Date</label>
                   <input
                     type="date"
                     value={leaveForm.toDate}
@@ -318,7 +318,7 @@ export default function StaffLeavesPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Reason For Leave</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Reason For Leave</label>
                 <textarea
                   value={leaveForm.reason}
                   onChange={(e) => setLeaveForm((p) => ({ ...p, reason: e.target.value }))}
@@ -346,27 +346,27 @@ export default function StaffLeavesPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   marginTop: '4px',
   boxSizing: 'border-box',
 };
 
 const btnPrimaryStyle = {
-  background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
   color: '#fff',
   border: 'none',
   padding: '10px 18px',
@@ -376,8 +376,8 @@ const btnPrimaryStyle = {
 };
 
 const btnCancelStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '8px',
@@ -402,7 +402,7 @@ const modalOverlayStyle = {
 
 const modalContentStyle = {
   background: '#1e293b',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
   width: '100%',

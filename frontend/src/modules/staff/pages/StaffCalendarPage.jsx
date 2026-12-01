@@ -116,9 +116,9 @@ export default function StaffCalendarPage() {
       {/* Calendar Header Controls */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '20px 24px',
           display: 'flex',
@@ -131,7 +131,7 @@ export default function StaffCalendarPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ fontSize: '26px' }}>📅</div>
           <div>
-            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Specialist Schedule & Calendar
             </h1>
             <div style={{ fontSize: '13px', color: '#94a3b8' }}>
@@ -146,13 +146,13 @@ export default function StaffCalendarPage() {
 
         {/* View Switcher & Navigation */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+          <div style={{ display: 'flex', background: '#fffdfa', padding: '4px', borderRadius: '10px' }}>
             {['day', 'week', 'month'].map((mode) => (
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
                 style={{
-                  background: viewMode === mode ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
+                  background: viewMode === mode ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                   color: viewMode === mode ? '#fff' : '#94a3b8',
                   border: 'none',
                   padding: '6px 14px',
@@ -194,7 +194,7 @@ export default function StaffCalendarPage() {
       </div>
 
       {/* Legend */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '12.5px', color: '#cbd5e1' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '12.5px', color: '#475569' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ec4899' }}></span>
           Salon Appointment
@@ -223,9 +223,9 @@ export default function StaffCalendarPage() {
       ) : allEvents.length === 0 ? (
         <div
           style={{
-            background: 'rgba(30, 41, 59, 0.4)',
+            background: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
+            border: '1px solid #f1e4f3',
             textAlign: 'center',
             padding: '50px 20px',
             color: '#64748b',
@@ -241,9 +241,9 @@ export default function StaffCalendarPage() {
               key={idx}
               onClick={() => evt.link && navigate(evt.link)}
               style={{
-                background: 'rgba(30, 41, 59, 0.7)',
+                background: '#ffffff',
                 backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: '1px solid #f1e4f3',
                 borderLeft: `4px solid ${evt.color}`,
                 borderRadius: '12px',
                 padding: '16px 20px',
@@ -257,7 +257,7 @@ export default function StaffCalendarPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <div style={{ fontSize: '22px' }}>{evt.icon}</div>
                 <div>
-                  <div style={{ fontSize: '15px', fontWeight: '700', color: '#fff' }}>{evt.title}</div>
+                  <div style={{ fontSize: '15px', fontWeight: '700', color: '#1f0728' }}>{evt.title}</div>
                   <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '2px' }}>
                     {evt.time} {evt.date && `• ${evt.date}`}
                   </div>
@@ -289,8 +289,8 @@ export default function StaffCalendarPage() {
 }
 
 const navBtnStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '6px 12px',
   borderRadius: '8px',

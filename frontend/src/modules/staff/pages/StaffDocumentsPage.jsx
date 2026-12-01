@@ -73,9 +73,9 @@ export default function StaffDocumentsPage() {
       {/* Header */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
           display: 'flex',
@@ -88,7 +88,7 @@ export default function StaffDocumentsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '24px' }}>📜</span>
-            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
               Documents & Certifications
             </h1>
           </div>
@@ -98,7 +98,7 @@ export default function StaffDocumentsPage() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
-          <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '10px' }}>
+          <div style={{ display: 'flex', background: '#fffdfa', padding: '4px', borderRadius: '10px' }}>
             {[
               { id: 'documents', label: `Documents (${documents.length})` },
               { id: 'certificates', label: `Certificates (${certificates.length})` },
@@ -107,7 +107,7 @@ export default function StaffDocumentsPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
-                  background: activeTab === tab.id ? 'linear-gradient(135deg, #ec4899, #8b5cf6)' : 'transparent',
+                  background: activeTab === tab.id ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                   color: activeTab === tab.id ? '#fff' : '#94a3b8',
                   border: 'none',
                   padding: '8px 16px',
@@ -128,7 +128,7 @@ export default function StaffDocumentsPage() {
               setShowModal(true);
             }}
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               color: '#fff',
               border: 'none',
               padding: '10px 18px',
@@ -147,18 +147,18 @@ export default function StaffDocumentsPage() {
         <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>Loading credentials...</div>
       ) : activeTab === 'documents' ? (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             📁 Official Staff Documents
           </h2>
           {documents.length === 0 ? (
             <p style={{ color: '#64748b', fontSize: '13.5px', margin: 0 }}>No documents uploaded yet.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
               {documents.map((doc) => (
                 <div key={doc._id} style={docCardStyle}>
                   <div style={{ fontSize: '26px' }}>📄</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14px' }}>{doc.title || doc.name}</div>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14px' }}>{doc.title || doc.name}</div>
                     <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
                       Type: {doc.type?.toUpperCase() || 'DOCUMENT'}
                     </div>
@@ -170,18 +170,18 @@ export default function StaffDocumentsPage() {
         </div>
       ) : (
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             🎓 Beauty Academy Diplomas & Certifications
           </h2>
           {certificates.length === 0 ? (
             <p style={{ color: '#64748b', fontSize: '13.5px', margin: 0 }}>No certificates on file.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
               {certificates.map((cert) => (
                 <div key={cert._id} style={docCardStyle}>
                   <div style={{ fontSize: '26px' }}>🎓</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: '700', color: '#fff', fontSize: '14px' }}>
+                    <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '14px' }}>
                       {cert.title || cert.courseName}
                     </div>
                     <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
@@ -204,12 +204,12 @@ export default function StaffDocumentsPage() {
       {showModal && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px', color: '#fff' }}>
+            <h3 style={{ margin: '0 0 16px', color: '#1f0728' }}>
               Upload {modalType === 'document' ? 'Document' : 'Certificate'}
             </h3>
             <form onSubmit={handleUpload} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Title</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Title</label>
                 <input
                   type="text"
                   value={formData.title}
@@ -221,7 +221,7 @@ export default function StaffDocumentsPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Type / Category</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Type / Category</label>
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData((p) => ({ ...p, type: e.target.value }))}
@@ -236,7 +236,7 @@ export default function StaffDocumentsPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '12px', color: '#cbd5e1' }}>Document URL or Storage Reference</label>
+                <label style={{ fontSize: '12px', color: '#475569' }}>Document URL or Storage Reference</label>
                 <input
                   type="text"
                   value={formData.fileUrl}
@@ -264,16 +264,16 @@ export default function StaffDocumentsPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
 
 const docCardStyle = {
-  background: 'rgba(15, 23, 42, 0.6)',
-  border: '1px solid rgba(255, 255, 255, 0.06)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '12px',
   padding: '16px',
   display: 'flex',
@@ -283,18 +283,18 @@ const docCardStyle = {
 
 const inputStyle = {
   width: '100%',
-  background: 'rgba(15, 23, 42, 0.8)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
+  background: '#fffdfa',
+  border: '1px solid #f1e4f3',
   borderRadius: '8px',
   padding: '10px',
-  color: '#fff',
+  color: '#1f0728',
   fontSize: '13px',
   marginTop: '4px',
   boxSizing: 'border-box',
 };
 
 const btnPrimaryStyle = {
-  background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
   color: '#fff',
   border: 'none',
   padding: '10px 18px',
@@ -304,8 +304,8 @@ const btnPrimaryStyle = {
 };
 
 const btnCancelStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#fff',
+  background: '#fdf4ff',
+  color: '#3a034e',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '8px',
@@ -330,7 +330,7 @@ const modalOverlayStyle = {
 
 const modalContentStyle = {
   background: '#1e293b',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
   width: '100%',

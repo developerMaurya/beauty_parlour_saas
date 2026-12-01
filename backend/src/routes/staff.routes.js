@@ -21,6 +21,7 @@ import * as crmCtrl from '../modules/staff/crm/staffCustomerCrm.controller.js';
 import * as serviceCtrl from '../modules/staff/services/staffServicesCatalog.controller.js';
 import * as homeCtrl from '../modules/staff/homeServices/staffHomeServices.controller.js';
 import * as invCtrl from '../modules/staff/inventory/staffInventoryUsage.controller.js';
+import * as stuCtrl from '../modules/staff/students/staffStudents.controller.js';
 import * as finCtrl from '../modules/staff/finance/staffFinance.controller.js';
 import * as docCtrl from '../modules/staff/documents/staffDocsCerts.controller.js';
 import * as reqCtrl from '../modules/staff/requests/staffUnifiedRequests.controller.js';
@@ -242,12 +243,37 @@ router.patch('/additional-work-requests/:requestId', homeCtrl.updateAdditionalWo
 router.post('/additional-work-requests/:requestId/cancel', homeCtrl.cancelAdditionalWorkRequest);
 
 /* ==========================================================================
-   10. INVENTORY, PRODUCTS & TREATMENT SERVICE USAGE
+   10. INVENTORY, PRODUCTS CRUD, POS BILLS & TREATMENT SERVICE USAGE
    ========================================================================== */
 router.get('/products', invCtrl.getProducts);
+router.post('/products', invCtrl.createProduct);
 router.get('/products/:productId', invCtrl.getProductById);
+router.patch('/products/:productId', invCtrl.updateProduct);
+router.put('/products/:productId', invCtrl.updateProduct);
+router.delete('/products/:productId', invCtrl.deleteProduct);
+
+router.get('/pos-bills', invCtrl.listPosBills);
+router.post('/pos-bills', invCtrl.createPosBill);
+router.get('/pos-bills/:billId', invCtrl.getPosBillById);
+
 router.get('/inventory', invCtrl.getInventory);
 router.get('/inventory/availability', invCtrl.getInventoryAvailability);
+
+/* ==========================================================================
+   10b. PARLOUR ACADEMY STUDENTS, ADMIN PLANS, PRODUCT ASSIGNMENT & LIVE CLASSES
+   ========================================================================== */
+router.get('/plans', stuCtrl.listAvailablePlans);
+router.get('/students', stuCtrl.listStudents);
+router.post('/students', stuCtrl.createStudent);
+router.get('/students/:studentId', stuCtrl.getStudentById);
+router.patch('/students/:studentId', stuCtrl.updateStudent);
+router.put('/students/:studentId', stuCtrl.updateStudent);
+router.delete('/students/:studentId', stuCtrl.deleteStudent);
+router.post('/students/:studentId/assign-plan', stuCtrl.assignPlanToStudent);
+router.patch('/students/:studentId/service-limits', stuCtrl.updateStudentServiceLimits);
+router.post('/students/:studentId/assign-product', stuCtrl.assignProductToStudent);
+router.delete('/students/:studentId/assign-product/:assignmentId', stuCtrl.removeAssignedProductFromStudent);
+router.post('/students/:studentId/live-class', stuCtrl.recordLiveClassUsage);
 
 router.post('/inventory-requests', invCtrl.createInventoryRequest);
 router.get('/inventory-requests', invCtrl.getInventoryRequests);

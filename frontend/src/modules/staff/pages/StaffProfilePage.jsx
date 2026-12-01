@@ -96,9 +96,9 @@ export default function StaffProfilePage() {
       {/* Header Card */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '28px',
           display: 'flex',
@@ -115,13 +115,13 @@ export default function StaffProfilePage() {
                 width: '84px',
                 height: '84px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '32px',
-                color: '#fff',
+                color: '#1f0728',
                 border: '3px solid rgba(255, 255, 255, 0.15)',
               }}
             >
@@ -158,7 +158,7 @@ export default function StaffProfilePage() {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+              <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
                 {p.name || staffUser?.name}
               </h1>
               <span
@@ -188,7 +188,7 @@ export default function StaffProfilePage() {
           <button
             onClick={() => navigate('/staff/profile/edit')}
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               color: '#fff',
               border: 'none',
               padding: '10px 18px',
@@ -224,37 +224,37 @@ export default function StaffProfilePage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
         {/* Personal Details */}
         <div style={cardStyle}>
-          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
             👤 Contact & Personal Info
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13.5px' }}>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Email:</span>
-              <span style={{ color: '#fff', fontWeight: '500' }}>{p.email || staffUser?.email}</span>
+              <span style={{ color: '#1f0728', fontWeight: '500' }}>{p.email || staffUser?.email}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Phone:</span>
-              <span style={{ color: '#fff', fontWeight: '500' }}>{p.phone || 'Not specified'}</span>
+              <span style={{ color: '#1f0728', fontWeight: '500' }}>{p.phone || 'Not specified'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Gender:</span>
-              <span style={{ color: '#fff' }}>{p.gender || 'Not specified'}</span>
+              <span style={{ color: '#1f0728' }}>{p.gender || 'Not specified'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Date of Birth:</span>
-              <span style={{ color: '#fff' }}>{p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString() : 'N/A'}</span>
+              <span style={{ color: '#1f0728' }}>{p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString() : 'N/A'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Joining Date:</span>
-              <span style={{ color: '#fff' }}>{p.joiningDate ? new Date(p.joiningDate).toLocaleDateString() : 'N/A'}</span>
+              <span style={{ color: '#1f0728' }}>{p.joiningDate ? new Date(p.joiningDate).toLocaleDateString() : 'N/A'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Emergency Contact:</span>
-              <span style={{ color: '#fff' }}>{p.emergencyContact || 'None listed'}</span>
+              <span style={{ color: '#1f0728' }}>{p.emergencyContact || 'None listed'}</span>
             </div>
             <div style={{ ...rowStyle, borderBottom: 'none' }}>
               <span style={{ color: '#94a3b8' }}>Address:</span>
-              <span style={{ color: '#fff' }}>{p.address || 'Salon Base'}</span>
+              <span style={{ color: '#1f0728' }}>{p.address || 'Salon Base'}</span>
             </div>
           </div>
         </div>
@@ -262,7 +262,7 @@ export default function StaffProfilePage() {
         {/* Professional & Admin-Controlled Fields */}
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#fff' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', margin: 0, color: '#1f0728' }}>
               🏢 Professional Employment Info
             </h2>
             <span style={{ fontSize: '11px', color: '#f59e0b', background: 'rgba(245, 158, 11, 0.1)', padding: '2px 8px', borderRadius: '4px' }}>
@@ -273,11 +273,11 @@ export default function StaffProfilePage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13.5px' }}>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Employment Type:</span>
-              <span style={{ color: '#fff', fontWeight: '500' }}>{p.employmentType || 'Full-time Specialist'}</span>
+              <span style={{ color: '#1f0728', fontWeight: '500' }}>{p.employmentType || 'Full-time Specialist'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Primary Branch:</span>
-              <span style={{ color: '#fff' }}>{p.primaryBranch?.name || p.branchId?.name || 'Main Salon'}</span>
+              <span style={{ color: '#1f0728' }}>{p.primaryBranch?.name || p.branchId?.name || 'Main Salon'}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#94a3b8' }}>Base Salary:</span>
@@ -307,7 +307,7 @@ export default function StaffProfilePage() {
 
       {/* Activity Timeline */}
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: '700', margin: '0 0 16px', color: '#1f0728' }}>
           ⏱️ Recent Activity & Actions
         </h2>
         {activity.length === 0 ? (
@@ -319,7 +319,7 @@ export default function StaffProfilePage() {
                 key={idx}
                 style={{
                   padding: '10px 14px',
-                  background: 'rgba(15, 23, 42, 0.5)',
+                  background: '#fffdfa',
                   borderRadius: '8px',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -327,7 +327,7 @@ export default function StaffProfilePage() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: '500', color: '#fff' }}>{act.action || act.description}</div>
+                  <div style={{ fontSize: '13px', fontWeight: '500', color: '#1f0728' }}>{act.action || act.description}</div>
                   <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>{act.module || 'Staff Portal'}</div>
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#64748b' }}>
@@ -343,9 +343,9 @@ export default function StaffProfilePage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };
@@ -354,5 +354,5 @@ const rowStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   paddingBottom: '10px',
-  borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+  borderBottom: '1px solid #f1e4f3',
 };

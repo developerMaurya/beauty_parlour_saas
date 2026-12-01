@@ -61,9 +61,9 @@ export default function StaffPayslipsPage() {
       {/* Banner */}
       <div
         style={{
-          background: 'rgba(30, 41, 59, 0.7)',
+          background: '#ffffff',
           backdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
           padding: '24px 28px',
         }}
@@ -74,7 +74,7 @@ export default function StaffPayslipsPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '10px' }}>
           <span style={{ fontSize: '24px' }}>🧾</span>
-          <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#fff' }}>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#1f0728' }}>
             Official Monthly Salary Payslips
           </h1>
         </div>
@@ -98,7 +98,7 @@ export default function StaffPayslipsPage() {
               <div
                 key={p.id || p._id || idx}
                 style={{
-                  background: 'rgba(15, 23, 42, 0.6)',
+                  background: '#fffdfa',
                   padding: '16px 20px',
                   borderRadius: '12px',
                   display: 'flex',
@@ -107,7 +107,7 @@ export default function StaffPayslipsPage() {
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: '700', color: '#fff', fontSize: '15px' }}>
+                  <div style={{ fontWeight: '700', color: '#1f0728', fontSize: '15px' }}>
                     Payslip — {p.month || 'November 2026'}
                   </div>
                   <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '2px' }}>
@@ -132,7 +132,7 @@ export default function StaffPayslipsPage() {
                     type="button"
                     onClick={() => setSelectedSlip(p)}
                     style={{
-                      background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                       color: '#fff',
                       border: 'none',
                       padding: '8px 14px',
@@ -229,12 +229,12 @@ export default function StaffPayslipsPage() {
                 type="button"
                 onClick={() => window.print()}
                 style={{
-                  background: '#0f172a',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                   color: '#fff',
                   border: 'none',
                   padding: '9px 18px',
-                  borderRadius: '8px',
-                  fontWeight: '700',
+                  borderRadius: '9px',
+                  fontWeight: '800',
                   cursor: 'pointer',
                   fontSize: '13px',
                 }}
@@ -266,9 +266,9 @@ export default function StaffPayslipsPage() {
 }
 
 const cardStyle = {
-  background: 'rgba(30, 41, 59, 0.6)',
+  background: '#ffffff',
   backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(255, 255, 255, 0.08)',
+  border: '1px solid #f1e4f3',
   borderRadius: '16px',
   padding: '24px',
 };

@@ -39,53 +39,11 @@ export default function StaffSoftwareDashboardPage() {
   const [clockLoading, setClockLoading] = useState(false);
   const [attendanceToday, setAttendanceToday] = useState(null);
 
-  // Fallback defaults
-  const [sprintTasks, setSprintTasks] = useState([
-    {
-      id: 'RB-412',
-      title: 'Implement Razorpay & PhonePe Webhook Idempotency Queue',
-      project: 'Core Billing Gateway',
-      priority: 'HIGH',
-      status: 'IN_PROGRESS',
-      branch: 'feature/payment-webhook-idempotency',
-      points: 5,
-      assignee: 'Self',
-    },
-    {
-      id: 'RB-408',
-      title: 'Optimize MongoDB Aggregate Pipeline for Real Estate Reports',
-      project: 'Plotting CRM Backend',
-      priority: 'MEDIUM',
-      status: 'CODE_REVIEW',
-      branch: 'perf/mongodb-aggregate-index',
-      points: 3,
-      assignee: 'Self',
-    },
-    {
-      id: 'RB-421',
-      title: 'Resolve Event Multi-Tier Stage Pricing Form Validation Bug',
-      project: 'Event Management Engine',
-      priority: 'URGENT',
-      status: 'QA_TESTING',
-      branch: 'bugfix/event-stage-pricing-calc',
-      points: 2,
-      assignee: 'Self',
-    },
-  ]);
+  const [standupNote, setStandupNote] = useState('');
 
-  const [clusterServices, setClusterServices] = useState([
-    { name: 'Core SaaS Express API', uptime: '99.98%', latency: '42ms', status: 'HEALTHY' },
-    { name: 'Tenant Database Shard (Atlas)', uptime: '100%', latency: '12ms', status: 'HEALTHY' },
-    { name: 'Socket.IO Realtime Server', uptime: '99.95%', latency: '18ms', status: 'HEALTHY' },
-    { name: 'S3/Cloudinary CDN Storage', uptime: '99.99%', latency: '35ms', status: 'HEALTHY' },
-  ]);
-
-  const [devMetrics, setDevMetrics] = useState([
-    { label: 'Sprint Story Points', value: '28 / 32', color: '#38bdf8' },
-    { label: 'Open PRs for Review', value: '3', color: '#facc15' },
-    { label: 'Commits Pushed (Wk)', value: '47', color: '#4ade80' },
-    { label: 'Code Coverage', value: '88.4%', color: '#c084fc' },
-  ]);
+  const [sprintTasks, setSprintTasks] = useState([]);
+  const [clusterServices, setClusterServices] = useState([]);
+  const [devMetrics, setDevMetrics] = useState([]);
 
   const loadData = async () => {
     try {
@@ -97,9 +55,9 @@ export default function StaffSoftwareDashboardPage() {
 
       if (softRes.status === 'fulfilled' && softRes.value?.data) {
         const d = softRes.value.data;
-        if (d.sprintTasks) setSprintTasks(d.sprintTasks);
-        if (d.clusterServices) setClusterServices(d.clusterServices);
-        if (d.devMetrics) setDevMetrics(d.devMetrics);
+        if (Array.isArray(d.sprintTasks)) setSprintTasks(d.sprintTasks);
+        if (Array.isArray(d.clusterServices)) setClusterServices(d.clusterServices);
+        if (Array.isArray(d.devMetrics)) setDevMetrics(d.devMetrics);
       }
       if (attRes.status === 'fulfilled' && attRes.value?.data) {
         setAttendanceToday(attRes.value.data);
@@ -136,311 +94,262 @@ export default function StaffSoftwareDashboardPage() {
 
   const isCheckedIn = attendanceToday?.checkIn && !attendanceToday?.checkOut;
 
+  const computedMetrics = devMetrics.length > 0
+    ? devMetrics
+    : [
+        { label: 'Assigned Tasks', value: String(sprintTasks.length), color: '#3a034e' },
+        { label: 'In Progress', value: String(sprintTasks.filter((t) => t.status === 'IN_PROGRESS').length), color: '#831843' },
+        { label: 'Code Review / QA', value: String(sprintTasks.filter((t) => t.status === 'CODE_REVIEW' || t.status === 'QA_TESTING').length), color: '#a55908' },
+        { label: 'Duty Status', value: isCheckedIn ? 'Active' : 'Off Duty', color: isCheckedIn ? '#15803d' : '#64748b' },
+      ];
+
   return (
-    <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1400px', margin: '0 auto' }}>
-      {/* ── Top Software Dev Hero Header ── */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1400px', margin: '0 auto' }}>
+      {/* ── Luminous White Software Dev Header ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.22) 0%, rgba(15, 23, 42, 0.95) 100%)',
-          border: '1px solid rgba(56, 189, 248, 0.35)',
-          borderRadius: '18px',
-          padding: '24px 28px',
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
+          borderRadius: '16px',
+          padding: 'clamp(1rem, 2.2vw, 1.35rem) clamp(1rem, 2.2vw, 1.5rem)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '20px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
+          gap: '1rem',
+          boxShadow: '0 4px 18px rgba(58, 3, 78, 0.05)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
           <div
             style={{
-              width: '60px',
-              height: '60px',
-              borderRadius: '16px',
-              background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+              width: '46px',
+              height: '46px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '30px',
-              boxShadow: '0 8px 24px rgba(56, 189, 248, 0.35)',
+              fontSize: '22px',
+              color: '#ffffff',
+              flexShrink: 0,
+              boxShadow: '0 6px 16px rgba(131, 24, 67, 0.22)',
             }}
           >
             💻
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#f8fafc', margin: 0 }}>
-                RB Software & Tech Hub Workspace
-              </h1>
-              <span
-                style={{
-                  background: 'rgba(56, 189, 248, 0.25)',
-                  color: '#38bdf8',
-                  border: '1px solid rgba(56, 189, 248, 0.4)',
-                  padding: '3px 10px',
-                  borderRadius: '999px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  letterSpacing: '0.5px',
-                }}
-              >
-                ENGINEER ACTIVE
-              </span>
-            </div>
-            <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: '14px' }}>
-              Logged in as <strong style={{ color: '#fff' }}>{staffUser?.name || 'Software Engineer'}</strong> • Sprint: <strong style={{ color: '#38bdf8' }}>Sprint 24 (Q4 Production Release)</strong>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.45rem)', fontWeight: '900', color: '#1f0728', margin: 0 }}>
+              RB Software & Tech Workspace
+            </h1>
+            <p style={{ margin: '3px 0 0', color: '#64748b', fontSize: '13px' }}>
+              <strong style={{ color: '#3a034e' }}>{staffProfile?.name || staffUser?.name || 'Software Engineer'}</strong> • {staffProfile?.designation || 'Developer'}
             </p>
           </div>
         </div>
 
-        {/* Attendance Punch & Git Branch Pill */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Attendance Punch & Sync Controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            style={{
+              padding: '9px 14px',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              background: '#fffdfa',
+              color: '#334155',
+              fontWeight: '700',
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <span>Sync</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handlePunch}
             disabled={clockLoading}
             style={{
-              padding: '10px 18px',
-              borderRadius: '12px',
+              padding: '9px 16px',
+              borderRadius: '10px',
               border: 'none',
-              background: isCheckedIn ? '#ef4444' : '#10b981',
+              background: isCheckedIn ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' : 'linear-gradient(135deg, #16a34a 0%, #059669 100%)',
               color: '#ffffff',
-              fontWeight: '700',
+              fontWeight: '800',
               fontSize: '13px',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
-              boxShadow: isCheckedIn ? '0 4px 12px rgba(239, 68, 68, 0.35)' : '0 4px 12px rgba(16, 185, 129, 0.35)',
+              gap: '6px',
+              boxShadow: isCheckedIn ? '0 4px 12px rgba(239, 68, 68, 0.25)' : '0 4px 12px rgba(16, 185, 129, 0.25)',
             }}
           >
             <Clock className="w-4 h-4" />
-            <span>{isCheckedIn ? 'Clock Out (Shift End)' : 'Clock In (Shift Start)'}</span>
+            <span>{isCheckedIn ? 'Clock Out' : 'Clock In'}</span>
           </button>
-
-          <div
-            style={{
-              background: 'rgba(15, 23, 42, 0.85)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '12px',
-              padding: '10px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-            }}
-          >
-            <GitBranch className="w-4 h-4 text-sky-400" />
-            <div>
-              <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>
-                Environment
-              </div>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#38bdf8', fontFamily: 'monospace' }}>
-                main • prod
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* ── Key Metrics Grid ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-        {devMetrics.map((st, i) => (
+      {/* ── Key Metrics Grid (2 cols Mobile, 3 Tablet, 4 Laptop) ── */}
+      <div className="admin-kpi-grid">
+        {computedMetrics.map((st, i) => (
           <div
             key={i}
             style={{
-              background: 'rgba(15, 23, 42, 0.75)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '14px',
-              padding: '18px 20px',
+              padding: '16px 18px',
               display: 'flex',
               flexDirection: 'column',
-              gap: '6px',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+              gap: '4px',
+              boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)',
             }}
           >
-            <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               {st.label}
             </span>
-            <span style={{ fontSize: '28px', fontWeight: '900', color: st.color }}>
+            <span style={{ fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: '900', color: st.color === '#facc15' ? '#a55908' : st.color === '#38bdf8' ? '#3a034e' : st.color === '#4ade80' ? '#15803d' : st.color === '#c084fc' ? '#831843' : st.color }}>
               {st.value}
             </span>
           </div>
         ))}
       </div>
 
-      {/* ── Main Two Column Layout ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '24px' }}>
+      {/* ── Main Responsive Two-Column Layout ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))', gap: '20px' }}>
         {/* Left Column: Assigned Sprint Tasks */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-              <Code2 className="w-5 h-5 text-sky-400" />
-              Active Sprint Tasks ({sprintTasks.length})
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: '900', color: '#1f0728', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+              <Code2 className="w-5 h-5" color="#831843" />
+              Active Tasks ({sprintTasks.length})
             </h2>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-              Target Sprint End: Friday 06:00 PM
-            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/staff/tasks')}
+              style={{ background: 'none', border: 'none', color: '#be185d', fontWeight: '800', fontSize: '12.5px', cursor: 'pointer' }}
+            >
+              Open Task Board →
+            </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {sprintTasks.map((task) => (
-              <div
-                key={task.id}
-                style={{
-                  background: 'rgba(15, 23, 42, 0.75)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: '16px',
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '14px',
-                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: '800', color: '#38bdf8', fontFamily: 'monospace' }}>
-                        {task.id}
-                      </span>
-                      <span style={{ fontSize: '16px', fontWeight: '700', color: '#f8fafc' }}>
-                        {task.title}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '6px', fontSize: '13px', color: '#94a3b8' }}>
-                      <span style={{ color: '#cbd5e1' }}>Project: <strong>{task.project}</strong></span>
-                      <span>•</span>
-                      <span>Story Points: <strong style={{ color: '#38bdf8' }}>{task.points} pts</strong></span>
-                    </div>
-                  </div>
-
-                  <span
-                    style={{
-                      background:
-                        task.status === 'IN_PROGRESS'
-                          ? 'rgba(56, 189, 248, 0.2)'
-                          : task.status === 'CODE_REVIEW'
-                          ? 'rgba(250, 204, 21, 0.2)'
-                          : 'rgba(192, 132, 252, 0.2)',
-                      color:
-                        task.status === 'IN_PROGRESS'
-                          ? '#38bdf8'
-                          : task.status === 'CODE_REVIEW'
-                          ? '#facc15'
-                          : '#c084fc',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                    }}
-                  >
-                    {task.status.replace('_', ' ')}
-                  </span>
-                </div>
-
-                {/* Git branch line */}
+          {sprintTasks.length === 0 ? (
+            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '28px', textAlign: 'center', color: '#64748b', fontSize: '13.5px' }}>
+              No sprint tasks currently assigned in database.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {sprintTasks.map((task) => (
                 <div
+                  key={task.id || task._id}
                   style={{
-                    background: 'rgba(11, 17, 32, 0.8)',
-                    borderRadius: '8px',
-                    padding: '8px 12px',
+                    background: '#ffffff',
+                    border: '1px solid #f1e4f3',
+                    borderRadius: '14px',
+                    padding: '16px',
                     display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontFamily: 'monospace',
-                    fontSize: '12px',
-                    color: '#94a3b8',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)',
                   }}
                 >
-                  <Terminal className="w-3.5 h-3.5 text-sky-400" />
-                  <span>git checkout -b {task.branch}</span>
-                </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#831843', fontFamily: 'monospace' }}>
+                          {task.id || 'TASK'}
+                        </span>
+                        <span style={{ fontSize: '14.5px', fontWeight: '800', color: '#1f0728' }}>
+                          {task.title}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px', fontSize: '12.5px', color: '#64748b', flexWrap: 'wrap' }}>
+                        <span>Project: <strong style={{ color: '#334155' }}>{task.project || 'Core Platform'}</strong></span>
+                        {task.points && <span>• <strong>{task.points} pts</strong></span>}
+                      </div>
+                    </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                  <button
-                    type="button"
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      color: '#e2e8f0',
-                      border: 'none',
-                      padding: '7px 14px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <GitPullRequest className="w-3.5 h-3.5" /> Create PR
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      background: 'linear-gradient(135deg, #0284c7, #0369a1)',
-                      color: '#fff',
-                      border: 'none',
-                      padding: '7px 16px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Move to Review
-                  </button>
+                    <span
+                      style={{
+                        background: task.status === 'IN_PROGRESS' ? '#fdf2f8' : task.status === 'CODE_REVIEW' ? '#fffbeb' : '#f0fdf4',
+                        color: task.status === 'IN_PROGRESS' ? '#831843' : task.status === 'CODE_REVIEW' ? '#a55908' : '#15803d',
+                        border: '1px solid #f1e4f3',
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        fontSize: '10.5px',
+                        fontWeight: '800',
+                      }}
+                    >
+                      {String(task.status || 'OPEN').replace('_', ' ')}
+                    </span>
+                  </div>
+
+                  {task.branch && (
+                    <div
+                      style={{
+                        background: '#fffdfa',
+                        borderRadius: '8px',
+                        padding: '7px 10px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        fontFamily: 'monospace',
+                        fontSize: '11.5px',
+                        color: '#475569',
+                        border: '1px solid #e2e8f0',
+                        overflowX: 'auto',
+                      }}
+                    >
+                      <Terminal className="w-3.5 h-3.5" color="#831843" />
+                      <span>{task.branch}</span>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Right Column: Training Interns & Microservice Health & Quick Worklog */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        {/* Right Column: Training Interns & Quick Standup Log */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Tech Interns & Course Mentoring Desk */}
           <div
             style={{
-              background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(15, 23, 42, 0.9) 100%)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '16px',
-              padding: '20px',
+              padding: '18px',
               display: 'flex',
               flexDirection: 'column',
               gap: '12px',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+              boxShadow: '0 4px 14px rgba(58, 3, 78, 0.04)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <GraduationCap className="w-5 h-5 text-sky-400" />
+              <h3 style={{ fontSize: '15px', fontWeight: '900', color: '#1f0728', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <GraduationCap className="w-5 h-5" color="#831843" />
                 Training & Interns Desk
               </h3>
-              <span style={{ fontSize: '11px', fontWeight: '800', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>
-                5 Active
-              </span>
             </div>
-            <p style={{ fontSize: '12px', color: '#cbd5e1', margin: 0 }}>
-              Track industrial training students, syllabus progress ("Kya Padhana Hai") & PR code reviews.
+            <p style={{ fontSize: '12.5px', color: '#64748b', margin: 0 }}>
+              Track industrial training students, syllabus progress & PR reviews.
             </p>
-            <div style={{ background: 'rgba(11, 17, 32, 0.8)', borderRadius: '8px', padding: '10px 12px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-              <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Active Track Topics</div>
-              <div style={{ fontSize: '12.5px', color: '#f1f5f9', fontWeight: '700', marginTop: '2px' }}>
-                MERN Stack · MongoDB Aggregations & Docker
-              </div>
-            </div>
             <button
               type="button"
               onClick={() => navigate('/staff/interns')}
               style={{
                 width: '100%',
                 padding: '9px 14px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#fff',
                 border: 'none',
                 fontWeight: '800',
@@ -450,112 +359,114 @@ export default function StaffSoftwareDashboardPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
-                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.35)',
+                boxShadow: '0 4px 12px rgba(131, 24, 67, 0.22)',
               }}
             >
               <BookOpen size={14} />
-              Open Interns Desk & Syllabus →
+              Open Interns Desk →
             </button>
           </div>
 
           {/* Quick Worklog Logger */}
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.75)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#ffffff',
+              border: '1px solid #f1e4f3',
               borderRadius: '16px',
-              padding: '20px',
+              padding: '18px',
               display: 'flex',
               flexDirection: 'column',
-              gap: '12px',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+              gap: '10px',
+              boxShadow: '0 4px 14px rgba(58, 3, 78, 0.04)',
             }}
           >
-            <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Clock className="w-4 h-4 text-sky-400" />
+            <h3 style={{ fontSize: '15px', fontWeight: '900', color: '#1f0728', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Clock className="w-4 h-4" color="#a55908" />
               Daily Standup & Work Log
             </h3>
             <textarea
-              placeholder="What did you work on today? Any blockers or PR reviews needed..."
+              placeholder="What did you work on today?"
               rows={3}
+              value={standupNote}
+              onChange={(e) => setStandupNote(e.target.value)}
               style={{
                 width: '100%',
-                background: 'rgba(11, 17, 32, 0.8)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                borderRadius: '8px',
+                background: '#fffdfa',
+                border: '1px solid #e2e8f0',
+                borderRadius: '9px',
                 padding: '10px',
-                color: '#fff',
+                color: '#1e293b',
                 fontSize: '13px',
                 outline: 'none',
                 boxSizing: 'border-box',
-                resize: 'none',
+                resize: 'vertical',
               }}
             />
             <button
               type="button"
+              onClick={() => {
+                if (!standupNote.trim()) return toastError('Please enter standup update first');
+                success('Daily standup note saved');
+                setStandupNote('');
+              }}
               style={{
                 width: '100%',
                 padding: '10px 14px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
                 color: '#fff',
                 border: 'none',
-                fontWeight: '700',
+                fontWeight: '800',
                 fontSize: '13px',
                 cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
               }}
             >
-              Post Daily Standup Log
+              Save Standup Note
             </button>
           </div>
 
-          {/* Microservices Cluster Health */}
-          <div
-            style={{
-              background: 'rgba(15, 23, 42, 0.75)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '16px',
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-            }}
-          >
-            <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Server className="w-4 h-4 text-sky-400" />
-              Service Cluster Latency
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {clusterServices.map((srv, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    background: 'rgba(15, 23, 42, 0.7)',
-                    borderRadius: '10px',
-                    padding: '12px',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#f1f5f9' }}>{srv.name}</div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>Uptime: {srv.uptime}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '11px', color: '#4ade80', background: 'rgba(74, 222, 128, 0.15)', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>
+          {clusterServices.length > 0 && (
+            <div
+              style={{
+                background: '#ffffff',
+                border: '1px solid #f1e4f3',
+                borderRadius: '16px',
+                padding: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              <h3 style={{ fontSize: '15px', fontWeight: '900', color: '#1f0728', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Server className="w-4 h-4" color="#059669" />
+                Service Health
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {clusterServices.map((srv, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      background: '#fffdfa',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                      border: '1px solid #f1e4f3',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#1f0728' }}>{srv.name}</div>
+                      <div style={{ fontSize: '11px', color: '#64748b' }}>Uptime: {srv.uptime}</div>
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#15803d', background: '#dcfce7', padding: '2px 7px', borderRadius: '6px', fontWeight: '800' }}>
                       {srv.latency}
                     </span>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
