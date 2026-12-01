@@ -667,7 +667,7 @@ export const ServiceCatalogPage = () => {
               width: '48px',
               height: '48px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -787,7 +787,7 @@ export const ServiceCatalogPage = () => {
             type="button"
             onClick={handleOpenCreateModal}
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #7e22ce)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               color: '#ffffff',
               border: 'none',
               borderRadius: '10px',
@@ -811,7 +811,7 @@ export const ServiceCatalogPage = () => {
       </div>
 
       {/* ── TOP STATS KPI CARDS ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '14px' }}>
         <div
           style={{
             background: themeStyles.cardBg,
@@ -1712,7 +1712,7 @@ export const ServiceCatalogPage = () => {
                         fontWeight: isCurrent ? '800' : '600',
                         border: isCurrent ? 'none' : `1px solid ${themeStyles.border}`,
                         background: isCurrent
-                          ? 'linear-gradient(135deg, #ec4899, #9333ea)'
+                          ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)'
                           : isLight
                           ? '#ffffff'
                           : '#1e293b',
@@ -1824,7 +1824,7 @@ export const ServiceCatalogPage = () => {
                     width: '38px',
                     height: '38px',
                     borderRadius: '10px',
-                    background: 'linear-gradient(135deg, #ec4899, #7e22ce)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2288,7 +2288,7 @@ export const ServiceCatalogPage = () => {
                 <button
                   type="submit"
                   style={{
-                    background: 'linear-gradient(135deg, #ec4899, #7e22ce)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     color: '#ffffff',
                     border: 'none',
                     padding: '9px 22px',

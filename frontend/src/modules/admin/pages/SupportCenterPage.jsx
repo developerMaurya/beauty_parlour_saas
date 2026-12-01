@@ -355,7 +355,7 @@ export const SupportCenterPage = () => {
                         borderRadius: '12px',
                         fontSize: '0.88rem',
                         lineHeight: 1.5,
-                        background: isSuperAdmin ? 'rgba(168, 85, 247, 0.15)' : 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+                        background: isSuperAdmin ? 'rgba(168, 85, 247, 0.15)' : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                         color: isSuperAdmin ? 'var(--text-primary)' : '#ffffff',
                         border: isSuperAdmin ? '1px solid rgba(168, 85, 247, 0.3)' : 'none',
                       }}

@@ -359,6 +359,12 @@ export default function PlottingDashboard({ defaultTab }) {
   // ══════════════════════════════════════════════════════════════════════════
   // 1. PLOTS INVENTORY STATE (Synchronized with Backend REST DB + localStorage fallback)
   // ══════════════════════════════════════════════════════════════════════════
+  // Plots Filter & Search (declared BEFORE useEffect to prevent TDZ ReferenceError)
+  const [plotSearch, setPlotSearch] = useState('');
+  const [plotStatusFilter, setPlotStatusFilter] = useState('ALL');
+  const [plotRoadFilter, setPlotRoadFilter] = useState('ALL');
+  const [plotSort, setPlotSort] = useState('newest');
+
   const [plots, setPlots] = useState(() => {
     try {
       const stored = localStorage.getItem('kashi_plotting_plots');
@@ -399,12 +405,6 @@ export default function PlottingDashboard({ defaultTab }) {
       console.warn(e);
     }
   }, [plots]);
-
-  // Plots Filter & Search
-  const [plotSearch, setPlotSearch] = useState('');
-  const [plotStatusFilter, setPlotStatusFilter] = useState('ALL');
-  const [plotRoadFilter, setPlotRoadFilter] = useState('ALL');
-  const [plotSort, setPlotSort] = useState('newest');
 
   // Add / Edit Plot Modal State
   const [plotModalOpen, setPlotModalOpen] = useState(false);
@@ -557,6 +557,12 @@ export default function PlottingDashboard({ defaultTab }) {
   // ══════════════════════════════════════════════════════════════════════════
   // 2. INQUIRIES & CUSTOMER BOOKING REQUESTS STATE (Synchronized with Backend DB)
   // ══════════════════════════════════════════════════════════════════════════
+  // Inquiries Filters (declared BEFORE useEffect to prevent TDZ ReferenceError)
+  const [inquirySearch, setInquirySearch] = useState('');
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState('ALL');
+  const [inquirySort, setInquirySort] = useState('newest');
+  const [expandedInquiryId, setExpandedInquiryId] = useState(null);
+
   const [inquiries, setInquiries] = useState(() => {
     try {
       const stored = localStorage.getItem('all_customer_service_requests');
@@ -592,12 +598,6 @@ export default function PlottingDashboard({ defaultTab }) {
   useEffect(() => {
     fetchInquiriesFromDb();
   }, [inquiryStatusFilter]);
-
-  // Inquiries Filters
-  const [inquirySearch, setInquirySearch] = useState('');
-  const [inquiryStatusFilter, setInquiryStatusFilter] = useState('ALL');
-  const [inquirySort, setInquirySort] = useState('newest');
-  const [expandedInquiryId, setExpandedInquiryId] = useState(null);
 
   // Approval Modal State
   const [approveModalInquiry, setApproveModalInquiry] = useState(null);
@@ -675,6 +675,11 @@ export default function PlottingDashboard({ defaultTab }) {
   // ══════════════════════════════════════════════════════════════════════════
   // 3. MEDIA & VIDEO GALLERY STATE (Synchronized with Backend DB)
   // ══════════════════════════════════════════════════════════════════════════
+  // Gallery filter state (declared BEFORE useEffect to prevent TDZ ReferenceError)
+  const [galleryFilter, setGalleryFilter] = useState('ALL'); // 'ALL' | 'YOUTUBE' | 'IMAGE' | 'DRONE'
+  const [mediaModalOpen, setMediaModalOpen] = useState(false);
+  const [previewMedia, setPreviewMedia] = useState(null);
+
   const [gallery, setGallery] = useState(() => {
     try {
       const stored = localStorage.getItem('kashi_plotting_gallery');
@@ -714,10 +719,6 @@ export default function PlottingDashboard({ defaultTab }) {
       console.warn(e);
     }
   }, [gallery]);
-
-  const [galleryFilter, setGalleryFilter] = useState('ALL'); // 'ALL' | 'YOUTUBE' | 'IMAGE' | 'DRONE'
-  const [mediaModalOpen, setMediaModalOpen] = useState(false);
-  const [previewMedia, setPreviewMedia] = useState(null);
 
   const [mediaForm, setMediaForm] = useState({
     type: 'YOUTUBE', // 'YOUTUBE' | 'IMAGE'
@@ -858,91 +859,93 @@ export default function PlottingDashboard({ defaultTab }) {
   const pendingInquiriesCount = inquiries.filter((i) => i.status?.toLowerCase() === 'pending').length;
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', color: '#1e293b', background: '#f8fafc', minHeight: '100vh', width: '100%' }}>
-      {/* ── Top Header with Branding, Live Status & Quick Tabs ── */}
-      <header
+    <div style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', color: '#1e293b', background: '#fffdfa', minHeight: '100vh', width: '100%', padding: 'clamp(0.85rem, 2.2vw, 1.5rem) clamp(0.75rem, 2.2vw, 1.75rem) 2.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {/* ── Clean Single-Line Section Header (Sidebar handles section switching) ── */}
+      <div
         style={{
           background: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '1rem 1.75rem',
+          border: '1px solid #f1e4f3',
+          borderRadius: '14px',
+          padding: 'clamp(0.85rem, 2vw, 1.15rem) clamp(1rem, 2vw, 1.35rem)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          flexWrap: 'wrap',
+          gap: '0.85rem',
+          boxShadow: '0 4px 16px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Trees size={22} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '11px', background: 'linear-gradient(135deg, #064e3b 0%, #059669 100%)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Trees size={20} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 900, color: '#064e3b', letterSpacing: '-0.02em' }}>
-                Kashi Plotting & Real Estate Master
-              </h1>
-              <span style={{ fontSize: '11px', background: '#16a34a', color: '#fff', padding: '2px 8px', borderRadius: '12px', fontWeight: 800 }}>
-                VDA Approved 143
-              </span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#64748b' }}>
-              Colony Masterplans, Land Inquiries, Plot Inventory & Media Gallery
-            </div>
-          </div>
+          <h1 style={{ margin: 0, fontSize: 'clamp(1.1rem, 2.2vw, 1.4rem)', fontWeight: 900, color: '#1f0728', letterSpacing: '-0.02em' }}>
+            {activeView === 'requests'
+              ? 'Plot Inquiries & Requests'
+              : activeView === 'inventory'
+              ? 'Plots & Land Inventory'
+              : activeView === 'gallery'
+              ? 'Project Media & Video Gallery'
+              : 'Plotting & Real Estate Overview'}
+          </h1>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button
-            onClick={() => navigate('/plotting')}
-            style={{
-              padding: '7px 14px',
-              borderRadius: '8px',
-              border: '1px solid #a7f3d0',
-              background: '#ecfdf5',
-              color: '#047857',
-              fontSize: '12.5px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Globe size={14} />
-            <span>View Public Storefront</span>
-          </button>
+        {(activeView === 'overview' || activeView === 'inventory') && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {activeView === 'overview' && (
+              <button
+                type="button"
+                onClick={() => navigate('/plotting')}
+                style={{
+                  padding: '8px 13px',
+                  borderRadius: '10px',
+                  border: '1px solid #a7f3d0',
+                  background: '#ecfdf5',
+                  color: '#047857',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Globe size={14} />
+                <span>Public Website</span>
+              </button>
+            )}
 
-          <button
-            onClick={handleOpenAddPlot}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              border: 'none',
-              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-              color: '#ffffff',
-              fontSize: '12.5px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              boxShadow: '0 2px 8px rgba(5, 150, 105, 0.25)',
-            }}
-          >
-            <Plus size={15} />
-            <span>+ Add New Plot</span>
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={handleOpenAddPlot}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                color: '#ffffff',
+                fontSize: '12.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 4px 12px rgba(131, 24, 67, 0.25)',
+              }}
+            >
+              <Plus size={15} />
+              <span>Add New Plot</span>
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* ── Toast Notification ── */}
       {toastMessage && (
         <div
           style={{
             position: 'fixed',
-            top: '20px',
+            top: '68px',
             right: '24px',
             zIndex: 99999,
             background: '#064e3b',
@@ -964,14 +967,38 @@ export default function PlottingDashboard({ defaultTab }) {
       )}
 
       {/* ── Content View Switcher ── */}
-      <main style={{ padding: '1.5rem 1.75rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        {/* Fallback card if navigated directly with ?tab=users or ?tab=agents */}
+        {(activeView === 'users' || activeView === 'agents') && (
+          <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #f1e4f3', padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <div>
+              <h3 style={{ margin: '0 0 4px', color: '#1f0728', fontWeight: 900 }}>Plot Buyers & Sales Agents Directory</h3>
+              <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>Manage buyers, registry EMI tracking, and colony sales agents in the dedicated workspace.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(activeView === 'agents' ? '/admin/plotting-agents' : '/admin/plotting-users')}
+              style={{
+                padding: '9px 18px',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                color: '#ffffff',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              Open {activeView === 'agents' ? 'Sales Agents' : 'Plot Buyers'} Page →
+            </button>
+          </div>
+        )}
         {/* ══════════════════════════════════════════════════════════════════════
             VIEW 1: OVERVIEW DASHBOARD
             ══════════════════════════════════════════════════════════════════════ */}
         {activeView === 'overview' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             {/* 4 Top KPI Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1.25rem' }}>
               <div style={{ background: '#ffffff', borderRadius: '16px', padding: '1.25rem', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '14px' }}>
                 <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#dcfce7', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Trees size={24} />
@@ -1018,29 +1045,30 @@ export default function PlottingDashboard({ defaultTab }) {
             </div>
 
             {/* Quick Navigation Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
               <div
                 onClick={() => handleTabSwitch('requests')}
                 style={{
-                  background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
+                  background: '#ffffff',
                   borderRadius: '16px',
-                  padding: '1.5rem',
-                  color: '#ffffff',
+                  padding: '1.35rem',
+                  color: '#3a034e',
+                  border: '1px solid #f1e4f3',
                   cursor: 'pointer',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  boxShadow: '0 4px 14px rgba(4, 120, 87, 0.25)',
+                  boxShadow: '0 6px 20px rgba(58, 3, 78, 0.05)',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', color: '#6ee7b7' }}>Customer Portal</div>
-                  <h3 style={{ margin: '6px 0', fontSize: '1.25rem', fontWeight: 900 }}>Customer Inquiries & Site Visits</h3>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#d1fae5', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#059669' }}>Customer Portal</div>
+                  <h3 style={{ margin: '6px 0', fontSize: '1.2rem', fontWeight: 900, color: '#3a034e' }}>Customer Inquiries & Site Visits</h3>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#52415c', lineHeight: 1.45 }}>
                     Review customer applications for land plots, schedule site visits, call prospective buyers, and log discussion remarks.
                   </p>
                 </div>
-                <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: '#6ee7b7' }}>
+                <div style={{ marginTop: '1.15rem', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: '#be185d' }}>
                   <span>Open {pendingInquiriesCount} Pending Leads</span>
                   <ArrowRight size={15} />
                 </div>
@@ -1286,7 +1314,7 @@ export default function PlottingDashboard({ defaultTab }) {
                 justifyContent: 'space-between',
               }}
             >
-              <div style={{ display: 'flex', gap: '10px', flex: 1, minWidth: '260px' }}>
+              <div style={{ display: 'flex', gap: '10px', flex: '1 1 200px', minWidth: 0 }}>
                 <div style={{ position: 'relative', flex: 1 }}>
                   <Search size={16} color="#64748b" style={{ position: 'absolute', left: 12, top: 12 }} />
                   <input
@@ -1753,7 +1781,7 @@ export default function PlottingDashboard({ defaultTab }) {
                 justifyContent: 'space-between',
               }}
             >
-              <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+              <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
                 <Search size={16} color="#64748b" style={{ position: 'absolute', left: 12, top: 12 }} />
                 <input
                   type="text"
@@ -1810,7 +1838,7 @@ export default function PlottingDashboard({ defaultTab }) {
             </div>
 
             {/* Plots Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))', gap: '1.15rem' }}>
               {paginatedPlots.map((p) => {
                 const isAvail = p.status === 'AVAILABLE';
                 const isBooked = p.status === 'BOOKED';
@@ -1907,7 +1935,7 @@ export default function PlottingDashboard({ defaultTab }) {
                             borderRadius: '10px',
                             padding: '10px 12px',
                             display: 'grid',
-                            gridTemplateColumns: '1fr 1fr',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))',
                             gap: '8px',
                             fontSize: '12px',
                             border: '1px solid #f1f5f9',
@@ -2186,7 +2214,7 @@ export default function PlottingDashboard({ defaultTab }) {
             </div>
 
             {/* Media Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 360px), 1fr))', gap: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))', gap: '1.25rem' }}>
               {paginatedGallery.map((m) => {
                 const isYouTube = m.type === 'YOUTUBE';
 
@@ -2365,7 +2393,7 @@ export default function PlottingDashboard({ defaultTab }) {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* ════════════════════════════════════════════════════════════════════════
           MODAL 1: ADD / EDIT PLOT WITH AUTOMATION MODE CALCULATOR

@@ -263,7 +263,7 @@ export default function AdminLeaveManagementPage() {
       </div>
 
       {/* ── KPI Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '14px' }}>
         <div
           style={{
             background: isLight ? '#ffffff' : 'rgba(30, 41, 59, 0.7)',

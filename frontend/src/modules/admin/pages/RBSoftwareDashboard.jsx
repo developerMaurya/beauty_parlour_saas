@@ -120,34 +120,34 @@ export default function RBSoftwareDashboard() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '2.5rem' }}>
-      {/* Top Banner */}
+      {/* Top Banner (Clean Luminous White + Kashi Wine/Gold Theme) */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #0c4a6e 100%)',
-          color: '#ffffff',
-          padding: '2rem',
-          borderRadius: '16px',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+          background: '#ffffff',
+          color: '#3a034e',
+          padding: 'clamp(1rem, 2.2vw, 1.65rem)',
+          borderRadius: '18px',
+          boxShadow: '0 6px 24px rgba(58, 3, 78, 0.05)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          border: '1px solid rgba(255,255,255,0.1)',
+          border: '1px solid #f1e4f3',
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ background: '#6366f1', color: '#fff', fontSize: '11px', fontWeight: 800, padding: '3px 10px', borderRadius: '20px' }}>
-              TECH & CINEMA COCKPIT
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
+            <span style={{ background: '#fdf4ff', color: '#3a034e', border: '1px solid #e9d5ff', fontSize: '11px', fontWeight: 800, padding: '3px 10px', borderRadius: '20px' }}>
+              TECH & SAAS CONSOLE
             </span>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>RB Software & Media Hub</span>
+            <span style={{ fontSize: '12px', color: '#a55908', fontWeight: 700 }}>RB Software & Tech Hub</span>
           </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 900, margin: '0 0 6px', color: '#ffffff' }}>
-            RB Software & Media Hub Admin Console
+          <h1 style={{ fontSize: 'clamp(1.35rem, 2.5vw, 1.75rem)', fontWeight: 900, margin: '0 0 6px', color: '#3a034e' }}>
+            RB Software & Tech Hub Admin Console
           </h1>
-          <p style={{ margin: 0, fontSize: '0.95rem', color: '#cbd5e1', maxWidth: '680px' }}>
-            Unified command radar overseeing cloud microservices, retail POS systems, camera gear arsenal, and wedding cinema production schedules.
+          <p style={{ margin: 0, fontSize: '0.9rem', color: '#52415c', maxWidth: '680px' }}>
+            Unified command console overseeing custom business software, OmniPOS billing ERP, mobile apps, and client inquiries.
           </p>
         </div>
 
@@ -155,8 +155,8 @@ export default function RBSoftwareDashboard() {
           <button
             onClick={() => window.open('/software', '_blank')}
             style={{
-              background: 'rgba(255,255,255,0.1)',
-              border: '1px solid rgba(255,255,255,0.2)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+              border: 'none',
               color: '#ffffff',
               padding: '10px 16px',
               borderRadius: '10px',
@@ -220,7 +220,7 @@ export default function RBSoftwareDashboard() {
       {currentTab === 'overview' && (
         <>
           {/* KPI Radar */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '1rem' }}>
             {[
               { title: 'Cloud Microservices', value: '18 Active', sub: 'Zero latency failures', icon: Server, color: '#3b82f6' },
               { title: 'Cinema Cameras', value: '3 Rigs Ready', sub: 'Sony FX3 & A7 IV', icon: Camera, color: '#0284c7' },

@@ -578,7 +578,7 @@ export const RolePermissionPage = () => {
                       width: '46px',
                       height: '46px',
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                       color: '#fff',
                       display: 'flex',
                       alignItems: 'center',
@@ -927,7 +927,7 @@ export const RolePermissionPage = () => {
           TAB 2: ROLE DEFINITIONS & PERMISSIONS MATRIX
           ══════════════════════════════════════════════════════════════ */}
       {activeTab === 'matrix' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) 2fr', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(min(100%, 280px), 1fr) 2fr', gap: '1.5rem' }}>
           {/* Deduplicated Clean Roles List */}
           <div
             className="card"
@@ -1075,7 +1075,7 @@ export const RolePermissionPage = () => {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))',
                       gap: '0.5rem',
                     }}
                   >

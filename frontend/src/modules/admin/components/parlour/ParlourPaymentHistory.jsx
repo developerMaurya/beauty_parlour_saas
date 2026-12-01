@@ -377,19 +377,19 @@ export function ParlourPaymentHistory({ showToast }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* ── Top Header Bar ── */}
+      {/* ── Top Header Bar (Luminous White Kashi Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #111827 0%, #1e1b4b 50%, #172554 100%)',
+          background: '#ffffff',
           borderRadius: '16px',
-          padding: '1.5rem 1.75rem',
+          padding: '1.25rem 1.5rem',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          border: '1px solid rgba(59, 130, 246, 0.25)',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+          border: '1px solid #f1e4f3',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.05)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -398,36 +398,37 @@ export function ParlourPaymentHistory({ showToast }) {
               width: '48px',
               height: '48px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #10b981, #059669)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#ffffff',
-              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
+              boxShadow: '0 6px 16px rgba(131, 24, 67, 0.22)',
+              flexShrink: 0,
             }}
           >
-            <DollarSign size={26} />
+            <DollarSign size={24} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.02em' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 900, color: '#1f0728', margin: 0, letterSpacing: '-0.02em' }}>
                 Payment History & Billing Ledger
               </h1>
               <span
                 style={{
-                  background: 'rgba(16, 185, 129, 0.2)',
-                  color: '#34d399',
+                  background: '#fdf2f8',
+                  color: '#9d174d',
                   fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  fontWeight: 800,
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  border: '1px solid #fbcfe8',
                 }}
               >
                 POS Invoices Included
               </span>
             </div>
-            <p style={{ fontSize: '13px', color: '#cbd5e1', margin: '3px 0 0' }}>
+            <p style={{ fontSize: '13px', color: '#64748b', margin: '3px 0 0' }}>
               Central audit trail for customer service bookings, product sales, student academy fees & printable tax invoices.
             </p>
           </div>
@@ -440,12 +441,12 @@ export function ParlourPaymentHistory({ showToast }) {
             onClick={handleExportCSV}
             style={{
               padding: '9px 14px',
-              borderRadius: '9px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#f8fafc',
+              borderRadius: '10px',
+              background: '#fffdfa',
+              border: '1px solid #e2e8f0',
+              color: '#334155',
               fontSize: '12.5px',
-              fontWeight: 600,
+              fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
@@ -460,8 +461,8 @@ export function ParlourPaymentHistory({ showToast }) {
             onClick={() => setBillModalOpen(true)}
             style={{
               padding: '10px 18px',
-              borderRadius: '9px',
-              background: 'linear-gradient(135deg, #10b981, #059669)',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               border: 'none',
               color: '#ffffff',
               fontSize: '13px',
@@ -470,16 +471,16 @@ export function ParlourPaymentHistory({ showToast }) {
               alignItems: 'center',
               gap: '6px',
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
+              boxShadow: '0 6px 16px rgba(131, 24, 67, 0.25)',
             }}
           >
-            <Plus size={16} /> + Create POS Bill & Record Payment
+            <Plus size={16} /> Create POS Bill & Record Payment
           </button>
         </div>
       </div>
 
       {/* ── 4 Financial KPI Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px' }}>
         <div
           onClick={() => setFilterPeriod('TODAY')}
           style={{

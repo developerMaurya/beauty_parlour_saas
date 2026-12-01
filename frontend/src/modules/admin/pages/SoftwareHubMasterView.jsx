@@ -363,7 +363,7 @@ export default function SoftwareHubMasterView() {
   ];
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', color: '#0f172a', background: '#f8fafc', minHeight: '100vh', padding: '1.5rem', width: '100%' }}>
+    <div style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', color: '#0f172a', background: '#fffdfa', minHeight: '100vh', padding: 'clamp(0.75rem, 2.2vw, 1.5rem)', width: '100%', boxSizing: 'border-box' }}>
       {/* Toast Notification */}
       {toastMessage && (
         <div style={{ position: 'fixed', bottom: '24px', right: '24px', background: '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', zIndex: 99999, boxShadow: '0 8px 24px rgba(0,0,0,0.2)' }}>
@@ -371,63 +371,26 @@ export default function SoftwareHubMasterView() {
         </div>
       )}
 
-      {/* Header Banner */}
-      <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.25rem 1.5rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)' }}>
-            <Code2 size={26} />
+      {/* Minimal Section Title (Sidebar handles navigation — zero redundant tab strips) */}
+      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #f1e4f3', padding: '1rem 1.35rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '11px', background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Code2 size={20} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-                Kashi Software & IT Solutions Master
-              </h1>
-              <span style={{ fontSize: '11px', background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', padding: '2px 8px', borderRadius: '12px', fontWeight: 800 }}>
-                Enterprise Microservices
-              </span>
-            </div>
-            <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '3px' }}>
-              Software Development, Academic Computer Institute, Professional Internship CRM & Unified Multi-Role Attendance.
-            </div>
-          </div>
+          <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: 900, color: '#1f0728', margin: 0 }}>
+            {activeTab === 'projects'
+              ? 'Software Projects Portfolio'
+              : activeTab === 'inquiries'
+              ? 'Client Development Inquiries'
+              : activeTab === 'academy'
+              ? 'Computer Academy & Fees'
+              : activeTab === 'internship'
+              ? 'Internship CRM & Letters'
+              : activeTab === 'staff'
+              ? 'Trainers & Tech Staff Payroll'
+              : 'Software Categories & Cloud Services'}
+          </h1>
         </div>
-      </div>
-
-      {/* Professional Navigation Tabs Bar */}
-      <div style={{ display: 'flex', gap: '6px', background: '#ffffff', padding: '6px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '1.25rem', overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-        {navTabs.map((t) => {
-          const isActive = (activeTab === t.id) || (activeTab === 'categories' && t.id === 'categories');
-          const TabIcon = t.icon;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setSearchParams({ tab: t.id })}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 15px',
-                borderRadius: '10px',
-                border: 'none',
-                background: isActive ? 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)' : 'transparent',
-                color: isActive ? '#ffffff' : '#475569',
-                fontWeight: isActive ? 800 : 600,
-                fontSize: '12px',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <TabIcon size={14} />
-              <span>{t.label}</span>
-              {t.count !== undefined && (
-                <span style={{ fontSize: '10px', background: isActive ? 'rgba(255,255,255,0.25)' : '#f1f5f9', color: isActive ? '#fff' : '#0f172a', padding: '1px 6px', borderRadius: '10px', fontWeight: 800 }}>
-                  {t.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════
@@ -769,7 +732,7 @@ export default function SoftwareHubMasterView() {
           </div>
 
           {/* Courses Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
             {courses.map((crs) => (
               <div key={crs.id} style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '1.25rem' }}>
                 <div style={{ fontSize: '11px', color: '#4f46e5', fontWeight: 800, marginBottom: '4px' }}>{crs.code} • {crs.durationMonths} Months</div>

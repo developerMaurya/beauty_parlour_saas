@@ -700,19 +700,19 @@ export function ParlourStaffSalaryManager({ showToast }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* ── Top Header & Title ── */}
+      {/* ── Top Header & Title (Luminous White Kashi Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1e1b4b 0%, #311042 50%, #1e112a 100%)',
+          background: '#ffffff',
           borderRadius: '16px',
-          padding: '1.5rem 1.75rem',
+          padding: '1.25rem 1.5rem',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-          border: '1px solid rgba(236, 72, 153, 0.2)',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.05)',
+          border: '1px solid #f1e4f3',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -721,36 +721,37 @@ export function ParlourStaffSalaryManager({ showToast }) {
               width: '48px',
               height: '48px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #ec4899, #a855f7)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#ffffff',
-              boxShadow: '0 4px 12px rgba(236, 72, 153, 0.4)',
+              boxShadow: '0 6px 16px rgba(131, 24, 67, 0.22)',
+              flexShrink: 0,
             }}
           >
-            <DollarSign size={26} />
+            <DollarSign size={24} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.02em' }}>
-                Salary
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 900, color: '#1f0728', margin: 0, letterSpacing: '-0.02em' }}>
+                Staff Salary & Payroll Ledger
               </h1>
               <span
                 style={{
-                  background: 'rgba(236, 72, 153, 0.2)',
-                  color: '#f472b6',
+                  background: '#fdf2f8',
+                  color: '#9d174d',
                   fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(236, 72, 153, 0.35)',
+                  fontWeight: 800,
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  border: '1px solid #fbcfe8',
                 }}
               >
                 DB Connected
               </span>
             </div>
-            <p style={{ fontSize: '13px', color: '#cbd5e1', margin: '3px 0 0' }}>
+            <p style={{ fontSize: '13px', color: '#64748b', margin: '3px 0 0' }}>
               Complete salon staff salary disbursement records, monthly payroll, and employee profile ledger.
             </p>
           </div>
@@ -767,12 +768,12 @@ export function ParlourStaffSalaryManager({ showToast }) {
             disabled={refreshing}
             style={{
               padding: '9px 14px',
-              borderRadius: '9px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#f8fafc',
+              borderRadius: '10px',
+              background: '#fffdfa',
+              border: '1px solid #e2e8f0',
+              color: '#334155',
               fontSize: '12.5px',
-              fontWeight: 600,
+              fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
@@ -788,10 +789,10 @@ export function ParlourStaffSalaryManager({ showToast }) {
             onClick={handleExportCSV}
             style={{
               padding: '9px 14px',
-              borderRadius: '9px',
-              background: 'rgba(16, 185, 129, 0.15)',
-              border: '1px solid rgba(16, 185, 129, 0.4)',
-              color: '#34d399',
+              borderRadius: '10px',
+              background: '#f0fdf4',
+              border: '1px solid #bbf7d0',
+              color: '#15803d',
               fontSize: '12.5px',
               fontWeight: 700,
               display: 'inline-flex',
@@ -809,10 +810,10 @@ export function ParlourStaffSalaryManager({ showToast }) {
             onClick={handleExportPDF}
             style={{
               padding: '9px 14px',
-              borderRadius: '9px',
-              background: 'rgba(59, 130, 246, 0.15)',
-              border: '1px solid rgba(59, 130, 246, 0.4)',
-              color: '#60a5fa',
+              borderRadius: '10px',
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+              color: '#a55908',
               fontSize: '12.5px',
               fontWeight: 700,
               display: 'inline-flex',
@@ -830,17 +831,17 @@ export function ParlourStaffSalaryManager({ showToast }) {
             onClick={() => handleOpenPayModal()}
             style={{
               padding: '10px 18px',
-              borderRadius: '9px',
-              background: 'linear-gradient(135deg, #ec4899, #db2777)',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               border: 'none',
               color: '#ffffff',
               fontSize: '13px',
-              fontWeight: 700,
+              fontWeight: 800,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(236, 72, 153, 0.4)',
+              boxShadow: '0 6px 16px rgba(131, 24, 67, 0.28)',
             }}
           >
             <Plus size={16} />
@@ -850,7 +851,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
       </div>
 
       {/* ── Summary Metrics Bar ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
         <div style={{ background: '#ffffff', borderRadius: '12px', padding: '14px 18px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Total Disbursed (View)</div>
           <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
@@ -1120,7 +1121,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
                               width: '36px',
                               height: '36px',
                               borderRadius: '50%',
-                              background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                               color: '#ffffff',
                               display: 'flex',
                               alignItems: 'center',
@@ -1380,7 +1381,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
                     width: '42px',
                     height: '42px',
                     borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1664,7 +1665,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
                           style={{
                             padding: '6px 14px',
                             borderRadius: '8px',
-                            background: isSelected ? 'linear-gradient(135deg, #ec4899, #db2777)' : 'rgba(255, 255, 255, 0.06)',
+                            background: isSelected ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'rgba(255, 255, 255, 0.06)',
                             border: `1.5px solid ${isSelected ? '#ec4899' : 'rgba(255, 255, 255, 0.1)'}`,
                             color: isSelected ? '#ffffff' : '#cbd5e1',
                             fontSize: '12px',
@@ -2363,7 +2364,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
                     style={{
                       padding: '10px 22px',
                       borderRadius: '8px',
-                      background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                       border: 'none',
                       color: '#ffffff',
                       fontSize: '13px',
@@ -2416,7 +2417,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '14px', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '18px' }}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '18px' }}>
                   {employeeProfileData?.staff?.name?.charAt(0) || 'E'}
                 </div>
                 <div>
@@ -2445,7 +2446,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
             ) : employeeProfileData ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* 1. Core Profile Details Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px', background: 'rgba(255, 255, 255, 0.04)', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '10px', background: 'rgba(255, 255, 255, 0.04)', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
                   <div>
                     <div style={{ fontSize: '11px', color: '#94a3b8' }}>Phone Contact</div>
                     <div style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc', marginTop: '2px' }}>
@@ -2759,7 +2760,7 @@ export function ParlourStaffSalaryManager({ showToast }) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                style={{ padding: '8px 18px', borderRadius: '8px', background: 'linear-gradient(135deg, #ec4899, #db2777)', border: 'none', color: '#ffffff', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                style={{ padding: '8px 18px', borderRadius: '8px', background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', border: 'none', color: '#ffffff', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
                 <Printer size={15} />
                 Print Slip

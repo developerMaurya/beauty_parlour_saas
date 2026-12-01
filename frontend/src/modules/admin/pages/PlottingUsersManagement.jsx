@@ -445,35 +445,25 @@ export default function PlottingUsersManagement({ defaultTab }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', paddingBottom: '3rem', maxWidth: '1440px', margin: '0 auto' }}>
-      {/* ── Corporate Banner ── */}
+      {/* ── Clean Single-Line Header (Left Sidebar switches Buyers & Agents directly) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #065f46 100%)',
-          color: '#ffffff',
-          padding: '1.75rem 2rem',
-          borderRadius: '16px',
+          background: '#ffffff',
+          color: '#1f0728',
+          padding: 'clamp(0.85rem, 2vw, 1.15rem) clamp(1rem, 2vw, 1.35rem)',
+          borderRadius: '14px',
+          border: '1px solid #f1e4f3',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '1.25rem',
-          boxShadow: '0 4px 20px rgba(6, 78, 59, 0.2)',
+          gap: '0.85rem',
+          boxShadow: '0 4px 16px rgba(58, 3, 78, 0.04)',
         }}
       >
-        <div>
-          <span style={{ background: 'rgba(255, 255, 255, 0.15)', color: '#ecfdf5', fontSize: '11px', fontWeight: 800, padding: '4px 12px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <Compass size={13} color="#a7f3d0" />
-            KASHI REAL ESTATE PLOTTING • DIRECT DIRECTORY
-          </span>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 900, margin: '6px 0', color: '#ffffff' }}>
-            {activeTab === 'AGENTS' ? '💼 Sales Agents & Commission Management' : '👥 Plot Buyers & Registry Clients'}
-          </h1>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#a7f3d0', maxWidth: '720px' }}>
-            {activeTab === 'AGENTS'
-              ? 'Manage sales executives, commission rates, assigned colonies, and detailed contact addresses.'
-              : 'Track registered plot buyers, down payments, active 24-month bank EMIs, and registry milestones.'}
-          </p>
-        </div>
+        <h1 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.4rem)', fontWeight: 900, margin: 0, color: '#1f0728' }}>
+          {activeTab === 'AGENTS' ? 'Sales Agents & Commission' : 'Plot Buyers & Registry Clients'}
+        </h1>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           {activeTab === 'BUYERS' ? (
@@ -494,10 +484,23 @@ export default function PlottingUsersManagement({ defaultTab }) {
                 });
                 setBuyerModalOpen(true);
               }}
-              style={{ padding: '9px 18px', borderRadius: '10px', border: 'none', background: '#ffffff', color: '#047857', fontWeight: 800, fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                color: '#ffffff',
+                fontWeight: 800,
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 4px 12px rgba(131, 24, 67, 0.22)',
+              }}
             >
               <Plus size={16} />
-              <span>+ Add Plot Buyer</span>
+              <span>Add Plot Buyer</span>
             </button>
           ) : (
             <button
@@ -516,105 +519,66 @@ export default function PlottingUsersManagement({ defaultTab }) {
                 });
                 setAgentModalOpen(true);
               }}
-              style={{ padding: '9px 18px', borderRadius: '10px', border: 'none', background: '#ffffff', color: '#047857', fontWeight: 800, fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{
+                padding: '9px 16px',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                color: '#ffffff',
+                fontWeight: 800,
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 4px 12px rgba(131, 24, 67, 0.22)',
+              }}
             >
               <Plus size={16} />
-              <span>+ Add Sales Agent</span>
+              <span>Add Sales Agent</span>
             </button>
           )}
         </div>
       </div>
 
       {/* ── KPI Metrics Strip ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '1.15rem' }}>
           <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Plot Buyers & Clients</span>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#047857', marginTop: 4 }}>
+          <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#047857', marginTop: 4 }}>
             {buyers.length} Registered Buyers
           </div>
-          <div style={{ fontSize: '11px', color: '#059669', fontWeight: 700, marginTop: 4 }}>
-            Central Customer DB
-          </div>
         </div>
 
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.25rem' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '1.15rem' }}>
           <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Sales Agents & Brokers</span>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', marginTop: 4 }}>
+          <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#1f0728', marginTop: 4 }}>
             {agents.length} Licensed Agents
           </div>
-          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, marginTop: 4 }}>
-            Staff Commission Table
-          </div>
         </div>
 
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.25rem' }}>
+        <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '1.15rem' }}>
           <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Township Portfolios</span>
-          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#2563eb', marginTop: 4 }}>
+          <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#831843', marginTop: 4 }}>
             4 Master Colonies
-          </div>
-          <div style={{ fontSize: '11px', color: '#2563eb', fontWeight: 700, marginTop: 4 }}>
-            VDA Approved Corridors
           </div>
         </div>
       </div>
 
-      {/* ── Navigation Tabs & Search Bar ── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', gap: '8px', background: '#f1f5f9', padding: '4px', borderRadius: '10px' }}>
-          <button
-            onClick={() => setActiveTab('BUYERS')}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '8px',
-              border: 'none',
-              background: activeTab === 'BUYERS' ? '#ffffff' : 'transparent',
-              color: activeTab === 'BUYERS' ? '#047857' : '#64748b',
-              fontWeight: 800,
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              boxShadow: activeTab === 'BUYERS' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
-            }}
-          >
-            <Users size={15} />
-            <span>Plot Buyers ({buyers.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('AGENTS')}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '8px',
-              border: 'none',
-              background: activeTab === 'AGENTS' ? '#ffffff' : 'transparent',
-              color: activeTab === 'AGENTS' ? '#047857' : '#64748b',
-              fontWeight: 800,
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              boxShadow: activeTab === 'AGENTS' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
-            }}
-          >
-            <Award size={15} />
-            <span>Sales Agents & Commission ({agents.length})</span>
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <div style={{ position: 'relative', minWidth: '260px' }}>
+      {/* ── Search Bar (Sidebar links separately to Buyers & Agents) ── */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flex: '1 1 260px', maxWidth: '420px', minWidth: 0 }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: 12, top: 10 }} />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, phone, address or colony..."
-              style={{ padding: '8px 12px 8px 34px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', width: '100%', outline: 'none' }}
+              style={{ padding: '8px 12px 8px 34px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
             />
           </div>
-          <button onClick={loadData} disabled={loading} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }} title="Sync with MongoDB">
+          <button onClick={loadData} disabled={loading} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', flexShrink: 0 }} title="Sync with MongoDB">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>

@@ -65,14 +65,63 @@ import {
 } from 'lucide-react';
 import { useTenantAdmin } from '../context/TenantAdminContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { inquiryFetcher } from '../services/api/admin/adminApi.js';
 
 export const TenantAdminLayout = () => {
   const { user, logout, isLoading } = useTenantAdmin();
   const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 1024 : false));
+  const [bellOpen, setBellOpen] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  const [recentInquiries, setRecentInquiries] = useState([]);
+  const [pendingInquiryCount, setPendingInquiryCount] = useState(0);
+  const topbarDropdownRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Fetch recent customer inquiries for top-right Notification Bell dropdown
+  useEffect(() => {
+    let active = true;
+    const loadTopbarNotifications = async () => {
+      try {
+        const res = await inquiryFetcher.list({ limit: 6 });
+        const list = res?.data?.inquiries || res?.data?.data || res?.data || [];
+        if (!active || !Array.isArray(list)) return;
+        setRecentInquiries(list.slice(0, 6));
+        const pending = list.filter((i) => !i.status || String(i.status).toLowerCase() === 'pending').length;
+        setPendingInquiryCount(pending || list.length);
+      } catch {
+        // Keep clean empty fallback when offline
+      }
+    };
+    loadTopbarNotifications();
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
+
+  // Close topbar dropdowns on outside click or Escape
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (topbarDropdownRef.current && !topbarDropdownRef.current.contains(e.target)) {
+        setBellOpen(false);
+        setQuickMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setBellOpen(false);
+        setQuickMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   // Listen for window resize to toggle mobile mode smoothly
   useEffect(() => {
@@ -85,10 +134,12 @@ export const TenantAdminLayout = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Close mobile sidebar on route change
+  // Close mobile sidebar & topbar dropdowns on route change
   useEffect(() => {
     setMobileMenuOpen(false);
-  }, [location.pathname]);
+    setBellOpen(false);
+    setQuickMenuOpen(false);
+  }, [location.pathname, location.search]);
 
   // Determine current active business vertical: 'PARLOUR' | 'PLOTTING' | 'RENT' | 'EVENTS' | 'SOFTWARE'
   const isPlottingRoute =
@@ -253,9 +304,9 @@ export const TenantAdminLayout = () => {
       title: 'Master Management',
       shortTitle: 'Master Management',
       iconEmoji: '👑',
-      accentColor: '#facc15',
+      accentColor: '#3a034e',
       badge: 'Master',
-      badgeBg: '#ca8a04',
+      badgeBg: '#3a034e',
       items: [
         { label: 'Master Overview', path: '/admin/dashboard', icon: LayoutDashboard, badge: 'Overview' },
         { label: 'All Users & Credentials', path: '/admin/users', icon: Key || Users, badge: 'Auth' },
@@ -270,9 +321,9 @@ export const TenantAdminLayout = () => {
       title: 'Golden Beauty Parlour',
       shortTitle: 'Golden Beauty Parlour',
       iconEmoji: '💄',
-      accentColor: '#c084fc',
+      accentColor: '#be185d',
       badge: 'Salon',
-      badgeBg: '#7e22ce',
+      badgeBg: '#831843',
       items: [
         { label: 'Beauty Parlour Overview', path: '/admin/golden-beauty-parlour', icon: LayoutDashboard, badge: 'Overview' },
         { label: 'Customer Inquiries & Requests', path: '/admin/parlour-inquiries', icon: MessageSquare, badge: 'Inquiries' },
@@ -297,9 +348,9 @@ export const TenantAdminLayout = () => {
       title: 'Jaygurudev Event & Management',
       shortTitle: 'Jaygurudev Event & Mgmt',
       iconEmoji: '🔱',
-      accentColor: '#facc15',
+      accentColor: '#a55908',
       badge: 'Event',
-      badgeBg: '#ca8a04',
+      badgeBg: '#a55908',
       items: [
         { label: 'Overview', path: '/admin/event-decoration', icon: LayoutDashboard, badge: 'Overview' },
         { label: 'Events & Services', path: '/admin/event-decoration?tab=EVENTS', icon: Sparkles, badge: 'Services' },
@@ -315,9 +366,9 @@ export const TenantAdminLayout = () => {
       title: 'Plotting & Real Estate',
       shortTitle: 'Plotting & Real Estate',
       iconEmoji: '🏡',
-      accentColor: '#4ade80',
+      accentColor: '#3a034e',
       badge: 'Plots',
-      badgeBg: '#16a34a',
+      badgeBg: '#3a034e',
       items: [
         { label: 'Plotting Overview', path: '/admin/plotting', icon: LayoutDashboard, badge: 'Overview' },
         { label: 'Plot Inquiries & Requests', path: '/admin/plotting-inquiries', icon: MessageSquare, badge: 'Inquiries' },
@@ -332,9 +383,9 @@ export const TenantAdminLayout = () => {
       title: 'Office & Rental Management',
       shortTitle: 'Office & Rental Mgmt',
       iconEmoji: '🏢',
-      accentColor: '#fbbf24',
+      accentColor: '#831843',
       badge: 'Rent',
-      badgeBg: '#b45309',
+      badgeBg: '#831843',
       items: [
         { label: 'Commercial Halls (L×W×H)', path: '/admin/rent-halls', icon: Maximize2 || Building, badge: 'Halls' },
         { label: 'Building Floors Master', path: '/admin/rent-floors', icon: Layers, badge: 'Floors' },
@@ -367,9 +418,9 @@ export const TenantAdminLayout = () => {
       title: 'Central Administration',
       shortTitle: 'Central Administration',
       iconEmoji: '⚙️',
-      accentColor: '#94a3b8',
+      accentColor: '#52415c',
       badge: 'System',
-      badgeBg: '#334155',
+      badgeBg: '#52415c',
       items: [
         { label: 'Configuration', path: '/admin/system/config', icon: Settings, badge: 'Config' },
       ],
@@ -383,23 +434,23 @@ export const TenantAdminLayout = () => {
   const isEvents = activeVertical === 'EVENTS';
   const isSoftware = activeVertical === 'SOFTWARE';
 
-  // Luxury White Sidebar Theme matching the Kashi Service Logo
+  // Unified Luminous White Sidebar Theme matching the Kashi Service Logo
   const sidebarBg = '#ffffff';
-  const activePillBg = '#7e22ce';
+  const activePillBg = '#3a034e';
   const activeTextColor = '#ffffff';
-  const accentColor = '#7e22ce';
+  const accentColor = '#be185d';
 
   if (isLoading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a' }}>
-        <div style={{ width: '42px', height: '42px', borderRadius: '50%', border: '3.5px solid #16a34a', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fffdfa' }}>
+        <div style={{ width: '42px', height: '42px', borderRadius: '50%', border: '3.5px solid #3a034e', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f8fafc', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', maxWidth: '100vw', overflowX: 'hidden', background: '#fffdfa', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
       {/* ── Mobile Backdrop Overlay (Click to close drawer) ── */}
       {isMobile && mobileMenuOpen && (
         <div
@@ -543,12 +594,12 @@ export const TenantAdminLayout = () => {
                 key={section.id}
                 style={{
                   borderRadius: '12px',
-                  background: isSectionOpen ? '#faf5ff' : '#ffffff',
-                  border: `1px solid ${isSectionOpen ? '#d8b4fe' : '#e2e8f0'}`,
+                  background: isSectionOpen ? '#fdf8ff' : '#ffffff',
+                  border: `1px solid ${isSectionOpen ? '#e9d5ff' : '#f1e4f3'}`,
                   overflow: 'hidden',
                   transition: 'all 0.2s ease',
                   marginTop: '3px',
-                  boxShadow: isSectionOpen ? '0 2px 8px rgba(124, 58, 237, 0.06)' : 'none',
+                  boxShadow: isSectionOpen ? '0 2px 8px rgba(58, 3, 78, 0.05)' : 'none',
                 }}
               >
                 {/* Level 1: Main Business Dropdown Header */}
@@ -560,15 +611,15 @@ export const TenantAdminLayout = () => {
                     justifyContent: 'space-between',
                     padding: '9px 12px',
                     cursor: 'pointer',
-                    background: isSectionOpen ? '#f5f3ff' : '#ffffff',
+                    background: isSectionOpen ? '#fdf4ff' : '#ffffff',
                     userSelect: 'none',
                     transition: 'background 0.15s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = isSectionOpen ? '#ede9fe' : '#f8fafc';
+                    e.currentTarget.style.background = isSectionOpen ? '#f5eaf9' : '#fffdfa';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = isSectionOpen ? '#f5f3ff' : '#ffffff';
+                    e.currentTarget.style.background = isSectionOpen ? '#fdf4ff' : '#ffffff';
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
@@ -576,8 +627,8 @@ export const TenantAdminLayout = () => {
                     <span
                       style={{
                         fontWeight: 800,
-                        fontSize: '0.84rem',
-                        color: isSectionOpen ? '#581c87' : '#0f172a',
+                        fontSize: '0.83rem',
+                        color: isSectionOpen ? '#3a034e' : '#2e1039',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -590,12 +641,12 @@ export const TenantAdminLayout = () => {
                         style={{
                           fontSize: '9px',
                           fontWeight: 800,
-                          background: section.badgeBg || '#f59e0b',
-                          color: '#ffffff',
+                          background: isSectionOpen ? (section.badgeBg || '#3a034e') : '#fdf4ff',
+                          color: isSectionOpen ? '#ffffff' : '#3a034e',
+                          border: isSectionOpen ? 'none' : '1px solid #e9d5ff',
                           padding: '2px 6px',
-                          borderRadius: '4px',
+                          borderRadius: '5px',
                           flexShrink: 0,
-                          boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
                         }}
                       >
                         {section.badge}
@@ -604,7 +655,7 @@ export const TenantAdminLayout = () => {
                   </div>
                   <div
                     style={{
-                      color: isSectionOpen ? '#7c3aed' : '#94a3b8',
+                      color: isSectionOpen ? '#be185d' : '#94a3b8',
                       transform: isSectionOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                       transition: 'transform 0.2s ease',
                       display: 'flex',
@@ -617,9 +668,9 @@ export const TenantAdminLayout = () => {
                   </div>
                 </div>
 
-                {/* Inside Dropdown: Items (Overview & User Management for all business modules) */}
+                {/* Inside Dropdown: Items */}
                 {isSectionOpen && (
-                  <div style={{ padding: '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: '3px', background: '#faf5ff' }}>
+                  <div style={{ padding: '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: '3px', background: '#fffdfa' }}>
                     {section.items && section.items.map((item, iIdx) => {
                       const ItemIcon = item.icon || LayoutDashboard;
                       const currentFullPath = location.pathname + (location.search || '');
@@ -662,40 +713,41 @@ export const TenantAdminLayout = () => {
                             borderRadius: '8px',
                             fontSize: '0.8rem',
                             fontWeight: isItemActive ? 800 : 600,
-                            color: isItemActive ? '#6b21a8' : '#334155',
-                            background: isItemActive ? '#ffffff' : 'transparent',
-                            border: `1px solid ${isItemActive ? '#c084fc' : 'transparent'}`,
+                            color: isItemActive ? '#3a034e' : '#52415c',
+                            background: isItemActive ? '#fdf4ff' : 'transparent',
+                            border: `1px solid ${isItemActive ? '#e9d5ff' : 'transparent'}`,
                             textDecoration: 'none',
                             transition: 'all 0.15s ease',
-                            boxShadow: isItemActive ? '0 2px 8px rgba(168, 85, 247, 0.15)' : 'none',
+                            boxShadow: isItemActive ? '0 2px 6px rgba(58, 3, 78, 0.06)' : 'none',
                           }}
                           onMouseEnter={(e) => {
                             if (!isItemActive) {
                               e.currentTarget.style.background = '#ffffff';
-                              e.currentTarget.style.color = '#0f172a';
+                              e.currentTarget.style.color = '#3a034e';
                             }
                           }}
                           onMouseLeave={(e) => {
                             if (!isItemActive) {
                               e.currentTarget.style.background = 'transparent';
-                              e.currentTarget.style.color = '#334155';
+                              e.currentTarget.style.color = '#52415c';
                             }
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <ItemIcon size={14} color={isItemActive ? '#7c3aed' : '#64748b'} />
-                            <span>{item.label}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <ItemIcon size={14} color={isItemActive ? '#be185d' : '#6b5b76'} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
                           </div>
                           {item.badge && (
                             <span
                               style={{
                                 fontSize: '9px',
                                 fontWeight: 800,
-                                background: isItemActive ? '#facc15' : '#e2e8f0',
-                                color: isItemActive ? '#0f172a' : '#475569',
+                                background: isItemActive ? '#3a034e' : '#f1e4f3',
+                                color: isItemActive ? '#ffffff' : '#52415c',
                                 padding: '1px 6px',
                                 borderRadius: '4px',
-                                letterSpacing: '0.04em',
+                                letterSpacing: '0.03em',
+                                flexShrink: 0,
                               }}
                             >
                               {item.badge}
@@ -736,39 +788,29 @@ export const TenantAdminLayout = () => {
           </div>
         </div>
 
-        {/* ── Bottom Upgrade Plan Button ── */}
+        {/* ── Bottom Billing & Plan Control Button ── */}
         <div style={{ padding: '0.85rem 1rem 1.25rem' }}>
           <button
             onClick={() => navigate('/admin/billing')}
             style={{
               width: '100%',
-              padding: '11px',
-              borderRadius: '12px',
-              background: isParlour
-                ? 'linear-gradient(135deg, #7e22ce 0%, #9333ea 50%, #a855f7 100%)'
-                : isPlotting
-                ? 'linear-gradient(135deg, #15803d 0%, #16a34a 50%, #22c55e 100%)'
-                : isRent
-                ? 'linear-gradient(135deg, #facc15 0%, #eab308 50%, #ca8a04 100%)'
-                : 'linear-gradient(135deg, #facc15 0%, #eab308 50%, #b45309 100%)',
-              color: isRent || isEvents ? '#0f172a' : '#ffffff',
+              padding: '10px 14px',
+              borderRadius: '11px',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
+              color: '#ffffff',
               border: 'none',
               fontWeight: 800,
-              fontSize: '13px',
+              fontSize: '12.5px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              boxShadow: isParlour
-                ? '0 6px 18px rgba(126, 34, 206, 0.45)'
-                : isPlotting
-                ? '0 6px 18px rgba(22, 163, 74, 0.45)'
-                : '0 6px 18px rgba(250, 204, 21, 0.35)',
+              boxShadow: '0 6px 16px rgba(58, 3, 78, 0.2)',
             }}
           >
-            {isParlour ? <Crown size={17} /> : isPlotting ? <Trees size={17} /> : isRent ? <Building size={17} /> : <span style={{ fontSize: '15px', lineHeight: 1 }}>🔱</span>}
-            <span>{isEvents ? 'Visit Events Site' : 'Upgrade Plan'}</span>
+            <Crown size={16} />
+            <span>{isEvents ? 'Billing & Plans' : 'Billing & Subscription'}</span>
           </button>
         </div>
       </aside>
@@ -779,110 +821,525 @@ export const TenantAdminLayout = () => {
         style={{
           marginLeft: isMobile ? 0 : '260px',
           width: isMobile ? '100%' : 'calc(100% - 260px)',
+          maxWidth: isMobile ? '100vw' : 'calc(100% - 260px)',
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
           minWidth: 0,
+          overflowX: 'hidden',
+          boxSizing: 'border-box',
           transition: 'margin-left 0.25s ease',
         }}
       >
-        {/* ── Mobile Top Bar (Sticky, visible ONLY when screen is narrow < 1024px) ── */}
-        {isMobile && (
-          <header
-            className="admin-mobile-topbar"
-            style={{
-              height: '56px',
-              background: '#ffffff',
-              borderBottom: '1px solid #e2e8f0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0 1rem',
-              position: 'sticky',
-              top: 0,
-              zIndex: 40,
-              color: '#0f172a',
-              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* ── Unified Global Sticky Topbar (Desktop & Mobile — Kashi Sewa Admin) ── */}
+        <header
+          className="admin-mobile-topbar"
+          style={{
+            height: '58px',
+            background: 'rgba(255, 255, 255, 0.96)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+            borderBottom: '1px solid #f1e4f3',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 clamp(0.85rem, 2.2vw, 1.5rem)',
+            position: 'sticky',
+            top: 0,
+            zIndex: 45,
+            width: '100%',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+            color: '#3a034e',
+            boxShadow: '0 2px 12px rgba(58, 3, 78, 0.05)',
+          }}
+        >
+          {/* Left: Mobile Menu Toggle + Minimal Brand */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            {isMobile && (
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 style={{
-                  background: '#f1f5f9',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
+                  background: '#fdf4ff',
+                  border: '1px solid #e9d5ff',
+                  borderRadius: '10px',
                   width: '36px',
                   height: '36px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#0f172a',
+                  color: '#3a034e',
                   cursor: 'pointer',
+                  flexShrink: 0,
                 }}
                 title="Open Navigation Menu"
               >
                 <Menu size={20} />
               </button>
+            )}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <img
-                  src="/kashi-logo.png"
-                  alt="Kashi Service Logo"
-                  style={{ height: '32px', width: 'auto', objectFit: 'contain' }}
-                />
-              </div>
+            <div
+              onClick={() => navigate('/admin/dashboard')}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, cursor: 'pointer' }}
+              title="Kashi Sewa Admin Overview"
+            >
+              <img
+                src="/kashi-logo.png"
+                alt="Kashi Service Logo"
+                style={{ height: '28px', width: 'auto', objectFit: 'contain' }}
+              />
             </div>
+          </div>
 
-            {/* Quick Actions on Mobile Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* Right: Bell Notifications/Inquiries + Top-Right Logo Quick Actions Dropdown */}
+          <div
+            ref={topbarDropdownRef}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, position: 'relative' }}
+          >
+            {/* Notification Bell Icon (Replaces Message icon — opens live Inquiries & Notifications dropdown) */}
+            <div style={{ position: 'relative' }}>
               <button
                 type="button"
-                onClick={() => navigate('/admin/customer-requests')}
-                style={{
-                  background: '#fdf4ff',
-                  border: '1px solid #d8b4fe',
-                  color: '#3a034e',
-                  padding: '5px 10px',
-                  borderRadius: '8px',
-                  fontSize: '11.5px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  whiteSpace: 'nowrap',
+                onClick={() => {
+                  setBellOpen((prev) => !prev);
+                  setQuickMenuOpen(false);
                 }}
-              >
-                <MessageSquare size={13} color="#7e22ce" />
-                <span className="hide-on-xs">Requests</span>
-              </button>
-
-              <div
-                onClick={() => navigate('/admin/profile')}
+                aria-label="Inquiries & Notifications"
+                title="Customer Inquiries & Notifications"
                 style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #c9820f 100%)',
-                  color: '#ffffff',
+                  position: 'relative',
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  background: bellOpen ? '#fdf2f8' : '#fffdfa',
+                  border: bellOpen ? '1px solid #be185d' : '1px solid #e9d5ff',
+                  color: '#3a034e',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontWeight: 900,
-                  fontSize: '13px',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(58, 3, 78, 0.25)',
+                  transition: 'all 0.15s ease',
                 }}
               >
-                {user?.name?.[0]?.toUpperCase() || 'A'}
-              </div>
-            </div>
-          </header>
-        )}
+                <Bell size={18} color={bellOpen ? '#be185d' : '#3a034e'} />
+                {pendingInquiryCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-5px',
+                      right: '-5px',
+                      minWidth: '18px',
+                      height: '18px',
+                      padding: '0 4px',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(135deg, #be185d 0%, #831843 100%)',
+                      color: '#ffffff',
+                      fontSize: '10px',
+                      fontWeight: 900,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid #ffffff',
+                      boxShadow: '0 2px 6px rgba(131, 24, 67, 0.35)',
+                    }}
+                  >
+                    {pendingInquiryCount > 99 ? '99+' : pendingInquiryCount}
+                  </span>
+                )}
+              </button>
 
-        <Outlet />
+              {bellOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 8px)',
+                    right: 0,
+                    width: 'min(340px, 88vw)',
+                    background: '#ffffff',
+                    border: '1px solid #e9d5ff',
+                    borderRadius: '14px',
+                    boxShadow: '0 14px 36px rgba(58, 3, 78, 0.14)',
+                    zIndex: 90,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderBottom: '1px solid #f1e4f3',
+                      background: '#fffdfa',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Bell size={15} color="#be185d" />
+                      <span style={{ fontSize: '13px', fontWeight: 900, color: '#1f0728' }}>
+                        Inquiries & Notifications
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: '10.5px',
+                        fontWeight: 800,
+                        background: '#fdf2f8',
+                        color: '#831843',
+                        border: '1px solid #fbcfe8',
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                      }}
+                    >
+                      {pendingInquiryCount} Active
+                    </span>
+                  </div>
+
+                  <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                    {recentInquiries.length === 0 ? (
+                      <div style={{ padding: '18px 14px', textAlign: 'center', color: '#64748b', fontSize: '12.5px' }}>
+                        Koi pending notification nahi hai. Sabhi inquiries dekhen neeche button par click karke.
+                      </div>
+                    ) : (
+                      recentInquiries.map((inq, idx) => (
+                        <div
+                          key={inq._id || inq.id || idx}
+                          onClick={() => {
+                            setBellOpen(false);
+                            navigate('/admin/customer-requests');
+                          }}
+                          style={{
+                            padding: '10px 14px',
+                            borderBottom: '1px solid #f8fafc',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            gap: '8px',
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = '#fdf4ff')}
+                          onMouseLeave={(e) => (e.currentTarget.style.background = '#ffffff')}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#1f0728', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {inq.customerName || inq.name || 'Customer Inquiry'}
+                            </div>
+                            <div style={{ fontSize: '11.5px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {inq.serviceName || inq.serviceType || 'Service Request'} {inq.customerPhone || inq.phone ? `• ${inq.customerPhone || inq.phone}` : ''}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 800,
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              background: String(inq.status).toLowerCase() === 'confirmed' ? '#dcfce7' : '#fffbeb',
+                              color: String(inq.status).toLowerCase() === 'confirmed' ? '#15803d' : '#a55908',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {inq.status || 'Pending'}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderTop: '1px solid #f1e4f3',
+                      background: '#fffdfa',
+                      display: 'flex',
+                      gap: '8px',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBellOpen(false);
+                        navigate('/admin/customer-requests');
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: '8px 10px',
+                        borderRadius: '9px',
+                        border: 'none',
+                        background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                        color: '#ffffff',
+                        fontSize: '11.5px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      All Inquiries →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBellOpen(false);
+                        navigate('/admin/notifications');
+                      }}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '9px',
+                        border: '1px solid #e2e8f0',
+                        background: '#ffffff',
+                        color: '#334155',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Alerts
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Top-Right Logo / Admin Profile Badge -> Opens Quick Actions Dropdown */}
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickMenuOpen((prev) => !prev);
+                  setBellOpen(false);
+                }}
+                aria-label="Kashi Admin Quick Actions"
+                title="Quick Actions & Admin Menu"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '4px 10px 4px 4px',
+                  borderRadius: '999px',
+                  background: quickMenuOpen ? '#fdf2f8' : '#fffdfa',
+                  border: quickMenuOpen ? '1px solid #be185d' : '1px solid #e9d5ff',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <div
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 900,
+                    fontSize: '12.5px',
+                    boxShadow: '0 2px 6px rgba(58, 3, 78, 0.22)',
+                    flexShrink: 0,
+                  }}
+                >
+                  {user?.name?.[0]?.toUpperCase() || 'K'}
+                </div>
+                <ChevronDown size={14} color="#6b5b76" />
+              </button>
+
+              {quickMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 8px)',
+                    right: 0,
+                    width: '250px',
+                    background: '#ffffff',
+                    border: '1px solid #e9d5ff',
+                    borderRadius: '14px',
+                    boxShadow: '0 14px 36px rgba(58, 3, 78, 0.15)',
+                    zIndex: 90,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div style={{ padding: '12px 14px', borderBottom: '1px solid #f1e4f3', background: '#fffdfa' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 900, color: '#1f0728' }}>
+                      {user?.name || 'Kashi Sewa Admin'}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#831843', fontWeight: 700, marginTop: '2px' }}>
+                      Quick Actions & Vertical Switcher
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '6px' }}>
+                    {[
+                      { label: 'Master Overview', path: '/admin/dashboard', icon: LayoutDashboard },
+                      { label: 'Customer Inquiries', path: '/admin/customer-requests', icon: Bell },
+                      { label: 'Golden Beauty Parlour', path: '/admin/golden-beauty-parlour', icon: Scissors },
+                      { label: 'Plotting & Real Estate', path: '/admin/plotting', icon: Trees },
+                      { label: 'Jay Gurudev Events', path: '/admin/event-decoration', icon: PartyPopper },
+                      { label: 'Office & Godam Rent', path: '/admin/rent-office', icon: Building },
+                      { label: 'RB Software & Tech Hub', path: '/admin/rb-software', icon: Code2 },
+                    ].map((qa) => {
+                      const QIcon = qa.icon;
+                      return (
+                        <button
+                          key={qa.path}
+                          type="button"
+                          onClick={() => {
+                            setQuickMenuOpen(false);
+                            navigate(qa.path);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: '#334155',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = '#fdf4ff';
+                            e.currentTarget.style.color = '#3a034e';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = 'transparent';
+                            e.currentTarget.style.color = '#334155';
+                          }}
+                        >
+                          <QIcon size={14} color="#be185d" />
+                          <span>{qa.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div style={{ padding: '6px', borderTop: '1px solid #f1e4f3', background: '#fffdfa' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickMenuOpen(false);
+                        navigate('/admin/profile');
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#334155',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '9px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <UserCog size={14} color="#3a034e" />
+                      <span>Profile & Account</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickMenuOpen(false);
+                        navigate('/admin/billing');
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#334155',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '9px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <Crown size={14} color="#a55908" />
+                      <span>Billing & Subscription</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickMenuOpen(false);
+                        window.open('/', '_blank');
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#334155',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '9px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <Globe size={14} color="#059669" />
+                      <span>Open Public Website</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickMenuOpen(false);
+                        logout();
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#dc2626',
+                        fontSize: '12.5px',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '9px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <LogOut size={14} color="#dc2626" />
+                      <span>Logout Account</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main
+          className="admin-outlet-shell"
+          style={{
+            width: '100%',
+            maxWidth: '100%',
+            minWidth: 0,
+            flex: 1,
+            boxSizing: 'border-box',
+            overflowX: 'hidden',
+          }}
+        >
+          <Outlet />
+        </main>
       </div>
     </div>
   );

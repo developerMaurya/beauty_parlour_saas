@@ -635,7 +635,7 @@ export const WebsiteCMSPage = () => {
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
                     <div className="form-group">
                       <label className="form-label">Banner Image URL *</label>
                       <input
@@ -682,7 +682,7 @@ export const WebsiteCMSPage = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
                     <div className="form-group">
                       <label className="form-label">Button Text</label>
                       <input
@@ -893,7 +893,7 @@ export const WebsiteCMSPage = () => {
             <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.5rem', display: 'block' }}>
               Key Milestones & Numbers
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem' }}>
               {(websiteConfig.aboutStats || []).map((stat, i) => (
                 <div key={i} style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}>
                   <input
@@ -928,7 +928,7 @@ export const WebsiteCMSPage = () => {
             <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.75rem 0' }}>
               Founder & Master Director Spotlight
             </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
               <div className="form-group">
                 <label className="form-label">Founder Full Name</label>
                 <input
@@ -1005,7 +1005,7 @@ export const WebsiteCMSPage = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
             <div className="form-group">
               <label className="form-label">Concierge Telephone *</label>
               <input
@@ -1040,7 +1040,7 @@ export const WebsiteCMSPage = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
             <div className="form-group">
               <label className="form-label">Salon Street Address</label>
               <input
@@ -1084,7 +1084,7 @@ export const WebsiteCMSPage = () => {
             <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.75rem 0' }}>
               Social Media Channels & Handles
             </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '0.75rem' }}>
               <div className="form-group">
                 <label className="form-label">Instagram Profile URL</label>
                 <input
@@ -1304,7 +1304,7 @@ export const WebsiteCMSPage = () => {
             {websiteConfig.announcementBar?.isVisible ? (
               <div
                 style={{
-                  background: websiteConfig.announcementBar?.bgColor || 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                  background: websiteConfig.announcementBar?.bgColor || 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                   color: websiteConfig.announcementBar?.textColor || '#ffffff',
                   padding: '10px 16px',
                   borderRadius: '8px',
@@ -1336,7 +1336,7 @@ export const WebsiteCMSPage = () => {
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
               <label className="form-label">Promotional Announcement Text *</label>
               <input
@@ -1509,7 +1509,7 @@ export const WebsiteCMSPage = () => {
             </label>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
             <div className="form-group">
               <label className="form-label">WhatsApp Business Number (with Country Code) *</label>
               <input
@@ -1677,7 +1677,7 @@ export const WebsiteCMSPage = () => {
                     {t.avatar ? (
                       <img src={t.avatar} alt={t.name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover' }} />
                     ) : (
-                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>
+                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>
                         {t.name?.[0] || 'C'}
                       </div>
                     )}
@@ -1760,7 +1760,7 @@ export const WebsiteCMSPage = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
               <label className="form-label">SEO Meta Page Title *</label>
               <input

@@ -410,7 +410,7 @@ export const SettingsPage = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
             <div>
               <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 Official Salon Entity Name
@@ -461,7 +461,7 @@ export const SettingsPage = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
             <div>
               <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 Appointment Sanitization Buffer (Minutes)
@@ -712,7 +712,7 @@ export const SettingsPage = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px' }}>
               <div>
                 <label style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>SMS Gateway Provider</label>
                 <input
@@ -768,7 +768,7 @@ export const SettingsPage = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px' }}>
               <div>
                 <label style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>System User Permanent Access Token</label>
                 <input
@@ -824,7 +824,7 @@ export const SettingsPage = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
               <div>
                 <label style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>SMTP Server Host</label>
                 <input
@@ -1044,7 +1044,7 @@ export const SettingsPage = () => {
               Immediately invalidate JSON Web Tokens and force log out compromised user groups or suspicious sessions.
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '14px' }}>
               <button
                 onClick={() => handleForceLogoutAll('ALL STAFF MEMBERS')}
                 className="btn btn-secondary"
@@ -1185,7 +1185,7 @@ export const SettingsPage = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
             {[
               { label: 'Staff Limit', current: subscription?.usage?.staff || 14, max: subscription?.plan?.maxStaff || 25 },
               { label: 'Branch Outlets', current: subscription?.usage?.branches || 3, max: subscription?.plan?.maxBranches || 10 },

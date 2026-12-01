@@ -328,27 +328,29 @@ export default function EventUsersManagement() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '3rem', maxWidth: '1440px', margin: '0 auto' }}>
-      {/* ── Top Header Banner ── */}
+      {/* ── Top Header Banner (Clean Luminous White + Kashi Wine/Gold) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #4c1d95 0%, #7e22ce 50%, #581c87 100%)',
-          color: '#ffffff',
-          padding: '2rem 2.25rem',
+          background: '#ffffff',
+          color: '#3a034e',
+          padding: 'clamp(1rem, 2.2vw, 1.6rem) clamp(1rem, 2.5vw, 2rem)',
           borderRadius: '18px',
+          border: '1px solid #f1e4f3',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1.25rem',
-          boxShadow: '0 8px 30px rgba(88, 28, 135, 0.25)',
+          boxShadow: '0 6px 24px rgba(58, 3, 78, 0.05)',
         }}
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
             <span
               style={{
-                background: 'rgba(255, 255, 255, 0.15)',
-                color: '#f3e8ff',
+                background: '#fdf4ff',
+                color: '#3a034e',
+                border: '1px solid #e9d5ff',
                 fontSize: '11px',
                 fontWeight: 800,
                 padding: '4px 12px',
@@ -359,15 +361,15 @@ export default function EventUsersManagement() {
                 gap: 5,
               }}
             >
-              <Sparkles size={12} color="#c084fc" />
-              JAY GURUDEV EVENT & DECORATION ENTERPRISE
+              <Sparkles size={12} color="#be185d" />
+              JAY GURUDEV EVENT & MANAGEMENT
             </span>
           </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 900, margin: '0 0 6px', color: '#ffffff', letterSpacing: '-0.02em' }}>
-            🎉 Event Clients & Production Crew Management
+          <h1 style={{ fontSize: 'clamp(1.35rem, 2.5vw, 1.75rem)', fontWeight: 900, margin: '0 0 6px', color: '#3a034e', letterSpacing: '-0.02em' }}>
+            Event Clients & Production Crew Management
           </h1>
-          <p style={{ margin: 0, fontSize: '0.88rem', color: '#e9d5ff', maxWidth: '720px', lineHeight: 1.5 }}>
-            Complete roster of wedding families, corporate hosts, stage florists, sound technicians, and gate QR pass security specialists.
+          <p style={{ margin: 0, fontSize: '0.88rem', color: '#52415c', maxWidth: '720px', lineHeight: 1.5 }}>
+            Complete roster of wedding families, corporate hosts, stage florists, sound technicians, and gate pass specialists.
           </p>
         </div>
 
@@ -422,7 +424,7 @@ export default function EventUsersManagement() {
       </div>
 
       {/* ── 4 KPI Stats Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem' }}>
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '1.35rem', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>Active Event Clients</span>

@@ -384,7 +384,7 @@ export const ReceptionistFrontDeskPage = () => {
             onClick={() => setIsWalkInModalOpen(true)}
             className="btn btn-primary"
             style={{
-              background: 'linear-gradient(135deg, #ec4899, #db2777)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               border: 'none',
               padding: '10px 18px',
               fontWeight: 800,
@@ -553,7 +553,7 @@ export const ReceptionistFrontDeskPage = () => {
       </div>
 
       {/* ── Floor Metrics Strip ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
         <div className="card" style={{ padding: '1rem 1.25rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>In-Salon Now</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#10b981', marginTop: '2px' }}>
@@ -988,7 +988,7 @@ export const ReceptionistFrontDeskPage = () => {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  style={{ background: 'linear-gradient(135deg, #ec4899, #db2777)', border: 'none', fontWeight: 800 }}
+                  style={{ background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', border: 'none', fontWeight: 800 }}
                 >
                   🎫 Print & Issue Token
                 </button>

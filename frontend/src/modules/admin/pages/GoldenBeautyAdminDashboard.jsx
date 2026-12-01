@@ -1262,43 +1262,40 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
       )}
 
       {/* ── Main Dashboard Content Area (Controlled Directly via Left Sidebar) ── */}
-      <main style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <main style={{ padding: 'clamp(0.75rem, 2.2vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%', boxSizing: 'border-box' }}>
         {/* ══════════════════════════════════════════════════════════════════════
             VIEW 1: SALON OVERVIEW
             ══════════════════════════════════════════════════════════════════════ */}
         {activeView === 'overview' && (
           <>
-            {/* Welcome Banner Card */}
+            {/* Welcome Banner Card (Clean Luminous White + Kashi Royal Wine/Gold) */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 40%, #fae8ff 100%)',
+                background: '#ffffff',
                 borderRadius: '20px',
-                border: '1px solid #fbcfe8',
-                padding: '1.5rem 1.75rem',
+                border: '1px solid #f1e4f3',
+                padding: 'clamp(1.1rem, 2.5vw, 1.65rem)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 position: 'relative',
                 overflow: 'hidden',
-                boxShadow: '0 4px 20px rgba(244, 114, 182, 0.1)',
+                boxShadow: '0 6px 24px rgba(58, 3, 78, 0.05)',
                 flexWrap: 'wrap',
                 gap: '1.25rem',
               }}
             >
-              <div style={{ maxWidth: '560px', zIndex: 2, flex: 1, minWidth: '240px' }}>
-                <h1 style={{ fontSize: 'clamp(1.4rem, 4vw, 1.9rem)', fontWeight: 900, color: '#1e1b4b', margin: '0 0 6px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-                  Welcome Back, Admin!
+              <div style={{ maxWidth: '560px', zIndex: 2, flex: '1 1 240px' }}>
+                <h1 style={{ fontSize: 'clamp(1.25rem, 2.5vw, 1.6rem)', fontWeight: 900, color: '#3a034e', margin: '0 0 12px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                  Golden Beauty Parlour Overview
                 </h1>
-                <p style={{ fontSize: '13.5px', color: '#475569', margin: '0 0 1.25rem', lineHeight: 1.5 }}>
-                  Manage your beauty parlour business easily, approve inquiries, control stock, and grow customers.
-                </p>
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
                     onClick={() => navigate('/storefront')}
                     style={{
                       padding: '9px 18px',
                       borderRadius: '10px',
-                      background: '#7e22ce',
+                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                       color: '#ffffff',
                       border: 'none',
                       fontWeight: 800,
@@ -1307,7 +1304,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 6,
-                      boxShadow: '0 4px 14px rgba(126, 34, 206, 0.3)',
+                      boxShadow: '0 4px 14px rgba(131, 24, 67, 0.25)',
                     }}
                   >
                     <span>View Website</span>
@@ -1318,9 +1315,9 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                     style={{
                       padding: '9px 18px',
                       borderRadius: '10px',
-                      background: '#ffffff',
-                      color: '#7e22ce',
-                      border: '1.5px solid #d8b4fe',
+                      background: '#fdf4ff',
+                      color: '#3a034e',
+                      border: '1px solid #e9d5ff',
                       fontWeight: 800,
                       fontSize: '13px',
                       cursor: 'pointer',
@@ -1329,32 +1326,33 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                       gap: 6,
                     }}
                   >
-                    <MessageSquare size={14} />
+                    <MessageSquare size={14} color="#be185d" />
                     <span>Manage Inquiries ({inquiries.filter((i) => !i.status || i.status === 'Pending').length})</span>
                   </button>
                 </div>
               </div>
 
-              {/* Bridal Banner Image */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', zIndex: 2 }}>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '1.6rem', color: '#4a044e', fontWeight: 700, lineHeight: 1.1 }}>
+              {/* Clean Salon Showcase Frame */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', zIndex: 2, flexWrap: 'wrap' }}>
+                <div style={{ textAlign: 'right' }} className="hide-on-xs">
+                  <div style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '1.25rem', color: '#3a034e', fontWeight: 700, lineHeight: 1.15 }}>
                     Look Beautiful
                   </div>
-                  <div style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '1.4rem', color: '#701a75', fontWeight: 600 }}>
-                    Feel Beautiful...
+                  <div style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: '1.1rem', color: '#a55908', fontWeight: 600 }}>
+                    Feel Beautiful
                   </div>
                 </div>
                 <img
                   src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=400&q=80"
                   alt="Bridal Model"
                   style={{
-                    width: '120px',
-                    height: '110px',
+                    width: '96px',
+                    height: '96px',
                     objectFit: 'cover',
                     borderRadius: '16px',
-                    boxShadow: '0 8px 20px rgba(0,0,0,0.12)',
-                    border: '2px solid #ffffff',
+                    boxShadow: '0 8px 20px rgba(58, 3, 78, 0.14)',
+                    border: '2px solid #f1e4f3',
+                    flexShrink: 0,
                   }}
                 />
               </div>
@@ -1583,7 +1581,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                     <div style={{ fontSize: '11px', color: '#7e22ce', fontWeight: 700, textTransform: 'uppercase' }}>Total Inquiries</div>
                     <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#581c87', marginTop: '2px' }}>{inquiries.length}</div>
                   </div>
-                  <div style={{ background: '#fefce8', padding: '10px 14px', borderRadius: '12px', border: '1px solid #fef08a' }}>
+                  <div style={{ background: '#fefce8', padding: '10px 14px', borderRadius: '12px', border: '1px solid #fde68a' }}>
                     <div style={{ fontSize: '11px', color: '#a16207', fontWeight: 700, textTransform: 'uppercase' }}>New / Pending</div>
                     <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#854d0e', marginTop: '2px' }}>{newCount}</div>
                   </div>
@@ -1717,7 +1715,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                       style={{
                         background: '#ffffff',
                         borderRadius: '16px',
-                        border: isNew ? '1.5px solid #facc15' : '1px solid #e2e8f0',
+                        border: isNew ? '1.5px solid #d97706' : '1px solid #e2e8f0',
                         padding: '1.25rem 1.5rem',
                         boxShadow: isNew ? '0 4px 16px rgba(250, 204, 21, 0.12)' : '0 2px 8px rgba(0,0,0,0.02)',
                         display: 'flex',
@@ -1756,7 +1754,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                                   borderRadius: '6px',
                                   background: isConfirmed ? '#ecfdf5' : isInProgress ? '#eff6ff' : '#fefce8',
                                   color: isConfirmed ? '#15803d' : isInProgress ? '#1d4ed8' : '#a16207',
-                                  border: isConfirmed ? '1px solid #bbf7d0' : isInProgress ? '1px solid #bfdbfe' : '1px solid #fef08a',
+                                  border: isConfirmed ? '1px solid #bbf7d0' : isInProgress ? '1px solid #bfdbfe' : '1px solid #fde68a',
                                 }}
                               >
                                 {inq.status || 'NEW'}
@@ -2087,7 +2085,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                     <div style={{ fontSize: '11px', color: '#0369a1', fontWeight: 700, textTransform: 'uppercase' }}>All Bookings</div>
                     <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#075985', marginTop: '2px' }}>{appointments.length}</div>
                   </div>
-                  <div style={{ background: '#fefce8', padding: '10px 14px', borderRadius: '12px', border: '1px solid #fef08a' }}>
+                  <div style={{ background: '#fefce8', padding: '10px 14px', borderRadius: '12px', border: '1px solid #fde68a' }}>
                     <div style={{ fontSize: '11px', color: '#a16207', fontWeight: 700, textTransform: 'uppercase' }}>Pending Approval</div>
                     <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#854d0e', marginTop: '2px' }}>{pendingCount}</div>
                   </div>
@@ -2246,7 +2244,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                       style={{
                         background: '#ffffff',
                         borderRadius: '16px',
-                        border: isPending ? '1.5px solid #facc15' : isConfirmed ? '1.5px solid #38bdf8' : '1px solid #e2e8f0',
+                        border: isPending ? '1.5px solid #d97706' : isConfirmed ? '1.5px solid #38bdf8' : '1px solid #e2e8f0',
                         padding: '1.25rem 1.5rem',
                         boxShadow: isPending ? '0 4px 16px rgba(250, 204, 21, 0.12)' : '0 2px 8px rgba(0,0,0,0.02)',
                         display: 'flex',
@@ -2285,7 +2283,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                                   borderRadius: '6px',
                                   background: isConfirmed ? '#ecfdf5' : isCompleted ? '#eff6ff' : isCancelled ? '#fee2e2' : '#fefce8',
                                   color: isConfirmed ? '#15803d' : isCompleted ? '#1d4ed8' : isCancelled ? '#b91c1c' : '#a16207',
-                                  border: isConfirmed ? '1px solid #bbf7d0' : isCompleted ? '1px solid #bfdbfe' : isCancelled ? '1px solid #fca5a5' : '1px solid #fef08a',
+                                  border: isConfirmed ? '1px solid #bbf7d0' : isCompleted ? '1px solid #bfdbfe' : isCancelled ? '1px solid #fca5a5' : '1px solid #fde68a',
                                 }}
                               >
                                 {(appt.status || 'pending').toUpperCase()}
@@ -2888,7 +2886,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
             </div>
 
             {/* Inventory Status Bar */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
               <div
                 onClick={() => setProductFilter('ALL')}
                 style={{
@@ -2969,7 +2967,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
             )}
 
             {/* Products Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
               {products
                 .filter((p) => {
                   if (productFilter === 'OUT') return p.stock === 0;
@@ -3461,7 +3459,7 @@ export function GoldenBeautyAdminDashboard({ defaultTab }) {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
-                    <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: 'linear-gradient(135deg, #facc15 0%, #ca8a04 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', boxShadow: '0 4px 14px rgba(202, 138, 4, 0.4)' }}>
+                    <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: 'linear-gradient(135deg, #a55908 0%, #d97706 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', boxShadow: '0 4px 14px rgba(202, 138, 4, 0.4)' }}>
                       <Crown size={28} />
                     </div>
                   </div>

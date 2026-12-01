@@ -1015,304 +1015,267 @@ export function EventDecorationDashboard({ defaultTab }) {
   });
 
   return (
-    <div style={{ background: '#f8fafc', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif', paddingBottom: '3rem' }}>
+    <div style={{ background: '#fffdfa', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif', padding: 'clamp(0.85rem, 2.2vw, 1.5rem) clamp(0.75rem, 2.2vw, 1.75rem) 3rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       
       {/* ══════════════════════════════════════════════════════════════════════════
-          1. TOP NAVIGATION BAR (Matching Reference Standard)
+          1. CLEAN SECTION HEADER (Navigation via Left Sidebar — zero duplicate tabs)
          ══════════════════════════════════════════════════════════════════════════ */}
-      <header
+      <div
         style={{
           background: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0.75rem 2rem',
+          borderRadius: '14px',
+          border: '1px solid #f1e4f3',
+          padding: 'clamp(0.85rem, 1.8vw, 1.15rem) clamp(1rem, 2vw, 1.35rem)',
+          boxShadow: '0 4px 16px rgba(58, 3, 78, 0.04)',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          position: 'sticky',
-          top: 0,
-          zIndex: 30,
+          flexDirection: 'column',
+          gap: '0.75rem',
         }}
       >
-        {/* Left: Venue Filter & Search */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setVenueDropdownOpen(!venueDropdownOpen)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                background: '#f1f5f9',
-                border: '1px solid #cbd5e1',
-                padding: '7px 14px',
-                borderRadius: '8px',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: '#1e293b',
-                cursor: 'pointer',
-              }}
-            >
-              <span>{venueFilter === 'ALL' ? 'All Wedding Venues ▾' : venueFilter}</span>
-              <ChevronDown size={14} color="#64748b" />
-            </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
+          <h1 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.4rem)', fontWeight: 900, color: '#1f0728', margin: 0, letterSpacing: '-0.02em' }}>
+            {activeTab === 'DASHBOARD' && 'Jay Gurudev Event Overview'}
+            {activeTab === 'EVENTS' && 'Events & Services'}
+            {activeTab === 'PACKAGES' && 'Event Packages'}
+            {activeTab === 'BOOKINGS' && 'Bookings & Inventory Billing'}
+            {activeTab === 'PROPOSALS' && 'Customer Requests & Proposals'}
+            {activeTab === 'STAGES' && 'Stage Blueprint'}
+            {activeTab === 'GALLERY' && 'Event Photo & Video Gallery'}
+          </h1>
 
-            {venueDropdownOpen && (
-              <div
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {activeTab === 'DASHBOARD' && (
+              <button
+                type="button"
+                onClick={() => window.open('/events', '_blank')}
                 style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  marginTop: '6px',
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: '#fffbeb',
+                  color: '#a55908',
+                  border: '1px solid #fde68a',
+                  padding: '8px 13px',
                   borderRadius: '10px',
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                  width: '280px',
-                  zIndex: 50,
-                  overflow: 'hidden',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
                 }}
               >
-                {['ALL', 'Sarnath', 'Taj Nadesar', 'Riviera', 'Regal Palace', 'Babatpur'].map((ven, vIdx) => (
-                  <div
-                    key={vIdx}
-                    onClick={() => {
-                      setVenueFilter(ven);
-                      setVenueDropdownOpen(false);
-                    }}
-                    style={{
-                      padding: '10px 14px',
-                      fontSize: '0.82rem',
-                      fontWeight: venueFilter === ven ? 700 : 500,
-                      color: venueFilter === ven ? '#7e22ce' : '#334155',
-                      background: venueFilter === ven ? '#faf5ff' : '#ffffff',
-                      cursor: 'pointer',
-                      borderBottom: '1px solid #f1f5f9',
-                    }}
-                  >
-                    {ven === 'ALL' ? 'All Venues & Lawns' : `${ven} Ground`}
-                  </div>
-                ))}
-              </div>
+                <span>Live Website</span>
+                <ExternalLink size={13} />
+              </button>
+            )}
+
+            {activeTab === 'PACKAGES' ? (
+              <button
+                type="button"
+                onClick={handleOpenAddPackageModal}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '9px 16px',
+                  borderRadius: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(131, 24, 67, 0.25)',
+                }}
+              >
+                <Plus size={15} />
+                <span>Add Event Package</span>
+              </button>
+            ) : activeTab === 'BOOKINGS' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingFormData({
+                    clientName: '',
+                    phone: '',
+                    email: '',
+                    selectedItemId: eventCatalogList[0]?.id || '',
+                    itemType: eventCatalogList[0]?.itemType || 'PACKAGE',
+                    venue: '',
+                    bookingDate: new Date().toISOString().split('T')[0],
+                    eventDate: '',
+                    totalAmount: eventCatalogList[0]?.finalPrice || eventCatalogList[0]?.rate || 150000,
+                    advancePaid: 50000,
+                    paymentMode: 'UPI',
+                    transactionRef: '',
+                    crewLead: 'Vikram Singh (Stage Master)',
+                    notes: '',
+                  });
+                  setBookingCustomerType('EXISTING');
+                  setSelectedCustomerId('');
+                  setNewBookingModalOpen(true);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'linear-gradient(135deg, #16a34a 0%, #059669 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '9px 16px',
+                  borderRadius: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(22, 163, 74, 0.28)',
+                }}
+              >
+                <Plus size={15} />
+                <span>New Event Booking & Bill</span>
+              </button>
+            ) : activeTab === 'EVENTS' ? (
+              <button
+                type="button"
+                onClick={handleOpenAddEventModal}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '9px 16px',
+                  borderRadius: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(131, 24, 67, 0.25)',
+                }}
+              >
+                <Plus size={15} />
+                <span>Add Event Service</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNewBookingModalOpen(true)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '9px 16px',
+                  borderRadius: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(131, 24, 67, 0.25)',
+                }}
+              >
+                <Plus size={15} />
+                <span>New Contract</span>
+              </button>
             )}
           </div>
-
-          {/* Quick Search */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '8px',
-              padding: '6px 12px',
-              width: '260px',
-            }}
-          >
-            <Search size={15} color="#94a3b8" />
-            <input
-              type="text"
-              placeholder="Search wedding, client or stage..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                border: 'none',
-                outline: 'none',
-                background: 'transparent',
-                fontSize: '0.82rem',
-                width: '100%',
-                color: '#1e293b',
-              }}
-            />
-          </div>
         </div>
 
-        {/* Right: Actions, Public Website link & Admin profile */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button
-            onClick={() => window.open('/events', '_blank')}
-            style={{
-              background: '#fef08a',
-              color: '#854d0e',
-              border: '1px solid #fde047',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <span>🔱 Live Website</span>
-            <ExternalLink size={13} />
-          </button>
+        {(activeTab === 'DASHBOARD' || activeTab === 'BOOKINGS' || activeTab === 'EVENTS' || activeTab === 'PROPOSALS') && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid #f1e4f3' }}>
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => setVenueDropdownOpen(!venueDropdownOpen)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#fffdfa',
+                  border: '1px solid #e2e8f0',
+                  padding: '7px 12px',
+                  borderRadius: '9px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  color: '#334155',
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{venueFilter === 'ALL' ? 'All Venues' : venueFilter}</span>
+                <ChevronDown size={13} color="#64748b" />
+              </button>
 
-          <button
-            onClick={() => setNewBookingModalOpen(true)}
-            style={{
-              background: '#7e22ce',
-              color: '#ffffff',
-              border: 'none',
-              padding: '7px 16px',
-              borderRadius: '8px',
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 3px 10px rgba(126, 34, 206, 0.3)',
-            }}
-          >
-            <Plus size={15} />
-            <span>+ New Contract</span>
-          </button>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingLeft: '8px', borderLeft: '1px solid #e2e8f0' }}>
-            <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-              alt="Super Admin"
-              style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #7e22ce' }}
-            />
-            <div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
-                Jay Gurudev Admin
+              {venueDropdownOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    marginTop: '6px',
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                    width: '220px',
+                    zIndex: 50,
+                    overflow: 'hidden',
+                  }}
+                >
+                    {['ALL', 'Sarnath', 'Taj Nadesar', 'Riviera', 'Regal Palace', 'Babatpur'].map((ven, vIdx) => (
+                      <div
+                        key={vIdx}
+                        onClick={() => {
+                          setVenueFilter(ven);
+                          setVenueDropdownOpen(false);
+                        }}
+                        style={{
+                          padding: '9px 12px',
+                          fontSize: '0.8rem',
+                          fontWeight: venueFilter === ven ? 700 : 500,
+                          color: venueFilter === ven ? '#831843' : '#334155',
+                          background: venueFilter === ven ? '#fdf2f8' : '#ffffff',
+                          cursor: 'pointer',
+                          borderBottom: '1px solid #f1f5f9',
+                        }}
+                      >
+                        {ven === 'ALL' ? 'All Venues & Lawns' : `${ven} Ground`}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                Master Production Lead
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  background: '#fffdfa',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '9px',
+                  padding: '6px 11px',
+                  flex: '1 1 180px',
+                  maxWidth: '260px',
+                  minWidth: 0,
+                }}
+              >
+                <Search size={14} color="#94a3b8" />
+                <input
+                  type="text"
+                  placeholder="Search contract, venue..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  style={{
+                    border: 'none',
+                    outline: 'none',
+                    background: 'transparent',
+                    fontSize: '12.5px',
+                    width: '100%',
+                    color: '#1e293b',
+                  }}
+                />
               </div>
             </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ══════════════════════════════════════════════════════════════════════════
-          2. PAGE SUBHEADER & SECONDARY NAVIGATION TABS
-         ══════════════════════════════════════════════════════════════════════════ */}
-            {/* Subheader */}
-      <div style={{ padding: '1.25rem 2rem 0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid #f1f5f9' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '20px' }}>🔱</span>
-            <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
-              Jay Gurudev Event & Management
-            </h1>
-            <span
-              style={{
-                background: '#fef3c7',
-                color: '#b45309',
-                fontSize: '11px',
-                fontWeight: 800,
-                padding: '2px 8px',
-                borderRadius: '6px',
-                border: '1px solid #fde68a',
-              }}
-            >
-              {activeTab === 'DASHBOARD' && 'Overview'}
-              {activeTab === 'EVENTS' && 'Events & Services'}
-              {activeTab === 'PACKAGES' && 'Event Packages'}
-              {activeTab === 'BOOKINGS' && 'Bookings & Inventory Billing'}
-              {activeTab === 'PROPOSALS' && 'Customer Requests & Proposals'}
-              {activeTab === 'STAGES' && 'Stage Blueprint'}
-              {activeTab === 'GALLERY' && 'Photo & Video Gallery'}
-            </span>
-          </div>
-          <p style={{ margin: '3px 0 0', fontSize: '0.84rem', color: '#64748b' }}>
-            Aadiyogi Mahadev Stage, Royal Bridal Entry, Hydraulic Varmala & Fireworks Staging Management
-          </p>
-        </div>
-
-        {/* Header Action Button */}
-        <div>
-          {activeTab === 'PACKAGES' ? (
-            <button
-              onClick={handleOpenAddPackageModal}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '9px 18px',
-                borderRadius: '10px',
-                fontSize: '0.86rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(236, 72, 153, 0.35)',
-              }}
-            >
-              <Plus size={16} />
-              <span>+ Add Event Package</span>
-            </button>
-          ) : activeTab === 'BOOKINGS' ? (
-            <button
-              onClick={() => {
-                // Reset and open unified booking modal
-                setBookingFormData({
-                  clientName: '',
-                  phone: '',
-                  email: '',
-                  selectedItemId: eventCatalogList[0]?.id || '',
-                  itemType: eventCatalogList[0]?.itemType || 'PACKAGE',
-                  venue: '',
-                  bookingDate: new Date().toISOString().split('T')[0],
-                  eventDate: '',
-                  totalAmount: eventCatalogList[0]?.finalPrice || eventCatalogList[0]?.rate || 150000,
-                  advancePaid: 50000,
-                  paymentMode: 'UPI',
-                  transactionRef: '',
-                  crewLead: 'Vikram Singh (Stage Master)',
-                  notes: '',
-                });
-                setBookingCustomerType('EXISTING');
-                setSelectedCustomerId('');
-                setNewBookingModalOpen(true);
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'linear-gradient(135deg, #16a34a 0%, #059669 100%)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '9px 18px',
-                borderRadius: '10px',
-                fontSize: '0.86rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(22, 163, 74, 0.35)',
-              }}
-            >
-              <Plus size={16} />
-              <span>+ New Event Booking & Bill</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleOpenAddEventModal}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'linear-gradient(135deg, #7e22ce 0%, #ca8a04 100%)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '9px 18px',
-                borderRadius: '10px',
-                fontSize: '0.86rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(126, 34, 206, 0.3)',
-              }}
-            >
-              <Plus size={16} />
-              <span>+ Add Event Service</span>
-            </button>
           )}
         </div>
-      </div>
 
       {/* Floating Toast Notification */}
       {toastMessage && (
@@ -1346,7 +1309,7 @@ export function EventDecorationDashboard({ defaultTab }) {
       {activeTab === 'DASHBOARD' && (
         <>
           {/* 4 KPI Metric Cards */}
-          <div style={{ padding: '0 2rem 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '1.25rem' }}>
             
             {/* KPI 1 */}
             <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '1.35rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
@@ -1403,7 +1366,7 @@ export function EventDecorationDashboard({ defaultTab }) {
           </div>
 
           {/* Middle Row: Season Curve Chart & Theme Donut */}
-          <div style={{ padding: '0 2rem 1.5rem', display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '1.25rem' }}>
+          <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
             
             {/* Wave Chart: Season Booking Trend */}
             <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.5rem', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
@@ -1503,7 +1466,7 @@ export function EventDecorationDashboard({ defaultTab }) {
           </div>
 
           {/* Table: Active Wedding Contracts */}
-          <div style={{ padding: '0 2rem' }}>
+          <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem)' }}>
             <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.5rem', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
@@ -1577,35 +1540,36 @@ export function EventDecorationDashboard({ defaultTab }) {
           4. TAB 2: AADIYOGI & STAGE INVENTORY
          ══════════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'STAGES' && (
-        <div style={{ padding: '0 2rem' }}>
+        <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem)' }}>
           
-          {/* Blueprint Banner */}
+          {/* Blueprint Banner (Clean Luminous White + Kashi Wine/Gold) */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #180527 0%, #2b0b42 100%)',
+              background: '#ffffff',
               borderRadius: '16px',
-              border: '2px solid rgba(250, 204, 21, 0.4)',
-              padding: '1.75rem',
-              color: '#ffffff',
-              marginBottom: '1.5rem',
+              border: '1px solid #f1e4f3',
+              padding: 'clamp(1rem, 2.2vw, 1.5rem)',
+              color: '#3a034e',
+              marginBottom: '1.25rem',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: '1rem',
+              boxShadow: '0 6px 20px rgba(58, 3, 78, 0.05)',
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                <span style={{ background: '#facc15', color: '#0f172a', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                <span style={{ background: '#fdf4ff', color: '#3a034e', border: '1px solid #e9d5ff', fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '6px' }}>
                   20ft × 15ft MASTER BLUEPRINT
                 </span>
-                <span style={{ fontSize: '12px', color: '#facc15' }}>Official Architectural Specifications</span>
+                <span style={{ fontSize: '12px', color: '#a55908', fontWeight: 700 }}>Official Architectural Specifications</span>
               </div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 900, margin: '0 0 4px', color: '#ffffff' }}>
+              <h2 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 900, margin: '0 0 4px', color: '#3a034e' }}>
                 Aadiyogi Theme Stage & Bridal Ramp Blueprint
               </h2>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: '#cbd5e1', maxWidth: '600px' }}>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: '#52415c', maxWidth: '600px' }}>
                 20ft Total Width • 15ft Total Depth • 8ft Jaimala Ramp • 6ft Nandi Back Area • 15ft Bridal Arch Tunnel.
               </p>
             </div>
@@ -1613,13 +1577,13 @@ export function EventDecorationDashboard({ defaultTab }) {
             <button
               onClick={() => setBlueprintModalOpen(true)}
               style={{
-                background: '#facc15',
-                color: '#0f172a',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                color: '#ffffff',
                 border: 'none',
-                padding: '10px 20px',
+                padding: '10px 18px',
                 borderRadius: '10px',
-                fontWeight: 900,
-                fontSize: '0.88rem',
+                fontWeight: 800,
+                fontSize: '0.86rem',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -1710,7 +1674,7 @@ export function EventDecorationDashboard({ defaultTab }) {
           TAB: CUSTOMER REQUESTS & PROPOSALS (WITH APPROVE / REJECT ACTIONS)
          ══════════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'PROPOSALS' && (
-        <div style={{ padding: '0 2rem' }}>
+        <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem)' }}>
           <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.5rem', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
@@ -1948,10 +1912,10 @@ Please call 76519 72973 to finalize contract.`;
           TAB: BOOKINGS & INVENTORY BILLING (MASTER HISTORY, ADVANCE, BALANCE, INVOICE SLIP)
          ══════════════════════════════════════════════════════════════════════════ */}
       {(activeTab === 'BOOKINGS' || activeTab === 'CLIENTS') && (
-        <div style={{ padding: '0 2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           
           {/* Top KPI row for bookings */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1.25rem' }}>
             <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 700 }}>Total Event Bookings</div>
               <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0f172a' }}>{eventContracts.length} Bills</div>
@@ -2223,35 +2187,34 @@ Call: 76519 72973`;
         const activeCount = eventCatalogList.filter((i) => (i.itemType || 'EVENT') !== 'PACKAGE' && (i.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length;
 
         return (
-          <div style={{ padding: '0 2rem 2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            {/* Events Banner & Stats */}
+          <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {/* Events Banner & Stats (Clean Luminous White + Kashi Wine/Gold) */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #1e1b4b 0%, #311042 60%, #451a03 100%)',
-                borderRadius: '20px',
-                padding: '1.75rem 2rem',
-                color: '#ffffff',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+                background: '#ffffff',
+                borderRadius: '18px',
+                padding: 'clamp(1rem, 2.2vw, 1.6rem)',
+                color: '#3a034e',
+                boxShadow: '0 6px 24px rgba(58, 3, 78, 0.05)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: '1.5rem',
-                border: '1px solid rgba(250, 204, 21, 0.3)',
+                gap: '1.25rem',
+                border: '1px solid #f1e4f3',
               }}
             >
               <div style={{ maxWidth: '620px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '18px' }}>🔱</span>
-                  <span style={{ fontSize: '11px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', background: '#facc15', color: '#1e1b4b', padding: '2px 8px', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', background: '#fffbeb', color: '#a55908', border: '1px solid #fde68a', padding: '3px 10px', borderRadius: '999px' }}>
                     Jay Gurudev Event Services
                   </span>
                 </div>
-                <h2 style={{ fontSize: '1.65rem', fontWeight: 900, margin: '0 0 8px', letterSpacing: '-0.02em', color: '#ffffff' }}>
+                <h2 style={{ fontSize: 'clamp(1.25rem, 2.4vw, 1.6rem)', fontWeight: 900, margin: '0 0 6px', letterSpacing: '-0.02em', color: '#3a034e' }}>
                   Event Services & Productions Catalog
                 </h2>
-                <p style={{ margin: 0, fontSize: '0.88rem', color: '#e2e8f0', lineHeight: 1.5 }}>
-                  Manage individual event services: 20ft Aadiyogi Mahadev Stage, Royal Bridal Walkway Arches, Revolving Varmala Stages, and Cold Pyro machines.
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#52415c', lineHeight: 1.5 }}>
+                  Manage individual event services: 20ft Aadiyogi Mahadev Stage, Royal Bridal Walkway Arches, Revolving Varmala Stages, and Cold Pyro effects.
                 </p>
               </div>
 
@@ -2262,20 +2225,20 @@ Call: 76519 72973`;
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    background: 'linear-gradient(135deg, #facc15 0%, #eab308 100%)',
-                    color: '#1e1b4b',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                    color: '#ffffff',
                     border: 'none',
-                    padding: '12px 22px',
-                    borderRadius: '12px',
-                    fontSize: '0.92rem',
-                    fontWeight: 900,
+                    padding: '10px 20px',
+                    borderRadius: '10px',
+                    fontSize: '0.88rem',
+                    fontWeight: 800,
                     cursor: 'pointer',
-                    boxShadow: '0 4px 18px rgba(250, 204, 21, 0.4)',
+                    boxShadow: '0 4px 14px rgba(131, 24, 67, 0.24)',
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <Plus size={18} />
-                  <span>+ Add New Event Service</span>
+                  <Plus size={17} />
+                  <span>Add New Event Service</span>
                 </button>
               </div>
             </div>
@@ -2794,35 +2757,34 @@ Call: 76519 72973`;
         const activePackages = packageItems.filter((i) => (i.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length;
 
         return (
-          <div style={{ padding: '0 2rem 2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            {/* Top Luxury Banner */}
+          <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {/* Top Packages Header Banner (Clean Luminous White + Kashi Wine/Gold) */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #241434 0%, #3b0764 50%, #1e112a 100%)',
-                borderRadius: '20px',
-                padding: '1.5rem 2rem',
-                color: '#ffffff',
-                boxShadow: '0 10px 25px rgba(59, 7, 100, 0.35)',
+                background: '#ffffff',
+                borderRadius: '18px',
+                padding: 'clamp(1rem, 2.2vw, 1.5rem)',
+                color: '#3a034e',
+                boxShadow: '0 6px 24px rgba(58, 3, 78, 0.05)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: '1.25rem',
-                border: '1px solid rgba(236, 72, 153, 0.35)',
+                border: '1px solid #f1e4f3',
               }}
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '20px' }}>📦</span>
-                  <span style={{ fontSize: '11px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', background: '#ec4899', color: '#ffffff', padding: '2px 8px', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', background: '#fdf4ff', color: '#be185d', border: '1px solid #f0abfc', padding: '3px 10px', borderRadius: '999px' }}>
                     Event Package Management
                   </span>
                 </div>
-                <h2 style={{ fontSize: '1.55rem', fontWeight: 900, margin: '0 0 6px', color: '#f8fafc' }}>
+                <h2 style={{ fontSize: 'clamp(1.25rem, 2.4vw, 1.55rem)', fontWeight: 900, margin: '0 0 6px', color: '#3a034e' }}>
                   Curated Multi-Event Packages & Combo Pricing
                 </h2>
-                <p style={{ margin: 0, fontSize: '0.86rem', color: '#c084fc', lineHeight: 1.5 }}>
-                  Combine multiple event services into attractive bundled packages with dedicated package pricing and description.
+                <p style={{ margin: 0, fontSize: '0.86rem', color: '#52415c', lineHeight: 1.5 }}>
+                  Combine multiple event services into attractive bundled packages with clear pricing and descriptions.
                 </p>
               </div>
 
@@ -2832,25 +2794,25 @@ Call: 76519 72973`;
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                   color: '#ffffff',
                   border: 'none',
-                  padding: '12px 22px',
-                  borderRadius: '12px',
-                  fontSize: '0.92rem',
-                  fontWeight: 900,
+                  padding: '10px 20px',
+                  borderRadius: '10px',
+                  fontSize: '0.88rem',
+                  fontWeight: 800,
                   cursor: 'pointer',
-                  boxShadow: '0 4px 18px rgba(236, 72, 153, 0.45)',
+                  boxShadow: '0 4px 14px rgba(131, 24, 67, 0.24)',
                   transition: 'all 0.15s ease',
                 }}
               >
-                <Plus size={18} />
-                <span>+ Create New Package</span>
+                <Plus size={17} />
+                <span>Create New Package</span>
               </button>
             </div>
 
             {/* Quick Summary Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem' }}>
               <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.1rem 1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
                 <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Total Packages</div>
                 <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#db2777', marginTop: '4px' }}>{packageItems.length} Packages</div>
@@ -2978,7 +2940,7 @@ Call: 76519 72973`;
                 <button
                   onClick={handleOpenAddPackageModal}
                   style={{
-                    background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     color: '#fff',
                     border: 'none',
                     padding: '10px 22px',
@@ -3254,7 +3216,7 @@ Call: 76519 72973`;
           TAB 7: JAY GURUDEV EVENT MEDIA & VIDEO GALLERY (PHOTOS & YOUTUBE SHOWCASE)
          ══════════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'GALLERY' && (
-        <div style={{ padding: '0 2rem 2rem' }}>
+        <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 2rem' }}>
           <MasterBusinessGalleryManager
             businessKey="events"
             title="Jay Gurudev Production & Event Gallery"
@@ -3298,30 +3260,30 @@ Call: 76519 72973`;
             style={{
               maxWidth: '920px',
               width: '100%',
-              background: '#150921',
+              background: '#ffffff',
               borderRadius: '20px',
-              border: '2px solid #facc15',
+              border: '1px solid #f1e4f3',
               overflow: 'hidden',
-              boxShadow: '0 25px 60px rgba(0,0,0,0.85)',
+              boxShadow: '0 25px 60px rgba(58, 3, 78, 0.2)',
               position: 'relative',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1e4f3', background: '#fffdfa' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, color: '#facc15' }}>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 900, color: '#3a034e' }}>
                   Aadiyogi Theme Stage: 20ft × 15ft Architectural Dimensions
                 </h3>
-                <div style={{ fontSize: '12px', color: '#cbd5e1' }}>
+                <div style={{ fontSize: '12px', color: '#64748b' }}>
                   Width 20ft • Depth 15ft • Ramp 15ft • Sarnath Workshop Technical Specs
                 </div>
               </div>
               <button
                 onClick={() => setBlueprintModalOpen(false)}
                 style={{
-                  background: 'rgba(255,255,255,0.1)',
-                  border: 'none',
-                  color: '#ffffff',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  color: '#334155',
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
@@ -4186,7 +4148,7 @@ Call: 76519 72973`;
                   </div>
 
                   {/* Multi-Select Dropdown list from DB / State */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px', maxHeight: '180px', overflowY: 'auto', padding: '4px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '8px', maxHeight: '180px', overflowY: 'auto', padding: '4px' }}>
                     {eventCatalogList
                       .filter((item) => (item.itemType || 'EVENT').toUpperCase() !== 'PACKAGE' && (item.id || item._id) !== (editingEvent?.id || editingEvent?._id))
                       .map((srv) => {
@@ -4371,7 +4333,7 @@ Call: 76519 72973`;
                     padding: '10px 26px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: eventForm.itemType === 'PACKAGE' ? 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' : 'linear-gradient(135deg, #7e22ce 0%, #ca8a04 100%)',
+                    background: eventForm.itemType === 'PACKAGE' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'linear-gradient(135deg, #3a034e 0%, #a55908 100%)',
                     color: '#ffffff',
                     fontWeight: 900,
                     fontSize: '0.9rem',

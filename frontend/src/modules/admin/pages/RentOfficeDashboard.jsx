@@ -192,54 +192,34 @@ export function RentOfficeDashboard() {
     <div style={{ background: '#f8fafc', minHeight: '100vh', padding: '0 0 2.5rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
       
       {/* ══════════════════════════════════════════════════════════════════════════
-          1. TOP NAVIGATION BAR (Matches Right Side Header in Screenshot)
+          1. PROJECT SELECTOR & PAGE SUBHEADER (Luminous White Kashi Theme)
          ══════════════════════════════════════════════════════════════════════════ */}
-      <header
-        style={{
-          background: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0.75rem 2rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          position: 'sticky',
-          top: 0,
-          zIndex: 30,
-        }}
-      >
-        {/* Left: Project Selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <button
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: '#334155',
-              padding: '6px',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '18px' }}>
-              <span style={{ height: '2px', background: '#334155', borderRadius: '2px' }}></span>
-              <span style={{ height: '2px', background: '#334155', borderRadius: '2px' }}></span>
-              <span style={{ height: '2px', background: '#334155', borderRadius: '2px' }}></span>
-            </div>
-          </button>
+      <div style={{ padding: 'clamp(0.85rem, 2vw, 1.35rem) clamp(0.75rem, 2.5vw, 2rem) 0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.4vw, 1.65rem)', fontWeight: 900, color: '#1f0728', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
+            Office & Commercial Rent Dashboard
+          </h1>
+          <p style={{ margin: 0, fontSize: '0.86rem', color: '#64748b', fontWeight: 500 }}>
+            Managing Kashi Commercial Complex (3 Leasable Floors — Godown, Corporate Office & Executive Studio).
+          </p>
+        </div>
 
+        {/* Right Controls: Project Selector + Date Filter */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative' }}>
             <button
+              type="button"
               onClick={() => setProjectDropdownOpen(!projectDropdownOpen)}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#f1f5f9',
-                border: '1px solid #cbd5e1',
-                padding: '7px 14px',
-                borderRadius: '8px',
-                fontSize: '0.85rem',
-                fontWeight: 600,
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                padding: '8px 14px',
+                borderRadius: '10px',
+                fontSize: '0.84rem',
+                fontWeight: 700,
                 color: '#1e293b',
                 cursor: 'pointer',
               }}
@@ -253,13 +233,13 @@ export function RentOfficeDashboard() {
                 style={{
                   position: 'absolute',
                   top: '100%',
-                  left: 0,
+                  right: 0,
                   marginTop: '6px',
                   background: '#ffffff',
                   border: '1px solid #e2e8f0',
                   borderRadius: '10px',
                   boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                  width: '320px',
+                  width: 'min(300px, 85vw)',
                   zIndex: 50,
                   overflow: 'hidden',
                 }}
@@ -281,8 +261,8 @@ export function RentOfficeDashboard() {
                       padding: '10px 14px',
                       fontSize: '0.82rem',
                       fontWeight: selectedProject === proj ? 700 : 500,
-                      color: selectedProject === proj ? '#1e3a8a' : '#334155',
-                      background: selectedProject === proj ? '#eff6ff' : '#ffffff',
+                      color: selectedProject === proj ? '#831843' : '#334155',
+                      background: selectedProject === proj ? '#fdf2f8' : '#ffffff',
                       cursor: 'pointer',
                       borderBottom: '1px solid #f1f5f9',
                     }}
@@ -293,99 +273,21 @@ export function RentOfficeDashboard() {
               </div>
             )}
           </div>
-        </div>
 
-        {/* Right: Notifications & Super Admin Profile */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div style={{ position: 'relative', cursor: 'pointer' }}>
-            <div
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setRangeDropdownOpen(!rangeDropdownOpen)}
               style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                background: '#f8fafc',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#ffffff',
                 border: '1px solid #e2e8f0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#475569',
-              }}
-            >
-              <Bell size={17} />
-            </div>
-            <span
-              style={{
-                position: 'absolute',
-                top: '-2px',
-                right: '-2px',
-                background: '#ef4444',
-                color: '#ffffff',
-                fontSize: '10px',
-                fontWeight: 800,
-                width: '18px',
-                height: '18px',
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: '2px solid #ffffff',
-              }}
-            >
-              3
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <img
-              src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80"
-              alt="Admin"
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: '2px solid #facc15',
-              }}
-            />
-            <div>
-              <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.1 }}>
-                Admin
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500 }}>
-                Super Admin
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ══════════════════════════════════════════════════════════════════════════
-          2. PAGE SUBHEADER & DATE FILTER
-         ══════════════════════════════════════════════════════════════════════════ */}
-      <div style={{ padding: '1.5rem 2rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0f172a', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
-            Dashboard
-          </h1>
-          <p style={{ margin: 0, fontSize: '0.88rem', color: '#64748b', fontWeight: 500 }}>
-            Welcome back, Super Admin! Managing Kashi Commercial Complex (3 Leasable Floors).
-          </p>
-        </div>
-
-        {/* Right Date Selector */}
-        <div style={{ position: 'relative' }}>
-          <button
-            onClick={() => setRangeDropdownOpen(!rangeDropdownOpen)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              fontSize: '0.84rem',
-              fontWeight: 600,
+                padding: '8px 14px',
+                borderRadius: '10px',
+                fontSize: '0.84rem',
+                fontWeight: 700,
               color: '#334155',
               cursor: 'pointer',
               boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
@@ -432,13 +334,14 @@ export function RentOfficeDashboard() {
               ))}
             </div>
           )}
+          </div>
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════════
           3. 4 KPI METRIC CARDS (Matches Screenshot Grid)
          ══════════════════════════════════════════════════════════════════════════ */}
-      <div style={{ padding: '0 2rem 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '1.25rem' }}>
         
         {/* Card 1: Total Projects */}
         <div
@@ -633,7 +536,7 @@ export function RentOfficeDashboard() {
       {/* ══════════════════════════════════════════════════════════════════════════
           4. MIDDLE SECTION: BOOKING OVERVIEW (WAVE CHART) & PLOT STATUS (DONUT)
          ══════════════════════════════════════════════════════════════════════════ */}
-      <div style={{ padding: '0 2rem 1.5rem', display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '1.25rem' }}>
+      <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))', gap: '1.25rem' }}>
         
         {/* Left: Booking Overview Smooth Curve Chart */}
         <div
@@ -873,7 +776,7 @@ export function RentOfficeDashboard() {
       {/* ══════════════════════════════════════════════════════════════════════════
           5. BOTTOM SECTION: RECENT BOOKINGS TABLE & QUICK ACTIONS
          ══════════════════════════════════════════════════════════════════════════ */}
-      <div style={{ padding: '0 2rem 1.5rem', display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '1.25rem' }}>
+      <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem) 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))', gap: '1.25rem' }}>
         
         {/* Left: Recent Bookings Table */}
         <div
@@ -1163,7 +1066,7 @@ export function RentOfficeDashboard() {
       {/* ══════════════════════════════════════════════════════════════════════════
           6. LOWER ROW: UPCOMING ACTIVITIES & GROW YOUR BUSINESS CARD
          ══════════════════════════════════════════════════════════════════════════ */}
-      <div style={{ padding: '0 2rem', display: 'grid', gridTemplateColumns: '1.2fr 1.6fr', gap: '1.25rem' }}>
+      <div style={{ padding: '0 clamp(0.75rem, 2.5vw, 2rem)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
         
         {/* Upcoming Activities */}
         <div
@@ -1249,7 +1152,7 @@ export function RentOfficeDashboard() {
           }}
         >
           <div style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontSize: '0.8rem', color: '#facc15', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+            <div style={{ fontSize: '0.8rem', color: '#fde68a', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
               Commercial Growth
             </div>
             <h3 style={{ margin: '0 0 6px', fontSize: '1.4rem', fontWeight: 900, color: '#ffffff' }}>
@@ -1263,8 +1166,8 @@ export function RentOfficeDashboard() {
               <button
                 onClick={() => navigate('/rent')}
                 style={{
-                  background: '#facc15',
-                  color: '#0f172a',
+                  background: '#ffffff',
+                  color: '#3a034e',
                   fontWeight: 800,
                   fontSize: '0.84rem',
                   border: 'none',
@@ -1274,7 +1177,7 @@ export function RentOfficeDashboard() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  boxShadow: '0 4px 12px rgba(250, 204, 21, 0.3)',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.18)',
                 }}
               >
                 <span>View Live Website</span>
@@ -1306,7 +1209,7 @@ export function RentOfficeDashboard() {
       {/* ══════════════════════════════════════════════════════════════════════════
           7. DEDICATED 3-FLOOR LEASE OVERVIEW STRIP
          ══════════════════════════════════════════════════════════════════════════ */}
-      <div style={{ padding: '1.5rem 2rem 0' }}>
+      <div style={{ padding: 'clamp(0.85rem, 2vw, 1.5rem) clamp(0.75rem, 2.5vw, 2rem) 0' }}>
         <div
           style={{
             background: '#ffffff',
@@ -1347,7 +1250,7 @@ export function RentOfficeDashboard() {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
             {floorSpaces.map((floor, fIdx) => (
               <div
                 key={fIdx}
@@ -1624,8 +1527,8 @@ export function RentOfficeDashboard() {
                     padding: '11px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: '#0d1b2a',
-                    color: '#facc15',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                    color: '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.88rem',
                     cursor: 'pointer',
@@ -1741,8 +1644,8 @@ export function RentOfficeDashboard() {
               <button
                 onClick={() => setViewBookingsModalOpen(false)}
                 style={{
-                  background: '#0d1b2a',
-                  color: '#facc15',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                  color: '#ffffff',
                   padding: '9px 20px',
                   borderRadius: '8px',
                   border: 'none',

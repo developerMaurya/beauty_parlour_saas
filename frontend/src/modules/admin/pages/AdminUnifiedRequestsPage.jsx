@@ -204,11 +204,10 @@ export default function AdminUnifiedRequestsPage() {
       case 'rent':
         return { label: '🏢 Office & Godam Rent', bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' };
       case 'events':
-        return { label: '🔱 Jay Gurudev Events', bg: '#fefce8', text: '#ca8a04', border: '#fef08a' };
+        return { label: '🔱 Jay Gurudev Events', bg: '#fffbeb', text: '#a55908', border: '#fde68a' };
       case 'software':
-        return { label: '💻 RB Software & Cloud', bg: '#eef2ff', text: '#4f46e5', border: '#c7d2fe' };
       case 'photography':
-        return { label: '📸 RB 4K Studio & Drone', bg: '#f0fdf4', text: '#16a34a', border: '#bbf7d0' };
+        return { label: '💻 RB Software & Tech Hub', bg: '#fdf2f8', text: '#831843', border: '#fbcfe8' };
       default:
         return { label: '✨ General Service', bg: '#f8fafc', text: '#475569', border: '#e2e8f0' };
     }
@@ -230,17 +229,44 @@ export default function AdminUnifiedRequestsPage() {
   };
 
   return (
-    <div style={{ padding: 'clamp(1rem, 2.5vw, 2.5rem)', maxWidth: '1600px', margin: '0 auto' }}>
-      {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+    <div style={{ padding: 'clamp(1rem, 2.5vw, 2rem)', maxWidth: '1600px', margin: '0 auto', background: '#fffdfa' }}>
+      {/* Page Header (Luminous White Kashi Theme) */}
+      <div
+        style={{
+          background: '#ffffff',
+          border: '1px solid #f1e4f3',
+          borderRadius: '16px',
+          padding: '1.25rem 1.5rem',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.05)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1.5rem',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
         <div>
-          <span style={{ fontSize: '12px', fontWeight: 800, color: '#6366f1', letterSpacing: '0.08em' }}>
+          <span
+            style={{
+              display: 'inline-block',
+              fontSize: '11px',
+              fontWeight: 800,
+              color: '#831843',
+              background: '#fdf2f8',
+              border: '1px solid #fbcfe8',
+              padding: '3px 10px',
+              borderRadius: '999px',
+              letterSpacing: '0.07em',
+              marginBottom: '6px',
+            }}
+          >
             GLOBAL CUSTOMER CRM & SERVICE DISPATCH
           </span>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.4rem)', fontWeight: 900, color: '#0f172a', margin: '4px 0 6px' }}>
+          <h1 style={{ fontSize: 'clamp(1.35rem, 2.5vw, 1.85rem)', fontWeight: 900, color: '#1f0728', margin: '0 0 4px' }}>
             Customer Inquiries & Service Requests
           </h1>
-          <p style={{ fontSize: '14px', color: '#64748b', margin: 0 }}>
+          <p style={{ fontSize: '13.5px', color: '#64748b', margin: 0 }}>
             Unified incoming booking requests from Golden Beauty, Kashi Plotting, Office/Godam Rent, Jay Gurudev Events & RB Software.
           </p>
         </div>
@@ -248,10 +274,10 @@ export default function AdminUnifiedRequestsPage() {
         <button
           onClick={loadRequests}
           style={{
-            padding: '9px 16px',
+            padding: '10px 16px',
             borderRadius: '10px',
-            background: '#ffffff',
-            border: '1.5px solid #e2e8f0',
+            background: '#fffdfa',
+            border: '1px solid #e2e8f0',
             color: '#334155',
             fontWeight: 700,
             fontSize: '13px',
@@ -259,7 +285,7 @@ export default function AdminUnifiedRequestsPage() {
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
           }}
         >
           <RefreshCw size={15} /> Refresh List
@@ -267,25 +293,25 @@ export default function AdminUnifiedRequestsPage() {
       </div>
 
       {/* Metrics Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { label: 'Total Inquiries', count: requests.length, color: '#6366f1' },
-          { label: 'Pending Review', count: requests.filter((r) => r.status === 'Pending').length, color: '#eab308' },
-          { label: 'Confirmed Bookings', count: requests.filter((r) => r.status === 'Confirmed').length, color: '#22c55e' },
-          { label: 'In Progress', count: requests.filter((r) => r.status === 'In Progress').length, color: '#0ea5e9' },
+          { label: 'Total Inquiries', count: requests.length, color: '#3a034e', border: '#f1e4f3' },
+          { label: 'Pending Review', count: requests.filter((r) => r.status === 'Pending').length, color: '#a55908', border: '#fde68a' },
+          { label: 'Confirmed Bookings', count: requests.filter((r) => r.status === 'Confirmed').length, color: '#15803d', border: '#bbf7d0' },
+          { label: 'In Progress', count: requests.filter((r) => r.status === 'In Progress').length, color: '#831843', border: '#fbcfe8' },
         ].map((m, mI) => (
           <div
             key={mI}
             style={{
               background: '#ffffff',
-              border: '1px solid #e2e8f0',
+              border: `1px solid ${m.border}`,
               borderRadius: '14px',
-              padding: '1.25rem',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+              padding: '1.15rem 1.25rem',
+              boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)',
             }}
           >
             <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>{m.label}</div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 900, color: m.color, marginTop: '4px' }}>{m.count}</div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 900, color: m.color, marginTop: '4px' }}>{m.count}</div>
           </div>
         ))}
       </div>
@@ -294,14 +320,14 @@ export default function AdminUnifiedRequestsPage() {
       <div
         style={{
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #f1e4f3',
           borderRadius: '16px',
-          padding: '1.25rem',
-          marginBottom: '2rem',
+          padding: '1.15rem 1.25rem',
+          marginBottom: '1.5rem',
           display: 'flex',
           flexDirection: 'column',
           gap: '1rem',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+          boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)',
         }}
       >
         {/* Service Vertical Filter Pills */}
@@ -313,18 +339,18 @@ export default function AdminUnifiedRequestsPage() {
             { id: 'plotting', label: '🏡 Kashi Plotting' },
             { id: 'rent', label: '🏢 Office & Godam Rent' },
             { id: 'events', label: '🔱 Jay Gurudev Events' },
-            { id: 'software', label: '💻 RB Software & Media' },
+            { id: 'software', label: '💻 RB Software & Tech Hub' },
           ].map((cat) => (
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
               style={{
-                padding: '6px 14px',
-                borderRadius: '20px',
+                padding: '7px 14px',
+                borderRadius: '999px',
                 fontSize: '12.5px',
-                fontWeight: 700,
-                border: activeCategory === cat.id ? '1.5px solid #6366f1' : '1px solid #e2e8f0',
-                background: activeCategory === cat.id ? '#6366f1' : '#f8fafc',
+                fontWeight: 800,
+                border: activeCategory === cat.id ? '1px solid transparent' : '1px solid #e2e8f0',
+                background: activeCategory === cat.id ? 'linear-gradient(135deg, #3a034e 0%, #831843 100%)' : '#fffdfa',
                 color: activeCategory === cat.id ? '#ffffff' : '#475569',
                 cursor: 'pointer',
               }}

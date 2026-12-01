@@ -239,7 +239,7 @@ export default function LiveTrackingPage() {
       </div>
 
       {/* KPI Stats Cards - All Attendance, Leave & Transit Counters */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '1rem' }}>
         {/* Card 1: 🟢 Total Staff Checked-In */}
         <div style={{ padding: '16px', borderRadius: '12px', background: 'var(--bg-surface)', border: '1px solid rgba(16, 185, 129, 0.4)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.08)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#10b981', textTransform: 'uppercase' }}>🟢 Checked-In (On Duty)</div>
@@ -287,7 +287,7 @@ export default function LiveTrackingPage() {
       </div>
 
       {/* Main Radar Layout: Interactive GPS Map + Staff Side Deck */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '20px' }}>
         {/* Real Google Maps Satellite & Streets Radar */}
         <div style={{ height: '620px' }}>
           <RealGoogleMapView height="620px" onSelectPin={(pin) => setSelectedPin(pin)} />

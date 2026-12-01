@@ -342,7 +342,7 @@ export const SystemConfigPage = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))',
           gap: '10px',
         }}
       >
@@ -669,7 +669,7 @@ export const SystemConfigPage = () => {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                     Phone Number ID
@@ -759,7 +759,7 @@ export const SystemConfigPage = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                     SMS API Key / Auth Token
@@ -932,7 +932,7 @@ export const SystemConfigPage = () => {
                 <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#4f46e5' }}>
                   Razorpay API Credentials
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                       Razorpay Key ID
@@ -987,7 +987,7 @@ export const SystemConfigPage = () => {
                 <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#6366f1' }}>
                   Stripe API Credentials
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                       Publishable Key
@@ -1164,7 +1164,7 @@ export const SystemConfigPage = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                       Cloudflare Account ID
@@ -1209,7 +1209,7 @@ export const SystemConfigPage = () => {
                 <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#eab308' }}>
                   Amazon AWS S3 Bucket Setup
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                       S3 Bucket Name
@@ -1245,7 +1245,7 @@ export const SystemConfigPage = () => {
                     />
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '5px' }}>
                       Access Key ID

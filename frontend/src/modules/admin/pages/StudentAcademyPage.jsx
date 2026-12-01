@@ -1395,7 +1395,7 @@ export const StudentAcademyPage = () => {
                 width: '38px',
                 height: '38px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -1745,7 +1745,7 @@ export const StudentAcademyPage = () => {
             <button
               onClick={handleOpenUploadModal}
               className="btn btn-primary"
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)', borderColor: 'transparent' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', borderColor: 'transparent' }}
             >
               <UploadCloud className="w-4 h-4" /> + Upload Course PDF / Material
             </button>
@@ -1859,7 +1859,7 @@ export const StudentAcademyPage = () => {
                       fontWeight: 700,
                       border: '1px solid',
                       borderColor: isActive ? '#ec4899' : 'var(--border-color)',
-                      background: isActive ? 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)' : 'transparent',
+                      background: isActive ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                       color: isActive ? '#fff' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       transition: 'all 0.2s',
@@ -1879,7 +1879,7 @@ export const StudentAcademyPage = () => {
                   padding: '5px 12px',
                   borderRadius: '7px',
                   border: 'none',
-                  background: materialViewMode === 'grid' ? 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)' : 'transparent',
+                  background: materialViewMode === 'grid' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                   color: materialViewMode === 'grid' ? '#fff' : '#94a3b8',
                   fontSize: '11.5px',
                   fontWeight: 700,
@@ -1899,7 +1899,7 @@ export const StudentAcademyPage = () => {
                   padding: '5px 12px',
                   borderRadius: '7px',
                   border: 'none',
-                  background: materialViewMode === 'table' ? 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)' : 'transparent',
+                  background: materialViewMode === 'table' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                   color: materialViewMode === 'table' ? '#fff' : '#94a3b8',
                   fontSize: '11.5px',
                   fontWeight: 700,
@@ -2315,7 +2315,7 @@ export const StudentAcademyPage = () => {
                     width: '38px',
                     height: '38px',
                     borderRadius: '10px',
-                    background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2572,7 +2572,7 @@ export const StudentAcademyPage = () => {
                   type="submit"
                   disabled={isUploading}
                   className="btn btn-primary"
-                  style={{ background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)', borderColor: 'transparent', fontWeight: 700 }}
+                  style={{ background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', borderColor: 'transparent', fontWeight: 700 }}
                 >
                   {isUploading
                     ? 'Saving...'
@@ -2849,7 +2849,7 @@ export const StudentAcademyPage = () => {
                       width: '44px',
                       height: '44px',
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -2885,7 +2885,7 @@ export const StudentAcademyPage = () => {
               </div>
 
               {/* Step 1: Course Selection & Agreed Fee (Clean Dropdown - No Price in Label) */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', background: 'rgba(15, 23, 42, 0.6)', padding: '16px', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px', background: 'rgba(15, 23, 42, 0.6)', padding: '16px', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#f8fafc', marginBottom: '6px' }}>
                     Select Parlour Plan & Package <span style={{ color: '#ec4899' }}>*</span>
@@ -3063,7 +3063,7 @@ export const StudentAcademyPage = () => {
                     }}
                     className="btn btn-primary"
                     style={{
-                      background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                       borderColor: 'transparent',
                       fontWeight: 800,
                       fontSize: '12px',
@@ -3124,7 +3124,7 @@ export const StudentAcademyPage = () => {
                       }}
                       className="btn btn-primary btn-sm"
                       style={{
-                        background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                        background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                         borderColor: 'transparent',
                         fontWeight: 700,
                         fontSize: '11.5px',
@@ -3458,7 +3458,7 @@ export const StudentAcademyPage = () => {
                   onClick={handleSaveAssignPlanModal}
                   className="btn btn-primary"
                   style={{
-                    background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     borderColor: 'transparent',
                     fontWeight: 800,
                     display: 'flex',
@@ -3557,7 +3557,7 @@ export const StudentAcademyPage = () => {
                         width: '56px',
                         height: '56px',
                         borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)',
+                        background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                         color: '#fff',
                         display: 'flex',
                         alignItems: 'center',
@@ -3596,7 +3596,7 @@ export const StudentAcademyPage = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
                   gap: '12px',
                   background: 'rgba(15,23,42,0.6)',
                   padding: '16px',
@@ -3777,7 +3777,7 @@ export const StudentAcademyPage = () => {
                       }}
                       className="btn btn-primary btn-sm"
                       style={{
-                        background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+                        background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                         borderColor: 'transparent',
                         fontWeight: 700,
                         fontSize: '11px',
@@ -4001,7 +4001,7 @@ export const StudentAcademyPage = () => {
                     background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.08) 0%, rgba(6, 182, 212, 0.08) 100%)',
                     border: '1px solid rgba(236, 72, 153, 0.25)',
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                     gap: '1.2rem',
                     alignItems: 'center',
                   }}
@@ -4027,7 +4027,7 @@ export const StudentAcademyPage = () => {
                           width: '56px',
                           height: '56px',
                           borderRadius: '50%',
-                          background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                           color: '#ffffff',
                           display: 'flex',
                           alignItems: 'center',
@@ -4142,7 +4142,7 @@ export const StudentAcademyPage = () => {
                           style={{
                             width: `${Math.min(100, overallPercent)}%`,
                             height: '100%',
-                            background: 'linear-gradient(90deg, #ec4899 0%, #06b6d4 100%)',
+                            background: 'linear-gradient(90deg, #3a034e 0%, #be185d 100%)',
                             borderRadius: '4px',
                             transition: 'width 0.4s ease',
                           }}
@@ -4298,7 +4298,7 @@ export const StudentAcademyPage = () => {
                               style={{
                                 width: `${usagePercent}%`,
                                 height: '100%',
-                                background: isCompleted ? '#10b981' : 'linear-gradient(90deg, #ec4899 0%, #a855f7 100%)',
+                                background: isCompleted ? '#10b981' : 'linear-gradient(90deg, #3a034e 0%, #be185d 100%)',
                                 borderRadius: '4px',
                                 transition: 'width 0.3s ease',
                               }}
@@ -4363,7 +4363,7 @@ export const StudentAcademyPage = () => {
                               style={{
                                 background: isCompleted
                                   ? 'rgba(148, 163, 184, 0.2)'
-                                  : 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                                  : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                                 borderColor: 'transparent',
                                 color: isCompleted ? '#94a3b8' : '#ffffff',
                                 cursor: isCompleted ? 'not-allowed' : 'pointer',
@@ -4795,7 +4795,7 @@ export const StudentAcademyPage = () => {
                         width: '48px',
                         height: '48px',
                         borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+                        background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                         color: '#fff',
                         display: 'flex',
                         alignItems: 'center',
@@ -4855,7 +4855,7 @@ export const StudentAcademyPage = () => {
                       padding: '7px 16px',
                       borderRadius: '8px',
                       border: 'none',
-                      background: docsActiveTab === 'assigned' ? 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' : 'transparent',
+                      background: docsActiveTab === 'assigned' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                       color: docsActiveTab === 'assigned' ? '#ffffff' : '#94a3b8',
                       fontWeight: 800,
                       fontSize: '12.5px',
@@ -4879,7 +4879,7 @@ export const StudentAcademyPage = () => {
                       padding: '7px 16px',
                       borderRadius: '8px',
                       border: 'none',
-                      background: docsActiveTab === 'library' ? 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' : 'transparent',
+                      background: docsActiveTab === 'library' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
                       color: docsActiveTab === 'library' ? '#ffffff' : '#94a3b8',
                       fontWeight: 800,
                       fontSize: '12.5px',

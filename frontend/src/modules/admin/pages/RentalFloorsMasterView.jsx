@@ -223,68 +223,27 @@ export default function RentalFloorsMasterView() {
   };
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', color: '#0f172a', background: '#f8fafc', minHeight: '100vh', padding: '1.5rem', width: '100%' }}>
+    <div style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif', color: '#0f172a', background: '#fffdfa', minHeight: '100vh', padding: 'clamp(0.75rem, 2.2vw, 1.5rem)', width: '100%', boxSizing: 'border-box' }}>
       {toastMessage && (
         <div style={{ position: 'fixed', bottom: '24px', right: '24px', background: '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', zIndex: 99999 }}>
           ✅ {toastMessage}
         </div>
       )}
 
-      {/* Header */}
-      <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.25rem 1.5rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Building size={24} />
+      {/* Minimal Section Header (Sidebar handles section switching — zero redundant tabs) */}
+      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #f1e4f3', padding: '1rem 1.35rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', boxShadow: '0 2px 10px rgba(58, 3, 78, 0.04)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '11px', background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Building size={20} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-                Kashi Commercial Floors, Halls & Rental Master
-              </h1>
-              <span style={{ fontSize: '11px', background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '12px', fontWeight: 800 }}>
-                Commercial Leases & Brokerage
-              </span>
-            </div>
-            <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '3px' }}>
-              Physical Dimensions (Length × Width × Clearance Height), Road Frontage specs, and Residential Brokerage.
-            </div>
-          </div>
+          <h1 style={{ fontSize: 'clamp(1.1rem, 2vw, 1.35rem)', fontWeight: 900, color: '#1f0728', margin: 0 }}>
+            {activeTab === 'floors'
+              ? 'Building Floors Master'
+              : activeTab === 'residential'
+              ? 'Residential House & Brokerage'
+              : 'Commercial Halls (L × W × H)'}
+          </h1>
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '6px', background: '#ffffff', padding: '6px', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '1.5rem', overflowX: 'auto' }}>
-        {[
-          { id: 'halls', label: '🏛️ Commercial Halls (L × W × H)', count: halls.length },
-          { id: 'floors', label: '🏢 Building Floors Master', count: floors.length },
-          { id: 'residential', label: '🏡 Residential House & Brokerage', count: rentals.length },
-        ].map((t) => {
-          const isActive = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setSearchParams({ tab: t.id })}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 18px',
-                borderRadius: '8px',
-                border: 'none',
-                background: isActive ? '#0284c7' : 'transparent',
-                color: isActive ? '#ffffff' : '#475569',
-                fontWeight: isActive ? 800 : 600,
-                fontSize: '13px',
-                cursor: 'pointer',
-              }}
-            >
-              <span>{t.label}</span>
-              <span style={{ fontSize: '10px', background: isActive ? 'rgba(255,255,255,0.25)' : '#f1f5f9', color: isActive ? '#fff' : '#0f172a', padding: '1px 6px', borderRadius: '10px', fontWeight: 800 }}>
-                {t.count}
-              </span>
-            </button>
-          );
-        })}
       </div>
 
       {/* ── TAB 1: COMMERCIAL HALLS ── */}
@@ -392,7 +351,7 @@ export default function RentalFloorsMasterView() {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
             {floors.map((flr) => (
               <div key={flr.id} style={{ background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem' }}>
                 <span style={{ fontSize: '11px', fontWeight: 800, color: '#0284c7', background: '#e0f2fe', padding: '2px 6px', borderRadius: '4px' }}>

@@ -777,57 +777,58 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
         }
       `}</style>
 
-      {/* ── 1. Top Luxury Header & Action Banner (Kashi Service Theme) ── */}
+      {/* ── 1. Top Luxury Header & Action Banner (Luminous White Kashi Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
+          background: '#ffffff',
           borderRadius: '16px',
-          padding: '1.5rem 1.75rem',
+          padding: '1.25rem 1.5rem',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          boxShadow: '0 8px 24px rgba(58, 3, 78, 0.25)',
-          border: '1px solid rgba(255, 255, 255, 0.15)',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.05)',
+          border: '1px solid #f1e4f3',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div
             style={{
-              width: '52px',
-              height: '52px',
+              width: '48px',
+              height: '48px',
               borderRadius: '14px',
-              background: '#ffffff',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#3a034e',
-              boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
+              color: '#ffffff',
+              boxShadow: '0 6px 16px rgba(131, 24, 67, 0.22)',
+              flexShrink: 0,
             }}
           >
-            <ShoppingBag size={28} />
+            <ShoppingBag size={24} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#ffffff', margin: 0, letterSpacing: '-0.3px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 900, color: '#1f0728', margin: 0, letterSpacing: '-0.3px' }}>
                 Parlour Product Sales (POS & Billing)
               </h1>
               <span
                 style={{
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  color: '#ffffff',
+                  background: '#fffbeb',
+                  color: '#a55908',
                   fontSize: '11px',
                   fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(255, 255, 255, 0.3)',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  border: '1px solid #fde68a',
                 }}
               >
                 SALE / RETAIL
               </span>
             </div>
-            <div style={{ fontSize: '13px', color: '#fef08a', marginTop: '3px' }}>
+            <div style={{ fontSize: '13px', color: '#64748b', marginTop: '3px' }}>
               Step-by-step product checkout, buyer registration, inventory deduction & Thermal/A4 invoicing
             </div>
           </div>
@@ -840,18 +841,18 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
             type="button"
             onClick={handleOpenCheckoutFromCart}
             style={{
-              padding: '8px 18px',
+              padding: '8px 16px',
               borderRadius: '10px',
-              background: cart.length > 0 ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255, 255, 255, 0.08)',
-              color: '#ffffff',
-              border: cart.length > 0 ? '1px solid #34d399' : '1px solid rgba(255, 255, 255, 0.15)',
+              background: cart.length > 0 ? 'linear-gradient(135deg, #059669 0%, #10b981 100%)' : '#fffdfa',
+              color: cart.length > 0 ? '#ffffff' : '#334155',
+              border: cart.length > 0 ? '1px solid #10b981' : '1px solid #e2e8f0',
               fontSize: '13px',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              boxShadow: cart.length > 0 ? '0 4px 14px rgba(16, 185, 129, 0.45)' : 'none',
+              boxShadow: cart.length > 0 ? '0 4px 12px rgba(16, 185, 129, 0.25)' : 'none',
               transition: 'all 0.2s ease',
             }}
             title="Click to view Cart & Open Checkout"
@@ -864,13 +865,13 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                     position: 'absolute',
                     top: '-7px',
                     right: '-9px',
-                    background: '#ec4899',
+                    background: '#831843',
                     color: '#ffffff',
                     borderRadius: '10px',
                     padding: '1px 5px',
                     fontSize: '10px',
                     fontWeight: 900,
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.3)',
+                    boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
                   }}
                 >
                   {cartTotalItems}
@@ -886,12 +887,13 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
 
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.6)',
+              background: '#f8fafc',
               padding: '4px',
               borderRadius: '12px',
               display: 'flex',
               gap: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              border: '1px solid #e2e8f0',
+              flexWrap: 'wrap',
             }}
           >
             <button
@@ -900,11 +902,11 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
               style={{
                 padding: '8px 16px',
                 borderRadius: '9px',
-                background: activeTab === 'catalog' ? 'linear-gradient(135deg, #ec4899, #db2777)' : 'transparent',
-                color: activeTab === 'catalog' ? '#ffffff' : '#cbd5e1',
+                background: activeTab === 'catalog' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
+                color: activeTab === 'catalog' ? '#ffffff' : '#475569',
                 border: 'none',
                 fontSize: '12.5px',
-                fontWeight: 700,
+                fontWeight: 800,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -921,11 +923,11 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
               style={{
                 padding: '8px 16px',
                 borderRadius: '9px',
-                background: activeTab === 'history' ? 'linear-gradient(135deg, #ec4899, #db2777)' : 'transparent',
-                color: activeTab === 'history' ? '#ffffff' : '#cbd5e1',
+                background: activeTab === 'history' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
+                color: activeTab === 'history' ? '#ffffff' : '#475569',
                 border: 'none',
                 fontSize: '12.5px',
-                fontWeight: 700,
+                fontWeight: 800,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -941,7 +943,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
       </div>
 
       {/* ── 2. Top KPI Metric Summary Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
         <div style={{ background: '#ffffff', borderRadius: '14px', padding: '14px 18px', border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
           <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>Total Products in Catalog</div>
           <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', marginTop: '4px' }}>
@@ -1119,7 +1121,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
                 gap: '16px',
               }}
             >
@@ -1161,7 +1163,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                           top: '10px',
                           left: '10px',
                           zIndex: 2,
-                          background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                           color: '#ffffff',
                           fontSize: '11px',
                           fontWeight: 800,
@@ -1334,7 +1336,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                               style={{
                                 padding: '7px 12px',
                                 borderRadius: '8px',
-                                background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                                 border: 'none',
                                 color: '#ffffff',
                                 fontSize: '12px',
@@ -1391,7 +1393,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                                 borderRadius: '8px',
                                 background: isOutOfStock
                                   ? '#e2e8f0'
-                                  : 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
+                                  : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                                 color: isOutOfStock ? '#94a3b8' : '#ffffff',
                                 border: 'none',
                                 fontSize: '12.5px',
@@ -1887,7 +1889,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                           style={{
                             padding: '9px 18px',
                             borderRadius: '8px',
-                            background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
+                            background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                             border: 'none',
                             color: '#ffffff',
                             fontSize: '12.5px',
@@ -2021,7 +2023,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                             maxHeight: '270px',
                             overflowY: 'auto',
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 210px), 1fr))',
                             gap: '10px',
                             paddingRight: '4px',
                           }}
@@ -2168,7 +2170,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                                           width: '100%',
                                           padding: '6px 12px',
                                           borderRadius: '7px',
-                                          background: isOutOfStock ? 'rgba(255, 255, 255, 0.05)' : 'linear-gradient(135deg, #ec4899, #db2777)',
+                                          background: isOutOfStock ? 'rgba(255, 255, 255, 0.05)' : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                                           border: 'none',
                                           color: isOutOfStock ? '#64748b' : '#ffffff',
                                           fontSize: '11.5px',
@@ -2268,7 +2270,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                         style={{
                           padding: '10px 22px',
                           borderRadius: '8px',
-                          background: cart.length === 0 ? '#475569' : 'linear-gradient(135deg, #ec4899, #db2777)',
+                          background: cart.length === 0 ? '#475569' : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                           border: 'none',
                           color: '#ffffff',
                           fontSize: '13px',
@@ -2347,7 +2349,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                               style={{
                                 padding: '7px 8px',
                                 borderRadius: '8px',
-                                background: isSelected ? 'linear-gradient(135deg, #ec4899, #db2777)' : 'rgba(255, 255, 255, 0.06)',
+                                background: isSelected ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'rgba(255, 255, 255, 0.06)',
                                 border: `1px solid ${isSelected ? '#ec4899' : 'rgba(255, 255, 255, 0.1)'}`,
                                 color: isSelected ? '#ffffff' : '#cbd5e1',
                                 fontSize: '12px',
@@ -2690,7 +2692,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                         style={{
                           padding: '10px 22px',
                           borderRadius: '8px',
-                          background: !customerName.trim() ? '#475569' : 'linear-gradient(135deg, #ec4899, #db2777)',
+                          background: !customerName.trim() ? '#475569' : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                           border: 'none',
                           color: '#ffffff',
                           fontSize: '13px',
@@ -3014,7 +3016,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                         style={{
                           padding: '10px 24px',
                           borderRadius: '8px',
-                          background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                           border: 'none',
                           color: '#ffffff',
                           fontSize: '13.5px',
@@ -3124,7 +3126,7 @@ export function ParlourProductSalesManager({ products = [], setProducts, showToa
                   style={{
                     padding: '6px 14px',
                     borderRadius: '6px',
-                    background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '12px',

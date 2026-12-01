@@ -506,29 +506,42 @@ export function ParlourProductAssignments({ products: externalProducts = [], set
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* ── Top Header & Action ── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+      {/* ── Top Header & Action (Luminous White Kashi Theme) ── */}
+      <div
+        style={{
+          background: '#ffffff',
+          borderRadius: '16px',
+          padding: '1.25rem 1.5rem',
+          border: '1px solid #f1e4f3',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.05)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '24px' }}>🧴</span>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '22px' }}>🧴</span>
+            <h1 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.5rem)', fontWeight: 900, color: '#1f0728', margin: 0 }}>
               Staff Product & Material Allocation
             </h1>
             <span
               style={{
                 fontSize: '11px',
                 fontWeight: 800,
-                padding: '2px 8px',
-                borderRadius: '12px',
-                background: 'rgba(236, 72, 153, 0.15)',
-                color: '#ec4899',
-                border: '1px solid rgba(236, 72, 153, 0.3)',
+                padding: '3px 9px',
+                borderRadius: '999px',
+                background: '#fdf2f8',
+                color: '#9d174d',
+                border: '1px solid #fbcfe8',
               }}
             >
               Staff Only · Live Stock Sync
             </span>
           </div>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '4px 0 0 0' }}>
+          <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '4px 0 0 0' }}>
             Assign creams, styling kits, powders, hair colors & serums strictly to salon staff members with automatic inventory stock management.
           </p>
         </div>
@@ -552,35 +565,37 @@ export function ParlourProductAssignments({ products: externalProducts = [], set
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+            background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
             borderColor: 'transparent',
+            color: '#ffffff',
             fontWeight: 800,
             padding: '10px 18px',
-            boxShadow: '0 4px 15px rgba(236, 72, 153, 0.35)',
+            borderRadius: '10px',
+            boxShadow: '0 6px 16px rgba(131, 24, 67, 0.25)',
           }}
         >
-          <Plus size={16} /> + Assign Product to Staff
+          <Plus size={16} /> Assign Product to Staff
         </button>
       </div>
 
       {/* ── KPI Summary Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '1rem' }}>
         <div
           style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-color)',
+            background: '#ffffff',
+            border: '1px solid #f1e4f3',
             borderRadius: '14px',
             padding: '1.15rem',
-            boxShadow: '0 4px 15px rgba(0,0,0,0.04)',
+            boxShadow: '0 4px 15px rgba(58, 3, 78, 0.04)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Active Floor Allocations</span>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(236, 72, 153, 0.15)', color: '#ec4899', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>Active Floor Allocations</span>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: '#fdf2f8', color: '#831843', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Package size={17} />
             </div>
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#ec4899', marginTop: 4 }}>
+          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#831843', marginTop: 4 }}>
             {stats.activeCount}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 2 }}>
@@ -774,7 +789,7 @@ export function ParlourProductAssignments({ products: externalProducts = [], set
                               width: '36px',
                               height: '36px',
                               borderRadius: '50%',
-                              background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                               color: '#fff',
                               display: 'flex',
                               alignItems: 'center',
@@ -1346,7 +1361,7 @@ export function ParlourProductAssignments({ products: externalProducts = [], set
                     background:
                       !selectedProduct || selectedProduct.stock < (issueForm.qty || 1)
                         ? 'rgba(148, 163, 184, 0.3)'
-                        : 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                        : 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '13px',

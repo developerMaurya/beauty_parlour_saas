@@ -1401,9 +1401,18 @@ select option, .form-select option {
     width: 100% !important;
     max-width: 100vw !important;
     min-width: 0 !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
   }
   .admin-mobile-topbar {
     display: flex !important;
+  }
+  .admin-outlet-shell header {
+    flex-wrap: wrap !important;
+    gap: 0.65rem !important;
+    padding: 0.75rem 1rem !important;
+    top: 56px !important;
+    z-index: 25 !important;
   }
 }
 
@@ -1420,9 +1429,186 @@ select option, .form-select option {
   .admin-main-viewport {
     margin-left: 260px !important;
     width: calc(100% - 260px) !important;
+    max-width: calc(100% - 260px) !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
   }
   .admin-mobile-topbar {
     display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Futuristic Admin Page Overflow Shield & Glassmorphic Polish
+   ========================================================================== */
+.admin-outlet-shell,
+.admin-outlet-shell > * {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+
+.admin-outlet-shell .card,
+.admin-outlet-shell section,
+.admin-outlet-shell form,
+.admin-outlet-shell > div > div {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-outlet-shell div:has(> table) {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Responsive Admin KPI & Summary Card Grids: 2 cols Mobile, 3 cols Tablet, 4 cols Laptop/Desktop */
+.admin-kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.7rem !important;
+}
+
+.admin-kpi-grid-3 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.7rem !important;
+}
+
+@media (min-width: 640px) {
+  .admin-kpi-grid,
+  .admin-kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.9rem !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+  .admin-kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+}
+
+/* Unified Typography, Filter Bars, Buttons & Image Framing in Admin */
+.admin-outlet-shell h1 {
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.admin-outlet-shell h2 {
+  font-size: clamp(1.08rem, 1.8vw, 1.32rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.admin-outlet-shell h3 {
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.admin-outlet-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-outlet-shell select {
+  min-height: 36px;
+  border-radius: 9px;
+  font-family: inherit;
+}
+
+.admin-outlet-shell button {
+  font-family: inherit;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.admin-outlet-shell button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.admin-outlet-shell img {
+  max-width: 100%;
+}
+
+@media (max-width: 960px) {
+  .admin-outlet-shell [style*="1.8fr"],
+  .admin-outlet-shell [style*="1.6fr"],
+  .admin-outlet-shell [style*="380px"],
+  .admin-outlet-shell [style*="400px"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .admin-outlet-shell main,
+  .admin-outlet-shell > div {
+    padding-left: clamp(0.65rem, 2.5vw, 1rem) !important;
+    padding-right: clamp(0.65rem, 2.5vw, 1rem) !important;
+  }
+  .admin-outlet-shell [style*="padding: 0 2rem"],
+  .admin-outlet-shell [style*="padding: 1.5rem 2rem"],
+  .admin-outlet-shell [style*="padding: 2rem 2.25rem"] {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+  .admin-outlet-shell [style*="min-width: 2"] {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .admin-outlet-shell [style*="repeat(3, 1fr)"],
+  .admin-outlet-shell [style*="repeat(4, 1fr)"],
+  .admin-outlet-shell [style*="1fr 1fr 1fr"],
+  .admin-outlet-shell [style*="minmax(min(100%, 180px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 200px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 210px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 220px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 230px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 175px)"],
+  .admin-outlet-shell [style*="minmax(180px"],
+  .admin-outlet-shell [style*="minmax(200px"],
+  .admin-outlet-shell [style*="minmax(210px"],
+  .admin-outlet-shell [style*="minmax(220px"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .admin-outlet-shell [style*="minmax(min(100%, 180px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 200px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 210px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 220px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 230px)"],
+  .admin-outlet-shell [style*="minmax(180px"],
+  .admin-outlet-shell [style*="minmax(200px"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.85rem !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-outlet-shell [style*="minmax(min(100%, 200px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 210px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 220px)"],
+  .admin-outlet-shell [style*="minmax(min(100%, 230px)"] {
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)) !important;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .admin-kpi-grid > div,
+  .admin-kpi-grid-3 > div {
+    padding: 0.85rem !important;
   }
 }
 

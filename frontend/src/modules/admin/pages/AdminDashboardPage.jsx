@@ -758,7 +758,7 @@ export const AdminDashboardPage = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) 400px',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               gap: '1rem',
               alignItems: 'stretch',
             }}
@@ -1120,7 +1120,7 @@ export const AdminDashboardPage = () => {
                         onClick={() => toast.success(`🎁 Birthday Gift Voucher & Discount Code dispatched to ${currentBday.name} (${currentBday.phone})!`)}
                         className="btn btn-sm"
                         style={{
-                          background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                          background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                           color: '#fff',
                           border: 'none',
                           padding: '4px 10px',
@@ -1147,7 +1147,7 @@ export const AdminDashboardPage = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))',
               gap: '1rem',
             }}
           >
@@ -1254,7 +1254,7 @@ export const AdminDashboardPage = () => {
                         style={{
                           width: '35%',
                           height: `${Math.min(100, item.appointments * 2.5)}%`,
-                          background: 'linear-gradient(180deg, #8b5cf6, #6d28d9)',
+                          background: 'linear-gradient(180deg, #3a034e 0%, #831843 100%)',
                           borderRadius: '6px 6px 0 0',
                         }}
                         title={`${item.appointments} Bookings`}
@@ -1806,7 +1806,7 @@ export const AdminDashboardPage = () => {
                     width: '48px',
                     height: '48px',
                     borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     color: '#fff',
                     display: 'flex',
                     alignItems: 'center',
@@ -1904,7 +1904,7 @@ export const AdminDashboardPage = () => {
                   style={{
                     height: '100%',
                     width: `${homeServiceTrip.progressPercent}%`,
-                    background: 'linear-gradient(90deg, #ec4899 0%, #a855f7 50%, #38bdf8 100%)',
+                    background: 'linear-gradient(90deg, #3a034e 0%, #be185d 100%)',
                     borderRadius: '999px',
                     transition: 'width 0.4s ease',
                   }}
@@ -2356,7 +2356,7 @@ export const AdminDashboardPage = () => {
       {activeTab === 'telemetry_logs' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {/* Audit Metrics Banner */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
             <div style={{ padding: '1rem 1.25rem', borderRadius: '12px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Terminal className="w-5 h-5" />
@@ -2596,7 +2596,7 @@ export const AdminDashboardPage = () => {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
               {(overview?.servicesBreakdown || []).map((srv, idx) => (
                 <div
                   key={idx}
@@ -2769,7 +2769,7 @@ export const AdminDashboardPage = () => {
           </div>
 
           {/* 4 Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
             <div className="card" style={{ padding: '1rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px' }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Currently In-Service</div>
               <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#10b981', marginTop: '4px' }}>

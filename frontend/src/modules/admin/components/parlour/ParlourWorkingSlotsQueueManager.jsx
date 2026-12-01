@@ -229,14 +229,15 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* ── TOP HEADER / CONTROLS ── */}
+      {/* ── TOP HEADER / CONTROLS (Luminous White Kashi Theme) ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #831843 0%, #be185d 100%)',
+          background: '#ffffff',
           borderRadius: '16px',
-          padding: '1.5rem 1.75rem',
-          color: '#ffffff',
-          boxShadow: '0 10px 25px -5px rgba(190, 24, 93, 0.3)',
+          padding: '1.25rem 1.5rem',
+          color: '#1f0728',
+          border: '1px solid #f1e4f3',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.05)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -245,25 +246,27 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div
               style={{
-                width: '42px',
-                height: '42px',
+                width: '44px',
+                height: '44px',
                 borderRadius: '12px',
-                background: 'rgba(255, 255, 255, 0.2)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
+                boxShadow: '0 6px 16px rgba(131, 24, 67, 0.22)',
               }}
             >
-              <Clock size={24} color="#ffffff" />
+              <Clock size={22} color="#ffffff" />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
+              <h2 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.4rem)', fontWeight: 900, margin: 0, color: '#1f0728' }}>
                 Live Salon Floor & Working Slots Hub
               </h2>
-              <p style={{ margin: '4px 0 0', fontSize: '0.88rem', opacity: 0.9 }}>
+              <p style={{ margin: '3px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
                 Real-time service stopwatch, token broadcast, customer walk-in booking & shift slot scheduler.
               </p>
             </div>
@@ -275,12 +278,12 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
           <button
             onClick={() => setActiveSubTab('QUEUE')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 15px',
               borderRadius: '10px',
-              border: 'none',
-              background: activeSubTab === 'QUEUE' ? '#ffffff' : 'rgba(255, 255, 255, 0.2)',
-              color: activeSubTab === 'QUEUE' ? '#be185d' : '#ffffff',
-              fontWeight: 700,
+              border: activeSubTab === 'QUEUE' ? '1px solid transparent' : '1px solid #e2e8f0',
+              background: activeSubTab === 'QUEUE' ? 'linear-gradient(135deg, #3a034e 0%, #831843 100%)' : '#fffdfa',
+              color: activeSubTab === 'QUEUE' ? '#ffffff' : '#334155',
+              fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -295,12 +298,12 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
           <button
             onClick={() => setActiveSubTab('SLOTS')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 15px',
               borderRadius: '10px',
-              border: 'none',
-              background: activeSubTab === 'SLOTS' ? '#ffffff' : 'rgba(255, 255, 255, 0.2)',
-              color: activeSubTab === 'SLOTS' ? '#be185d' : '#ffffff',
-              fontWeight: 700,
+              border: activeSubTab === 'SLOTS' ? '1px solid transparent' : '1px solid #e2e8f0',
+              background: activeSubTab === 'SLOTS' ? 'linear-gradient(135deg, #3a034e 0%, #831843 100%)' : '#fffdfa',
+              color: activeSubTab === 'SLOTS' ? '#ffffff' : '#334155',
+              fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -317,16 +320,16 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
             style={{
               padding: '8px 16px',
               borderRadius: '10px',
-              border: 'none',
-              background: '#fef08a',
-              color: '#854d0e',
+              border: '1px solid #fde68a',
+              background: '#fffbeb',
+              color: '#a55908',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               fontSize: '13px',
-              boxShadow: '0 4px 10px rgba(0,0,0,0.15)',
+              boxShadow: '0 2px 8px rgba(165, 89, 8, 0.1)',
             }}
           >
             <Plus size={16} /> Direct Walk-in Entry
@@ -337,9 +340,9 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
             style={{
               padding: '8px',
               borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.4)',
-              background: 'transparent',
-              color: '#ffffff',
+              border: '1px solid #e2e8f0',
+              background: '#fffdfa',
+              color: '#475569',
               cursor: 'pointer',
             }}
             title="Refresh Floor Data"
@@ -353,7 +356,7 @@ export function ParlourWorkingSlotsQueueManager({ showToast }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
           gap: '1rem',
         }}
       >

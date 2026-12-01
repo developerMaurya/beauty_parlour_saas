@@ -416,66 +416,44 @@ export default function AdminStaffAttendancePage() {
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       }}
     >
-      {/* ── Top Header Card with Theme Switcher ── */}
+      {/* ── Top Header Card (Clean Luminous White + Kashi Theme) ── */}
       <div
         style={{
           background: isLight
             ? '#ffffff'
             : 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-          border: `1px solid ${isLight ? '#e2e8f0' : 'rgba(251, 191, 36, 0.3)'}`,
-          borderRadius: '16px',
-          padding: '20px 24px',
+          border: `1px solid ${isLight ? '#f1e4f3' : 'rgba(255, 255, 255, 0.12)'}`,
+          borderRadius: '14px',
+          padding: 'clamp(0.85rem, 2vw, 1.15rem) clamp(1rem, 2vw, 1.35rem)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: isLight
-            ? '0 4px 20px -2px rgba(0, 0, 0, 0.05)'
-            : '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
+          gap: '12px',
+          boxShadow: isLight ? '0 4px 16px rgba(58, 3, 78, 0.04)' : '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
             style={{
-              width: '50px',
-              height: '50px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #facc15, #ca8a04)',
-              color: '#0f172a',
+              width: '40px',
+              height: '40px',
+              borderRadius: '11px',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+              color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '24px',
+              fontSize: '18px',
               fontWeight: '900',
-              boxShadow: '0 4px 14px rgba(250, 204, 21, 0.3)',
+              flexShrink: 0,
             }}
           >
             ⏱️
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0, color: themeStyles.textPrimary }}>
-                Staff Attendance Master
-              </h1>
-              <span
-                style={{
-                  background: isLight ? '#fef3c7' : 'rgba(250, 204, 21, 0.15)',
-                  color: isLight ? '#92400e' : '#fbbf24',
-                  border: `1px solid ${isLight ? '#fde68a' : 'rgba(250, 204, 21, 0.4)'}`,
-                  padding: '3px 9px',
-                  borderRadius: '20px',
-                  fontSize: '11px',
-                  fontWeight: '800',
-                }}
-              >
-                CENTRAL HR
-              </span>
-            </div>
-            <p style={{ margin: '3px 0 0', color: themeStyles.textMuted, fontSize: '13px' }}>
-              Monthly Matrix Sheet & Daily Clock-in roster with 1-click day cell attendance management
-            </p>
-          </div>
+          <h1 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.4rem)', fontWeight: '900', margin: 0, color: themeStyles.textPrimary }}>
+            Staff Attendance Master
+          </h1>
         </div>
 
         {/* View Switcher, Theme Switcher & Actions */}
@@ -731,13 +709,13 @@ export default function AdminStaffAttendancePage() {
                 background:
                   selectedDept === tab.id
                     ? isLight
-                      ? '#fef3c7'
-                      : 'rgba(250, 204, 21, 0.2)'
+                      ? '#fdf2f8'
+                      : 'rgba(190, 24, 93, 0.22)'
                     : isLight
                     ? '#f8fafc'
                     : '#0f172a',
-                border: `1px solid ${selectedDept === tab.id ? '#facc15' : themeStyles.border}`,
-                color: selectedDept === tab.id ? (isLight ? '#92400e' : '#fde047') : themeStyles.textSecondary,
+                border: `1px solid ${selectedDept === tab.id ? '#be185d' : themeStyles.border}`,
+                color: selectedDept === tab.id ? (isLight ? '#831843' : '#fbcfe8') : themeStyles.textSecondary,
                 padding: '5px 11px',
                 borderRadius: '8px',
                 fontSize: '12px',
@@ -804,8 +782,8 @@ export default function AdminStaffAttendancePage() {
               : '0 8px 30px rgba(0, 0, 0, 0.25)',
           }}
         >
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', minWidth: '1320px' }}>
+          <div style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', minWidth: '1280px' }}>
               <thead>
                 <tr
                   style={{
@@ -816,8 +794,8 @@ export default function AdminStaffAttendancePage() {
                     color: themeStyles.textMuted,
                   }}
                 >
-                  <th style={{ padding: '12px 10px', width: '35px' }}>#</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'left', minWidth: '180px', position: 'sticky', left: 0, background: themeStyles.tableHeaderBg, zIndex: 10 }}>
+                  <th style={{ padding: '12px 10px', width: '40px', whiteSpace: 'nowrap' }}>#</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'left', minWidth: '185px', whiteSpace: 'nowrap', background: themeStyles.tableHeaderBg }}>
                     Employee Name
                   </th>
                   <th style={{ padding: '12px 10px', textAlign: 'left', width: '90px' }}>Dept</th>
@@ -908,11 +886,8 @@ export default function AdminStaffAttendancePage() {
                           style={{
                             padding: '10px 14px',
                             textAlign: 'left',
-                            position: 'sticky',
-                            left: 0,
-                            background: themeStyles.cardBg,
-                            zIndex: 9,
-                            boxShadow: '2px 0 6px rgba(0,0,0,0.03)',
+                            minWidth: '185px',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

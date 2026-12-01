@@ -810,99 +810,25 @@ export const PlanCatalogPage = ({ initialView }) => {
               width: '46px',
               height: '46px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#ffffff',
-              boxShadow: '0 4px 14px rgba(236, 72, 153, 0.35)',
+              boxShadow: '0 4px 14px rgba(58, 3, 78, 0.22)',
             }}
           >
             {activeView === 'plans' ? <Layers size={24} /> : <Scissors size={24} />}
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '22px', fontWeight: '900', margin: 0, letterSpacing: '-0.02em', color: themeStyles.textPrimary }}>
-                {activeView === 'plans' ? 'Parlour Plans & Packages' : 'Sub-Services Master Catalog'}
-              </h1>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: '800',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(236, 72, 153, 0.15)',
-                  color: '#db2777',
-                  border: '1px solid rgba(236, 72, 153, 0.3)',
-                }}
-              >
-                ADMIN WORKSPACE
-              </span>
-            </div>
-            <p style={{ margin: '3px 0 0', fontSize: '13px', color: themeStyles.textSecondary }}>
-              {activeView === 'plans'
-                ? 'Create & configure plans with DB services, usage limits & allowed sub-services.'
-                : 'Manage sub-services & options dynamically linked to database services.'}
-            </p>
+            <h1 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: '900', margin: 0, letterSpacing: '-0.02em', color: themeStyles.textPrimary }}>
+              {activeView === 'plans' ? 'Parlour Plans & Packages' : 'Sub-Services Master Catalog'}
+            </h1>
           </div>
         </div>
 
-        {/* View Switcher Pills, Dark Mode & Primary Action Button */}
+        {/* Theme Toggle & Primary Action Button (Left Sidebar handles switching Plans / Sub-Services) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {/* View Switcher Pill */}
-          <div
-            style={{
-              display: 'flex',
-              background: isLight ? '#f1f5f9' : '#0f172a',
-              padding: '4px',
-              borderRadius: '10px',
-              border: `1px solid ${themeStyles.border}`,
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setActiveView('plans')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 14px',
-                borderRadius: '7px',
-                border: 'none',
-                background: activeView === 'plans' ? 'linear-gradient(135deg, #ec4899, #db2777)' : 'transparent',
-                color: activeView === 'plans' ? '#ffffff' : themeStyles.textSecondary,
-                fontSize: '12.5px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <Layers size={15} />
-              <span>📦 Plans ({plans.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveView('subservices')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 14px',
-                borderRadius: '7px',
-                border: 'none',
-                background: activeView === 'subservices' ? 'linear-gradient(135deg, #8b5cf6, #7c3aed)' : 'transparent',
-                color: activeView === 'subservices' ? '#ffffff' : themeStyles.textSecondary,
-                fontSize: '12.5px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <Scissors size={15} />
-              <span>✂️ Sub-Services Master ({subServices.length})</span>
-            </button>
-          </div>
 
           {/* Theme Toggle */}
           <button
@@ -933,18 +859,18 @@ export const PlanCatalogPage = ({ initialView }) => {
                 alignItems: 'center',
                 gap: '8px',
                 padding: '9px 18px',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 border: 'none',
-                background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#ffffff',
                 fontSize: '13px',
                 fontWeight: '800',
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(236, 72, 153, 0.35)',
+                boxShadow: '0 4px 14px rgba(58, 3, 78, 0.24)',
               }}
             >
               <Plus size={16} strokeWidth={2.5} />
-              <span>+ Create Plan</span>
+              <span>Create Plan</span>
             </button>
           ) : (
             <button
@@ -954,18 +880,18 @@ export const PlanCatalogPage = ({ initialView }) => {
                 alignItems: 'center',
                 gap: '8px',
                 padding: '9px 18px',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 border: 'none',
-                background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                 color: '#ffffff',
                 fontSize: '13px',
                 fontWeight: '800',
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(139, 92, 246, 0.35)',
+                boxShadow: '0 4px 14px rgba(58, 3, 78, 0.24)',
               }}
             >
               <Plus size={16} strokeWidth={2.5} />
-              <span>+ Create Sub-Service</span>
+              <span>Create Sub-Service</span>
             </button>
           )}
         </div>
@@ -1633,7 +1559,7 @@ export const PlanCatalogPage = ({ initialView }) => {
                   style={{
                     padding: '8px 22px',
                     borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '13px',
@@ -1903,7 +1829,7 @@ export const PlanCatalogPage = ({ initialView }) => {
                         }}
                       >
                         {/* Service Dropdown + Limit + Remove Button */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1.8fr) minmax(130px, 1fr) auto', gap: '12px', alignItems: 'flex-end' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(min(100%, 200px), 1.8fr) minmax(130px, 1fr) auto', gap: '12px', alignItems: 'flex-end' }}>
                           <div>
                             <label style={{ display: 'block', fontSize: '11.5px', fontWeight: '800', marginBottom: '4px', color: themeStyles.textPrimary }}>
                               Choose Service (From Database) *
@@ -2122,7 +2048,7 @@ export const PlanCatalogPage = ({ initialView }) => {
                   style={{
                     padding: '9px 24px',
                     borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #ec4899, #db2777)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '13.5px',

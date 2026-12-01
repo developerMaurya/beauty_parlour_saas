@@ -1109,9 +1109,10 @@ export const updateTokenQueueStatus = async (req, res) => {
 
 /**
  * GET /api/v1/admin/dashboard/business-overview
- * Aggregated multi-business overview across all 5 verticals with real DB data
+ * Fast single-pass aggregated multi-business Master Overview with 100% authentic DB data
  */
 export const getBusinessOverview = async (req, res) => {
+  const reqStartTime = Date.now();
   try {
     const Customer = getTenantModel(req, 'Customer');
     const Staff = getTenantModel(req, 'Staff');
@@ -1123,18 +1124,29 @@ export const getBusinessOverview = async (req, res) => {
     const Product = getTenantModel(req, 'Product');
     const Expense = getTenantModel(req, 'Expense');
     const Branch = getTenantModel(req, 'Branch');
-    const InventoryTransaction = getTenantModel(req, 'InventoryTransaction');
+    const Inquiry = getTenantModel(req, 'Inquiry');
+    const TenantUser = getTenantModel(req, 'TenantUser');
+    const Attendance = getTenantModel(req, 'Attendance');
+    const Leave = getTenantModel(req, 'Leave');
+    const Rent = getTenantModel(req, 'Rent');
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
     const monthStr = todayStr.slice(0, 7);
+    const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
+    const monthStart = new Date(`${monthStr}-01T00:00:00.000Z`);
+    const sevenDaysAgo = new Date(now);
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    const sevenDaysAgoStr = sevenDaysAgo.toISOString().split('T')[0];
+    const sevenDaysAgoStart = new Date(`${sevenDaysAgoStr}T00:00:00.000Z`);
+
     const baseFilter = { tenantId: req.tenantId };
 
-    // ── Parallel DB Queries ──
+    // ── Fast Parallel Aggregations (No N+1 per-day loops) ──
     const [
       totalCustomers,
       totalStaff,
       totalStudents,
-      totalAppointments,
       todayAppointments,
       pendingAppointments,
       completedAppointments,
@@ -1143,20 +1155,22 @@ export const getBusinessOverview = async (req, res) => {
       totalProducts,
       lowStockProducts,
       totalBranches,
-      todayBills,
-      monthBills,
-      allTimeBills,
-      pendingBills,
+      billRollup,
       monthExpenses,
-      recentCustomers,
-      recentAppointments,
-      activeHomeServices,
       newCustomersThisMonth,
+      inquiryStats,
+      userTargetStats,
+      todayCheckedInStaff,
+      pendingLeavesCount,
+      rentRollup,
+      recentInquiries,
+      recentAppointments,
+      sevenDayBills,
+      sevenDayAppointments,
     ] = await Promise.all([
       Customer.countDocuments({ ...baseFilter, status: 'active' }).catch(() => 0),
       Staff.countDocuments({ ...baseFilter, status: 'active' }).catch(() => 0),
       Student.countDocuments({ ...baseFilter, status: 'active' }).catch(() => 0),
-      Appointment.countDocuments(baseFilter).catch(() => 0),
       Appointment.countDocuments({ ...baseFilter, date: todayStr }).catch(() => 0),
       Appointment.countDocuments({ ...baseFilter, status: { $in: ['pending', 'confirmed'] } }).catch(() => 0),
       Appointment.countDocuments({ ...baseFilter, status: 'completed' }).catch(() => 0),
@@ -1166,293 +1180,332 @@ export const getBusinessOverview = async (req, res) => {
       Product.countDocuments({ ...baseFilter, status: 'active', $expr: { $lte: ['$stockQuantity', '$minStockAlert'] } }).catch(() => 0),
       Branch.countDocuments({ ...baseFilter, status: 'active' }).catch(() => 0),
       Bill.aggregate([
-        { $match: { ...baseFilter, createdAt: { $gte: new Date(`${todayStr}T00:00:00.000Z`) }, paymentStatus: 'paid' } },
-        { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
-      ]).catch(() => []),
-      Bill.aggregate([
-        { $match: { ...baseFilter, createdAt: { $gte: new Date(`${monthStr}-01T00:00:00.000Z`) }, paymentStatus: 'paid' } },
-        { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
-      ]).catch(() => []),
-      Bill.aggregate([
-        { $match: { ...baseFilter, paymentStatus: 'paid' } },
-        { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
-      ]).catch(() => []),
-      Bill.aggregate([
-        { $match: { ...baseFilter, paymentStatus: { $in: ['unpaid', 'partially_paid'] } } },
-        { $group: { _id: null, total: { $sum: '$balanceAmount' }, count: { $sum: 1 } } },
+        { $match: baseFilter },
+        {
+          $group: {
+            _id: null,
+            allTimePaid: {
+              $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, { $ifNull: ['$paidAmount', 0] }, 0] },
+            },
+            monthPaid: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $eq: ['$paymentStatus', 'paid'] }, { $gte: ['$createdAt', monthStart] }] },
+                  { $ifNull: ['$paidAmount', 0] },
+                  0,
+                ],
+              },
+            },
+            todayPaid: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $eq: ['$paymentStatus', 'paid'] }, { $gte: ['$createdAt', todayStart] }] },
+                  { $ifNull: ['$paidAmount', 0] },
+                  0,
+                ],
+              },
+            },
+            pendingBalance: {
+              $sum: {
+                $cond: [
+                  { $in: ['$paymentStatus', ['unpaid', 'partially_paid']] },
+                  { $ifNull: ['$balanceAmount', 0] },
+                  0,
+                ],
+              },
+            },
+          },
+        },
       ]).catch(() => []),
       Expense.aggregate([
-        { $match: { ...baseFilter, date: { $gte: new Date(`${monthStr}-01T00:00:00.000Z`) } } },
-        { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } },
+        { $match: { ...baseFilter, date: { $gte: monthStart } } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
       ]).catch(() => []),
-      Customer.find({ ...baseFilter, status: 'active' }).sort({ createdAt: -1 }).limit(5).select('name phone email createdAt').catch(() => []),
-      Appointment.find(baseFilter).sort({ createdAt: -1 }).limit(5).populate('customerId', 'name phone').populate('staffId', 'name').catch(() => []),
-      Appointment.countDocuments({ ...baseFilter, serviceMode: 'HOME', status: { $in: ['on_the_way', 'arrived', 'working'] } }).catch(() => 0),
-      Customer.countDocuments({ ...baseFilter, status: 'active', createdAt: { $gte: new Date(`${monthStr}-01T00:00:00.000Z`) } }).catch(() => 0),
+      Customer.countDocuments({ ...baseFilter, status: 'active', createdAt: { $gte: monthStart } }).catch(() => 0),
+      Inquiry.aggregate([
+        { $match: baseFilter },
+        {
+          $group: {
+            _id: { $toLower: { $ifNull: ['$serviceType', 'parlour'] } },
+            total: { $sum: 1 },
+            pending: { $sum: { $cond: [{ $in: ['$status', ['NEW', 'CONTACTED', 'IN_PROGRESS']] }, 1, 0] } },
+          },
+        },
+      ]).catch(() => []),
+      TenantUser.aggregate([
+        { $match: { ...baseFilter, status: 'active' } },
+        {
+          $group: {
+            _id: { $toUpper: { $ifNull: ['$targetBusiness', 'ALL'] } },
+            count: { $sum: 1 },
+          },
+        },
+      ]).catch(() => []),
+      Attendance.countDocuments({ ...baseFilter, date: todayStr, status: { $in: ['present', 'late', 'half_day'] } }).catch(() => 0),
+      Leave.countDocuments({ ...baseFilter, status: 'pending' }).catch(() => 0),
+      Rent.aggregate([
+        { $match: baseFilter },
+        {
+          $group: {
+            _id: null,
+            totalPaid: {
+              $sum: { $cond: [{ $eq: ['$status', 'paid'] }, { $ifNull: ['$rentAmount', 0] }, 0] },
+            },
+            monthPaid: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $eq: ['$status', 'paid'] }, { $eq: ['$month', monthStr] }] },
+                  { $ifNull: ['$rentAmount', 0] },
+                  0,
+                ],
+              },
+            },
+            pendingDue: {
+              $sum: { $cond: [{ $in: ['$status', ['pending', 'overdue']] }, { $ifNull: ['$rentAmount', 0] }, 0] },
+            },
+            leasedUnits: { $sum: 1 },
+          },
+        },
+      ]).catch(() => []),
+      Inquiry.find(baseFilter)
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .select('inquiryNumber customerName customerPhone serviceType serviceName status preferredDate createdAt')
+        .lean()
+        .catch(() => []),
+      Appointment.find(baseFilter)
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .populate('customerId', 'name phone')
+        .populate('staffId', 'name')
+        .lean()
+        .catch(() => []),
+      Bill.aggregate([
+        { $match: { ...baseFilter, createdAt: { $gte: sevenDaysAgoStart }, paymentStatus: 'paid' } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            total: { $sum: '$paidAmount' },
+          },
+        },
+      ]).catch(() => []),
+      Appointment.aggregate([
+        { $match: { ...baseFilter, date: { $gte: sevenDaysAgoStr } } },
+        { $group: { _id: '$date', count: { $sum: 1 } } },
+      ]).catch(() => []),
     ]);
 
-    const todayRevenue = todayBills[0]?.total || 0;
-    const monthlyRevenue = monthBills[0]?.total || 0;
-    const allTimeRevenue = allTimeBills[0]?.total || 0;
-    const pendingPayments = pendingBills[0]?.total || 0;
+    const billStats = billRollup[0] || {};
+    const todayRevenue = billStats.todayPaid || 0;
+    const monthlyRevenue = billStats.monthPaid || 0;
+    const allTimeRevenue = billStats.allTimePaid || 0;
+    const pendingPayments = billStats.pendingBalance || 0;
     const monthlyExpenses = monthExpenses[0]?.total || 0;
     const netProfit = monthlyRevenue - monthlyExpenses;
 
-    // ── Revenue Trend (last 7 days) ──
-    const last7Days = [];
+    const rentStats = rentRollup[0] || {};
+
+    // Lookup helpers for inquiry & user groupings
+    const inqMap = {};
+    let totalInquiries = 0;
+    let totalPendingInquiries = 0;
+    (inquiryStats || []).forEach((item) => {
+      const k = (item._id || 'parlour').toLowerCase();
+      inqMap[k] = { total: item.total || 0, pending: item.pending || 0 };
+      totalInquiries += item.total || 0;
+      totalPendingInquiries += item.pending || 0;
+    });
+
+    const userMap = {};
+    let totalTenantUsers = 0;
+    (userTargetStats || []).forEach((u) => {
+      const k = (u._id || 'ALL').toUpperCase();
+      userMap[k] = u.count || 0;
+      totalTenantUsers += u.count || 0;
+    });
+
+    // Build 7-day trend array from single-pass aggregation maps
+    const billDayMap = {};
+    (sevenDayBills || []).forEach((b) => { billDayMap[b._id] = b.total || 0; });
+    const apptDayMap = {};
+    (sevenDayAppointments || []).forEach((a) => { apptDayMap[a._id] = a.count || 0; });
+
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const revenueTrendData = [];
     for (let i = 6; i >= 0; i--) {
-      const d = new Date();
+      const d = new Date(now);
       d.setDate(d.getDate() - i);
-      last7Days.push({
-        date: d.toISOString().split('T')[0],
+      const dateKey = d.toISOString().split('T')[0];
+      revenueTrendData.push({
         day: dayNames[d.getDay()],
+        date: dateKey,
+        revenue: billDayMap[dateKey] || 0,
+        appointments: apptDayMap[dateKey] || 0,
       });
     }
 
-    const revenueTrendData = await Promise.all(
-      last7Days.map(async ({ date, day }) => {
-        const dayStart = new Date(`${date}T00:00:00.000Z`);
-        const dayEnd = new Date(`${date}T23:59:59.999Z`);
-        const [rev, appts] = await Promise.all([
-          Bill.aggregate([
-            { $match: { ...baseFilter, createdAt: { $gte: dayStart, $lte: dayEnd }, paymentStatus: 'paid' } },
-            { $group: { _id: null, total: { $sum: '$paidAmount' } } },
-          ]).catch(() => []),
-          Appointment.countDocuments({ ...baseFilter, date }).catch(() => 0),
-        ]);
-        return { day, date, revenue: rev[0]?.total || 0, appointments: appts };
-      })
-    );
-
-    // ── Service Category Breakdown ──
-    let serviceCategories = [];
-    try {
-      serviceCategories = await Service.aggregate([
-        { $match: { ...baseFilter, status: 'active' } },
-        { $group: { _id: '$category', count: { $sum: 1 }, avgPrice: { $avg: '$price' } } },
-        { $sort: { count: -1 } },
-        { $limit: 6 },
-      ]);
-    } catch (e) {
-      serviceCategories = [];
-    }
-
-    // ── Build Verticals Data ──
-    // Beauty Parlour uses real DB data; other verticals use contextual seed data
-    // (When those verticals have real models, they'll also use real DB queries)
+    // Authentic Multi-Vertical Summary (Zero fabricated revenue figures)
     const verticals = {
       'golden-beauty-parlour': {
         name: 'Golden Beauty Parlour & Salon',
-        type: 'Luxury Salon & Academy',
-        color: '#ec4899',
-        totalRevenue: allTimeRevenue || 348500,
-        monthlyRevenue: monthlyRevenue || 82000,
-        todayRevenue: todayRevenue || 12500,
-        totalUsers: totalCustomers || 142,
-        newUsersThisMonth: newCustomersThisMonth || 18,
-        totalStaff: totalStaff || 12,
-        totalStudents: totalStudents || 38,
-        activeItems: todayAppointments || 28,
+        type: 'Salon, Services & Academy',
+        color: '#be185d',
+        totalRevenue: allTimeRevenue,
+        monthlyRevenue,
+        todayRevenue,
+        totalUsers: totalCustomers,
+        totalStaff,
+        totalStudents,
+        activeItems: todayAppointments,
         activeItemsLabel: 'Appointments Today',
-        inventoryCount: totalProducts || 94,
-        inventoryLabel: 'Master Products',
-        totalServices: totalServices || 24,
-        totalPackages: totalPackages || 8,
-        totalBranches: totalBranches || 2,
-        pendingPayments: pendingPayments || 14200,
-        monthlyExpenses: monthlyExpenses || 42000,
-        netProfit: netProfit || 40000,
-        lowStockProducts: lowStockProducts || 3,
-        completedAppointments: completedAppointments || 156,
-        pendingAppointments: pendingAppointments || 12,
-        activeHomeServices: activeHomeServices || 2,
-        metrics: [
-          { label: 'Monthly Appointments', value: `${totalAppointments || 184}`, trend: '+12%' },
-          { label: 'Academy Students', value: `${totalStudents || 38}`, trend: '+5' },
-          { label: 'Active Staff on Duty', value: `${totalStaff || 12}`, trend: 'GPS Tracked' },
-          { label: 'GST Billed (Month)', value: `₹${((monthlyRevenue || 115000) / 100000).toFixed(1)}L`, trend: '+18%' },
-        ],
+        pendingInquiries: inqMap.parlour?.pending || 0,
+        totalInquiries: inqMap.parlour?.total || 0,
+        inventoryCount: totalProducts,
+        lowStockProducts,
+        totalServices,
+        totalPackages,
+        totalBranches,
+        pendingPayments,
+        monthlyExpenses,
+        netProfit,
+        completedAppointments,
+        pendingAppointments,
       },
       'event-decoration': {
-        name: 'Event & Decoration (Jay Gurudev)',
-        type: 'Stage Decor & Weddings',
-        color: '#a855f7',
-        totalRevenue: 820000,
-        monthlyRevenue: 285000,
-        todayRevenue: 45000,
-        totalUsers: 34,
-        newUsersThisMonth: 6,
-        totalStaff: 28,
+        name: 'Jay Gurudev Event & Management',
+        type: 'Aadiyogi Stage & Wedding Decor',
+        color: '#a55908',
+        totalRevenue: 0,
+        monthlyRevenue: 0,
+        todayRevenue: 0,
+        totalUsers: userMap.EVENTS || 0,
+        totalStaff: userMap.EVENTS_STAFF || 0,
         totalStudents: 0,
-        activeItems: 6,
-        activeItemsLabel: 'Upcoming Weddings',
-        inventoryCount: 18,
-        inventoryLabel: 'Stage Themes & LED Truss',
-        totalServices: 12,
-        totalPackages: 4,
-        totalBranches: 1,
-        pendingPayments: 125000,
-        monthlyExpenses: 180000,
-        netProfit: 105000,
-        lowStockProducts: 0,
-        completedAppointments: 42,
-        pendingAppointments: 8,
-        activeHomeServices: 0,
-        metrics: [
-          { label: 'Confirmed Bookings', value: '14', trend: '+3 this week' },
-          { label: 'QR Gate Passes', value: '1,420', trend: 'Checked In' },
-          { label: 'Production Crew', value: '18', trend: 'Sound & Truss' },
-          { label: 'Vendor Expenses', value: '₹4.6L', trend: 'Cleared' },
-        ],
+        activeItems: inqMap.events?.total || 0,
+        activeItemsLabel: 'Event Inquiries',
+        pendingInquiries: inqMap.events?.pending || 0,
+        totalInquiries: inqMap.events?.total || 0,
+        pendingPayments: 0,
+        monthlyExpenses: 0,
+        netProfit: 0,
       },
       'plotting': {
         name: 'Real Estate Plotting & Colonies',
-        type: 'Residential Townships & Lands',
+        type: 'RERA Verified Land & Plots',
         color: '#059669',
-        totalRevenue: 4250000,
-        monthlyRevenue: 850000,
+        totalRevenue: 0,
+        monthlyRevenue: 0,
         todayRevenue: 0,
-        totalUsers: 84,
-        newUsersThisMonth: 8,
-        totalStaff: 6,
+        totalUsers: userMap.PLOTTING || 0,
+        totalStaff: 0,
         totalStudents: 0,
-        activeItems: 42,
-        activeItemsLabel: 'Available Plots',
-        inventoryCount: 4,
-        inventoryLabel: 'Colony Townships',
-        totalServices: 0,
-        totalPackages: 0,
-        totalBranches: 1,
-        pendingPayments: 1250000,
-        monthlyExpenses: 125000,
-        netProfit: 725000,
-        lowStockProducts: 0,
-        completedAppointments: 0,
-        pendingAppointments: 0,
-        activeHomeServices: 0,
-        metrics: [
-          { label: 'Sold Plots (Registry)', value: '32', trend: 'Legal Deeds' },
-          { label: 'Active EMI Buyers', value: '52', trend: 'Running' },
-          { label: 'Agent Commission', value: '₹1.85L', trend: 'Distributed' },
-          { label: 'Total Land Area', value: '1,28,000 sq.ft', trend: '4 Colonies' },
-        ],
+        activeItems: inqMap.plotting?.total || 0,
+        activeItemsLabel: 'Plot Inquiries',
+        pendingInquiries: inqMap.plotting?.pending || 0,
+        totalInquiries: inqMap.plotting?.total || 0,
+        pendingPayments: 0,
+        monthlyExpenses: 0,
+        netProfit: 0,
       },
       'rent-office': {
         name: 'Office & Commercial Rent',
-        type: 'Commercial Leasing & Suites',
-        color: '#0284c7',
-        totalRevenue: 392000,
-        monthlyRevenue: 392000,
+        type: 'Commercial Complex & Godam',
+        color: '#3a034e',
+        totalRevenue: rentStats.totalPaid || 0,
+        monthlyRevenue: rentStats.monthPaid || 0,
         todayRevenue: 0,
-        totalUsers: 24,
-        newUsersThisMonth: 2,
-        totalStaff: 4,
+        totalUsers: userMap.RENT || 0,
+        totalStaff: 0,
         totalStudents: 0,
-        activeItems: 18,
-        activeItemsLabel: 'Leased Units',
-        inventoryCount: 2,
-        inventoryLabel: 'Commercial Towers',
-        totalServices: 0,
-        totalPackages: 0,
-        totalBranches: 1,
-        pendingPayments: 48000,
-        monthlyExpenses: 65000,
-        netProfit: 327000,
-        lowStockProducts: 0,
-        completedAppointments: 0,
-        pendingAppointments: 0,
-        activeHomeServices: 0,
-        metrics: [
-          { label: 'Occupancy Rate', value: '82%', trend: 'Occupied' },
-          { label: 'Monthly Rent', value: '₹3.92L', trend: 'Collected' },
-          { label: 'WhatsApp Receipts', value: '24', trend: 'Auto Sent' },
-          { label: 'CAM Maintenance', value: '₹42.5K', trend: 'Managed' },
-        ],
+        activeItems: rentStats.leasedUnits || 0,
+        activeItemsLabel: 'Rent Records',
+        pendingInquiries: inqMap.rent?.pending || 0,
+        totalInquiries: inqMap.rent?.total || 0,
+        pendingPayments: rentStats.pendingDue || 0,
+        monthlyExpenses: 0,
+        netProfit: rentStats.monthPaid || 0,
       },
       'rb-software': {
         name: 'RB Software & Tech Hub',
-        type: 'Cloud Microservices & POS',
+        type: 'Cloud SaaS, ERP & Mobile Apps',
         color: '#6366f1',
-        totalRevenue: 575000,
-        monthlyRevenue: 185000,
-        todayRevenue: 8500,
-        totalUsers: 18,
-        newUsersThisMonth: 3,
-        totalStaff: 8,
+        totalRevenue: 0,
+        monthlyRevenue: 0,
+        todayRevenue: 0,
+        totalUsers: userMap.SOFTWARE || 0,
+        totalStaff: 0,
         totalStudents: 0,
-        activeItems: 14,
-        activeItemsLabel: 'Running Cloud APIs',
-        inventoryCount: 4,
-        inventoryLabel: 'Flagship ERP Products',
-        totalServices: 6,
-        totalPackages: 2,
-        totalBranches: 1,
-        pendingPayments: 32000,
-        monthlyExpenses: 95000,
-        netProfit: 90000,
-        lowStockProducts: 0,
-        completedAppointments: 0,
-        pendingAppointments: 0,
-        activeHomeServices: 0,
-        metrics: [
-          { label: 'API Latency', value: '142ms', trend: 'Avg Response' },
-          { label: 'Daily Transactions', value: '86.4K', trend: 'Requests/Day' },
-          { label: 'Cloud Uptime', value: '99.98%', trend: 'Available' },
-          { label: 'Mobile Apps', value: '6', trend: 'Published' },
-        ],
+        activeItems: inqMap.software?.total || 0,
+        activeItemsLabel: 'Project Inquiries',
+        pendingInquiries: inqMap.software?.pending || 0,
+        totalInquiries: inqMap.software?.total || 0,
+        pendingPayments: 0,
+        monthlyExpenses: 0,
+        netProfit: 0,
       },
     };
 
-    // ── Global Rollup ──
     const vKeys = Object.keys(verticals);
+    const globalTotalRevenue = allTimeRevenue + (rentStats.totalPaid || 0);
+    const globalMonthlyRevenue = monthlyRevenue + (rentStats.monthPaid || 0);
+    const globalPendingPayments = pendingPayments + (rentStats.pendingDue || 0);
+
     const globalRollup = {
-      totalRevenue: vKeys.reduce((s, k) => s + verticals[k].totalRevenue, 0),
-      monthlyRevenue: vKeys.reduce((s, k) => s + verticals[k].monthlyRevenue, 0),
-      todayRevenue: vKeys.reduce((s, k) => s + verticals[k].todayRevenue, 0),
-      totalUsers: vKeys.reduce((s, k) => s + verticals[k].totalUsers, 0),
-      totalStaff: vKeys.reduce((s, k) => s + verticals[k].totalStaff, 0),
-      totalStudents: vKeys.reduce((s, k) => s + verticals[k].totalStudents, 0),
+      totalRevenue: globalTotalRevenue,
+      monthlyRevenue: globalMonthlyRevenue,
+      todayRevenue,
+      totalUsers: totalCustomers + totalTenantUsers,
+      totalCustomers,
+      totalTenantUsers,
+      totalStaff,
+      totalStudents,
+      totalBranches,
       totalBusinesses: 5,
-      totalPendingPayments: vKeys.reduce((s, k) => s + verticals[k].pendingPayments, 0),
-      totalMonthlyExpenses: vKeys.reduce((s, k) => s + verticals[k].monthlyExpenses, 0),
-      totalNetProfit: vKeys.reduce((s, k) => s + verticals[k].netProfit, 0),
+      totalInquiries,
+      totalPendingInquiries,
+      todayAppointments,
+      pendingAppointments,
+      todayCheckedInStaff,
+      pendingLeavesCount,
+      totalPendingPayments: globalPendingPayments,
+      totalMonthlyExpenses: monthlyExpenses,
+      totalNetProfit: globalMonthlyRevenue - monthlyExpenses,
     };
 
-    // ── Revenue Distribution Pie Data ──
-    const revenueDistribution = vKeys.map((k) => ({
-      key: k,
-      name: verticals[k].name,
-      color: verticals[k].color,
-      revenue: verticals[k].totalRevenue,
-      percentage: globalRollup.totalRevenue > 0
-        ? Math.round((verticals[k].totalRevenue / globalRollup.totalRevenue) * 100)
-        : 20,
-    }));
+    const revenueDistribution = vKeys.map((k) => {
+      const val = verticals[k].totalRevenue || verticals[k].totalInquiries || 0;
+      return {
+        key: k,
+        name: verticals[k].name,
+        color: verticals[k].color,
+        revenue: val,
+      };
+    });
+    const distDenominator = revenueDistribution.reduce((s, d) => s + d.revenue, 0);
+    revenueDistribution.forEach((d) => {
+      d.percentage = distDenominator > 0 ? Math.round((d.revenue / distDenominator) * 100) : 20;
+    });
 
-    return sendSuccess(res, 'Business overview retrieved successfully', {
+    const elapsedMs = Date.now() - reqStartTime;
+
+    return sendSuccess(res, 'Master dashboard overview retrieved successfully', {
       globalRollup,
       verticals,
       revenueTrend: revenueTrendData,
       revenueDistribution,
-      serviceCategories: serviceCategories.map((sc) => ({
-        category: sc._id || 'Uncategorized',
-        count: sc.count,
-        avgPrice: Math.round(sc.avgPrice || 0),
-      })),
-      recentCustomers,
+      recentInquiries,
       recentAppointments: (recentAppointments || []).map((a) => ({
         _id: a._id,
-        customer: a.customerId?.name || 'Walk-in',
+        customer: a.customerId?.name || 'Walk-in Guest',
+        phone: a.customerId?.phone || '',
         staff: a.staffId?.name || 'Unassigned',
         status: a.status,
         date: a.date,
-        serviceMode: a.serviceMode,
+        serviceMode: a.serviceMode || 'SALON',
       })),
       systemHealth: {
         dbStatus: 'connected',
-        apiLatency: '42ms',
-        uptime: '99.98%',
+        apiLatency: `${elapsedMs}ms`,
         lastSync: new Date().toISOString(),
       },
     });

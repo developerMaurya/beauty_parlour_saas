@@ -311,7 +311,7 @@ export default function AdminStaffSalaryPage() {
       </div>
 
       {/* ── KPI Financial Overview ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
         <div
           style={{
             background: isLight ? '#ffffff' : 'rgba(30, 41, 59, 0.7)',
@@ -1043,7 +1043,7 @@ export default function AdminStaffSalaryPage() {
                 <button
                   type="submit"
                   style={{
-                    background: 'linear-gradient(135deg, #facc15, #eab308)',
+                    background: 'linear-gradient(135deg, #a55908 0%, #d97706 100%)',
                     color: '#0f172a',
                     border: 'none',
                     padding: '9px 20px',

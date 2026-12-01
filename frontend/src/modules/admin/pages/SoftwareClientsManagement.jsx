@@ -286,7 +286,7 @@ export default function SoftwareClientsManagement() {
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem' }}>
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '1.35rem' }}>
           <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>Annual Recurring Software Value (ARR)</span>
           <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#4f46e5', marginTop: 4 }}>
