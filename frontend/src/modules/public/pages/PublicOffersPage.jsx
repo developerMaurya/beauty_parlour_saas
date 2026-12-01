@@ -93,7 +93,7 @@ export default function PublicOffersPage() {
       {loading ? (
         <div style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>Loading parlour offers...</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '1.75rem' }}>
           {offers.map((off) => {
             const offId = off._id || off.id;
             const code = off.code || off.couponCode || 'BLOSSOM20';

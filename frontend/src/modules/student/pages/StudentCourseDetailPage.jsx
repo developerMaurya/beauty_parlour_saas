@@ -199,7 +199,7 @@ export default function StudentCourseDetailPage() {
 
       {/* Tab 1: Overview */}
       {activeTab === 'overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
           <div style={{ background: '#1e293b', padding: '24px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h3 style={{ margin: '0 0 16px', color: '#f8fafc' }}>Course Description & Goals</h3>
             <p style={{ color: '#cbd5e1', lineHeight: 1.6, fontSize: '14px' }}>

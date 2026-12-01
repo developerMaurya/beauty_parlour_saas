@@ -36,6 +36,7 @@ export function CustomerProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalPrompt, setAuthModalPrompt] = useState('');
+  const [authModalInitialView, setAuthModalInitialView] = useState('google_popup');
   const [pendingAction, setPendingAction] = useState(null);
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -574,15 +575,21 @@ export function CustomerProvider({ children }) {
   };
 
   // Auth Gate helpers
-  const openAuthModal = (callback = null, prompt = 'Sign in or register to complete your booking') => {
+  const openAuthModal = (
+    callback = null,
+    prompt = 'Sign in or register to complete your booking',
+    initialView = 'google_popup'
+  ) => {
     setPendingAction(() => callback);
     setAuthModalPrompt(prompt);
+    setAuthModalInitialView(initialView || 'google_popup');
     setAuthModalOpen(true);
   };
 
   const closeAuthModal = () => {
     setAuthModalOpen(false);
     setAuthModalPrompt('');
+    setAuthModalInitialView('google_popup');
   };
 
   // Profile Modal helpers
@@ -609,6 +616,7 @@ export function CustomerProvider({ children }) {
         logout,
         authModalOpen,
         authModalPrompt,
+        authModalInitialView,
         openAuthModal,
         closeAuthModal,
         profileModalOpen,

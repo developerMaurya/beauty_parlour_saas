@@ -346,12 +346,12 @@ export const TenantAdminLayout = () => {
     },
     {
       id: 'software',
-      title: 'Software & Media Services',
-      shortTitle: 'Software & Media Services',
+      title: 'RB Software & Tech Hub',
+      shortTitle: 'RB Software & Tech Hub',
       iconEmoji: '💻',
-      accentColor: '#38bdf8',
+      accentColor: '#be185d',
       badge: 'Software',
-      badgeBg: '#4338ca',
+      badgeBg: '#3a034e',
       items: [
         { label: 'Categories & Services', path: '/admin/rb-software?tab=categories', icon: Code2, badge: 'Catalog' },
         { label: 'Projects Portfolio', path: '/admin/rb-software?tab=projects', icon: Globe, badge: 'Projects' },
@@ -359,7 +359,6 @@ export const TenantAdminLayout = () => {
         { label: 'Computer Academy & Fees', path: '/admin/rb-software?tab=academy', icon: GraduationCap, badge: 'Academy' },
         { label: 'Internship CRM & Letters', path: '/admin/rb-software?tab=internship', icon: Award, badge: 'Interns' },
         { label: 'Trainers & Staff Payroll', path: '/admin/rb-software?tab=staff', icon: DollarSign, badge: 'Payroll' },
-        { label: 'Media & 4K Shoots', path: '/admin/media', icon: Camera, badge: 'Media' },
         { label: 'Software Clients', path: '/admin/software-clients', icon: Users, badge: 'Clients' },
       ],
     },
@@ -842,21 +841,22 @@ export const TenantAdminLayout = () => {
                 type="button"
                 onClick={() => navigate('/admin/customer-requests')}
                 style={{
-                  background: 'rgba(99, 102, 241, 0.25)',
-                  border: '1px solid rgba(99, 102, 241, 0.4)',
-                  color: '#ffffff',
+                  background: '#fdf4ff',
+                  border: '1px solid #d8b4fe',
+                  color: '#3a034e',
                   padding: '5px 10px',
                   borderRadius: '8px',
-                  fontSize: '11px',
+                  fontSize: '11.5px',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <MessageSquare size={13} />
-                <span>Requests</span>
+                <MessageSquare size={13} color="#7e22ce" />
+                <span className="hide-on-xs">Requests</span>
               </button>
 
               <div
@@ -865,7 +865,7 @@ export const TenantAdminLayout = () => {
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #c084fc 0%, #db2777 100%)',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #c9820f 100%)',
                   color: '#ffffff',
                   display: 'flex',
                   alignItems: 'center',
@@ -873,10 +873,10 @@ export const TenantAdminLayout = () => {
                   fontWeight: 900,
                   fontSize: '13px',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                  boxShadow: '0 2px 8px rgba(58, 3, 78, 0.25)',
                 }}
               >
-                A
+                {user?.name?.[0]?.toUpperCase() || 'A'}
               </div>
             </div>
           </header>

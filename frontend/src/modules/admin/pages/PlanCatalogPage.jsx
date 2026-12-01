@@ -1052,15 +1052,15 @@ export const PlanCatalogPage = ({ initialView }) => {
 
           {/* Sub-Services Data Table */}
           <div
+            className="responsive-table-wrap"
             style={{
               background: themeStyles.cardBg,
               borderRadius: '16px',
               border: `1px solid ${themeStyles.border}`,
-              overflow: 'hidden',
               boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ background: isLight ? '#f8fafc' : '#1e293b', borderBottom: `1px solid ${themeStyles.border}`, textAlign: 'left' }}>
                   <th style={{ padding: '14px 18px', fontWeight: '800', color: themeStyles.textPrimary, width: '60px' }}>#</th>
@@ -1257,7 +1257,7 @@ export const PlanCatalogPage = ({ initialView }) => {
           </div>
 
           {/* Plans Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', gap: '20px' }}>
             {filteredPlans.map((plan) => {
               const totalSessions = (plan.includedServices || []).reduce(
                 (sum, s) => sum + (Number(s.allowedUsage) || 0),

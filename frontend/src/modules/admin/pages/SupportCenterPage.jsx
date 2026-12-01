@@ -220,7 +220,7 @@ export const SupportCenterPage = () => {
           CHANNEL 1: SUPER ADMIN CONCIERGE HELP DESK
           ══════════════════════════════════════════════════════════════ */}
       {activeChannel === 'superadmin' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.5rem' }}>
           {/* Tickets Sidebar */}
           <div
             className="card"

@@ -700,7 +700,7 @@ export default function StudentCRMPage() {
       {activeTab === 'certificates' && (
         <div style={{ background: 'rgba(30, 41, 59, 0.7)', borderRadius: '18px', padding: '24px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
           <h3 style={{ margin: '0 0 14px 0', fontSize: '18px', fontWeight: 800 }}>📜 Verified Academy Credentials & Digital Vault</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
             <div
               style={{
                 background: 'linear-gradient(135deg, rgba(30, 27, 75, 0.8) 0%, rgba(49, 46, 129, 0.8) 100%)',

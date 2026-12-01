@@ -830,7 +830,7 @@ export default function PlatformDocsPage() {
                 <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '0 0 12px' }}>
                   3. Core Features & Capabilities
                 </h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1rem' }}>
                   {[
                     {
                       title: 'Live Staff GPS Radar (Satellite Mode)',

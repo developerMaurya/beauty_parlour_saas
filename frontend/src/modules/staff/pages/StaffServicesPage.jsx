@@ -297,7 +297,7 @@ export default function StaffServicesPage() {
         <>
           {/* TAB 1: Real DB Services */}
           {activeTab === 'services' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
               {filteredServices.length === 0 ? (
                 <div
                   style={{

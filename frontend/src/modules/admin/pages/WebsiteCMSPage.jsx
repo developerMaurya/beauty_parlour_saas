@@ -452,7 +452,7 @@ export const WebsiteCMSPage = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.25rem' }}>
             <div className="form-group">
               <label className="form-label">Salon / Academy Business Name *</label>
               <input
@@ -478,7 +478,7 @@ export const WebsiteCMSPage = () => {
           </div>
 
           {/* Logo & Favicon with Live Preview */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.25rem' }}>
             <div className="form-group">
               <label className="form-label">Brand Logo Image URL</label>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
@@ -1657,7 +1657,7 @@ export const WebsiteCMSPage = () => {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1rem' }}>
             {(websiteConfig.testimonials || []).map((t, idx) => (
               <div
                 key={t.id || idx}

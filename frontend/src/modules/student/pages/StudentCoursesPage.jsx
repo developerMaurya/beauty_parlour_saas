@@ -107,7 +107,7 @@ export default function StudentCoursesPage() {
       ) : courses.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>No courses found.</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
           {courses.map((course) => (
             <div
               key={course._id}

@@ -13,6 +13,7 @@ import GlobalCustomerProfileModal from './GlobalCustomerProfileModal.jsx';
 import {
   LogIn,
   User,
+  UserPlus,
   Calendar,
   LogOut,
   ChevronDown,
@@ -82,14 +83,14 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
                 padding: '4px 10px 4px 5px',
                 borderRadius: '999px',
                 background: dropdownOpen
-                  ? isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.12)'
+                  ? isLight ? '#fdf4ff' : 'rgba(255, 255, 255, 0.12)'
                   : isLight ? '#ffffff' : 'rgba(15, 23, 42, 0.75)',
                 border: dropdownOpen
-                  ? '1.5px solid #38bdf8'
-                  : isLight ? '1.5px solid #e2e8f0' : '1.5px solid rgba(255, 255, 255, 0.15)',
+                  ? '1.5px solid #be185d'
+                  : isLight ? '1.5px solid #e9d5ff' : '1.5px solid rgba(255, 255, 255, 0.18)',
                 boxShadow: dropdownOpen
-                  ? '0 0 0 3px rgba(56, 189, 248, 0.25), 0 4px 12px rgba(0, 0, 0, 0.15)'
-                  : '0 2px 8px rgba(0, 0, 0, 0.12)',
+                  ? '0 0 0 3px rgba(190, 24, 93, 0.14), 0 4px 12px rgba(58, 3, 78, 0.1)'
+                  : '0 2px 8px rgba(58, 3, 78, 0.08)',
                 cursor: 'pointer',
                 transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                 backdropFilter: 'blur(12px)',
@@ -116,7 +117,7 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
                       height: '32px',
                       borderRadius: '50%',
                       objectFit: 'cover',
-                      border: '1.5px solid #38bdf8',
+                      border: '1.5px solid #be185d',
                       display: 'block',
                     }}
                   />
@@ -128,14 +129,14 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
                     width: '32px',
                     height: '32px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                     color: '#ffffff',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 900,
                     fontSize: '13px',
                     letterSpacing: '0.02em',
-                    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.4)',
+                    boxShadow: '0 2px 8px rgba(131, 24, 67, 0.28)',
                   }}
                 >
                   {customer?.name ? customer.name.charAt(0).toUpperCase() : 'C'}
@@ -149,7 +150,7 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
                     width: '9px',
                     height: '9px',
                     background: '#22c55e',
-                    border: '2px solid #0f172a',
+                    border: isLight ? '2px solid #ffffff' : '2px solid #0f172a',
                     borderRadius: '50%',
                   }}
                 />
@@ -161,20 +162,20 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
                   style={{
                     fontSize: '12.5px',
                     fontWeight: 800,
-                    color: isLight ? '#0f172a' : '#f8fafc',
+                    color: isLight ? '#3a034e' : '#f8fafc',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  <span>Hi, {customer?.name ? customer.name.split(' ')[0] : 'Customer'}</span>
+                  <span>Hi, {customer?.name ? customer.name.split(' ')[0] : 'Guest'}</span>
                 </div>
                 <div
                   className="customer-chip-subtitle"
                   style={{
                     fontSize: '10px',
-                    color: activeCount > 0 ? '#38bdf8' : isLight ? '#64748b' : '#94a3b8',
+                    color: activeCount > 0 ? '#be185d' : isLight ? '#a55908' : '#94a3b8',
                     fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
@@ -185,7 +186,7 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
                   {activeCount > 0 ? (
                     <span>● {activeCount} Active</span>
                   ) : (
-                    <span>Customer Portal</span>
+                    <span>My Account</span>
                   )}
                 </div>
               </div>
@@ -670,28 +671,85 @@ export default function GlobalCustomerHeaderPill({ theme = 'dark' }) {
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => openAuthModal(null, 'Sign in or create an account to book and manage services')}
+          <div
             style={{
-              padding: '8px 18px',
-              borderRadius: '999px',
-              fontSize: '13px',
-              fontWeight: 800,
-              border: 'none',
-              background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-              color: '#ffffff',
-              cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '7px',
-              boxShadow: '0 4px 14px rgba(239, 68, 68, 0.35)',
-              transition: 'all 0.2s ease',
+              padding: '3px',
+              borderRadius: '999px',
+              background: isLight ? '#fdf8ff' : 'rgba(255, 255, 255, 0.08)',
+              border: isLight ? '1px solid #e9d5ff' : '1px solid rgba(255, 255, 255, 0.18)',
+              boxShadow: '0 2px 10px rgba(58, 3, 78, 0.06)',
+              gap: '2px',
             }}
           >
-            <LogIn size={15} />
-            <span>Sign In / Register</span>
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                openAuthModal(
+                  null,
+                  'Welcome back! Sign in to manage your bookings & personal account',
+                  'google_popup'
+                )
+              }
+              title="Sign In to your account"
+              style={{
+                padding: '5px clamp(8px, 1.4vw, 12px)',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 700,
+                border: 'none',
+                background: 'transparent',
+                color: isLight ? '#3a034e' : '#ffffff',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = isLight ? '#f5eaf9' : 'rgba(255,255,255,0.12)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+              }}
+            >
+              <User size={13} strokeWidth={2.2} />
+              <span>Sign In</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                openAuthModal(
+                  null,
+                  'Create your personal Kashi Service account in seconds',
+                  'register'
+                )
+              }
+              title="Register a new customer account"
+              style={{
+                padding: '5px clamp(8px, 1.5vw, 12px)',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 800,
+                border: 'none',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                color: '#ffffff',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                boxShadow: '0 2px 8px rgba(131, 24, 67, 0.25)',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <UserPlus size={12.5} strokeWidth={2.3} />
+              <span className="hide-on-xs">Register</span>
+            </button>
+          </div>
         )}
       </div>
 

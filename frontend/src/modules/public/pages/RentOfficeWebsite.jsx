@@ -52,6 +52,7 @@ import {
   Trees,
   Check,
   Search,
+  Menu,
 } from 'lucide-react';
 
 export default function RentOfficeWebsite() {
@@ -60,6 +61,7 @@ export default function RentOfficeWebsite() {
 
   // Active Tab: 'HOME' | 'PROJECTS' | 'SPACES' | 'AMENITIES' | 'GALLERY' | 'ABOUT' | 'CONTACT'
   const [activeTab, setActiveTab] = useState('HOME');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Modals
   const [bookModalOpen, setBookModalOpen] = useState(false);
@@ -194,94 +196,72 @@ export default function RentOfficeWebsite() {
           max-width: 1540px;
           margin-left: auto;
           margin-right: auto;
-          padding-left: clamp(1rem, 3.5vw, 2.5rem);
-          padding-right: clamp(1rem, 3.5vw, 2.5rem);
+          padding-left: clamp(0.85rem, 3vw, 2.5rem);
+          padding-right: clamp(0.85rem, 3vw, 2.5rem);
         }
         .prime-nav-links {
           display: flex;
           align-items: center;
           gap: 6px;
         }
-        @media (max-width: 1024px) {
+        .prime-mobile-btn {
+          display: none;
+        }
+        @media (max-width: 1120px) {
           .prime-nav-links {
-            display: none;
+            display: none !important;
+          }
+          .prime-mobile-btn {
+            display: inline-flex !important;
           }
         }
       `}</style>
 
-      {/* ── Top Ribbon (Matching Screenshot: +91 98765 43210, Varanasi, UP, Login/Register) ── */}
-      <div
-        style={{
-          background: '#0a192f',
-          color: '#cbd5e1',
-          padding: '8px 0',
-          fontSize: '12px',
-          fontWeight: 600,
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-        }}
-      >
-        <div className="kashioffice-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Phone size={13} color="#facc15" />
-              <span>+91 98765 43210</span>
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <MapPin size={13} color="#facc15" />
-              <span>Naibazar, Sathwa Road (Near Sarnath), Varanasi, UP</span>
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <span
-              onClick={() => navigate('/admin/login')}
-              style={{ cursor: 'pointer', color: '#facc15', fontWeight: 700 }}
-            >
-              Login / Register
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main Navigation Bar (Gold & Navy Luxury Theme) ── */}
+      {/* ── Main Navigation Bar (Luminous White & Kashi Royal Wine/Gold Theme) ── */}
       <nav
         style={{
-          background: '#0d1b2a',
-          color: '#ffffff',
-          padding: '0.85rem 0',
+          background: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+          color: '#3a034e',
+          padding: '0.75rem 0',
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+          borderBottom: '1px solid #f1e4f3',
+          boxShadow: '0 4px 20px rgba(58, 3, 78, 0.06)',
         }}
       >
-        <div className="kashioffice-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          {/* Brand Logo: Gold Skyscraper Gate + "Prime Plots / Kashi Office & Godam" */}
+        <div className="kashioffice-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+          {/* Brand Logo: Kashi Wine-Gold Square + "Prime Plots / Kashi Office & Godam" */}
           <div
-            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
-            onClick={() => setActiveTab('HOME')}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', minWidth: 0 }}
+            onClick={() => {
+              setActiveTab('HOME');
+              setMobileMenuOpen(false);
+            }}
           >
             <div
               style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, #facc15 0%, #eab308 100%)',
+                width: '38px',
+                height: '38px',
+                borderRadius: '11px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 55%, #be185d 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#0a192f',
-                boxShadow: '0 4px 14px rgba(250, 204, 21, 0.4)',
+                color: '#ffffff',
+                boxShadow: '0 4px 14px rgba(131, 24, 67, 0.25)',
                 flexShrink: 0,
               }}
             >
-              <Building2 size={24} />
+              <Building2 size={21} />
             </div>
-            <div>
-              <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#facc15', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 'clamp(1rem, 2vw, 1.3rem)', fontWeight: 900, color: '#3a034e', letterSpacing: '-0.02em', lineHeight: 1.1, whiteSpace: 'nowrap' }}>
                 Prime Plots
               </div>
-              <div style={{ fontSize: '9.5px', color: '#cbd5e1', fontWeight: 800, letterSpacing: '0.1em' }}>
+              <div className="hide-on-xs" style={{ fontSize: '9px', color: '#a55908', fontWeight: 800, letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>
                 OFFICE & GODAM • KASHI HUB
               </div>
             </div>
@@ -308,14 +288,15 @@ export default function RentOfficeWebsite() {
                   }}
                   style={{
                     padding: '8px 14px',
-                    borderRadius: '8px',
+                    borderRadius: '10px',
                     border: 'none',
-                    background: isActive ? '#facc15' : 'transparent',
-                    color: isActive ? '#0a192f' : '#cbd5e1',
-                    fontWeight: isActive ? 900 : 600,
+                    background: isActive ? 'linear-gradient(135deg, #3a034e 0%, #831843 100%)' : 'transparent',
+                    color: isActive ? '#ffffff' : '#52415c',
+                    fontWeight: isActive ? 800 : 600,
                     fontSize: '13px',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {tab.label}
@@ -324,68 +305,178 @@ export default function RentOfficeWebsite() {
             })}
           </div>
 
-          {/* Book Plot CTA Button & Main Page Button */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* Book Plot CTA Button, Main Home Button & Mobile Hamburger */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <button
               onClick={() => navigate('/')}
               style={{
-                padding: '8px 14px',
-                borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(250, 204, 21, 0.4)',
-                color: '#facc15',
+                padding: '7px clamp(8px, 1.8vw, 12px)',
+                borderRadius: '10px',
+                background: '#fdf4ff',
+                border: '1px solid #e9d5ff',
+                color: '#3a034e',
                 fontWeight: 800,
-                fontSize: '12.5px',
+                fontSize: '12px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
+                whiteSpace: 'nowrap',
               }}
-              title="Return to Master Platform Hub"
+              title="Back to Kashi Service Main Home Page"
             >
-              <Home size={14} />
-              <span>🏠 Main Page</span>
+              <Home size={14} color="#be185d" />
+              <span className="hide-on-xs">Main Home</span>
             </button>
 
             {/* Global Universal Customer Pill */}
-            <GlobalCustomerHeaderPill theme="dark" />
+            <GlobalCustomerHeaderPill theme="light" />
 
             <button
               onClick={() => {
                 setSelectedSpace('Commercial Hub - Ground Floor Godam');
                 setBookModalOpen(true);
               }}
+              className="hide-on-mobile"
               style={{
-                padding: '9px 20px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #facc15 0%, #eab308 100%)',
-                color: '#0a192f',
+                padding: '9px 18px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 55%, #a55908 100%)',
+                color: '#ffffff',
                 border: 'none',
-                fontWeight: 900,
-                fontSize: '13px',
+                fontWeight: 800,
+                fontSize: '12.5px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                boxShadow: '0 4px 14px rgba(250, 204, 21, 0.4)',
+                boxShadow: '0 6px 16px rgba(131, 24, 67, 0.22)',
+                whiteSpace: 'nowrap',
               }}
             >
               <span>Book Space</span>
               <ArrowRight size={14} />
             </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle Navigation Menu"
+              className="prime-mobile-btn"
+              style={{
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '38px',
+                height: '38px',
+                borderRadius: '10px',
+                background: '#fdf4ff',
+                border: '1px solid #e9d5ff',
+                color: '#3a034e',
+                cursor: 'pointer',
+              }}
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile & Tablet Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div
+            className="kashioffice-container"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+              paddingTop: '12px',
+              marginTop: '10px',
+              borderTop: '1px solid #f1e4f3',
+              background: '#ffffff',
+            }}
+          >
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                navigate('/');
+              }}
+              style={{
+                textAlign: 'left',
+                padding: '10px 14px',
+                borderRadius: '10px',
+                border: '1px solid #e9d5ff',
+                background: '#fdf4ff',
+                color: '#3a034e',
+                fontWeight: 800,
+                fontSize: '13.5px',
+                cursor: 'pointer',
+              }}
+            >
+              🏠 Back to Kashi Service Main Hub
+            </button>
+            {[
+              { id: 'HOME', label: '🏢 Home' },
+              { id: 'PROJECTS', label: '📐 Projects / Floors' },
+              { id: 'SPACES', label: '🏬 Plots / Spaces' },
+              { id: 'AMENITIES', label: '⚡ Amenities' },
+              { id: 'GALLERY', label: '📸 Gallery' },
+              { id: 'ABOUT', label: '🏛️ About Us' },
+              { id: 'CONTACT', label: '📞 Contact' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                style={{
+                  textAlign: 'left',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: activeTab === tab.id ? 'linear-gradient(135deg, #3a034e 0%, #831843 100%)' : '#fdf8ff',
+                  color: activeTab === tab.id ? '#ffffff' : '#4a3757',
+                  fontWeight: 700,
+                  fontSize: '13.5px',
+                  cursor: 'pointer',
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setSelectedSpace('Commercial Hub - Ground Floor Godam');
+                setBookModalOpen(true);
+              }}
+              style={{
+                padding: '11px 16px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 55%, #a55908 100%)',
+                color: '#ffffff',
+                border: 'none',
+                fontWeight: 800,
+                fontSize: '14px',
+                cursor: 'pointer',
+                marginTop: '4px',
+              }}
+            >
+              📅 Book Commercial Space Now
+            </button>
+          </div>
+        )}
       </nav>
 
-      {/* ── Hero Section (Matching Left Screenshot: Grand Gate & Commercial Building) ── */}
+      {/* ── Hero Section (Luminous Ivory & Kashi Royal Wine/Gold Palette) ── */}
       <section
         style={{
-          background: 'linear-gradient(135deg, #0d1b2a 0%, #1b263b 60%, #0d1b2a 100%)',
-          color: '#ffffff',
+          background: 'linear-gradient(180deg, #fffdfa 0%, #fdf4ff 60%, #ffffff 100%)',
+          color: '#2e1039',
           padding: 'clamp(3rem, 5vw, 5rem) 0',
           position: 'relative',
           overflow: 'hidden',
-          borderBottom: '1px solid rgba(250, 204, 21, 0.2)',
+          borderBottom: '1px solid #f1e4f3',
         }}
       >
         <div className="kashioffice-container">
@@ -398,27 +489,27 @@ export default function RentOfficeWebsite() {
             }}
           >
             <div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: '999px', background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', fontSize: '11px', fontWeight: 800, marginBottom: '1.25rem' }}>
-                <Sparkles size={14} />
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 14px', borderRadius: '999px', background: '#fef3c7', border: '1px solid #fde68a', color: '#92400e', fontSize: '11px', fontWeight: 800, marginBottom: '1.25rem' }}>
+                <Sparkles size={14} color="#a55908" />
                 <span>VARANASI PRIME ARTERIAL CORRIDOR • READY FOR RENT</span>
               </div>
-              <h1 style={{ fontSize: 'clamp(2.4rem, 4.5vw, 3.8rem)', fontWeight: 900, color: '#ffffff', lineHeight: 1.15, margin: '0 0 1rem', letterSpacing: '-0.025em' }}>
+              <h1 style={{ fontSize: 'clamp(2.4rem, 4.5vw, 3.8rem)', fontWeight: 900, color: '#3a034e', lineHeight: 1.15, margin: '0 0 1rem', letterSpacing: '-0.025em' }}>
                 Prime Commercial Hub <br />
-                <span style={{ color: '#facc15' }}>Your Dream Space, Our Priority</span>
+                <span style={{ color: '#a55908' }}>Your Dream Space, Our Priority</span>
               </h1>
-              <p style={{ fontSize: 'clamp(1rem, 1.5vw, 1.15rem)', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 1.75rem' }}>
-                Premium Office & Godam Commercial Complex for Rent in Varanasi. <strong>3 Entire Floors Available:</strong> Ground Floor Warehouse / Godam, 1st Floor Corporate Office, and 2nd Floor Executive Studio.
+              <p style={{ fontSize: 'clamp(1rem, 1.5vw, 1.15rem)', color: '#52415c', lineHeight: 1.6, margin: '0 0 1.75rem' }}>
+                Premium Office & Godam Commercial Complex for Rent in Varanasi. <strong style={{ color: '#3a034e' }}>3 Entire Floors Available:</strong> Ground Floor Warehouse / Godam, 1st Floor Corporate Office, and 2nd Floor Executive Studio.
               </p>
 
-              {/* 3 Checkpoints matching screenshot */}
+              {/* 3 Checkpoints */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '2rem' }}>
                 {[
                   'Prime Location (Near Naibazar, Sathwa Road & Sarnath Corridor)',
                   'Direct Owner Lease with 100% Verified Legal Documents',
                   'Modern Facilities: High Ceiling Godam, 3-Phase Power, Lift & Water',
                 ].map((pt, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '13.5px', color: '#e2e8f0', fontWeight: 600 }}>
-                    <CheckCircle2 size={18} color="#facc15" style={{ flexShrink: 0 }} />
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '13.5px', color: '#3f3149', fontWeight: 600 }}>
+                    <CheckCircle2 size={18} color="#be185d" style={{ flexShrink: 0 }} />
                     <span>{pt}</span>
                   </div>
                 ))}
@@ -433,17 +524,17 @@ export default function RentOfficeWebsite() {
                   }}
                   style={{
                     padding: '13px 26px',
-                    borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #facc15 0%, #eab308 100%)',
-                    color: '#0a192f',
-                    fontWeight: 900,
+                    borderRadius: '10px',
+                    background: 'linear-gradient(135deg, #3a034e 0%, #831843 55%, #a55908 100%)',
+                    color: '#ffffff',
+                    fontWeight: 800,
                     fontSize: '14px',
                     border: 'none',
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
-                    boxShadow: '0 6px 18px rgba(250, 204, 21, 0.4)',
+                    boxShadow: '0 8px 22px rgba(131, 24, 67, 0.24)',
                   }}
                 >
                   <span>Book Your Space</span>
@@ -454,25 +545,26 @@ export default function RentOfficeWebsite() {
                   onClick={() => setVideoModalOpen(true)}
                   style={{
                     padding: '13px 24px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    color: '#ffffff',
+                    borderRadius: '10px',
+                    background: '#ffffff',
+                    color: '#3a034e',
                     fontWeight: 800,
                     fontSize: '14px',
-                    border: '1.5px solid rgba(255, 255, 255, 0.25)',
+                    border: '1.5px solid #e9d5ff',
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
+                    boxShadow: '0 4px 12px rgba(58, 3, 78, 0.06)',
                   }}
                 >
-                  <Play size={15} fill="#facc15" color="#facc15" />
+                  <Play size={15} fill="#be185d" color="#be185d" />
                   <span>Watch Video</span>
                 </button>
               </div>
             </div>
 
-            {/* Right: Grand Commercial Entrance Gate matching screenshot */}
+            {/* Right: Grand Commercial Entrance Gate */}
             <div style={{ position: 'relative' }}>
               <img
                 src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80"
@@ -481,9 +573,9 @@ export default function RentOfficeWebsite() {
                   width: '100%',
                   height: 'clamp(280px, 40vw, 440px)',
                   objectFit: 'cover',
-                  borderRadius: '20px',
-                  boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
-                  border: '2px solid rgba(250, 204, 21, 0.4)',
+                  borderRadius: '22px',
+                  boxShadow: '0 20px 50px rgba(58, 3, 78, 0.14)',
+                  border: '2px solid #f3e8ff',
                 }}
               />
               <div
@@ -491,15 +583,15 @@ export default function RentOfficeWebsite() {
                   position: 'absolute',
                   bottom: -15,
                   left: 20,
-                  background: '#0a192f',
-                  border: '1.5px solid #facc15',
+                  background: '#ffffff',
+                  border: '1.5px solid #f3e8ff',
                   padding: '10px 18px',
                   borderRadius: '12px',
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.4)',
+                  boxShadow: '0 10px 25px rgba(58, 3, 78, 0.12)',
                 }}
               >
-                <div style={{ fontSize: '12px', fontWeight: 900, color: '#facc15' }}>KASHI PRIME COMPLEX</div>
-                <div style={{ fontSize: '11px', color: '#94a3b8' }}>3 Floors Ready for Immediate Possession</div>
+                <div style={{ fontSize: '12px', fontWeight: 900, color: '#3a034e' }}>KASHI PRIME COMPLEX</div>
+                <div style={{ fontSize: '11px', color: '#a55908', fontWeight: 700 }}>3 Floors Ready for Immediate Possession</div>
               </div>
             </div>
           </div>
@@ -507,16 +599,16 @@ export default function RentOfficeWebsite() {
       </section>
 
       {/* ── Section: Our Projects / The 3 Available Floors ── */}
-      <section style={{ padding: 'clamp(3rem, 5vw, 4.5rem) 0', background: '#f8fafc' }}>
+      <section style={{ padding: 'clamp(3rem, 5vw, 4.5rem) 0', background: '#fffdfa' }}>
         <div className="kashioffice-container">
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: '#ca8a04', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            <span style={{ fontSize: '12px', fontWeight: 800, color: '#a55908', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
               OUR PROJECTS / AVAILABLE SPACES
             </span>
-            <h2 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.4rem)', fontWeight: 900, color: '#0d1b2a', margin: '6px 0 8px' }}>
+            <h2 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.4rem)', fontWeight: 900, color: '#3a034e', margin: '6px 0 8px' }}>
               Only 1 Prime Complex with 3 Dedicated Floors
             </h2>
-            <p style={{ fontSize: '14px', color: '#64748b', margin: 0 }}>
+            <p style={{ fontSize: '14px', color: '#52415c', margin: 0 }}>
               Ground Floor Godam + 1st Floor Office + 2nd Floor Studio. Available individually or as a combined building lease.
             </p>
           </div>
@@ -530,8 +622,8 @@ export default function RentOfficeWebsite() {
                   background: '#ffffff',
                   borderRadius: '20px',
                   overflow: 'hidden',
-                  border: floor.id === 'floor_combo' ? '2.5px solid #eab308' : '1px solid #e2e8f0',
-                  boxShadow: '0 6px 20px rgba(0,0,0,0.04)',
+                  border: floor.id === 'floor_combo' ? '2px solid #be185d' : '1px solid #f1e4f3',
+                  boxShadow: '0 6px 20px rgba(58, 3, 78, 0.05)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -546,10 +638,10 @@ export default function RentOfficeWebsite() {
                         position: 'absolute',
                         top: 12,
                         right: 12,
-                        background: floor.id === 'floor_combo' ? '#eab308' : '#0d1b2a',
-                        color: floor.id === 'floor_combo' ? '#0a192f' : '#facc15',
+                        background: floor.id === 'floor_combo' ? '#be185d' : '#3a034e',
+                        color: '#ffffff',
                         fontSize: '11px',
-                        fontWeight: 900,
+                        fontWeight: 800,
                         padding: '4px 12px',
                         borderRadius: '999px',
                       }}
@@ -561,7 +653,7 @@ export default function RentOfficeWebsite() {
                         position: 'absolute',
                         bottom: 12,
                         left: 12,
-                        background: 'rgba(0,0,0,0.7)',
+                        background: 'rgba(58, 3, 78, 0.85)',
                         color: '#fff',
                         fontSize: '11px',
                         fontWeight: 700,
@@ -574,23 +666,23 @@ export default function RentOfficeWebsite() {
                   </div>
 
                   <div style={{ padding: '1.25rem' }}>
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0d1b2a', margin: '0 0 6px', lineHeight: 1.3 }}>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#3a034e', margin: '0 0 6px', lineHeight: 1.3 }}>
                       {floor.title}
                     </h3>
-                    <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600, marginBottom: 12 }}>
+                    <div style={{ fontSize: '12.5px', color: '#6b5b76', fontWeight: 600, marginBottom: 12 }}>
                       📐 {floor.area}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
-                      <span style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0d1b2a' }}>{floor.rent}</span>
+                      <span style={{ fontSize: '1.45rem', fontWeight: 900, color: '#be185d' }}>{floor.rent}</span>
                       <span style={{ fontSize: '12px', color: '#94a3b8', textDecoration: 'line-through' }}>{floor.originalRent}</span>
                     </div>
 
                     {/* Features List */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
                       {floor.features.slice(0, 3).map((f, i) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: '12px', color: '#475569' }}>
-                          <Check size={14} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
+                        <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: '12px', color: '#4a3757' }}>
+                          <Check size={14} color="#be185d" style={{ flexShrink: 0, marginTop: 2 }} />
                           <span>{f}</span>
                         </div>
                       ))}
@@ -607,11 +699,11 @@ export default function RentOfficeWebsite() {
                     style={{
                       width: '100%',
                       padding: '11px',
-                      borderRadius: '8px',
-                      background: floor.id === 'floor_combo' ? 'linear-gradient(135deg, #facc15 0%, #eab308 100%)' : '#0d1b2a',
-                      color: floor.id === 'floor_combo' ? '#0a192f' : '#ffffff',
-                      border: 'none',
-                      fontWeight: 900,
+                      borderRadius: '10px',
+                      background: floor.id === 'floor_combo' ? 'linear-gradient(135deg, #3a034e 0%, #831843 55%, #a55908 100%)' : '#fdf4ff',
+                      color: floor.id === 'floor_combo' ? '#ffffff' : '#3a034e',
+                      border: floor.id === 'floor_combo' ? 'none' : '1px solid #e9d5ff',
+                      fontWeight: 800,
                       fontSize: '13px',
                       cursor: 'pointer',
                       display: 'flex',
@@ -630,11 +722,11 @@ export default function RentOfficeWebsite() {
         </div>
       </section>
 
-      {/* ── Section: Why Choose Us? (5 Cards + Side Banner matching screenshot) ── */}
+      {/* ── Section: Why Choose Us? ── */}
       <section style={{ padding: 'clamp(3rem, 5vw, 4.5rem) 0', background: '#ffffff' }}>
         <div className="kashioffice-container">
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-            <h2 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.4rem)', fontWeight: 900, color: '#0d1b2a', margin: '0 0 8px' }}>
+            <h2 style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.4rem)', fontWeight: 900, color: '#3a034e', margin: '0 0 8px' }}>
               Why Choose Us?
             </h2>
           </div>
@@ -652,10 +744,10 @@ export default function RentOfficeWebsite() {
                 <div
                   key={idx}
                   style={{
-                    background: '#f8fafc',
+                    background: '#fffdfa',
                     borderRadius: '16px',
                     padding: '1.5rem 1.25rem',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid #f1e4f3',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -663,20 +755,20 @@ export default function RentOfficeWebsite() {
                     gap: 12,
                   }}
                 >
-                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#fef08a', color: '#854d0e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#fdf4ff', color: '#be185d', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <ItemIcon size={24} />
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#0d1b2a' }}>{item.title}</div>
+                  <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#3a034e' }}>{item.title}</div>
                 </div>
               );
             })}
           </div>
 
-          {/* Invest Smart Grow Better Banner matching screenshot */}
+          {/* Invest Smart Grow Better Banner */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%)',
-              color: '#ffffff',
+              background: 'linear-gradient(135deg, #fff8fb 0%, #fffbeb 100%)',
+              color: '#3a034e',
               borderRadius: '20px',
               padding: 'clamp(1.75rem, 3.5vw, 2.5rem)',
               display: 'flex',
@@ -684,14 +776,15 @@ export default function RentOfficeWebsite() {
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: '1.5rem',
-              boxShadow: '0 12px 30px rgba(13, 27, 42, 0.2)',
+              border: '1.5px solid #f3e8ff',
+              boxShadow: '0 10px 26px rgba(58, 3, 78, 0.06)',
             }}
           >
             <div>
-              <h3 style={{ fontSize: 'clamp(1.4rem, 2.5vw, 1.8rem)', fontWeight: 900, margin: '0 0 6px', color: '#facc15' }}>
+              <h3 style={{ fontSize: 'clamp(1.4rem, 2.5vw, 1.8rem)', fontWeight: 900, margin: '0 0 6px', color: '#3a034e' }}>
                 Invest Smart, Grow Better
               </h3>
-              <p style={{ margin: 0, fontSize: '14px', color: '#cbd5e1' }}>
+              <p style={{ margin: 0, fontSize: '14px', color: '#52415c' }}>
                 Secure your corporate future with Kashi Prime Office & Godam Commercial Hub. Zero brokerage, direct lease.
               </p>
             </div>
@@ -702,10 +795,10 @@ export default function RentOfficeWebsite() {
               }}
               style={{
                 padding: '12px 26px',
-                borderRadius: '8px',
-                background: '#facc15',
-                color: '#0a192f',
-                fontWeight: 900,
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                color: '#ffffff',
+                fontWeight: 800,
                 fontSize: '13.5px',
                 border: 'none',
                 cursor: 'pointer',
@@ -717,11 +810,11 @@ export default function RentOfficeWebsite() {
         </div>
       </section>
 
-      {/* ── Section: Our Amenities (Horizontal Strip matching screenshot) ── */}
-      <section style={{ padding: '2.5rem 0', background: '#f8fafc', borderTop: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0' }}>
+      {/* ── Section: Our Amenities ── */}
+      <section style={{ padding: '2.5rem 0', background: '#fffdfa', borderTop: '1px solid #f1e4f3', borderBottom: '1px solid #f1e4f3' }}>
         <div className="kashioffice-container">
           <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-            <h3 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#0d1b2a', margin: 0 }}>Our Amenities</h3>
+            <h3 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#3a034e', margin: 0 }}>Our Amenities</h3>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem', textAlign: 'center' }}>
@@ -735,9 +828,9 @@ export default function RentOfficeWebsite() {
             ].map((am, i) => {
               const AmIcon = am.icon;
               return (
-                <div key={i} style={{ padding: '12px', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                  <AmIcon size={22} color="#ca8a04" style={{ margin: '0 auto 6px' }} />
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>{am.label}</div>
+                <div key={i} style={{ padding: '12px', background: '#ffffff', borderRadius: '12px', border: '1px solid #f1e4f3' }}>
+                  <AmIcon size={22} color="#be185d" style={{ margin: '0 auto 6px' }} />
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#3a034e' }}>{am.label}</div>
                 </div>
               );
             })}
@@ -745,13 +838,13 @@ export default function RentOfficeWebsite() {
         </div>
       </section>
 
-      {/* ── Section: Location Map matching screenshot ── */}
+      {/* ── Section: Location Map ── */}
       <section style={{ padding: '3.5rem 0', background: '#ffffff' }}>
         <div className="kashioffice-container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: 10 }}>
             <div>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0d1b2a', margin: '0 0 4px' }}>Location</h3>
-              <div style={{ fontSize: '12.5px', color: '#64748b' }}>Naibazar, Sathwa Road (near Sarnath), Varanasi - 221007</div>
+              <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#3a034e', margin: '0 0 4px' }}>Location</h3>
+              <div style={{ fontSize: '12.5px', color: '#52415c' }}>Naibazar, Sathwa Road (near Sarnath), Varanasi - 221007</div>
             </div>
             <a
               href="https://maps.google.com/?q=Naibazar+Sathwa+Road+Varanasi"
@@ -759,9 +852,9 @@ export default function RentOfficeWebsite() {
               rel="noreferrer"
               style={{
                 padding: '8px 16px',
-                borderRadius: '8px',
-                background: '#0d1b2a',
-                color: '#facc15',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                color: '#ffffff',
                 fontSize: '12.5px',
                 fontWeight: 800,
                 textDecoration: 'none',
@@ -775,7 +868,7 @@ export default function RentOfficeWebsite() {
             </a>
           </div>
 
-          <div style={{ height: '340px', width: '100%', borderRadius: '20px', overflow: 'hidden', border: '1.5px solid #e2e8f0' }}>
+          <div style={{ height: '340px', width: '100%', borderRadius: '20px', overflow: 'hidden', border: '1.5px solid #f1e4f3' }}>
             <iframe
               title="Kashi Commercial Office Location Map"
               src="https://maps.google.com/maps?q=Naibazar,+Sathwa+Road,+Varanasi,+Uttar+Pradesh&t=&z=14&ie=UTF8&iwloc=&output=embed"
@@ -789,22 +882,22 @@ export default function RentOfficeWebsite() {
         </div>
       </section>
 
-      {/* ── Footer Matching Screenshot ── */}
-      <footer style={{ background: '#0a192f', color: '#cbd5e1', padding: '3.5rem 0 2rem' }}>
+      {/* ── Footer ── */}
+      <footer style={{ background: '#fffdfa', color: '#52415c', borderTop: '1px solid #f1e4f3', padding: '3.5rem 0 2rem' }}>
         <div className="kashioffice-container">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '2.5rem', marginBottom: '2.5rem' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <Building2 size={24} color="#facc15" />
-                <span style={{ fontSize: '1.3rem', fontWeight: 900, color: '#facc15' }}>Prime Plots</span>
+                <Building2 size={24} color="#be185d" />
+                <span style={{ fontSize: '1.3rem', fontWeight: 900, color: '#3a034e' }}>Prime Plots</span>
               </div>
-              <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 1rem' }}>
+              <p style={{ fontSize: '13px', color: '#6b5b76', lineHeight: 1.6, margin: '0 0 1rem' }}>
                 Premium plotting, commercial office suites & heavy godam solutions in Varanasi. Built for your business future.
               </p>
             </div>
 
             <div>
-              <div style={{ fontWeight: 800, fontSize: '14px', color: '#ffffff', marginBottom: 12 }}>Quick Links</div>
+              <div style={{ fontWeight: 800, fontSize: '14px', color: '#3a034e', marginBottom: 12 }}>Quick Links</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '13px' }}>
                 <span style={{ cursor: 'pointer' }} onClick={() => setActiveTab('HOME')}>Home</span>
                 <span style={{ cursor: 'pointer' }} onClick={() => setActiveTab('PROJECTS')}>Projects / 3 Floors</span>
@@ -815,8 +908,8 @@ export default function RentOfficeWebsite() {
             </div>
 
             <div>
-              <div style={{ fontWeight: 800, fontSize: '14px', color: '#ffffff', marginBottom: 12 }}>Contact Us</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '13px', color: '#cbd5e1' }}>
+              <div style={{ fontWeight: 800, fontSize: '14px', color: '#3a034e', marginBottom: 12 }}>Contact Us</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '13px', color: '#52415c' }}>
                 <div>📞 +91 98765 43210</div>
                 <div>✉️ info@kashiservice.com</div>
                 <div>📍 Varanasi, Uttar Pradesh - 221007</div>
@@ -824,16 +917,16 @@ export default function RentOfficeWebsite() {
             </div>
 
             <div>
-              <div style={{ fontWeight: 800, fontSize: '14px', color: '#ffffff', marginBottom: 12 }}>Newsletter</div>
-              <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 10px' }}>Subscribe for latest commercial leasing updates.</p>
+              <div style={{ fontWeight: 800, fontSize: '14px', color: '#3a034e', marginBottom: 12 }}>Newsletter</div>
+              <p style={{ fontSize: '12px', color: '#6b5b76', margin: '0 0 10px' }}>Subscribe for latest commercial leasing updates.</p>
               <div style={{ display: 'flex', gap: 6 }}>
-                <input type="email" placeholder="Your Email" style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #334155', background: '#1e293b', color: '#fff', fontSize: '12px', flex: 1 }} />
-                <button style={{ padding: '8px 14px', borderRadius: '6px', background: '#facc15', color: '#0a192f', border: 'none', fontWeight: 900, fontSize: '12px', cursor: 'pointer' }}>Subscribe</button>
+                <input type="email" placeholder="Your Email" style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e9d5ff', background: '#ffffff', color: '#3a034e', fontSize: '12px', flex: 1 }} />
+                <button style={{ padding: '8px 14px', borderRadius: '8px', background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)', color: '#ffffff', border: 'none', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Subscribe</button>
               </div>
             </div>
           </div>
 
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, fontSize: '12px', color: '#64748b' }}>
+          <div style={{ borderTop: '1px solid #f1e4f3', paddingTop: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, fontSize: '12px', color: '#6b5b76' }}>
             <span>© 2026 Prime Plots (Kashi Commercial Hub). All Rights Reserved.</span>
             <div style={{ display: 'flex', gap: 16 }}>
               <span>Privacy Policy</span>
@@ -846,16 +939,16 @@ export default function RentOfficeWebsite() {
 
       {/* ── Booking / Site Visit Modal ── */}
       {bookModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(10, 25, 47, 0.75)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
-          <div style={{ background: '#ffffff', borderRadius: '20px', width: '100%', maxWidth: '460px', padding: '1.75rem', boxShadow: '0 20px 50px rgba(0,0,0,0.3)' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(58, 3, 78, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ background: '#ffffff', borderRadius: '20px', width: '100%', maxWidth: '460px', padding: '1.75rem', boxShadow: '0 20px 50px rgba(58, 3, 78, 0.25)', border: '1px solid #f1e4f3' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, color: '#0d1b2a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, color: '#3a034e' }}>
                   🏢 Schedule Site Visit
                 </h3>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>Kashi Prime Commercial Hub (Office & Godam)</div>
+                <div style={{ fontSize: '11px', color: '#a55908', fontWeight: 700 }}>Kashi Prime Commercial Hub (Office & Godam)</div>
               </div>
-              <button onClick={() => setBookModalOpen(false)} style={{ border: 'none', background: '#f1f5f9', borderRadius: '8px', padding: 6, cursor: 'pointer' }}>
+              <button onClick={() => setBookModalOpen(false)} style={{ border: 'none', background: '#fdf4ff', color: '#3a034e', borderRadius: '8px', padding: 6, cursor: 'pointer' }}>
                 <X size={18} />
               </button>
             </div>
@@ -863,15 +956,15 @@ export default function RentOfficeWebsite() {
             {bookingSuccess ? (
               <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                 <CheckCircle2 size={40} color="#16a34a" style={{ margin: '0 auto 10px' }} />
-                <h4 style={{ margin: '0 0 6px', fontWeight: 900, fontSize: '1.2rem', color: '#0f172a' }}>Site Visit Scheduled!</h4>
-                <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
+                <h4 style={{ margin: '0 0 6px', fontWeight: 900, fontSize: '1.2rem', color: '#3a034e' }}>Site Visit Scheduled!</h4>
+                <p style={{ fontSize: '13px', color: '#52415c', margin: 0 }}>
                   Thank you <strong>{bookingForm.name}</strong>. Our commercial leasing manager will call you on {bookingForm.phone} with gate entry pass & floor keys!
                 </p>
               </div>
             ) : (
               <form onSubmit={handleBookingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#3a034e', display: 'block', marginBottom: 4 }}>
                     Your Name / Company Name *
                   </label>
                   <input
@@ -880,12 +973,12 @@ export default function RentOfficeWebsite() {
                     placeholder="e.g. Ramesh Chandra (Chandra Logistics)"
                     value={bookingForm.name}
                     onChange={(e) => setBookingForm({ ...bookingForm, name: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e9d5ff', fontSize: '13px' }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#3a034e', display: 'block', marginBottom: 4 }}>
                     Phone Number (WhatsApp) *
                   </label>
                   <input
@@ -894,18 +987,18 @@ export default function RentOfficeWebsite() {
                     placeholder="+91 98765 43210"
                     value={bookingForm.phone}
                     onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e9d5ff', fontSize: '13px' }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#3a034e', display: 'block', marginBottom: 4 }}>
                     Select Floor Space
                   </label>
                   <select
                     value={selectedSpace || bookingForm.selectedFloor}
                     onChange={(e) => setSelectedSpace(e.target.value)}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e9d5ff', fontSize: '13px' }}
                   >
                     <option>Ground Floor Godam / Warehouse (₹35,000/mo - 2,200 sq.ft)</option>
                     <option>1st Floor Corporate Commercial Office (₹28,000/mo - 1,800 sq.ft)</option>
@@ -915,20 +1008,20 @@ export default function RentOfficeWebsite() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: 4 }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#3a034e', display: 'block', marginBottom: 4 }}>
                     Preferred Visit Date
                   </label>
                   <input
                     type="date"
                     value={bookingForm.visitDate}
                     onChange={(e) => setBookingForm({ ...bookingForm, visitDate: e.target.value })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #e9d5ff', fontSize: '13px' }}
                   />
                 </div>
 
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}>
-                  <button type="button" onClick={() => setBookModalOpen(false)} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}>Cancel</button>
-                  <button type="submit" style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: '#facc15', color: '#0a192f', fontWeight: 900, cursor: 'pointer' }}>Confirm Visit</button>
+                  <button type="button" onClick={() => setBookModalOpen(false)} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #e9d5ff', background: '#fff', color: '#3a034e', cursor: 'pointer' }}>Cancel</button>
+                  <button type="submit" style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}>Confirm Visit</button>
                 </div>
               </form>
             )}
@@ -938,15 +1031,15 @@ export default function RentOfficeWebsite() {
 
       {/* Video Modal */}
       {videoModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
-          <div style={{ background: '#0a192f', borderRadius: '16px', overflow: 'hidden', width: '100%', maxWidth: '640px', position: 'relative', border: '1.5px solid #facc15' }}>
-            <button onClick={() => setVideoModalOpen(false)} style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: '50%', padding: 6, cursor: 'pointer', zIndex: 10 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(58, 3, 78, 0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ background: '#ffffff', borderRadius: '18px', overflow: 'hidden', width: '100%', maxWidth: '640px', position: 'relative', border: '1.5px solid #e9d5ff', boxShadow: '0 24px 60px rgba(58, 3, 78, 0.25)' }}>
+            <button onClick={() => setVideoModalOpen(false)} style={{ position: 'absolute', top: 12, right: 12, background: '#fdf4ff', border: '1px solid #e9d5ff', color: '#3a034e', borderRadius: '50%', padding: 6, cursor: 'pointer', zIndex: 10 }}>
               <X size={20} />
             </button>
-            <div style={{ padding: '3.5rem 2rem', textAlign: 'center', color: '#fff' }}>
-              <Building2 size={50} color="#facc15" style={{ margin: '0 auto 1rem' }} />
-              <h3 style={{ margin: '0 0 8px', fontSize: '1.4rem', fontWeight: 900, color: '#facc15' }}>Kashi Prime Commercial Hub Drone Tour</h3>
-              <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>Showing Ground Floor Godam Shutter Entry, 1st Floor Corporate Office & 2nd Floor Executive Suite.</p>
+            <div style={{ padding: '3.5rem 2rem', textAlign: 'center', color: '#3a034e' }}>
+              <Building2 size={50} color="#be185d" style={{ margin: '0 auto 1rem' }} />
+              <h3 style={{ margin: '0 0 8px', fontSize: '1.4rem', fontWeight: 900, color: '#3a034e' }}>Kashi Prime Commercial Hub Virtual Walkthrough</h3>
+              <p style={{ color: '#52415c', fontSize: '13px', margin: 0 }}>Showing Ground Floor Godam Shutter Entry, 1st Floor Corporate Office & 2nd Floor Executive Suite.</p>
             </div>
           </div>
         </div>

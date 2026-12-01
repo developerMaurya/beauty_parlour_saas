@@ -85,7 +85,7 @@ export default function StudentMaterialsPage() {
           <div style={{ fontSize: '13px', marginTop: '4px' }}>Try adjusting your search criteria or check back once new modules unlock.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
           {filtered.map((mat, idx) => {
             const icon = mat.type === 'VIDEO' ? '🎥' : mat.type === 'IMAGE' ? '🖼️' : '📕';
             return (

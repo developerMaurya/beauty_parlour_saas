@@ -1632,7 +1632,7 @@ export function EventDecorationDashboard({ defaultTab }) {
           </div>
 
           {/* Hardware & Sculpture Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
             {inventory.map((inv) => (
               <div
                 key={inv.id}
@@ -2495,7 +2495,7 @@ Call: 76519 72973`;
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
                   gap: '1.25rem',
                 }}
               >
@@ -2995,7 +2995,7 @@ Call: 76519 72973`;
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 360px), 1fr))',
                   gap: '1.5rem',
                 }}
               >

@@ -644,7 +644,7 @@ export const RolePermissionPage = () => {
                 <span>GRANULAR MODULE PERMISSIONS (Click any access right to grant / revoke):</span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1rem' }}>
                 {Object.entries(groupedPermissions).map(([group, perms]) => {
                   const codes = perms.map((p) => p.code);
                   const isAllChecked = codes.every((c) => userActivePerms.includes(c) || userActivePerms.includes('*'));

@@ -24,11 +24,14 @@ import {
   Award,
   ChevronRight,
   ShoppingBag,
+  Menu,
+  X,
 } from 'lucide-react';
 
 export default function PublicLayout({ children }) {
   const [business, setBusiness] = useState(null);
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -103,7 +106,7 @@ export default function PublicLayout({ children }) {
         flexDirection: 'column',
       }}
     >
-      {/* Main Navigation Header (Clean White Luxury Beauty Parlour) */}
+      {/* Main Navigation Header (Clean Responsive White Luxury Brand) */}
       <header
         style={{
           position: 'sticky',
@@ -112,122 +115,229 @@ export default function PublicLayout({ children }) {
           background: 'rgba(255, 255, 255, 0.96)',
           backdropFilter: 'blur(20px)',
           borderBottom: '1px solid #f1e6ea',
-          padding: '0 32px',
-          height: '76px',
+          padding: '0.65rem clamp(14px, 3vw, 32px)',
+          minHeight: '68px',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
+          justifyContent: 'center',
           boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
         }}
       >
-        {/* Brand Logo & Name */}
         <div
-          style={{ display: 'flex', alignItems: 'center', gap: '14px', cursor: 'pointer' }}
-          onClick={() => navigate('/storefront')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            width: '100%',
+            maxWidth: '1440px',
+            margin: '0 auto',
+          }}
         >
+          {/* Brand Logo & Name */}
           <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #be185d 0%, #e11d48 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '22px',
-              boxShadow: '0 4px 14px rgba(190, 24, 93, 0.25)',
-              flexShrink: 0,
-              overflow: 'hidden',
-              color: '#ffffff',
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', minWidth: 0, flex: '1 1 auto' }}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              navigate('/storefront');
             }}
           >
-            <img
-              src={business?.websiteConfig?.logoUrl || '/kashi-logo.png'}
-              alt={businessName}
-              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-            />
-          </div>
-          <div>
             <div
               style={{
-                fontWeight: 900,
-                fontSize: '17px',
-                letterSpacing: '-0.02em',
-                color: '#0f172a',
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 12px rgba(58, 3, 78, 0.25)',
+                flexShrink: 0,
+                overflow: 'hidden',
+                color: '#ffffff',
+                padding: '3px',
+              }}
+            >
+              <img
+                src={business?.websiteConfig?.logoUrl || '/kashi-logo.png'}
+                alt={businessName}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#ffffff', borderRadius: '6px' }}
+              />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontWeight: 900,
+                  fontSize: 'clamp(14px, 2vw, 17px)',
+                  letterSpacing: '-0.02em',
+                  color: '#0f172a',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {businessName}
+              </div>
+              <div
+                className="hide-on-mobile"
+                style={{
+                  fontSize: '10.5px',
+                  color: '#831843',
+                  fontWeight: 700,
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  maxWidth: '340px',
+                }}
+              >
+                {tagline}
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Navigation Links (>= 1024px) */}
+          <nav className="hide-on-tablet-down" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {(business?.websiteConfig?.navMenu?.length > 0
+              ? business.websiteConfig.navMenu.filter((m) => m.isVisible !== false)
+              : [
+                  { label: 'Home', path: '/storefront' },
+                  { label: 'Services', path: '/services' },
+                  { label: 'Packages', path: '/packages' },
+                  { label: 'Offers', path: '/offers' },
+                  { label: 'Branches', path: '/branches' },
+                  { label: 'Academy', path: '/academy' },
+                  { label: 'About Us', path: '/about' },
+                  { label: 'Contact', path: '/contact' },
+                ]
+            ).map((nav) => (
+              <NavLink
+                key={nav.path}
+                to={nav.path}
+                end={nav.path === '/storefront'}
+                style={({ isActive }) => ({
+                  textDecoration: 'none',
+                  fontSize: '13px',
+                  fontWeight: isActive ? 700 : 500,
+                  color: isActive ? '#3a034e' : '#334155',
+                  padding: '6px 9px',
+                  borderRadius: '8px',
+                  background: isActive ? '#fdf4ff' : 'transparent',
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap',
+                })}
+              >
+                {nav.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Header Right Actions & Mobile Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <NavLink
+              to="/book"
+              className="hide-on-xs"
+              style={{
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '9px clamp(12px, 2vw, 20px)',
+                borderRadius: '10px',
+                fontSize: '13px',
+                fontWeight: 700,
+                boxShadow: '0 4px 14px rgba(58, 3, 78, 0.25)',
                 whiteSpace: 'nowrap',
               }}
             >
-              {businessName}
-            </div>
-            <div
+              Book Appointment
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle Navigation Menu"
+              className="show-on-tablet-down-inline"
               style={{
-                fontSize: '11px',
-                color: '#be185d',
-                fontWeight: 700,
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '38px',
+                height: '38px',
+                borderRadius: '10px',
+                background: '#fdf4ff',
+                border: '1px solid #e9d5ff',
+                color: '#3a034e',
+                cursor: 'pointer',
               }}
             >
-              {tagline}
-            </div>
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
 
-        {/* Primary Navigation Links */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-          {(business?.websiteConfig?.navMenu?.length > 0
-            ? business.websiteConfig.navMenu.filter((m) => m.isVisible !== false)
-            : [
-                { label: 'Home', path: '/storefront' },
-                { label: 'Services', path: '/services' },
-                { label: 'Packages', path: '/packages' },
-                { label: 'Offers', path: '/offers' },
-                { label: 'Branches', path: '/branches' },
-                { label: 'Academy', path: '/academy' },
-                { label: 'About Us', path: '/about' },
-                { label: 'Contact', path: '/contact' },
-              ]
-          ).map((nav) => (
-            <NavLink
-              key={nav.path}
-              to={nav.path}
-              end={nav.path === '/storefront'}
-              style={({ isActive }) => ({
-                textDecoration: 'none',
-                fontSize: '13.5px',
-                fontWeight: isActive ? 700 : 500,
-                color: isActive ? '#be185d' : '#334155',
-                padding: '6px 10px',
-                borderRadius: '8px',
-                background: isActive ? '#fff1f2' : 'transparent',
-                transition: 'all 0.15s ease',
-              })}
-            >
-              {nav.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* Header Right Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <NavLink
-            to="/book"
+        {/* Mobile & Tablet Slide-Down Drawer (< 1024px) */}
+        {mobileMenuOpen && (
+          <div
+            className="show-on-tablet-down"
             style={{
-              background: 'linear-gradient(135deg, #be185d 0%, #e11d48 100%)',
-              color: '#ffffff',
-              textDecoration: 'none',
-              padding: '10px 22px',
-              borderRadius: '10px',
-              fontSize: '13.5px',
-              fontWeight: 700,
-              boxShadow: '0 4px 14px rgba(190, 24, 93, 0.3)',
-              whiteSpace: 'nowrap',
-              transition: 'transform 0.15s ease',
+              flexDirection: 'column',
+              gap: '6px',
+              paddingTop: '12px',
+              marginTop: '10px',
+              borderTop: '1px solid #f1e6ea',
             }}
           >
-            Book Appointment
-          </NavLink>
-        </div>
+            {(business?.websiteConfig?.navMenu?.length > 0
+              ? business.websiteConfig.navMenu.filter((m) => m.isVisible !== false)
+              : [
+                  { label: '🏠 Home Storefront', path: '/storefront' },
+                  { label: '✨ Services', path: '/services' },
+                  { label: '🎁 Packages', path: '/packages' },
+                  { label: '🏷️ Offers', path: '/offers' },
+                  { label: '📍 Branches', path: '/branches' },
+                  { label: '🎓 Academy', path: '/academy' },
+                  { label: '🏛️ About Us', path: '/about' },
+                  { label: '📞 Contact', path: '/contact' },
+                ]
+            ).map((nav) => (
+              <NavLink
+                key={nav.path}
+                to={nav.path}
+                end={nav.path === '/storefront'}
+                onClick={() => setMobileMenuOpen(false)}
+                style={({ isActive }) => ({
+                  textDecoration: 'none',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  color: isActive ? '#ffffff' : '#0f172a',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: isActive ? 'linear-gradient(135deg, #3a034e, #831843)' : '#f8fafc',
+                  display: 'block',
+                })}
+              >
+                {nav.label}
+              </NavLink>
+            ))}
+            <NavLink
+              to="/book"
+              onClick={() => setMobileMenuOpen(false)}
+              style={{
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #a55908 100%)',
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '12px 16px',
+                borderRadius: '10px',
+                fontSize: '14px',
+                fontWeight: 800,
+                textAlign: 'center',
+                marginTop: '4px',
+              }}
+            >
+              📅 Book Appointment Now
+            </NavLink>
+          </div>
+        )}
       </header>
 
       {/* 3. Dynamic Secondary Sub-Header Navigation Ribbon */}
@@ -235,10 +345,10 @@ export default function PublicLayout({ children }) {
         style={{
           background: '#fff8fa',
           borderBottom: '1px solid #fce7f3',
-          padding: '8px 32px',
+          padding: '8px clamp(14px, 3vw, 32px)',
           display: 'flex',
           alignItems: 'center',
-          gap: '12px',
+          gap: '10px',
           overflowX: 'auto',
           scrollbarWidth: 'none',
         }}
@@ -306,7 +416,7 @@ export default function PublicLayout({ children }) {
       <main
         style={{
           flex: 1,
-          padding: '36px 32px',
+          padding: 'clamp(16px, 3vw, 36px) clamp(14px, 3vw, 32px)',
           maxWidth: '1440px',
           width: '100%',
           margin: '0 auto',
@@ -321,7 +431,7 @@ export default function PublicLayout({ children }) {
         style={{
           background: '#fdfaf8',
           borderTop: '1px solid #f1e6ea',
-          padding: '50px 32px 30px',
+          padding: 'clamp(32px, 5vw, 50px) clamp(16px, 3vw, 32px) 26px',
           marginTop: 'auto',
         }}
       >

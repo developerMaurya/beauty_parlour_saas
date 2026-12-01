@@ -77,11 +77,28 @@ export default function CustomerLayout() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#0a0d14', color: '#f8fafc', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
-      {/* Desktop Sidebar */}
+      {/* Mobile / Tablet Backdrop Overlay */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="cust-mobile-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 9998,
+          }}
+        />
+      )}
+
+      {/* Sidebar (Desktop fixed 280px, Mobile/Tablet drawer) */}
       <aside
+        className={`cust-sidebar ${mobileMenuOpen ? 'cust-sidebar-open' : ''}`}
         style={{
           width: '280px',
-          background: 'linear-gradient(180deg, rgba(17, 24, 39, 0.95) 0%, rgba(10, 13, 20, 0.98) 100%)',
+          maxWidth: '85vw',
+          background: 'linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, rgba(10, 13, 20, 0.99) 100%)',
           borderRight: '1px solid rgba(255, 255, 255, 0.08)',
           display: 'flex',
           flexDirection: 'column',
@@ -89,11 +106,35 @@ export default function CustomerLayout() {
           top: 0,
           bottom: 0,
           left: 0,
-          zIndex: 40,
+          zIndex: 9999,
+          transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
         {/* Brand Header */}
-        <div style={{ padding: '24px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+        <div style={{ padding: '20px 18px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="show-on-tablet-down-inline"
+            aria-label="Close Menu"
+            style={{
+              position: 'absolute',
+              top: '14px',
+              right: '14px',
+              width: '30px',
+              height: '30px',
+              borderRadius: '8px',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              color: '#ffffff',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              fontSize: '14px',
+            }}
+          >
+            ✕
+          </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div
               style={{
@@ -143,6 +184,7 @@ export default function CustomerLayout() {
                   <NavLink
                     key={item.path}
                     to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -248,79 +290,104 @@ export default function CustomerLayout() {
       </aside>
 
       {/* Main Content Viewport */}
-      <div style={{ flex: 1, marginLeft: '280px', display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <div className="cust-main-viewport" style={{ flex: 1, marginLeft: '280px', display: 'flex', flexDirection: 'column', minHeight: '100vh', minWidth: 0 }}>
         {/* Top Header */}
         <header
           style={{
-            height: '70px',
-            background: 'rgba(10, 13, 20, 0.8)',
+            height: '66px',
+            background: 'rgba(10, 13, 20, 0.88)',
             backdropFilter: 'blur(16px)',
             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '0 32px',
+            padding: '0 clamp(12px, 2.5vw, 32px)',
+            gap: '10px',
             position: 'sticky',
             top: 0,
             zIndex: 30,
           }}
         >
-          {/* Quick Active Service Tracker Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* Left: Hamburger + Quick Active Service Tracker Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: '1 1 auto' }}>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="cust-hamburger-btn"
+              aria-label="Open Menu"
+              style={{
+                display: 'none',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                color: '#ffffff',
+                borderRadius: '8px',
+                padding: '6px 10px',
+                fontSize: '18px',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              ☰
+            </button>
+
             {activeAppointment ? (
               <div
                 onClick={() => navigate(`/customer/appointments/${activeAppointment._id}/tracking`)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: '8px',
                   background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)',
                   border: '1px solid rgba(16, 185, 129, 0.3)',
-                  padding: '6px 14px',
+                  padding: '5px 12px',
                   borderRadius: '20px',
                   cursor: 'pointer',
+                  minWidth: 0,
+                  overflow: 'hidden',
                 }}
               >
-                <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 10px #10b981' }} />
-                <span style={{ fontSize: '12.5px', color: '#10b981', fontWeight: 600 }}>
-                  Active Appointment: {activeAppointment.scheduledStartTime} — {activeAppointment.status?.toUpperCase()}
+                <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 10px #10b981', flexShrink: 0 }} />
+                <span style={{ fontSize: '12px', color: '#10b981', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {activeAppointment.scheduledStartTime} — {activeAppointment.status?.toUpperCase()}
                 </span>
-                <span style={{ fontSize: '11px', color: '#94a3b8', textDecoration: 'underline' }}>Track Service →</span>
+                <span className="hide-on-mobile" style={{ fontSize: '11px', color: '#94a3b8', textDecoration: 'underline', whiteSpace: 'nowrap' }}>Track →</span>
               </div>
             ) : (
-              <div style={{ fontSize: '13px', color: '#64748b' }}>
-                Welcome back, <strong style={{ color: '#cbd5e1' }}>{customer?.name || 'Guest'}</strong>
+              <div style={{ fontSize: '13px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Welcome, <strong style={{ color: '#cbd5e1' }}>{customer?.name?.split(' ')?.[0] || 'Guest'}</strong>
               </div>
             )}
           </div>
 
           {/* Action Tools */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
             <NavLink
               to="/customer/book"
               style={{
                 background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
                 color: '#ffffff',
                 textDecoration: 'none',
-                padding: '9px 18px',
+                padding: '8px clamp(10px, 2vw, 18px)',
                 borderRadius: '10px',
-                fontSize: '13px',
-                fontWeight: 600,
+                fontSize: '12.5px',
+                fontWeight: 700,
                 boxShadow: '0 4px 14px rgba(236, 72, 153, 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
+                whiteSpace: 'nowrap',
               }}
             >
               <span>✨</span>
-              <span>Book Appointment</span>
+              <span className="hide-on-xs">Book</span>
+              <span className="hide-on-mobile">Appointment</span>
             </NavLink>
 
             <NavLink
               to="/customer/notifications"
               style={{
-                width: '40px',
-                height: '40px',
+                width: '38px',
+                height: '38px',
                 borderRadius: '10px',
                 background: 'rgba(255, 255, 255, 0.05)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -343,10 +410,35 @@ export default function CustomerLayout() {
         </header>
 
         {/* Content Body */}
-        <main style={{ flex: 1, padding: '32px' }}>
+        <main style={{ flex: 1, padding: 'clamp(14px, 2.5vw, 32px)', minWidth: 0 }}>
           <Outlet />
         </main>
       </div>
+
+      <style>{`
+        @media (max-width: 1023.98px) {
+          .cust-sidebar {
+            transform: translateX(-100%) !important;
+          }
+          .cust-sidebar.cust-sidebar-open {
+            transform: translateX(0) !important;
+          }
+          .cust-main-viewport {
+            margin-left: 0 !important;
+            width: 100% !important;
+          }
+          .cust-hamburger-btn {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+          }
+        }
+        @media (min-width: 1024px) {
+          .cust-mobile-backdrop {
+            display: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

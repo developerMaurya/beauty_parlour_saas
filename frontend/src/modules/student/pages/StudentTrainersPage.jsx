@@ -71,7 +71,7 @@ export default function StudentTrainersPage() {
           <div>Loading faculty directories...</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
           {trainers.map(tr => (
             <div
               key={tr._id}

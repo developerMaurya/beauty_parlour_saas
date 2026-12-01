@@ -195,7 +195,7 @@ export default function PublicAcademyPage() {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '2rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '2rem' }}>
           {displayCourses.map((c) => {
             const price = c.finalPrice || c.price;
             const originalPrice = c.price > price ? c.price : null;

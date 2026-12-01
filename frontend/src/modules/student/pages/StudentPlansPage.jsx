@@ -57,7 +57,7 @@ export default function StudentPlansPage() {
       </div>
 
       {/* Plans Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
         {plans.map((plan) => {
           const finalPrice = Math.max(0, plan.price - (plan.discount || 0));
           return (

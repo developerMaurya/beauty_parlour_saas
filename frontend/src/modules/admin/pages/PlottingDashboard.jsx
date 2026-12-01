@@ -1810,7 +1810,7 @@ export default function PlottingDashboard({ defaultTab }) {
             </div>
 
             {/* Plots Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
               {paginatedPlots.map((p) => {
                 const isAvail = p.status === 'AVAILABLE';
                 const isBooked = p.status === 'BOOKED';
@@ -2186,7 +2186,7 @@ export default function PlottingDashboard({ defaultTab }) {
             </div>
 
             {/* Media Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 360px), 1fr))', gap: '1.5rem' }}>
               {paginatedGallery.map((m) => {
                 const isYouTube = m.type === 'YOUTUBE';
 

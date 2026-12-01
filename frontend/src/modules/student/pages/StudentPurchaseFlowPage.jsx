@@ -360,7 +360,7 @@ export default function StudentPurchaseFlowPage() {
 
       {/* STEP 3: Order Review & Instant Checkout */}
       {step === 3 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '24px' }}>
           {/* Order Summary Column */}
           <div style={{ background: '#1e293b', padding: '24px', borderRadius: '14px', border: '1px solid #334155' }}>
             <h3 style={{ margin: '0 0 16px', color: '#f8fafc' }}>Review Order Details</h3>

@@ -79,11 +79,27 @@ export default function StudentLayout() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#0a0f1d', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      {/* Mobile/Tablet Backdrop Overlay */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="student-mobile-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 9998,
+          }}
+        />
+      )}
+
       {/* Sidebar Navigation */}
       <aside
         style={{
           width: '260px',
-          background: 'rgba(15, 23, 42, 0.95)',
+          maxWidth: '85vw',
+          background: 'rgba(15, 23, 42, 0.98)',
           backdropFilter: 'blur(16px)',
           borderRight: '1px solid rgba(255, 255, 255, 0.08)',
           display: 'flex',
@@ -92,37 +108,60 @@ export default function StudentLayout() {
           top: 0,
           bottom: 0,
           left: 0,
-          zIndex: 40,
+          zIndex: 9999,
           transform: mobileMenuOpen ? 'translateX(0)' : undefined,
-          transition: 'transform 0.3s ease',
+          transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
         className={mobileMenuOpen ? 'sidebar-open' : 'sidebar-desktop'}
       >
         {/* Brand Header */}
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
+        <div style={{ padding: '20px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #6366f1, #a855f7)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '20px',
+                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)',
+                flexShrink: 0,
+              }}
+            >
+              🎓
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: '700', fontSize: '16px', letterSpacing: '-0.3px', color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Student Portal
+              </div>
+              <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {studentProfile?.course || 'Beauty Academy'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="show-on-tablet-down-inline"
+            aria-label="Close Menu"
             style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #6366f1, #a855f7)',
-              display: 'flex',
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              color: '#fff',
+              borderRadius: '8px',
+              width: '30px',
+              height: '30px',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '20px',
-              boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)',
+              cursor: 'pointer',
+              flexShrink: 0,
             }}
           >
-            🎓
-          </div>
-          <div>
-            <div style={{ fontWeight: '700', fontSize: '16px', letterSpacing: '-0.3px', color: '#fff' }}>
-              Student Portal
-            </div>
-            <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              {studentProfile?.course || 'Beauty Academy'}
-            </div>
-          </div>
+            ✕
+          </button>
         </div>
 
         {/* Scrollable Nav Links */}
@@ -515,13 +554,13 @@ export default function StudentLayout() {
         </header>
 
         {/* Child Routes Outlet */}
-        <main style={{ flex: 1, padding: '24px', maxWidth: '1440px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+        <main style={{ flex: 1, padding: 'clamp(12px, 2.5vw, 24px)', maxWidth: '1440px', width: '100%', margin: '0 auto', boxSizing: 'border-box', minWidth: 0 }}>
           <Outlet />
         </main>
       </div>
 
       <style>{`
-        @media (max-width: 900px) {
+        @media (max-width: 1023.98px) {
           .sidebar-desktop {
             transform: translateX(-100%) !important;
           }
@@ -530,11 +569,19 @@ export default function StudentLayout() {
           }
           .main-content-layout {
             margin-left: 0 !important;
+            width: 100% !important;
           }
           .mobile-hamburger-btn {
-            display: block !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
           }
           .hide-on-mobile {
+            display: none !important;
+          }
+        }
+        @media (min-width: 1024px) {
+          .student-mobile-backdrop {
             display: none !important;
           }
         }

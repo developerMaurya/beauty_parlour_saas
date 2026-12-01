@@ -18,6 +18,8 @@ import CustomerRoutes from './routes/customer.routes.jsx';
 import PublicRoutes from './routes/public.routes.jsx';
 import DomainSuspendedPage from './pages/DomainSuspendedPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import FloatingWhatsAppButton from './components/common/FloatingWhatsAppButton.jsx';
+import FloatingKashiChatbot from './components/common/FloatingKashiChatbot.jsx';
 import './styles/index.css';
 
 export function App() {
@@ -41,6 +43,8 @@ export function App() {
                       <Route path="/portal-suspended" element={<DomainSuspendedPage />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
+                    <FloatingKashiChatbot />
+                    <FloatingWhatsAppButton />
                   </ToastProvider>
                 </CustomerProvider>
               </StudentProvider>

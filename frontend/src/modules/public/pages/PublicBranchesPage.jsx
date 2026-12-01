@@ -83,7 +83,7 @@ export default function PublicBranchesPage() {
       {loading ? (
         <div style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>Loading parlour locations...</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '1.75rem' }}>
           {branches.map((b) => {
             const bid = b._id || b.id;
             const addrStr =

@@ -2046,7 +2046,7 @@ export const StudentAcademyPage = () => {
             </div>
           ) : (
             /* VIEW 2: GRID CARDS VIEW */
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
               {filteredMaterials.map((mat) => {
                 const isPdf = mat.fileType?.includes('pdf') || mat.fileName?.toLowerCase().endsWith('.pdf');
                 const isImg = mat.fileType?.startsWith('image/');
@@ -4188,7 +4188,7 @@ export const StudentAcademyPage = () => {
                 </div>
 
                 {/* 3. Included Services & Allowed Sub-Service Variants Cards */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(430px, 1fr))', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 430px), 1fr))', gap: '1rem' }}>
                   {filteredQuotas.map((srv) => {
                     const originalIndex = roadmapQuotas.findIndex((item) => item.serviceName === srv.serviceName);
                     const allowed = Math.max(1, Number(srv.allowedUsage) || 1);

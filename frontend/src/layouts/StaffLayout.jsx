@@ -98,46 +98,26 @@ export default function StaffLayout() {
     customerIcon: '👥',
   };
 
-  // Color & Theme Palette based on vertical
-  const theme = isSoftware
-    ? {
-        pageBg: '#0b1120',
-        contentBg: '#0f172a',
-        sidebarBg: '#0f172a',
-        headerBg: '#0f172a',
-        borderColor: '#1e293b',
-        textColor: '#f1f5f9',
-        subTextColor: '#94a3b8',
-        navHoverBg: '#1e293b',
-        cardBg: '#1e293b',
-        badgeBg: 'rgba(56, 189, 248, 0.15)',
-        badgeBorder: 'rgba(56, 189, 248, 0.3)',
-        badgeText: '#38bdf8',
-        logoBoxBg: '#1e293b',
-        quickActionBg: 'rgba(56, 189, 248, 0.12)',
-        quickActionBorder: 'rgba(56, 189, 248, 0.25)',
-        quickActionText: '#38bdf8',
-        profileAvatarBg: 'linear-gradient(135deg, #0284c7, #0369a1)',
-      }
-    : {
-        pageBg: '#f8fafc',
-        contentBg: '#f8fafc',
-        sidebarBg: '#ffffff',
-        headerBg: '#ffffff',
-        borderColor: '#e2e8f0',
-        textColor: '#0f172a',
-        subTextColor: '#64748b',
-        navHoverBg: '#f1f5f9',
-        cardBg: '#ffffff',
-        badgeBg: '#fdf4ff',
-        badgeBorder: '#f0abfc',
-        badgeText: '#3a034e',
-        logoBoxBg: '#ffffff',
-        quickActionBg: '#fffbeb',
-        quickActionBorder: '#fde68a',
-        quickActionText: '#a55908',
-        profileAvatarBg: 'linear-gradient(135deg, #3a034e, #831843 60%, #c9820f)',
-      };
+  // Unified Luminous White + Kashi Wine/Pink/Gold Theme across all verticals (including Software)
+  const theme = {
+    pageBg: '#fffdfa',
+    contentBg: '#fffdfa',
+    sidebarBg: '#ffffff',
+    headerBg: '#ffffff',
+    borderColor: '#f1e4f3',
+    textColor: '#2e1039',
+    subTextColor: '#6b5b76',
+    navHoverBg: '#fdf4ff',
+    cardBg: '#ffffff',
+    badgeBg: '#fdf4ff',
+    badgeBorder: '#f0abfc',
+    badgeText: '#3a034e',
+    logoBoxBg: '#ffffff',
+    quickActionBg: '#fffbeb',
+    quickActionBorder: '#fde68a',
+    quickActionText: '#a55908',
+    profileAvatarBg: 'linear-gradient(135deg, #3a034e, #831843 60%, #c9820f)',
+  };
 
   // Dynamic Role & Vertical Navigation for Parlour Staff & Software Dev Staff
   const getVerticalOperations = () => {
@@ -181,10 +161,26 @@ export default function StaffLayout() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: theme.pageBg, color: theme.textColor, fontFamily: 'Inter, system-ui, sans-serif' }}>
+      {/* Mobile / Tablet Backdrop Overlay */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="staff-mobile-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 9998,
+          }}
+        />
+      )}
+
       {/* Sidebar Navigation */}
       <aside
         style={{
           width: '260px',
+          maxWidth: '85vw',
           background: theme.sidebarBg,
           borderRight: `1px solid ${theme.borderColor}`,
           display: 'flex',
@@ -193,10 +189,10 @@ export default function StaffLayout() {
           top: 0,
           bottom: 0,
           left: 0,
-          zIndex: 40,
-          boxShadow: isSoftware ? '4px 0 24px rgba(0, 0, 0, 0.4)' : '2px 0 12px rgba(0, 0, 0, 0.03)',
+          zIndex: 9999,
+          boxShadow: '2px 0 12px rgba(58, 3, 78, 0.05)',
           transform: mobileMenuOpen ? 'translateX(0)' : undefined,
-          transition: 'transform 0.3s ease',
+          transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
         className={mobileMenuOpen ? 'sidebar-open' : 'sidebar-desktop'}
       >
@@ -205,12 +201,40 @@ export default function StaffLayout() {
           style={{
             padding: '16px 18px 14px',
             borderBottom: `1px solid ${theme.borderColor}`,
-            background: isSoftware ? '#0f172a' : '#ffffff',
+            background: '#ffffff',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
+            position: 'relative',
           }}
         >
+          {/* Close Drawer Button (Visible on Mobile / Tablet < 1024px) */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="show-on-tablet-down-inline"
+            aria-label="Close Menu"
+            style={{
+              position: 'absolute',
+              top: '10px',
+              right: '10px',
+              width: '30px',
+              height: '30px',
+              borderRadius: '8px',
+              background: '#fdf4ff',
+              border: `1px solid ${theme.borderColor}`,
+              color: theme.textColor,
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 800,
+              zIndex: 2,
+            }}
+          >
+            ✕
+          </button>
+
           <div
             style={{
               display: 'flex',
@@ -218,7 +242,7 @@ export default function StaffLayout() {
               justifyContent: 'center',
               padding: '6px',
               borderRadius: '10px',
-              background: isSoftware ? 'rgba(255, 255, 255, 0.95)' : 'transparent',
+              background: '#ffffff',
             }}
           >
             <img
@@ -311,15 +335,15 @@ export default function StaffLayout() {
                         padding: '9px 12px',
                         borderRadius: '8px',
                         textDecoration: 'none',
-                        color: isActive ? (isSoftware ? '#38bdf8' : '#7e22ce') : theme.textColor,
-                        background: isActive ? (isSoftware ? 'rgba(56, 189, 248, 0.15)' : '#faf5ff') : 'transparent',
+                        color: isActive ? '#3a034e' : theme.textColor,
+                        background: isActive ? '#fdf4ff' : 'transparent',
                         borderLeft: isActive ? `3px solid ${verticalMeta.accentColor}` : '3px solid transparent',
-                        border: isActive ? `1px solid ${isSoftware ? 'rgba(56, 189, 248, 0.35)' : '#d8b4fe'}` : '1px solid transparent',
+                        border: isActive ? '1px solid #e9d5ff' : '1px solid transparent',
                         fontWeight: isActive ? '750' : '500',
                         fontSize: '13.5px',
                         marginBottom: '4px',
                         transition: 'all 0.15s ease',
-                        boxShadow: isActive ? (isSoftware ? '0 2px 8px rgba(56, 189, 248, 0.15)' : '0 2px 6px rgba(126, 34, 206, 0.08)') : 'none',
+                        boxShadow: isActive ? '0 2px 6px rgba(58, 3, 78, 0.08)' : 'none',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -353,7 +377,7 @@ export default function StaffLayout() {
           style={{
             padding: '14px 16px',
             borderTop: `1px solid ${theme.borderColor}`,
-            background: isSoftware ? '#0b1120' : '#ffffff',
+            background: '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -390,8 +414,8 @@ export default function StaffLayout() {
             onClick={handleLogout}
             title="Sign out"
             style={{
-              background: isSoftware ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2',
-              border: `1px solid ${isSoftware ? 'rgba(239, 68, 68, 0.3)' : '#fee2e2'}`,
+              background: '#fef2f2',
+              border: '1px solid #fee2e2',
               borderRadius: '6px',
               color: '#ef4444',
               cursor: 'pointer',
@@ -415,20 +439,22 @@ export default function StaffLayout() {
             height: '64px',
             background: theme.headerBg,
             borderBottom: `1px solid ${theme.borderColor}`,
-            boxShadow: isSoftware ? '0 4px 20px rgba(0, 0, 0, 0.25)' : '0 1px 3px rgba(0, 0, 0, 0.02)',
+            boxShadow: '0 1px 4px rgba(58, 3, 78, 0.04)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '0 24px',
+            padding: '0 clamp(12px, 2.5vw, 24px)',
+            gap: '8px',
             position: 'sticky',
             top: 0,
             zIndex: 30,
           }}
         >
           {/* Left: Mobile hamburger & Active Branch */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 auto' }}>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Open Navigation Menu"
               style={{
                 display: 'none',
                 background: theme.cardBg,
@@ -438,16 +464,25 @@ export default function StaffLayout() {
                 borderRadius: '8px',
                 padding: '6px 10px',
                 cursor: 'pointer',
+                flexShrink: 0,
               }}
               className="mobile-hamburger-btn"
             >
               ☰
             </button>
 
+            {/* Mobile Mini Brand Logo (< 1024px) */}
+            <img
+              src="/kashi-logo.png"
+              alt="Kashi"
+              className="show-on-tablet-down-inline"
+              style={{ height: '28px', width: 'auto', objectFit: 'contain', flexShrink: 0 }}
+            />
+
             {/* Branch Switcher Dropdown */}
             {branches.length > 1 ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: theme.cardBg, padding: '5px 12px', borderRadius: '8px', border: `1px solid ${theme.borderColor}` }}>
-                <span style={{ fontSize: '13px' }}>🏢</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: theme.cardBg, padding: '5px 10px', borderRadius: '8px', border: `1px solid ${theme.borderColor}`, minWidth: 0, maxWidth: '220px' }}>
+                <span className="hide-on-xs" style={{ fontSize: '13px', flexShrink: 0 }}>🏢</span>
                 <select
                   value={currentBranchId}
                   onChange={(e) => switchBranch(e.target.value)}
@@ -455,10 +490,12 @@ export default function StaffLayout() {
                     background: 'transparent',
                     border: 'none',
                     color: theme.textColor,
-                    fontSize: '13px',
+                    fontSize: '12.5px',
                     fontWeight: '600',
                     outline: 'none',
                     cursor: 'pointer',
+                    maxWidth: '100%',
+                    textOverflow: 'ellipsis',
                   }}
                 >
                   {branches.map((b) => (
@@ -469,15 +506,15 @@ export default function StaffLayout() {
                 </select>
               </div>
             ) : currentBranch ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: theme.subTextColor }}>
-                <span>🏢</span>
-                <span style={{ fontWeight: '700', color: theme.textColor }}>{currentBranch.name}</span>
+              <div className="hide-on-xs" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: theme.subTextColor, minWidth: 0 }}>
+                <span style={{ flexShrink: 0 }}>🏢</span>
+                <span style={{ fontWeight: '700', color: theme.textColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currentBranch.name}</span>
               </div>
             ) : null}
           </div>
 
           {/* Right: Quick Actions & Profile Dropdown */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 1.5vw, 14px)', flexShrink: 0 }}>
             {/* Quick POS Shortcut for Parlour staff */}
             {!isSoftware && (
               <NavLink
@@ -636,7 +673,7 @@ export default function StaffLayout() {
                     background: theme.sidebarBg,
                     borderRadius: '10px',
                     border: `1px solid ${theme.borderColor}`,
-                    boxShadow: isSoftware ? '0 12px 30px rgba(0, 0, 0, 0.4)' : '0 12px 30px rgba(0, 0, 0, 0.1)',
+                    boxShadow: '0 12px 30px rgba(58, 3, 78, 0.12)',
                     padding: '8px 0',
                     zIndex: 50,
                   }}
@@ -726,13 +763,13 @@ export default function StaffLayout() {
         </header>
 
         {/* Child Routes Outlet */}
-        <main style={{ flex: 1, padding: '24px', maxWidth: '1440px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+        <main style={{ flex: 1, padding: 'clamp(12px, 2.5vw, 24px)', maxWidth: '1440px', width: '100%', margin: '0 auto', boxSizing: 'border-box', minWidth: 0 }}>
           <Outlet />
         </main>
       </div>
 
       <style>{`
-        @media (max-width: 900px) {
+        @media (max-width: 1023.98px) {
           .sidebar-desktop {
             transform: translateX(-100%) !important;
           }
@@ -741,11 +778,16 @@ export default function StaffLayout() {
           }
           .main-content-layout {
             margin-left: 0 !important;
+            width: 100% !important;
           }
           .mobile-hamburger-btn {
-            display: block !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
           }
-          .hide-on-mobile {
+        }
+        @media (min-width: 1024px) {
+          .staff-mobile-backdrop {
             display: none !important;
           }
         }

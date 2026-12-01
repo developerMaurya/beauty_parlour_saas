@@ -92,7 +92,7 @@ export default function StudentTestsExamsPage() {
           <div style={{ fontSize: '13px', marginTop: '4px' }}>There are currently no active {tab} scheduled for your enrolled tracks.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
           {tests.map(t => {
             const isPassed = t.obtainedMarks !== undefined && t.obtainedMarks >= (t.passingMarks || 40);
             return (

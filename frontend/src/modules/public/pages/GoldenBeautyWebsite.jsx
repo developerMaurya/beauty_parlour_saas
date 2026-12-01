@@ -597,35 +597,6 @@ export default function GoldenBeautyWebsite() {
         }
       `}</style>
 
-      {/* ── Top Announcement Bar ── */}
-      <header
-        className="announcement-bar"
-        style={{
-          background: 'linear-gradient(90deg, #881337 0%, #be123c 50%, #881337 100%)',
-          color: '#fdf2f8',
-          padding: '8px clamp(12px, 3vw, 28px)',
-          fontSize: '12px',
-          fontWeight: 700,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '8px',
-          width: '100%',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ background: '#fecdd3', color: '#9f1239', padding: '2px 8px', borderRadius: '4px', fontSize: '10.5px', fontWeight: 900 }}>
-            ACADEMY ADMISSIONS OPEN
-          </span>
-          <span>✨ New Batches for Golden Master Course • Call: +91 98765 43210</span>
-        </div>
-        <div className="announcement-bar-address" style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '11.5px' }}>
-          <span>📍 Naibazar Sathwa Road, Near Jaygurudev Events, Varanasi</span>
-          <span>🕒 09:00 AM - 09:00 PM</span>
-        </div>
-      </header>
-
       {/* ── Master Glassmorphic Navigation Bar ── */}
       <nav
         style={{
@@ -662,11 +633,11 @@ export default function GoldenBeautyWebsite() {
             >
               <Scissors size={22} />
             </div>
-            <div>
-              <div style={{ fontSize: 'clamp(1.15rem, 2vw, 1.35rem)', fontWeight: 900, color: '#881337', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 'clamp(0.95rem, 2vw, 1.35rem)', fontWeight: 900, color: '#881337', letterSpacing: '-0.02em', lineHeight: 1.1, whiteSpace: 'nowrap' }}>
                 GOLDEN BEAUTY
               </div>
-              <div style={{ fontSize: '9.5px', color: '#be123c', fontWeight: 800, letterSpacing: '0.12em', marginTop: '2px' }}>
+              <div className="hide-on-xs" style={{ fontSize: '9.5px', color: '#be123c', fontWeight: 800, letterSpacing: '0.08em', marginTop: '2px', whiteSpace: 'nowrap' }}>
                 LUXURY SALON & ACADEMY • VARANASI
               </div>
             </div>
@@ -718,32 +689,33 @@ export default function GoldenBeautyWebsite() {
           </div>
 
           {/* Right Action & Mobile Menu Toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <button
               onClick={() => navigate('/')}
               style={{
-                padding: '8px 14px',
+                padding: '7px clamp(8px, 1.8vw, 12px)',
                 borderRadius: '10px',
                 background: '#fdf2f8',
                 border: '1.5px solid #fbcfe8',
                 color: '#be123c',
                 fontWeight: 800,
-                fontSize: '12.5px',
+                fontSize: '12px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
+                whiteSpace: 'nowrap',
               }}
-              title="Return to Master Platform Hub"
+              title="Back to Kashi Service Main Home Page"
             >
               <Home size={14} />
-              <span>🏠 Main Page</span>
+              <span className="hide-on-xs">Main Home</span>
             </button>
 
             {/* Global Universal Customer Pill */}
             <GlobalCustomerHeaderPill theme="light" />
 
-            <div className="desktop-nav-cta">
+            <div className="desktop-nav-tabs" style={{ display: 'flex' }}>
               <button
                 onClick={() => {
                   if (!isAuthenticated) {
@@ -769,6 +741,7 @@ export default function GoldenBeautyWebsite() {
                   alignItems: 'center',
                   gap: '6px',
                   boxShadow: '0 4px 14px rgba(244, 63, 94, 0.3)',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <Calendar size={15} />
@@ -877,6 +850,30 @@ export default function GoldenBeautyWebsite() {
 
               {/* Navigation Items */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate('/');
+                  }}
+                  style={{
+                    padding: '11px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid #fbcfe8',
+                    background: '#fdf2f8',
+                    color: '#be123c',
+                    fontWeight: 800,
+                    fontSize: '13.5px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    width: '100%',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Home size={17} />
+                  <span>All Services Main Hub</span>
+                </button>
                 {[
                   { id: 'HOME', label: 'Home Overview', icon: Home },
                   { id: 'ABOUT', label: 'About Smt. Sneha Maurya', icon: Heart },

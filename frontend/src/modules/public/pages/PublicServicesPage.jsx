@@ -165,7 +165,7 @@ export default function PublicServicesPage() {
           No treatments match your criteria. Try adjusting your search query.
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '1.5rem' }}>
           {filtered.map((s) => {
             const sid = s._id || s.id;
             return (

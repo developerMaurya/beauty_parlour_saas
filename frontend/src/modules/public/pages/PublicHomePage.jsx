@@ -518,7 +518,7 @@ export default function PublicHomePage() {
         </div>
 
         {/* 6 High-Conversion Parlour Package Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.5rem' }}>
           {PARLOUR_PACKAGES.map((pkg) => (
             <div
               key={pkg.id}

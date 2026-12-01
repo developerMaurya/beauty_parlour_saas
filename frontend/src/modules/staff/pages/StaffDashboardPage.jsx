@@ -264,7 +264,7 @@ export default function StaffDashboardPage() {
         </div>
 
         {/* Quick Attendance Widget */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div
             style={{
               background: '#ffffff',
@@ -655,8 +655,8 @@ export default function StaffDashboardPage() {
             </div>
 
             {/* Quick Floor Queue Snapshot Table with Claim / Self-Assign Actions */}
-            <div style={{ border: '1px solid #f1f5f9', borderRadius: '12px', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+            <div className="responsive-table-wrap" style={{ border: '1px solid #f1f5f9', borderRadius: '12px' }}>
+              <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ background: '#f8fafc', color: '#64748b', borderBottom: '1px solid #e2e8f0', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '8px 12px' }}>Token</th>
@@ -1027,7 +1027,7 @@ export default function StaffDashboardPage() {
       )}
 
       {/* Main Content Sections: Appointments & Home Services */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: '24px' }}>
         {/* Salon Appointments */}
         <div style={sectionCardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>

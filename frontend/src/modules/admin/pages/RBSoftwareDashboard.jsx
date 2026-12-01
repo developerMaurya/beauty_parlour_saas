@@ -268,7 +268,7 @@ export default function RBSoftwareDashboard() {
           </div>
 
           {/* Quick Dual Summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.5rem' }}>
             {/* Left: Software status */}
             <div
               style={{

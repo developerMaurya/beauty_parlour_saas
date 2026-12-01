@@ -1327,7 +1327,7 @@ export const ServiceCatalogPage = () => {
         </div>
       ) : (
         /* ── 2. VISUAL ICON CARDS VIEW ── */
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
           {paginatedServices.length === 0 ? (
             <div
               style={{

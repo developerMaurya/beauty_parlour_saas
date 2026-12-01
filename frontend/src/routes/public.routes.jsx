@@ -63,15 +63,13 @@ export const PublicRoutes = (
     <Route path="/office-godam" element={<RentOfficeWebsite />} />
     <Route path="/kashi-office-godam" element={<RentOfficeWebsite />} />
 
-    {/* Dedicated RB Software & Tech Hub / Media & Camera Studio Website */}
+    {/* Dedicated RB Software & Tech Hub Website */}
     <Route path="/software" element={<RBSoftwareWebsite />} />
     <Route path="/rb-software" element={<RBSoftwareWebsite />} />
     <Route path="/tech" element={<RBSoftwareWebsite />} />
-    <Route path="/media" element={<RBSoftwareWebsite />} />
-    <Route path="/photography" element={<RBSoftwareWebsite />} />
-    <Route path="/videography" element={<RBSoftwareWebsite />} />
-    <Route path="/camera" element={<RBSoftwareWebsite />} />
-    <Route path="/rb-media" element={<RBSoftwareWebsite />} />
+    <Route path="/photography" element={<Navigate to="/" replace />} />
+    <Route path="/videography" element={<Navigate to="/" replace />} />
+    <Route path="/camera" element={<Navigate to="/" replace />} />
 
     {/* Public Live Floor Queue & Stopwatch Monitor (TV & Common Waiting Display) */}
     <Route path="/live-queue" element={<PublicLiveQueueDisplay />} />

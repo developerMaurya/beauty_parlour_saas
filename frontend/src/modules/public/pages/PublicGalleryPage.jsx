@@ -165,7 +165,7 @@ export default function PublicGalleryPage() {
       </div>
 
       {/* ── Gallery Cards Grid ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '2rem' }}>
         {filtered.map((item) => (
           <div
             key={item.id}

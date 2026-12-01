@@ -1788,7 +1788,7 @@ export const AdminDashboardPage = () => {
             </div>
 
             {/* Specialist & Customer Dual Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1rem' }}>
               {/* Specialist Box */}
               <div
                 style={{
@@ -2824,7 +2824,7 @@ export const AdminDashboardPage = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))', gap: '1rem' }}>
               {(overview?.liveSalonFloor?.chairs || [
                 { chairNumber: 1, name: 'Chair 1 • Hair Architect', status: 'IN_SERVICE', tokenDisplay: 'Token #02', customerName: 'Pooja Verma', serviceName: 'Balayage Color & Hair Spa', stylistName: 'Rohit Verma', elapsedMins: 35, totalMins: 90 },
                 { chairNumber: 2, name: 'Chair 2 • Bridal Suite', status: 'IN_SERVICE', tokenDisplay: 'Token #04', customerName: 'Ananya Deshmukh', serviceName: 'Bridal HD Makeover & Hair', stylistName: 'Sneha Sen', elapsedMins: 40, totalMins: 60 },

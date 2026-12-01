@@ -1447,3 +1447,107 @@ select option, .form-select option {
   }
 }
 
+/* ==========================================================================
+   Global Responsive Safety Net (Mobile, Tablet, Laptop & Desktop)
+   ========================================================================== */
+html,
+body,
+#root {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+.responsive-table-wrap,
+.table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1023.98px) {
+  .hide-on-tablet-down {
+    display: none !important;
+  }
+  .show-on-tablet-down {
+    display: flex !important;
+  }
+  .show-on-tablet-down-inline {
+    display: inline-flex !important;
+  }
+  .portal-main-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+  }
+  .portal-sidebar-drawer {
+    transform: translateX(-100%) !important;
+    z-index: 9999 !important;
+    max-width: 85vw !important;
+  }
+  .portal-sidebar-drawer.drawer-open {
+    transform: translateX(0) !important;
+  }
+  .portal-hamburger-btn {
+    display: inline-flex !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .show-on-tablet-down,
+  .show-on-tablet-down-inline {
+    display: none !important;
+  }
+  .portal-hamburger-btn {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .hide-on-mobile {
+    display: none !important;
+  }
+  .page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 1rem !important;
+  }
+  .filter-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .filter-bar > * {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .modal-content,
+  .modal-box {
+    max-width: 96vw !important;
+    max-height: 92vh !important;
+    overflow-y: auto !important;
+    margin: 0.5rem !important;
+  }
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding: 1rem !important;
+  }
+  .toast-container {
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    bottom: 0.75rem !important;
+  }
+  .toast {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .hide-on-xs {
+    display: none !important;
+  }
+}
+
+

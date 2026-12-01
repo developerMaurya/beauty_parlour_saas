@@ -103,7 +103,7 @@ export default function StudentEnrollmentsPage() {
           <div style={{ fontSize: '13px' }}>You do not currently have any enrollments matching "{filterStatus}".</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '20px' }}>
           {filtered.map(enr => {
             const courseName = enr.courseId?.name || 'Cosmetology Professional Track';
             const planName = enr.planId?.name || 'Standard Diploma';

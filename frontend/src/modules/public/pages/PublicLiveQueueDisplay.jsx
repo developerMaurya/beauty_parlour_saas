@@ -208,7 +208,7 @@ export function PublicLiveQueueDisplay() {
       </div>
 
       {/* ── MAIN CONTENT GRID: WORKING ON CHAIR VS READY & SLOTS ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '2rem' }}>
         {/* LEFT COLUMN: LIVE RUNNING STOPWATCH ON CHAIR */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>

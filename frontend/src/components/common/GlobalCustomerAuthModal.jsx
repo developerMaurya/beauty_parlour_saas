@@ -20,11 +20,11 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { X, ArrowLeft, Mail, Lock, Phone, User, Eye, EyeOff, ShieldCheck, Sparkles, Key, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function GlobalCustomerAuthModal() {
-  const { authModalOpen, closeAuthModal, authModalPrompt, login, register, loginWithGoogle } = useCustomer();
+  const { authModalOpen, closeAuthModal, authModalPrompt, authModalInitialView, login, register, loginWithGoogle } = useCustomer();
   const { addToast } = useToast() || { addToast: () => {} };
 
   // Current view: 'google_popup' | 'email_login' | 'register' | 'client_id_settings'
-  const [view, setView] = useState('google_popup');
+  const [view, setView] = useState(authModalInitialView || 'google_popup');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -50,11 +50,11 @@ export default function GlobalCustomerAuthModal() {
 
   useEffect(() => {
     if (authModalOpen) {
-      setView('google_popup');
+      setView(authModalInitialView || 'google_popup');
       setErrorMsg('');
       setLoginPassword('');
     }
-  }, [authModalOpen]);
+  }, [authModalOpen, authModalInitialView]);
 
   if (!authModalOpen) return null;
 
@@ -310,16 +310,73 @@ export default function GlobalCustomerAuthModal() {
               />
             </div>
 
-            <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', margin: '0 0 6px 0' }}>
-              {view === 'google_popup' && 'Customer Sign-In & Registration'}
-              {view === 'email_login' && 'Sign In with Email & Password'}
-              {view === 'register' && 'Create Kashi Service Account'}
+            <h1 style={{ fontSize: '21px', fontWeight: 900, color: '#3a034e', margin: '0 0 6px 0' }}>
+              {view === 'google_popup' && 'Welcome to Kashi Service'}
+              {view === 'email_login' && 'Sign In to Your Account'}
+              {view === 'register' && 'Create Your Personal Account'}
               {view === 'client_id_settings' && 'Google Client ID Setup'}
             </h1>
-            <p style={{ fontSize: '13px', color: '#64748b', margin: 0, lineHeight: 1.45 }}>
-              {authModalPrompt || 'Registered in Kashi Service Central Database for Beauty Parlour, Events, Plotting & Tech Services.'}
+            <p style={{ fontSize: '12.5px', color: '#6b5b76', margin: 0, lineHeight: 1.45 }}>
+              {authModalPrompt || 'One unified personal account for Parlour, Events, Real Estate, Office Rent & Software.'}
             </p>
           </div>
+
+          {/* Clean Sign In / Register Switcher */}
+          {view !== 'client_id_settings' && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '4px',
+                padding: '4px',
+                background: '#fdf8ff',
+                border: '1px solid #f1e4f3',
+                borderRadius: '12px',
+                marginBottom: '16px',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  setView('google_popup');
+                }}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '9px',
+                  border: 'none',
+                  background: view !== 'register' ? 'linear-gradient(135deg, #3a034e 0%, #831843 100%)' : 'transparent',
+                  color: view !== 'register' ? '#ffffff' : '#52415c',
+                  fontSize: '12.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  setView('register');
+                }}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '9px',
+                  border: 'none',
+                  background: view === 'register' ? 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)' : 'transparent',
+                  color: view === 'register' ? '#ffffff' : '#52415c',
+                  fontSize: '12.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
 
           {/* Database Synchronization Notice */}
           <div
@@ -541,15 +598,16 @@ export default function GlobalCustomerAuthModal() {
                 type="submit"
                 disabled={loading}
                 style={{
-                  background: '#0b57d0',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                   color: '#ffffff',
                   border: 'none',
                   padding: '12px',
                   borderRadius: '24px',
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: '14px',
                   cursor: loading ? 'not-allowed' : 'pointer',
                   marginTop: '8px',
+                  boxShadow: '0 6px 18px rgba(131, 24, 67, 0.24)',
                 }}
               >
                 {loading ? 'Signing in...' : 'Sign In →'}
@@ -707,15 +765,16 @@ export default function GlobalCustomerAuthModal() {
                 type="submit"
                 disabled={loading}
                 style={{
-                  background: '#0b57d0',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
                   color: '#ffffff',
                   border: 'none',
                   padding: '12px',
                   borderRadius: '24px',
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: '14px',
                   cursor: loading ? 'not-allowed' : 'pointer',
                   marginTop: '6px',
+                  boxShadow: '0 6px 18px rgba(131, 24, 67, 0.24)',
                 }}
               >
                 {loading ? 'Creating...' : 'Create Account →'}

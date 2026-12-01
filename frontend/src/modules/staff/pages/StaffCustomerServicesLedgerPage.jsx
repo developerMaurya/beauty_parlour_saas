@@ -492,19 +492,19 @@ export default function StaffCustomerServicesLedgerPage() {
         </div>
       </div>
 
-      {/* ── TABLE VIEW ── */}
+      {/* ── TABLE VIEW (Horizontal scroll safe on mobile) ── */}
       <div
+        className="responsive-table-wrap"
         style={{
           background: '#ffffff',
           borderRadius: '16px',
           border: '1px solid #e2e8f0',
-          overflow: 'hidden',
           boxShadow: '0 4px 14px rgba(0, 0, 0, 0.02)',
         }}
       >
         {activeTab === 'services' ? (
           /* Services Table */
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #e2e8f0', color: '#475569', fontWeight: '800' }}>
                 <th style={{ padding: '12px 18px' }}>TOKEN / CLIENT</th>
@@ -589,7 +589,7 @@ export default function StaffCustomerServicesLedgerPage() {
           </table>
         ) : (
           /* Product Sales Table */
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #e2e8f0', color: '#475569', fontWeight: '800' }}>
                 <th style={{ padding: '12px 18px' }}>INVOICE / CLIENT</th>

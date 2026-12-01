@@ -100,7 +100,7 @@ export default function StudentProfilePage() {
       </div>
 
       {/* Details Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
         {/* Academic Details */}
         <div style={cardStyle}>
           <h2 style={{ fontSize: '15px', fontWeight: '700', margin: '0 0 16px', color: '#fff' }}>

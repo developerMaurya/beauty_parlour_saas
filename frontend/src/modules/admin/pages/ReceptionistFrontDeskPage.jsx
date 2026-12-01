@@ -603,7 +603,7 @@ export const ReceptionistFrontDeskPage = () => {
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1rem' }}>
           {[
             { id: 1, name: 'Chair 1 • Hair Architect', stylist: 'Rohit Verma', occupied: true, token: 'Token #02', client: 'Pooja Verma', srv: 'Balayage & Hair Spa', time: '35 mins' },
             { id: 2, name: 'Chair 2 • Bridal Suite', stylist: 'Sneha Sen', occupied: true, token: 'Token #04', client: 'Ananya Deshmukh', srv: 'Bridal HD Makeover', time: '40 mins' },
