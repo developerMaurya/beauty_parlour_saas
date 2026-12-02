@@ -1,89 +1,33 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { GoogleLogin } from '@react-oauth/google';
 import {
-  Crown,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
+  Phone,
   Sparkles,
-  Code2,
-  GraduationCap,
-  UserCheck,
-  ShieldCheck,
-  ArrowRight,
+  User,
 } from 'lucide-react';
 import { authService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
-import { resolvePortalHome } from '@/lib/auth';
-
-type PortalMode = 'admin' | 'staff' | 'student' | 'customer' | 'superadmin';
-
-const QUICK_PROFILES: Array<{
-  label: string;
-  portal: PortalMode;
-  email: string;
-  badge: string;
-  icon: typeof Crown;
-  accent: string;
-}> = [
-  {
-    label: 'Owner Admin',
-    portal: 'admin',
-    email: 'admin@blossomsalon.com',
-    badge: 'All 5 Verticals',
-    icon: Crown,
-    accent: 'border-rose-200 bg-rose-50 text-rose-700',
-  },
-  {
-    label: 'Parlour Staff',
-    portal: 'staff',
-    email: 'priya@blossomsalon.com',
-    badge: 'Golden Beauty',
-    icon: Sparkles,
-    accent: 'border-pink-200 bg-pink-50 text-pink-700',
-  },
-  {
-    label: 'RB Software Staff',
-    portal: 'staff',
-    email: 'aman@rbsoftware.in',
-    badge: 'Aman Verma • Tech',
-    icon: Code2,
-    accent: 'border-sky-200 bg-sky-50 text-sky-700',
-  },
-  {
-    label: 'Tech Intern / Student',
-    portal: 'student',
-    email: 'aarav.intern@rbsoftware.in',
-    badge: 'LMS Portal',
-    icon: GraduationCap,
-    accent: 'border-indigo-200 bg-indigo-50 text-indigo-700',
-  },
-  {
-    label: 'Customer Client',
-    portal: 'customer',
-    email: 'meera.kapoor@example.com',
-    badge: 'VIP Bookings',
-    icon: UserCheck,
-    accent: 'border-amber-200 bg-amber-50 text-amber-700',
-  },
-  {
-    label: 'Platform SuperAdmin',
-    portal: 'superadmin',
-    email: 'superadmin@kashiservice.in',
-    badge: 'SaaS Control',
-    icon: ShieldCheck,
-    accent: 'border-slate-300 bg-slate-100 text-slate-800',
-  },
-];
 
 export function LoginPortalClient() {
   const router = useRouter();
   const { setSession } = useAuth();
-  const [portal, setPortal] = useState<PortalMode>('admin');
-  const [identifier, setIdentifier] = useState('admin@blossomsalon.com');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('meera.kapoor@example.com');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -92,136 +36,484 @@ export function LoginPortalClient() {
     setError('');
     setLoading(true);
     try {
-      const payload = identifier.includes('@')
-        ? { email: identifier, password }
-        : { username: identifier, phone: identifier, password };
-      const res = await authService.login(portal, payload);
-      if (!res?.data?.accessToken) {
-        throw new Error(res?.message || 'Invalid credentials');
+      if (mode === 'login') {
+        const trimmed = identifier.trim();
+        const payload = trimmed.includes('@')
+          ? { email: trimmed, password }
+          : { phone: trimmed, identifier: trimmed, password };
+        const res = await authService.login('customer', payload);
+        if (!res?.data?.accessToken || !res?.data?.user) {
+          throw new Error(res?.message || 'Invalid customer credentials');
+        }
+        setSession({
+          accessToken: res.data.accessToken,
+          refreshToken: res.data.refreshToken,
+          user: res.data.user,
+        });
+        router.push('/customer');
+      } else {
+        const res = await authService.registerCustomer({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: identifier.trim() || undefined,
+          password,
+        });
+        if (!res?.data?.accessToken || !res?.data?.user) {
+          throw new Error(res?.message || 'Registration failed');
+        }
+        setSession({
+          accessToken: res.data.accessToken,
+          user: res.data.user,
+        });
+        router.push('/customer');
       }
-      setSession({
-        accessToken: res.data.accessToken,
-        refreshToken: res.data.refreshToken,
-        user: res.data.user,
-      });
-      router.push(resolvePortalHome(res.data.user));
     } catch (err: any) {
-      setError(err?.message || 'Authentication failed. Check email/password.');
+      setError(err?.message || 'Authentication failed. Check your details and try again.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-[82vh] bg-gradient-to-br from-rose-50/70 via-white to-sky-50/60 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-12">
-        {/* Left: Role / Portal Picker */}
-        <div className="lg:col-span-5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">
-            <ShieldCheck className="h-3.5 w-3.5" /> Multi-Portal RBAC Auth
-          </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
-            Unified Workspace Sign-In
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Select your role workspace to auto-configure login endpoint &amp; theme.
-          </p>
-
-          <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-            {QUICK_PROFILES.map((item) => {
-              const Icon = item.icon;
-              const selected = portal === item.portal && identifier === item.email;
-              return (
-                <button
-                  key={item.email}
-                  type="button"
-                  onClick={() => {
-                    setPortal(item.portal);
-                    setIdentifier(item.email);
-                    setError('');
-                  }}
-                  className={`flex items-center justify-between rounded-2xl border p-3.5 text-left transition ${
-                    selected
-                      ? 'border-rose-500 bg-white ring-2 ring-rose-500/20 shadow-sm'
-                      : 'border-slate-200 bg-white/80 hover:bg-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-xl border ${item.accent}`}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-900">{item.label}</p>
-                      <p className="text-[11px] text-slate-500">{item.email}</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                    {item.badge}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Right: Login Form */}
-        <div className="lg:col-span-7">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-8">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
-                  {portal} Portal
-                </p>
-                <h2 className="text-xl font-extrabold text-slate-900">Sign In with JWT Session</h2>
-              </div>
-              <select
-                value={portal}
-                onChange={(e) => setPortal(e.target.value as PortalMode)}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800"
+    <div
+      style={{
+        minHeight: 'calc(100vh - 64px)',
+        display: 'flex',
+        alignItems: 'center',
+        padding: 'clamp(1.25rem, 3vw, 2.5rem) 0',
+        background:
+          'radial-gradient(circle at 12% 18%, rgba(201,130,15,0.10), transparent 36%), radial-gradient(circle at 88% 82%, rgba(131,24,67,0.09), transparent 40%), #fffdfa',
+      }}
+    >
+      <div className="kashi-container">
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+            gap: 'clamp(1.25rem, 2.5vw, 2.25rem)',
+            alignItems: 'stretch',
+            background: '#ffffff',
+            borderRadius: '24px',
+            border: '1px solid #ede5f0',
+            boxShadow: '0 24px 60px rgba(45, 3, 59, 0.08)',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Left Customer Showcase */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #3a034e 0%, #831843 65%, #c9820f 100%)',
+              color: '#ffffff',
+              padding: 'clamp(1.75rem, 3.5vw, 2.75rem)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '1.75rem',
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '1.5rem',
+                }}
               >
-                <option value="admin">Admin</option>
-                <option value="staff">Staff (Parlour &amp; Software)</option>
-                <option value="student">Student / Intern</option>
-                <option value="customer">Customer</option>
-                <option value="superadmin">SuperAdmin</option>
-              </select>
+                <img
+                  src="/kashi-logo-transparent.png"
+                  alt="Kashi Service"
+                  style={{
+                    height: '38px',
+                    width: 'auto',
+                    objectFit: 'contain',
+                    filter: 'brightness(0) invert(1)',
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    background: 'rgba(255,255,255,0.16)',
+                    border: '1px solid rgba(255,255,255,0.28)',
+                  }}
+                >
+                  Customer Portal
+                </span>
+              </div>
+
+              <h1
+                style={{
+                  margin: '0 0 0.65rem',
+                  fontSize: 'clamp(1.5rem, 2.6vw, 2.1rem)',
+                  fontWeight: 800,
+                  lineHeight: 1.18,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                Kashi Service Client Lounge
+              </h1>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.92rem',
+                  lineHeight: 1.55,
+                  color: 'rgba(255,255,255,0.88)',
+                }}
+              >
+                View your Golden Beauty Parlour bookings, loyalty points, bridal invoices,
+                event consultations, and rental/plotting updates in one place.
+              </p>
+
+              <div style={{ marginTop: '1.5rem', display: 'grid', gap: '0.65rem' }}>
+                {[
+                  'Track live salon appointments & home visit bookings',
+                  'Download GST bills, packages & VIP loyalty credits',
+                  'Instant rebooking across Varanasi & Mumbai branches',
+                ].map((item) => (
+                  <div
+                    key={item}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.6rem',
+                      fontSize: '0.86rem',
+                      color: 'rgba(255,255,255,0.92)',
+                    }}
+                  >
+                    <CheckCircle2 size={16} color="#fcd34d" style={{ flexShrink: 0 }} />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div
+              style={{
+                paddingTop: '1.1rem',
+                borderTop: '1px solid rgba(255,255,255,0.18)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                fontSize: '12px',
+              }}
+            >
+              <Link
+                href="/"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  color: '#fde68a',
+                  fontWeight: 600,
+                }}
+              >
+                <ArrowLeft size={14} /> Back to Kashi Home
+              </Link>
+              <div style={{ display: 'flex', gap: '0.9rem', color: 'rgba(255,255,255,0.85)' }}>
+                <Link href="/staff/login">Staff Login</Link>
+                <Link href="/student/login">Student Login</Link>
+                <Link href="/admin/login">Admin Login</Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Form Card */}
+          <div
+            style={{
+              padding: 'clamp(1.75rem, 3.5vw, 2.75rem)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+            }}
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '8px',
+                padding: '5px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '14px',
+                marginBottom: '1.35rem',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setError('');
+                }}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: mode === 'login' ? '#ffffff' : 'transparent',
+                  boxShadow: mode === 'login' ? '0 2px 10px rgba(30, 2, 45, 0.08)' : 'none',
+                  color: mode === 'login' ? '#3a034e' : '#64748b',
+                  fontWeight: mode === 'login' ? 700 : 600,
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                }}
+              >
+                Customer Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  setIdentifier('');
+                  setPassword('');
+                  setError('');
+                }}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: mode === 'register' ? '#ffffff' : 'transparent',
+                  boxShadow: mode === 'register' ? '0 2px 10px rgba(30, 2, 45, 0.08)' : 'none',
+                  color: mode === 'register' ? '#3a034e' : '#64748b',
+                  fontWeight: mode === 'register' ? 700 : 600,
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                }}
+              >
+                New Registration
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.95rem' }}>
+              {mode === 'register' && (
+                <>
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        color: '#334155',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Full Name
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <User
+                        size={16}
+                        style={{
+                          position: 'absolute',
+                          left: '13px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: '#94a3b8',
+                        }}
+                      />
+                      <input
+                        required
+                        placeholder="Your full name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px 11px 40px',
+                          borderRadius: '12px',
+                          border: '1px solid #cbd5e1',
+                          background: '#f8fafc',
+                          fontSize: '14px',
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        color: '#334155',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Mobile Number
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <Phone
+                        size={16}
+                        style={{
+                          position: 'absolute',
+                          left: '13px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: '#94a3b8',
+                        }}
+                      />
+                      <input
+                        required
+                        placeholder="10-digit mobile number"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px 11px 40px',
+                          borderRadius: '12px',
+                          border: '1px solid #cbd5e1',
+                          background: '#f8fafc',
+                          fontSize: '14px',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Email, Username or Phone
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#334155',
+                    marginBottom: '6px',
+                  }}
+                >
+                  {mode === 'login' ? 'Email or Mobile Number' : 'Email (Optional)'}
                 </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <div style={{ position: 'relative' }}>
+                  <Mail
+                    size={16}
+                    style={{
+                      position: 'absolute',
+                      left: '13px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      color: '#94a3b8',
+                    }}
+                  />
                   <input
-                    type="text"
-                    required
+                    required={mode === 'login'}
+                    placeholder={mode === 'login' ? 'meera.kapoor@example.com' : 'you@example.com'}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="email@domain.com"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm font-medium text-slate-900 outline-none focus:border-rose-500 focus:bg-white"
+                    style={{
+                      width: '100%',
+                      padding: '11px 14px 11px 40px',
+                      borderRadius: '12px',
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                      fontSize: '14px',
+                    }}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#334155',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Password
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Lock
+                    size={16}
+                    style={{
+                      position: 'absolute',
+                      left: '13px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      color: '#94a3b8',
+                    }}
+                  />
                   <input
-                    type="password"
                     required
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm font-medium text-slate-900 outline-none focus:border-rose-500 focus:bg-white"
+                    style={{
+                      width: '100%',
+                      padding: '11px 42px 11px 40px',
+                      borderRadius: '12px',
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                      fontSize: '14px',
+                    }}
                   />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    style={{
+                      position: 'absolute',
+                      right: '11px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#64748b',
+                      cursor: 'pointer',
+                      padding: '4px',
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
               </div>
 
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIdentifier('meera.kapoor@example.com');
+                    setPassword('Admin@123');
+                    setError('');
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 13px',
+                    borderRadius: '12px',
+                    border: '1px dashed #d8b4fe',
+                    background: '#faf5ff',
+                    color: '#3a034e',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Sparkles size={14} color="#c9820f" />
+                    Demo VIP Customer: <code>meera.kapoor@example.com</code>
+                  </span>
+                  <strong>Fill Test →</strong>
+                </button>
+              )}
+
               {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">
+                <div
+                  style={{
+                    padding: '10px 13px',
+                    borderRadius: '10px',
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#b91c1c',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                  }}
+                >
                   {error}
                 </div>
               )}
@@ -229,43 +521,66 @@ export function LoginPortalClient() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 py-3 text-sm font-bold text-white shadow-md shadow-rose-200 transition hover:brightness-110 disabled:opacity-60"
+                style={{
+                  width: '100%',
+                  padding: '12.5px 18px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                  color: '#ffffff',
+                  fontSize: '14.5px',
+                  fontWeight: 700,
+                  cursor: loading ? 'wait' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                }}
               >
-                {loading ? 'Verifying Session...' : 'Sign In to Workspace'}
-                <ArrowRight className="h-4 w-4" />
+                {loading
+                  ? 'Please wait...'
+                  : mode === 'login'
+                    ? 'Sign In to Customer Portal'
+                    : 'Create Customer Account'}
+                <ArrowRight size={16} />
               </button>
             </form>
 
-            {portal !== 'superadmin' && (
-              <div className="mt-6 border-t border-slate-100 pt-5">
-                <p className="mb-3 text-center text-xs font-semibold text-slate-500">
-                  Or continue securely with Google OAuth
-                </p>
-                <div className="flex justify-center">
-                  <GoogleLogin
-                    onSuccess={async (cred) => {
-                      if (!cred.credential) return;
-                      try {
-                        const res = await authService.googleLogin(portal, cred.credential);
-                        setSession({
-                          accessToken: res.data.accessToken,
-                          refreshToken: res.data.refreshToken,
-                          user: res.data.user,
-                        });
-                        router.push(resolvePortalHome(res.data.user));
-                      } catch (err: any) {
-                        setError(err?.message || 'Google Sign-In failed');
-                      }
-                    }}
-                    onError={() => setError('Google Sign-In popup failed or cancelled')}
-                  />
-                </div>
-              </div>
-            )}
+            <div
+              style={{
+                marginTop: '1.25rem',
+                paddingTop: '1.1rem',
+                borderTop: '1px solid #f1f5f9',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0.6rem',
+              }}
+            >
+              <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                Or continue quickly with Google
+              </span>
+              <GoogleLogin
+                onSuccess={async (cred) => {
+                  if (!cred.credential) return;
+                  try {
+                    const res = await authService.googleLogin('customer', cred.credential);
+                    setSession({
+                      accessToken: res.data.accessToken,
+                      refreshToken: res.data.refreshToken,
+                      user: res.data.user,
+                    });
+                    router.push('/customer');
+                  } catch (err: any) {
+                    setError(err?.message || 'Google login failed');
+                  }
+                }}
+                onError={() => setError('Google login cancelled')}
+              />
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
-

@@ -15,7 +15,7 @@ export function CustomerPortalClient() {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.push('/login');
+      router.push('/');
       return;
     }
     customerService
@@ -27,7 +27,7 @@ export function CustomerPortalClient() {
   const appointments = dash?.appointments || [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="kashi-container py-8 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-rose-600 to-pink-600 p-6 text-white shadow-lg">
         <div className="flex items-center gap-3">
           <UserCheck className="h-10 w-10 text-amber-200" />
@@ -46,7 +46,7 @@ export function CustomerPortalClient() {
             type="button"
             onClick={() => {
               logout();
-              router.push('/login');
+              router.push('/');
             }}
             className="rounded-xl bg-white/15 px-3 py-2 text-xs font-bold"
           >

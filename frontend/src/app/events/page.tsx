@@ -23,7 +23,7 @@ export default async function EventsPage() {
   return (
     <div className="bg-amber-50/30">
       <section className="bg-gradient-to-br from-amber-950 via-orange-950 to-rose-950 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="kashi-container py-12 sm:py-14">
           <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3.5 py-1 text-xs font-bold text-amber-200">
             <Calendar className="h-3.5 w-3.5" /> Jay Gurudev Event Productions &amp; Stage Decor
           </span>
@@ -44,7 +44,7 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="kashi-container py-10 sm:py-12">
         <h2 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
           <Sparkles className="h-5 w-5 text-amber-600" /> All-Inclusive Combo Packages
         </h2>

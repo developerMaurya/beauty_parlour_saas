@@ -41,7 +41,7 @@ export default async function SoftwarePage() {
   return (
     <div className="bg-slate-950 text-slate-100">
       <section className="relative overflow-hidden border-b border-slate-800 bg-[#0b1120]">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="kashi-container py-12 sm:py-14">
           <span className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/15 px-3.5 py-1 text-xs font-bold text-sky-300">
             <Code2 className="h-3.5 w-3.5" /> RB Software &amp; Tech Hub
           </span>
@@ -68,7 +68,7 @@ export default async function SoftwarePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="kashi-container py-10 sm:py-12">
         <h2 className="flex items-center gap-2 text-2xl font-extrabold text-white">
           <Cpu className="h-5 w-5 text-sky-400" /> Engineering Capabilities
         </h2>

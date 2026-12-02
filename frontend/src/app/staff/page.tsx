@@ -12,7 +12,7 @@ export default function StaffRedirectPage() {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.replace('/login');
+      router.replace('/staff/login');
       return;
     }
     const target = resolvePortalHome(user);

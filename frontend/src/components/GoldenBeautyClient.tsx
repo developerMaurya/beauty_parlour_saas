@@ -47,7 +47,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
           padding: 'clamp(2.25rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem)',
         }}
       >
-        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+        <div className="kashi-container">
           <span
             style={{
               display: 'inline-flex',
@@ -64,7 +64,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
           >
             <Crown size={14} /> Golden Beauty Parlour, Bridal Studio &amp; Academy
           </span>
-          <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 3rem)', fontWeight: 900, margin: '0.85rem 0 0.65rem', lineHeight: 1.15 }}>
+          <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 3rem)', fontWeight: 700, margin: '0.85rem 0 0.65rem', lineHeight: 1.15 }}>
             Luxury Bridal Couture, Hair Spa &amp; Doorstep Makeover
           </h1>
           <p style={{ maxWidth: '640px', fontSize: 'clamp(0.9rem, 1.8vw, 1.05rem)', color: 'rgba(255,255,255,0.88)', lineHeight: 1.6 }}>
@@ -81,7 +81,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
                 borderRadius: '11px',
                 background: 'linear-gradient(135deg, #f5b041 0%, #c9820f 100%)',
                 color: '#1e022d',
-                fontWeight: 900,
+                fontWeight: 700,
                 fontSize: '13.5px',
                 textDecoration: 'none',
               }}
@@ -111,11 +111,11 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
       </section>
 
       {/* Services Menu + Filter */}
-      <section style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem)' }}>
+      <section className="kashi-container" style={{ paddingTop: 'clamp(1.5rem, 3vw, 2.5rem)', paddingBottom: 'clamp(1.5rem, 3vw, 2.5rem)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '1.25rem' }}>
           <div>
             <span style={{ fontSize: '11px', fontWeight: 800, color: '#831843', textTransform: 'uppercase' }}>Signature Rate Card</span>
-            <h2 style={{ fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: 900, color: '#1f0728', margin: 0 }}>
+            <h2 style={{ fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: 700, color: '#1f0728', margin: 0 }}>
               Salon &amp; Home Services
             </h2>
           </div>
@@ -181,7 +181,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #fdf4ff' }}>
                 <div>
-                  <span style={{ fontSize: '1.15rem', fontWeight: 900, color: '#831843' }}>₹{Number(srv.discountPrice || srv.price)}</span>
+                  <span style={{ fontSize: '1.15rem', fontWeight: 700, color: '#831843' }}>₹{Number(srv.discountPrice || srv.price)}</span>
                   {Number(srv.price) > Number(srv.discountPrice) && Number(srv.discountPrice) > 0 && (
                     <span style={{ marginLeft: '6px', fontSize: '11.5px', color: '#94a3b8', textDecoration: 'line-through' }}>₹{Number(srv.price)}</span>
                   )}
@@ -197,7 +197,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
         {/* Packages & Academy Strip */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.25rem', marginTop: '2.25rem' }}>
           <div style={{ background: '#ffffff', border: '1px solid #fde68a', borderRadius: '16px', padding: '1.35rem' }}>
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: 900, color: '#1f0728', margin: '0 0 0.85rem' }}>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: 700, color: '#1f0728', margin: '0 0 0.85rem' }}>
               <Sparkles size={18} color="#c9820f" /> Bridal &amp; Glam Packages
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -208,7 +208,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
                     <div style={{ fontSize: '11.5px', color: '#64748b' }}>{pkg.description}</div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontWeight: 900, color: '#831843' }}>₹{Number(pkg.price)}</div>
+                    <div style={{ fontWeight: 700, color: '#831843' }}>₹{Number(pkg.price)}</div>
                     <div style={{ fontSize: '11px', color: '#94a3b8', textDecoration: 'line-through' }}>₹{Number(pkg.originalPrice)}</div>
                   </div>
                 </div>
@@ -217,7 +217,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
           </div>
 
           <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '1.35rem' }}>
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: 900, color: '#1f0728', margin: '0 0 0.85rem' }}>
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: 700, color: '#1f0728', margin: '0 0 0.85rem' }}>
               <GraduationCap size={18} color="#831843" /> Academy &amp; Seasonal Offers
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -235,7 +235,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses }: Prop
                     <div style={{ fontSize: '13px', fontWeight: 800, color: '#1f0728' }}>{c.name}</div>
                     <div style={{ fontSize: '11px', color: '#64748b' }}>{c.duration} {c.durationUnit || 'Months'} Certification</div>
                   </div>
-                  <span style={{ fontWeight: 900, color: '#3a034e' }}>₹{Number(c.fee)}</span>
+                  <span style={{ fontWeight: 700, color: '#3a034e' }}>₹{Number(c.fee)}</span>
                 </div>
               ))}
             </div>

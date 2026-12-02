@@ -70,7 +70,7 @@ export function SoftwareStaffDashboardClient() {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.push('/login');
+      router.push('/staff/login');
       return;
     }
     loadAll();
@@ -302,7 +302,7 @@ export function SoftwareStaffDashboardClient() {
             type="button"
             onClick={() => {
               logout();
-              router.push('/login');
+              router.push('/staff/login');
             }}
             style={{ background: '#fdf2f8', border: '1px solid #f1e4f3', borderRadius: '8px', padding: '7px', color: '#be185d', cursor: 'pointer' }}
             title="Logout"

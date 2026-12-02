@@ -14,7 +14,7 @@ export default async function BookPage() {
   const site = await ssrFetch<PlatformWebsiteData>('/public/website', {});
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="kashi-container py-10">
       <div className="mb-8">
         <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
           Instant Online Reservation

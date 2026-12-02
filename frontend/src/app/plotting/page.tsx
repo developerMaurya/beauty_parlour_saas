@@ -17,7 +17,7 @@ export default async function PlottingPage() {
   return (
     <div className="bg-emerald-50/20">
       <section className="bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-900 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="kashi-container py-12 sm:py-14">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-200">
             <MapPin className="h-3.5 w-3.5" /> KashiPlot Approved Freehold Colonies
           </span>
@@ -30,7 +30,7 @@ export default async function PlottingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="kashi-container py-10 sm:py-12">
         <div className="space-y-8">
           {colonies.map((colony) => (
             <div key={colony.id} className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm">

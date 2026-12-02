@@ -95,7 +95,7 @@ export function AdminDashboardClient() {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
     loadAll();
@@ -426,7 +426,7 @@ export function AdminDashboardClient() {
             type="button"
             onClick={() => {
               logout();
-              router.push('/login');
+              router.push('/admin/login');
             }}
             style={{ background: 'rgba(239, 68, 68, 0.16)', border: 'none', borderRadius: '8px', padding: '7px', color: '#f87171', cursor: 'pointer' }}
             title="Sign Out"

@@ -16,7 +16,7 @@ export function StudentPortalClient() {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.push('/login');
+      router.push('/student/login');
       return;
     }
     Promise.all([
@@ -33,7 +33,7 @@ export function StudentPortalClient() {
   }, [ready, user, router]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="kashi-container py-8 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-indigo-900 via-slate-900 to-sky-900 p-6 text-white shadow-lg">
         <div className="flex items-center gap-3">
           <GraduationCap className="h-10 w-10 text-sky-400" />
@@ -46,7 +46,7 @@ export function StudentPortalClient() {
           type="button"
           onClick={() => {
             logout();
-            router.push('/login');
+            router.push('/student/login');
           }}
           className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold hover:bg-white/20"
         >

@@ -17,7 +17,7 @@ export default async function RentPage() {
   return (
     <div className="bg-cyan-50/20">
       <section className="bg-gradient-to-br from-slate-950 via-cyan-950 to-indigo-950 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="kashi-container py-12 sm:py-14">
           <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3.5 py-1 text-xs font-bold text-cyan-200">
             <Building2 className="h-3.5 w-3.5" /> Commercial Floors, Showrooms &amp; IT Suites
           </span>
@@ -30,7 +30,7 @@ export default async function RentPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="kashi-container py-10 sm:py-12">
         <div className="space-y-8">
           {floors.map((floor) => (
             <div key={floor.id} className="rounded-3xl border border-cyan-200 bg-white p-6 shadow-sm">
