@@ -1,0 +1,253 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import * as crypto from 'crypto';
+import { PrismaService } from '../../database/prisma.service';
+import { AppCacheService } from '../../common/cache/cache.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+
+@Injectable()
+export class PublicGuestService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: AppCacheService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
+
+  async getBusiness(tenantId: string) {
+    const cacheKey = `public:business:${tenantId}`;
+    const cached = await this.cache.get<Record<string, unknown>>(cacheKey);
+    if (cached) return cached;
+
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    if (!tenant) throw new NotFoundException('Business not found');
+
+    const settings = await this.prisma.tenantSettings.findUnique({ where: { tenantId } });
+    const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const branches = await this.prisma.branch.findMany({ where: { tenantId, status: 'active' } });
+
+    const result = {
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      businessType: tenant.businessType,
+      branding: tenant.branding,
+      settings,
+      website,
+      branches: branches.map((b) => ({ ...b, _id: b.id })),
+    };
+    await this.cache.set(cacheKey, result, 120);
+    return result;
+  }
+
+  async getWebsiteBundle(tenantId: string) {
+    const cacheKey = `public:website:${tenantId}`;
+    const cached = await this.cache.get<Record<string, unknown>>(cacheKey);
+    if (cached) return cached;
+
+    // Single relational Prisma query avoids both N+1 sequential latency AND connection pool exhaustion
+    const t = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      include: {
+        websiteConfig: true,
+        tenantSettings: true,
+        branches: { where: { status: 'active' } },
+        services: {
+          where: { status: 'active' },
+          include: { category: true },
+          orderBy: { createdAt: 'desc' },
+        },
+        packages: { where: { status: 'active' }, orderBy: { createdAt: 'desc' } },
+        offers: { where: { status: 'active' } },
+        coupons: { where: { status: 'active' } },
+        staff: {
+          where: { status: 'active' },
+          select: {
+            id: true,
+            name: true,
+            photo: true,
+            designation: true,
+            department: true,
+            skills: true,
+            specializations: true,
+            rating: true,
+            businessVertical: true,
+          },
+        },
+        courses: { where: { status: 'active' } },
+      },
+    });
+    if (!t) throw new NotFoundException('Business not found');
+
+    const bundle = {
+      ...((t.websiteConfig as unknown as Record<string, unknown>) || {}),
+      tenant: {
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        businessType: t.businessType,
+        branding: t.branding,
+      },
+      website: t.websiteConfig,
+      settings: t.tenantSettings,
+      branches: t.branches.map((b) => ({ ...b, _id: b.id })),
+      services: t.services.map((s) => ({ ...s, _id: s.id })),
+      packages: t.packages.map((p) => ({ ...p, _id: p.id })),
+      offers: t.offers.map((o) => ({ ...o, _id: o.id })),
+      coupons: t.coupons.map((c) => ({ ...c, _id: c.id })),
+      staff: t.staff.map((st) => ({ ...st, _id: st.id })),
+      courses: t.courses,
+    };
+    await this.cache.set(cacheKey, bundle, 120);
+    return bundle;
+  }
+
+  async getServices(tenantId: string, categoryId?: string) {
+    const services = await this.prisma.service.findMany({
+      where: { tenantId, status: 'active', ...(categoryId ? { categoryId } : {}) },
+      include: { category: true, subcategory: true, options: true, addons: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return services.map((s) => ({ ...s, _id: s.id }));
+  }
+
+  async getPackages(tenantId: string) {
+    const pkgs = await this.prisma.package.findMany({
+      where: { tenantId, status: 'active' },
+      include: { services: { include: { service: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return pkgs.map((p) => ({ ...p, _id: p.id }));
+  }
+
+  async getOffers(tenantId: string) {
+    const [offers, coupons] = await Promise.all([
+      this.prisma.offer.findMany({ where: { tenantId, status: 'active' } }),
+      this.prisma.coupon.findMany({ where: { tenantId, status: 'active' } }),
+    ]);
+    return {
+      offers: offers.map((o) => ({ ...o, _id: o.id })),
+      coupons: coupons.map((c) => ({ ...c, _id: c.id })),
+    };
+  }
+
+  async getStaff(tenantId: string) {
+    const staff = await this.prisma.staff.findMany({
+      where: { tenantId, status: 'active' },
+      select: {
+        id: true,
+        name: true,
+        photo: true,
+        designation: true,
+        department: true,
+        skills: true,
+        specializations: true,
+        rating: true,
+        businessVertical: true,
+      },
+    });
+    return staff.map((s) => ({ ...s, _id: s.id }));
+  }
+
+  async getLiveQueue(tenantId: string, date?: string) {
+    const today = date || new Date().toISOString().split('T')[0];
+    const items = await this.prisma.appointment.findMany({
+      where: {
+        tenantId,
+        date: today,
+        status: { notIn: ['cancelled', 'no_show'] },
+      },
+      include: {
+        customer: { select: { id: true, name: true, phone: true } },
+        staff: { select: { id: true, name: true, designation: true } },
+        branch: { select: { id: true, name: true } },
+      },
+      orderBy: [{ tokenNumber: 'asc' }, { scheduledStartTime: 'asc' }],
+    });
+
+    const formatted = items.map((a, idx) => ({
+      ...a,
+      _id: a.id,
+      tokenNumber: a.tokenNumber ?? idx + 1,
+      tokenDisplay: a.tokenDisplay || `T-${String(idx + 1).padStart(2, '0')}`,
+      services: a.servicesJson,
+    }));
+
+    return {
+      date: today,
+      waitingCount: formatted.filter((a) => a.queueStatus === 'WAITING').length,
+      inServiceCount: formatted.filter((a) => a.queueStatus === 'IN_SERVICE' || a.status === 'working').length,
+      completedCount: formatted.filter((a) => a.queueStatus === 'COMPLETED' || a.status === 'completed').length,
+      queue: formatted,
+    };
+  }
+
+  async createBooking(tenantId: string, body: Record<string, any>) {
+    const branch = body.branchId
+      ? await this.prisma.branch.findUnique({ where: { id: body.branchId } })
+      : await this.prisma.branch.findFirst({ where: { tenantId, isDefault: true } }) ||
+        await this.prisma.branch.findFirst({ where: { tenantId } });
+
+    if (!branch) throw new NotFoundException('No active branch available');
+
+    const phone = String(body.customerPhone || body.phone || '9999999999').trim();
+    const name = String(body.customerName || body.name || 'Guest Client').trim();
+    const email = String(body.customerEmail || body.email || '').trim().toLowerCase();
+
+    return this.prisma.$transaction(async (tx) => {
+      let customer = await tx.customer.findFirst({
+        where: { tenantId, phone },
+      });
+
+      if (!customer) {
+        customer = await tx.customer.create({
+          data: {
+            tenantId,
+            customerId: crypto.randomUUID(),
+            customerNumber: `CUST-${Math.floor(1000 + Math.random() * 9000)}`,
+            name,
+            phone,
+            email,
+            preferredBranch: branch.id,
+            status: 'ACTIVE',
+          },
+        });
+      }
+
+      const date = body.date || new Date().toISOString().split('T')[0];
+      const existingCount = await tx.appointment.count({ where: { tenantId, date } });
+      const tokenNumber = existingCount + 1;
+
+      const appt = await tx.appointment.create({
+        data: {
+          tenantId,
+          appointmentNumber: `APT-${Date.now().toString().slice(-6)}`,
+          customerId: customer.id,
+          branchId: branch.id,
+          staffId: body.staffId || null,
+          serviceMode: body.serviceMode || 'IN_STORE',
+          servicesJson: body.services || (body.serviceName ? [{ name: body.serviceName, price: Number(body.price || 0) }] : []),
+          packagesJson: body.packages || [],
+          date,
+          scheduledStartTime: body.scheduledStartTime || body.time || '11:00',
+          scheduledEndTime: body.scheduledEndTime || '12:00',
+          durationMinutes: Number(body.durationMinutes || 60),
+          tokenNumber,
+          tokenDisplay: `T-${String(tokenNumber).padStart(2, '0')}`,
+          chairOrStation: body.chairOrStation || 'Station 1',
+          queueStatus: 'WAITING',
+          status: 'confirmed',
+          totalAmount: Number(body.totalAmount || body.price || 0),
+          customerAddress: body.address || {},
+          notes: body.notes || '',
+        },
+        include: {
+          customer: { select: { id: true, name: true, phone: true } },
+          staff: { select: { id: true, name: true } },
+        },
+      });
+
+      this.realtime.emitQueueUpdate(tenantId, { action: 'CREATED', appointment: appt });
+      return { ...appt, _id: appt.id };
+    });
+  }
+}
+

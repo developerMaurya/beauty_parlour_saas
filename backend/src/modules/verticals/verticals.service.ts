@@ -1,0 +1,219 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../database/prisma.service';
+
+@Injectable()
+export class VerticalsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ── 1. JAY GURUDEV EVENTS & COMBO PACKAGES ───────────────────────────────
+  async listEventCatalog(tenantId: string, itemType?: string) {
+    const items = await this.prisma.eventCatalogItem.findMany({
+      where: { tenantId, ...(itemType ? { itemType: itemType.toUpperCase() } : {}) },
+      include: {
+        packageItems: { include: { service: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return items.map((item) => ({
+      ...item,
+      _id: item.id,
+      includedServices: item.packageItems.map((pi) => ({
+        id: pi.service.id,
+        _id: pi.service.id,
+        name: pi.service.name,
+        categoryName: pi.service.categoryName,
+        rate: pi.service.rate,
+        finalPrice: pi.service.finalPrice,
+        description: pi.service.description,
+      })),
+    }));
+  }
+
+  async createEventCatalogItem(tenantId: string, body: Record<string, any>) {
+    const rate = Number(body.rate ?? body.price ?? 0);
+    const discount = Number(body.discount ?? 0);
+    const finalPrice = Number(body.finalPrice ?? Math.max(0, rate - discount));
+    const serviceIds: string[] = Array.isArray(body.includedServiceIds)
+      ? body.includedServiceIds
+      : Array.isArray(body.includedServices)
+        ? body.includedServices.map((s: any) => (typeof s === 'string' ? s : s.id || s._id)).filter(Boolean)
+        : [];
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const item = await tx.eventCatalogItem.create({
+        data: {
+          tenantId,
+          itemType: (body.itemType || 'EVENT').toUpperCase(),
+          name: body.name,
+          category: body.category || 'STAGE_DECORATION',
+          categoryName: body.categoryName || 'Stage Decoration & Setup',
+          description: body.description || '',
+          features: Array.isArray(body.features) ? body.features : [],
+          rate,
+          discount,
+          finalPrice,
+          showPrice: body.showPrice !== false,
+          imageUrl: body.imageUrl || '',
+          status: (body.status || 'ACTIVE').toUpperCase(),
+          setupTime: body.setupTime || '4-6 Hours',
+          crewSize: body.crewSize || '6 Crew Members',
+          advanceRequired: body.advanceRequired || '40% Advance',
+        },
+      });
+
+      if (serviceIds.length > 0) {
+        await tx.eventPackageItem.createMany({
+          data: serviceIds.map((serviceId) => ({ packageId: item.id, serviceId })),
+          skipDuplicates: true,
+        });
+      }
+
+      return item;
+    });
+
+    return { ...created, _id: created.id };
+  }
+
+  async updateEventCatalogItem(id: string, body: Record<string, any>) {
+    const serviceIds: string[] | null = Array.isArray(body.includedServiceIds)
+      ? body.includedServiceIds
+      : Array.isArray(body.includedServices)
+        ? body.includedServices.map((s: any) => (typeof s === 'string' ? s : s.id || s._id)).filter(Boolean)
+        : null;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const item = await tx.eventCatalogItem.update({
+        where: { id },
+        data: {
+          ...(body.name !== undefined ? { name: body.name } : {}),
+          ...(body.category !== undefined ? { category: body.category } : {}),
+          ...(body.categoryName !== undefined ? { categoryName: body.categoryName } : {}),
+          ...(body.description !== undefined ? { description: body.description } : {}),
+          ...(body.features !== undefined ? { features: body.features } : {}),
+          ...(body.rate !== undefined || body.price !== undefined ? { rate: Number(body.rate ?? body.price) } : {}),
+          ...(body.discount !== undefined ? { discount: Number(body.discount) } : {}),
+          ...(body.finalPrice !== undefined ? { finalPrice: Number(body.finalPrice) } : {}),
+          ...(body.imageUrl !== undefined ? { imageUrl: body.imageUrl } : {}),
+          ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
+          ...(body.setupTime !== undefined ? { setupTime: body.setupTime } : {}),
+          ...(body.crewSize !== undefined ? { crewSize: body.crewSize } : {}),
+        },
+      });
+
+      if (serviceIds !== null) {
+        await tx.eventPackageItem.deleteMany({ where: { packageId: id } });
+        if (serviceIds.length > 0) {
+          await tx.eventPackageItem.createMany({
+            data: serviceIds.map((serviceId) => ({ packageId: id, serviceId })),
+            skipDuplicates: true,
+          });
+        }
+      }
+      return item;
+    });
+
+    return { ...updated, _id: updated.id };
+  }
+
+  async createEventBooking(tenantId: string, body: Record<string, any>) {
+    const totalAmount = Number(body.totalAmount || body.budget || 0);
+    const advancePaid = Number(body.advancePaid || body.paidAmount || 0);
+    const balanceAmount = Math.max(0, totalAmount - advancePaid);
+
+    const booking = await this.prisma.eventBooking.create({
+      data: {
+        tenantId,
+        bookingNumber: `EVT-${Date.now().toString().slice(-6)}`,
+        customerName: body.customerName || body.clientName || 'Event Host',
+        customerPhone: body.customerPhone || body.phone || '',
+        customerEmail: body.customerEmail || body.email || '',
+        catalogItemId: body.catalogItemId || null,
+        itemName: body.itemName || body.packageName || body.eventName || 'Event Decor Package',
+        itemType: body.itemType || 'PACKAGE',
+        eventDate: body.eventDate || new Date().toISOString().split('T')[0],
+        paymentDate: body.paymentDate || new Date().toISOString().split('T')[0],
+        venue: body.venue || 'Varanasi Venue',
+        totalAmount,
+        advancePaid,
+        balanceAmount,
+        paymentMode: (body.paymentMode || 'CASH').toUpperCase(),
+        status: body.status || 'CONFIRMED',
+        notes: body.notes || '',
+      },
+    });
+    return { ...booking, _id: booking.id };
+  }
+
+  // ── 2. REAL ESTATE PLOTTING / KASHIPLOT ──────────────────────────────────
+  async listColoniesWithPlots(tenantId: string) {
+    const colonies = await this.prisma.colony.findMany({
+      where: { tenantId },
+      include: { plots: { orderBy: { number: 'asc' } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return colonies.map((c) => ({ ...c, _id: c.id }));
+  }
+
+  async createPlotBooking(tenantId: string, body: Record<string, any>) {
+    const plot = await this.prisma.plot.findUnique({ where: { id: body.plotId } });
+    if (!plot) throw new NotFoundException('Plot not found');
+
+    const totalPrice = Number(body.totalPrice ?? plot.price);
+    const tokenPaid = Number(body.tokenPaid ?? plot.tokenAmount);
+
+    return this.prisma.$transaction(async (tx) => {
+      const booking = await tx.plotBooking.create({
+        data: {
+          tenantId,
+          plotId: plot.id,
+          buyerName: body.buyerName,
+          buyerPhone: body.buyerPhone || '',
+          buyerEmail: body.buyerEmail || '',
+          agentName: body.agentName || '',
+          totalPrice,
+          tokenPaid,
+          balanceAmount: Math.max(0, totalPrice - tokenPaid),
+          emiMonths: Number(body.emiMonths || 0),
+          status: body.status || 'BOOKED',
+        },
+      });
+
+      await tx.plot.update({
+        where: { id: plot.id },
+        data: { status: body.status || 'BOOKED', buyerName: body.buyerName },
+      });
+
+      return booking;
+    });
+  }
+
+  // ── 3. OFFICE & COMMERCIAL RENT + ELECTRICITY METER ──────────────────────
+  async recordRentalElectricityReading(id: string, body: { previousReading?: number; currentReading: number; ratePerUnit?: number }) {
+    const lease = await this.prisma.rentalLease.findUnique({ where: { id } });
+    if (!lease) throw new NotFoundException('Rental lease not found');
+    const prevCycle = (lease.electricityBillingCycle || {}) as Record<string, any>;
+    const previousReading = Number(body.previousReading ?? prevCycle.currentReading ?? prevCycle.previousReading ?? 0);
+    const currentReading = Number(body.currentReading);
+    const unitsConsumed = Math.max(0, currentReading - previousReading);
+    const rate = Number(body.ratePerUnit ?? lease.meterUnitRate ?? 10);
+    const electricityBill = unitsConsumed * rate;
+
+    const updated = await this.prisma.rentalLease.update({
+      where: { id },
+      data: {
+        meterUnitRate: rate,
+        electricityBillingCycle: {
+          ...prevCycle,
+          previousReading,
+          currentReading,
+          unitsConsumed,
+          electricityBill,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    });
+    return { ...updated, _id: updated.id };
+  }
+}
+

@@ -1,0 +1,284 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { GoogleLogin } from '@react-oauth/google';
+import { X, Lock, Mail, User, Phone, ArrowRight, Sparkles } from 'lucide-react';
+import { authService } from '@/services/apiServices';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  onAuthenticated: (session: { accessToken: string; refreshToken?: string; user: any }) => void;
+}
+
+export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
+  const router = useRouter();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!open) return null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        const payload = identifier.includes('@')
+          ? { email: identifier.trim(), password }
+          : { phone: identifier.trim(), identifier: identifier.trim(), password };
+        const res = await authService.login('customer', payload);
+        if (!res?.data?.accessToken || !res?.data?.user) {
+          throw new Error('Invalid customer credentials');
+        }
+        onAuthenticated({
+          accessToken: res.data.accessToken,
+          refreshToken: res.data.refreshToken,
+          user: res.data.user,
+        });
+        onClose();
+        router.push('/customer');
+      } else {
+        const res = await authService.registerCustomer({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: identifier.trim() || undefined,
+          password,
+        });
+        if (!res?.data?.accessToken || !res?.data?.user) {
+          throw new Error('Registration failed');
+        }
+        onAuthenticated({
+          accessToken: res.data.accessToken,
+          user: res.data.user,
+        });
+        onClose();
+        router.push('/customer');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Unable to sign in. Please check details.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 100,
+        background: 'rgba(15, 10, 28, 0.6)',
+        backdropFilter: 'blur(6px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+      }}
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '430px',
+          background: '#ffffff',
+          borderRadius: '20px',
+          border: '1px solid #ede5f0',
+          boxShadow: '0 24px 60px rgba(30, 2, 45, 0.28)',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #3a034e 0%, #831843 65%, #c9820f 100%)',
+            padding: '18px 20px',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div>
+            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#fde68a', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+              Kashi Customer Account
+            </span>
+            <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 800 }}>
+              {mode === 'login' ? 'Sign In to My Bookings' : 'Create Customer Account'}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '8px', padding: '6px', color: '#fff', cursor: 'pointer' }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div style={{ padding: '20px' }}>
+          {/* Mode Tabs */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', padding: '4px', background: '#f8f5fa', borderRadius: '10px', marginBottom: '16px' }}>
+            {(['login', 'register'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setError('');
+                }}
+                style={{
+                  padding: '8px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: mode === m ? '#ffffff' : 'transparent',
+                  color: mode === m ? '#3a034e' : '#64748b',
+                  fontWeight: 700,
+                  fontSize: '12.5px',
+                  cursor: 'pointer',
+                  boxShadow: mode === m ? '0 1px 4px rgba(0,0,0,0.06)' : 'none',
+                }}
+              >
+                {m === 'login' ? 'Customer Sign In' : 'New Registration'}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
+            {mode === 'register' && (
+              <>
+                <div style={{ position: 'relative' }}>
+                  <User size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
+                  <input
+                    required
+                    placeholder="Full Name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
+                  />
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <Phone size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
+                  <input
+                    required
+                    placeholder="Mobile Number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
+                  />
+                </div>
+              </>
+            )}
+
+            <div style={{ position: 'relative' }}>
+              <Mail size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
+              <input
+                required={mode === 'login'}
+                placeholder={mode === 'login' ? 'Email or Mobile Number' : 'Email (Optional)'}
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
+              />
+            </div>
+
+            <div style={{ position: 'relative' }}>
+              <Lock size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
+              <input
+                required
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
+              />
+            </div>
+
+            {mode === 'login' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentifier('meera.kapoor@example.com');
+                  setPassword('Admin@123');
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 11px',
+                  borderRadius: '9px',
+                  border: '1px dashed #d8b4fe',
+                  background: '#faf5ff',
+                  color: '#3a034e',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Sparkles size={13} color="#c9820f" /> Use Demo VIP Customer
+                </span>
+                <strong>Auto-Fill →</strong>
+              </button>
+            )}
+
+            {error && (
+              <div style={{ padding: '8px 11px', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '12px', fontWeight: 600 }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                padding: '11px',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: '13.5px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+              }}
+            >
+              {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+              <ArrowRight size={15} />
+            </button>
+          </form>
+
+          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'center' }}>
+            <GoogleLogin
+              onSuccess={async (cred) => {
+                if (!cred.credential) return;
+                try {
+                  const res = await authService.googleLogin('customer', cred.credential);
+                  onAuthenticated({
+                    accessToken: res.data.accessToken,
+                    refreshToken: res.data.refreshToken,
+                    user: res.data.user,
+                  });
+                  onClose();
+                  router.push('/customer');
+                } catch (err: any) {
+                  setError(err?.message || 'Google login failed');
+                }
+              }}
+              onError={() => setError('Google login cancelled')}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+

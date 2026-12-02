@@ -1,0 +1,87 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+
+jest.setTimeout(30000);
+
+describe('Kashi SaaS Enterprise API (e2e)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /api/v1/health should verify PostgreSQL + NestJS health', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.database.status).toBe('connected');
+    expect(res.body.data.database.engine).toBe('postgresql');
+  });
+
+  it('GET /api/v1/public/website returns seeded tenant catalog', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/public/website')
+      .set('x-tenant-slug', 'blossom-salon')
+      .expect(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.tenant.slug).toBe('blossom-salon');
+    expect(res.body.data.services.length).toBeGreaterThan(0);
+  });
+
+  it('GET /api/v1/events/catalog returns Jay Gurudev events & packages', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/events/catalog')
+      .set('x-tenant-slug', 'blossom-salon')
+      .expect(200);
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.data)).toBe(true);
+    expect(res.body.data.length).toBeGreaterThan(0);
+  });
+
+  it('POST /api/v1/public/coupons/validate validates promo code KASHI20', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/public/coupons/validate')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ code: 'KASHI20', amount: 5000 })
+      .expect(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.valid).toBe(true);
+    expect(res.body.data.discountAmount).toBe(1000);
+  });
+
+  it('GET /api/v1/admin/dashboard/overview blocks unauthenticated callers (401)', async () => {
+    await request(app.getHttpServer()).get('/api/v1/admin/dashboard/overview').expect(401);
+  });
+
+  it('POST /api/v1/staff/auth/login logs in RB Software staff (aman@rbsoftware.in)', async () => {
+    const pwd = process.env.SEED_DEFAULT_PASSWORD || 'Admin@123';
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/staff/auth/login')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ email: 'aman@rbsoftware.in', password: pwd })
+      .expect(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.accessToken).toBeTruthy();
+    expect(res.body.data.user.businessVertical).toBe('SOFTWARE');
+
+    const token = res.body.data.accessToken;
+    const swDash = await request(app.getHttpServer())
+      .get('/api/v1/staff/dashboard/software')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(swDash.body.success).toBe(true);
+    expect(Array.isArray(swDash.body.data.sprintTasks)).toBe(true);
+  });
+});

@@ -1,10 +1,13 @@
 node_modules/
+dist/
 .env
 .env.local
+.env.*.local
 logs/
 *.log
 uploads/*
 !uploads/.gitkeep
-!uploads/README.md
 coverage/
+.tmp/
 .DS_Store
+

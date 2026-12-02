@@ -1,0 +1,3960 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. PLATFORM CONTROL PLANE (CENTRAL / SUPERADMIN)
+// ============================================================================
+
+model SuperAdmin {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  username          String    @unique
+  passwordHash      String
+  role              String    @default("superadmin")
+  status            String    @default("active")
+  isEmailVerified   Boolean   @default(true)
+  avatarUrl         String?
+  lastLoginAt       DateTime?
+  lastLoginIp       String?
+  passwordChangedAt DateTime?
+  loginAttempts     Int       @default(0)
+  lockUntil         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([status])
+  @@map("super_admins")
+}
+
+model Session {
+  id                  String    @id @default(cuid())
+  userId              String
+  userModel           String    @default("SuperAdmin") // SuperAdmin | Admin | Staff | Student | Customer | TenantUser
+  userRole            String
+  sessionId           String    @unique
+  refreshTokenHash    String
+  userAgent           String    @default("")
+  ipAddress           String    @default("")
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  revokedReason       String?
+  replacedByTokenHash String?
+  lastUsedAt          DateTime  @default(now())
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId, revokedAt])
+  @@index([refreshTokenHash])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  email     String
+  userModel String    @default("TenantUser")
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@map("password_resets")
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  description  String   @default("")
+  priceMonthly Decimal  @default(0) @db.Decimal(12, 2)
+  priceYearly  Decimal  @default(0) @db.Decimal(12, 2)
+  currency     String   @default("INR")
+  trialDays    Int      @default(14)
+  status       String   @default("active")
+  isPopular    Boolean  @default(false)
+  features     String[] @default([])
+  limits       Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenants       Tenant[]
+  subscriptions Subscription[]
+
+  @@index([status])
+  @@map("plans")
+}
+
+model DatabaseRegistry {
+  id               String   @id @default(cuid())
+  name             String
+  host             String   @default("supabase")
+  databaseName     String
+  mode             String   @default("shared")
+  status           String   @default("active")
+  connectionConfig Json     @default("{}")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("database_registries")
+}
+
+model Tenant {
+  id                 String    @id @default(cuid())
+  name               String
+  slug               String    @unique
+  code               String?
+  businessType       String    @default("salon")
+  theme              String    @default("rose_gold_glamour")
+  ownerName          String
+  ownerDob           DateTime?
+  email              String
+  phone              String    @default("")
+  address            Json      @default("{}")
+  status             String    @default("trial")
+  suspendedReason    String?
+  kycStatus          String    @default("not_required")
+  kycDetails         Json      @default("{}")
+  paymentStatus      String    @default("pending")
+  purchaseModel      String    @default("direct_buy")
+  onboardingStep     Int       @default(7)
+  databaseMode       String    @default("shared")
+  databaseConfig     Json      @default("{}")
+  storageConfig      Json      @default("{}")
+  domainAccess       Json      @default("{}")
+  securityConfig     Json      @default("{}")
+  permissions        Json      @default("{}")
+  masterAdmin        Json      @default("{}")
+  blockSecurity      Json      @default("{}")
+  devices            Json      @default("[]")
+  planId             String?
+  subscriptionId     String?
+  primaryDomain      String?
+  subdomain          String?   @unique
+  provisioningStatus String    @default("completed")
+  provisioningJobId  String?
+  branding           Json      @default("{}")
+  limits             Json      @default("{}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  plan                 Plan?                  @relation(fields: [planId], references: [id], onDelete: SetNull)
+  subscriptions        Subscription[]
+  domains              Domain[]
+  tenantAddons         TenantAddon[]
+  platformTransactions PlatformTransaction[]
+  platformInvoices     PlatformInvoice[]
+  platformRefunds      PlatformRefund[]
+  supportTickets       SupportTicket[]
+  usageLimits          UsageLimit[]
+  auditLogs            AuditLog[]
+  verifications        BusinessVerification[]
+  provisioningJobs     ProvisioningJob[]
+
+  branches               Branch[]
+  departments            Department[]
+  designations           Designation[]
+  skills                 Skill[]
+  roles                  Role[]
+  userTypes              UserType[]
+  businessTargets        BusinessTarget[]
+  users                  TenantUser[]
+  staff                  Staff[]
+  attendances            Attendance[]
+  leaves                 Leave[]
+  holidays               Holiday[]
+  studentPlans           StudentPlan[]
+  students               Student[]
+  enrollments            Enrollment[]
+  studentAttendances     StudentAttendance[]
+  studentCertificates    StudentCertificate[]
+  customers              Customer[]
+  serviceCategories      ServiceCategory[]
+  serviceSubcategories   ServiceSubcategory[]
+  services               Service[]
+  subServices            SubService[]
+  parlourPlans           ParlourPlan[]
+  packages               Package[]
+  offers                 Offer[]
+  coupons                Coupon[]
+  appointments           Appointment[]
+  bills                  Bill[]
+  payments               Payment[]
+  paymentMethods         PaymentMethod[]
+  paymentGateways        PaymentGateway[]
+  products               Product[]
+  inventoryTransactions  InventoryTransaction[]
+  productAssignments     ProductAssignment[]
+  inquiries              Inquiry[]
+  suppliers              Supplier[]
+  purchases              Purchase[]
+  scrapItems             ScrapItem[]
+  assets                 Asset[]
+  maintenances           Maintenance[]
+  electricityBills       ElectricityBill[]
+  utilityBills           UtilityBill[]
+  rentRecords            RentRecord[]
+  expenses               Expense[]
+  additionalWorks        AdditionalWork[]
+  communicationProviders CommunicationProvider[]
+  notificationTemplates  NotificationTemplate[]
+  websiteConfig          WebsiteConfig?
+  websitePages           WebsitePage[]
+  websiteSections        WebsiteSection[]
+  tenantSettings         TenantSettings?
+  activityTimelines      ActivityTimeline[]
+  courseCategories       CourseCategory[]
+  courses                Course[]
+  courseMaterials        CourseMaterial[]
+  studentServices        StudentService[]
+  announcements          Announcement[]
+  tasks                  Task[]
+  payslips               Payslip[]
+  commissions            Commission[]
+  salaries               Salary[]
+  staffEarnings          StaffEarning[]
+  staffNotifications     StaffNotification[]
+  chats                  Chat[]
+  eventProductions       EventProduction[]
+  eventCatalogItems      EventCatalogItem[]
+  eventBookings          EventBooking[]
+  colonies               Colony[]
+  plots                  Plot[]
+  plotBookings           PlotBooking[]
+  rentalFloors           RentalFloor[]
+  commercialHalls        CommercialHall[]
+  rentalLeases           RentalLease[]
+  softwareCategories     SoftwareCategory[]
+  softwareServices       SoftwareService[]
+  softwareProjects       SoftwareProject[]
+  softwareInquiries      SoftwareInquiry[]
+  internshipPrograms     InternshipProgram[]
+  internContracts        InternContract[]
+  uploadedAssets         UploadedAsset[]
+
+  @@index([status])
+  @@index([email])
+  @@index([primaryDomain])
+  @@map("tenants")
+}
+
+model Subscription {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  planId             String
+  billingCycle       String    @default("monthly")
+  status             String    @default("trial")
+  amount             Decimal   @default(0) @db.Decimal(12, 2)
+  currency           String    @default("INR")
+  startDate          DateTime  @default(now())
+  endDate            DateTime
+  trialEndsAt        DateTime?
+  autoRenew          Boolean   @default(true)
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan         Plan                  @relation(fields: [planId], references: [id])
+  transactions PlatformTransaction[]
+  invoices     PlatformInvoice[]
+
+  @@index([tenantId, status])
+  @@map("subscriptions")
+}
+
+model FeatureCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  features Feature[]
+
+  @@map("feature_categories")
+}
+
+model Feature {
+  id          String   @id @default(cuid())
+  categoryId  String?
+  code        String   @unique
+  name        String
+  description String   @default("")
+  isCore      Boolean  @default(false)
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category FeatureCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@map("features")
+}
+
+model Addon {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  description String   @default("")
+  price       Decimal  @default(0) @db.Decimal(12, 2)
+  billingType String   @default("monthly")
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenantAddons TenantAddon[]
+
+  @@map("addons")
+}
+
+model TenantAddon {
+  id        String    @id @default(cuid())
+  tenantId  String
+  addonId   String
+  status    String    @default("active")
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  addon  Addon  @relation(fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, addonId])
+  @@map("tenant_addons")
+}
+
+model Domain {
+  id         String    @id @default(cuid())
+  tenantId   String
+  domain     String    @unique
+  isPrimary  Boolean   @default(false)
+  isVerified Boolean   @default(false)
+  sslStatus  String    @default("pending")
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("domains")
+}
+
+model PlatformTransaction {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  subscriptionId       String?
+  invoiceId            String?
+  amount               Decimal  @db.Decimal(12, 2)
+  currency             String   @default("INR")
+  status               String   @default("succeeded")
+  paymentMethod        String   @default("card")
+  gatewayTransactionId String   @unique
+  description          String   @default("Subscription payment")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  invoice      PlatformInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  refunds      PlatformRefund[]
+
+  @@index([tenantId, status])
+  @@map("platform_transactions")
+}
+
+model PlatformInvoice {
+  id             String    @id @default(cuid())
+  invoiceNumber  String    @unique
+  tenantId       String
+  subscriptionId String?
+  amount         Decimal   @db.Decimal(12, 2)
+  taxAmount      Decimal   @default(0) @db.Decimal(12, 2)
+  totalAmount    Decimal   @db.Decimal(12, 2)
+  currency       String    @default("INR")
+  status         String    @default("paid")
+  dueDate        DateTime
+  paidAt         DateTime?
+  lineItems      Json      @default("[]")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  transactions PlatformTransaction[]
+  refunds      PlatformRefund[]
+
+  @@index([tenantId, status])
+  @@map("platform_invoices")
+}
+
+model PlatformRefund {
+  id            String   @id @default(cuid())
+  transactionId String
+  invoiceId     String?
+  tenantId      String
+  amount        Decimal  @db.Decimal(12, 2)
+  currency      String   @default("INR")
+  reason        String   @default("Customer requested refund")
+  status        String   @default("succeeded")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  transaction PlatformTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  invoice     PlatformInvoice?    @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("platform_refunds")
+}
+
+model PlatformCoupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  discountType  String    @default("percentage")
+  discountValue Decimal   @db.Decimal(10, 2)
+  maxUses       Int       @default(0)
+  usedCount     Int       @default(0)
+  validUntil    DateTime?
+  status        String    @default("active")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("platform_coupons")
+}
+
+model UsageLimit {
+  id        String   @id @default(cuid())
+  tenantId  String
+  metricKey String
+  usedValue Int      @default(0)
+  maxValue  Int      @default(0)
+  period    String   @default("monthly")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, metricKey, period])
+  @@map("usage_limits")
+}
+
+model PlatformSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json     @default("{}")
+  category  String   @default("general")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_settings")
+}
+
+model PlatformNotificationTemplate {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  channel   String   @default("email")
+  subject   String   @default("")
+  body      String
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_notification_templates")
+}
+
+model NotificationLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  channel   String
+  recipient String
+  subject   String   @default("")
+  body      String   @default("")
+  status    String   @default("sent")
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@map("notification_logs")
+}
+
+model SupportTicket {
+  id         String   @id @default(cuid())
+  tenantId   String
+  ticketNo   String   @unique
+  subject    String
+  message    String
+  priority   String   @default("medium")
+  status     String   @default("open")
+  assignedTo String?
+  replies    Json     @default("[]")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("support_tickets")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  actorId   String?
+  actorRole String   @default("system")
+  action    String
+  entity    String
+  entityId  String?
+  details   Json     @default("{}")
+  ipAddress String   @default("")
+  createdAt DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model ProvisioningJob {
+  id        String   @id @default(cuid())
+  tenantId  String
+  status    String   @default("pending")
+  step      String   @default("init")
+  error     String?
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("provisioning_jobs")
+}
+
+model BusinessVertical {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String   @default("")
+  icon        String   @default("")
+  status      String   @default("active")
+  config      Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("business_verticals")
+}
+
+model ServiceTemplate {
+  id         String   @id @default(cuid())
+  vertical   String
+  name       String
+  category   String   @default("General")
+  price      Decimal  @default(0) @db.Decimal(12, 2)
+  duration   Int      @default(60)
+  template   Json     @default("{}")
+  status     String   @default("active")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([vertical])
+  @@map("service_templates")
+}
+
+model WhiteLabelTheme {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  primaryColor String   @default("#ec4899")
+  accentColor  String   @default("#8b5cf6")
+  config       Json     @default("{}")
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("white_label_themes")
+}
+
+model BusinessVerification {
+  id        String   @id @default(cuid())
+  tenantId  String
+  docType   String
+  docUrl    String
+  status    String   @default("pending")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("business_verifications")
+}
+
+model TenantRequest {
+  id           String   @id @default(cuid())
+  businessName String
+  ownerName    String
+  email        String
+  phone        String
+  businessType String   @default("salon")
+  status       String   @default("pending")
+  notes        String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("tenant_requests")
+}
+
+model MasterEntry {
+  id        String   @id @default(cuid())
+  group     String
+  key       String
+  label     String
+  value     Json     @default("{}")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([group, key])
+  @@map("master_entries")
+}
+
+// ============================================================================
+// 2. TENANT ORGANIZATION, RBAC & USERS
+// ============================================================================
+
+model Branch {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  code        String?
+  phone       String   @default("")
+  email       String   @default("")
+  address     Json     @default("{}")
+  isDefault   Boolean  @default(false)
+  isMain      Boolean  @default(false)
+  status      String   @default("active")
+  openingTime String   @default("09:00")
+  closingTime String   @default("20:00")
+  weeklyOff   String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  departments     Department[]
+  staff           Staff[]
+  attendances     Attendance[]
+  appointments    Appointment[]
+  bills           Bill[]
+  products        Product[]
+  purchases       Purchase[]
+  assets          Asset[]
+  electricityBill ElectricityBill[]
+  utilityBills    UtilityBill[]
+  rentRecords     RentRecord[]
+  classSchedules  ClassSchedule[]
+  enrollments     Enrollment[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, name])
+  @@map("branches")
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  tenantId    String
+  branchId    String?
+  name        String
+  description String   @default("")
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  designations Designation[]
+
+  @@index([tenantId, name])
+  @@map("departments")
+}
+
+model Designation {
+  id           String   @id @default(cuid())
+  tenantId     String
+  departmentId String?
+  name         String
+  description  String   @default("")
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, name])
+  @@map("designations")
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  category    String   @default("General")
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, name])
+  @@map("skills")
+}
+
+model Role {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String
+  code           String
+  targetBusiness String   @default("ALL")
+  description    String   @default("")
+  isSystem       Boolean  @default(false)
+  status         String   @default("active")
+  permissions    String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  users  TenantUser[]
+
+  @@unique([tenantId, code])
+  @@map("roles")
+}
+
+model UserType {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String
+  code           String
+  targetBusiness String   @default("ALL")
+  description    String   @default("")
+  isSystem       Boolean  @default(false)
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@map("user_types")
+}
+
+model BusinessTarget {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  code        String
+  label       String
+  emoji       String   @default("🌐")
+  color       String   @default("#3b82f6")
+  description String   @default("")
+  isSystem    Boolean  @default(false)
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@map("business_targets")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  group       String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("permissions")
+}
+
+model TenantUser {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  name                String    @default("")
+  email               String?
+  phone               String?
+  username            String?
+  passwordHash        String?
+  targetBusiness      String    @default("ALL")
+  userType            String    @default("STAFF")
+  role                String
+  customRoleId        String?
+  permissions         String[]  @default([])
+  branchId            String?
+  allowedBranches     String[]  @default([])
+  status              String    @default("active")
+  isBlocked           Boolean   @default(false)
+  blockDetails        Json      @default("{}")
+  failedLoginAttempts Int       @default(0)
+  lockUntil           DateTime?
+  lastLoginAt         DateTime?
+  lastLoginIp         String?
+  sessionVersion      Int       @default(1)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customRole     Role?     @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+  staffProfile   Staff?
+  studentProfile Student?
+  customerProfile Customer?
+
+  @@index([tenantId, email])
+  @@index([tenantId, phone])
+  @@index([tenantId, username])
+  @@index([tenantId, role, status])
+  @@map("tenant_users")
+}
+
+// ============================================================================
+// 3. HR, STAFF, ATTENDANCE, PAYROLL, TASKS & TEAM CHAT
+// ============================================================================
+
+model Staff {
+  id               String    @id @default(cuid())
+  tenantId         String
+  userId           String    @unique
+  branchId         String
+  name             String
+  photo            String    @default("")
+  documentUrl      String    @default("")
+  phone            String
+  email            String    @default("")
+  gender           String    @default("female")
+  dateOfBirth      DateTime?
+  joiningDate      DateTime  @default(now())
+  employeeId       String    @default("")
+  department       String    @default("")
+  departmentId     String?
+  designation      String    @default("")
+  designationId    String?
+  skills           String[]  @default([])
+  specializations  String[]  @default([])
+  assignedServices String[]  @default([])
+  primaryBranch    String?
+  assignedBranches String[]  @default([])
+  bankDetails      Json      @default("{}")
+  employmentType   String    @default("full_time")
+  salary           Decimal   @default(0) @db.Decimal(12, 2)
+  commission       Decimal   @default(0) @db.Decimal(10, 2)
+  commissionRate   Decimal   @default(0) @db.Decimal(5, 2)
+  workingHours     Json      @default("{\"start\":\"09:00\",\"end\":\"18:00\"}")
+  weeklyOff        String[]  @default([])
+  address          Json      @default("{}")
+  emergencyContact Json      @default("{}")
+  status           String    @default("active")
+  rating           Decimal   @default(5.0) @db.Decimal(3, 2)
+  notes            String    @default("")
+  businessVertical String    @default("BEAUTY")
+  verticalRole     String    @default("STAFF")
+  customFields     Json      @default("{}")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant                Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user                  TenantUser             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch                Branch                 @relation(fields: [branchId], references: [id])
+  documents             StaffDocument[]
+  certificates          StaffCertificate[]
+  attendances           Attendance[]
+  leaves                Leave[]
+  attendanceCorrections AttendanceCorrection[]
+  staffRequests         StaffRequest[]
+  skillRequests         SkillRequest[]
+  workSchedules         WorkSchedule[]
+  payslips              Payslip[]
+  commissions           Commission[]
+  salaries              Salary[]
+  earnings              StaffEarning[]
+  feedbacks             StaffFeedback[]
+  notifications         StaffNotification[]
+  tasks                 Task[]
+  appointments          Appointment[]
+  homeServiceTrackings  HomeServiceTracking[]
+  homeServiceExpenses   HomeServiceExpense[]
+  homeServiceReports    HomeServiceReport[]
+  homeServiceLocations  HomeServiceLocation[]
+  inventoryRequests     InventoryRequest[]
+  serviceUsages         ServiceUsage[]
+  courses               Course[]
+  students              Student[]
+  classSchedules        ClassSchedule[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, branchId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, businessVertical])
+  @@map("staff")
+}
+
+model StaffDocument {
+  id             String    @id @default(cuid())
+  tenantId       String
+  staffId        String
+  documentType   String
+  documentName   String
+  documentNumber String    @default("")
+  fileUrl        String
+  issueDate      DateTime?
+  expiryDate     DateTime?
+  notes          String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@map("staff_documents")
+}
+
+model StaffCertificate {
+  id                String    @id @default(cuid())
+  tenantId          String
+  staffId           String
+  certificateName   String
+  issuer            String    @default("")
+  issueDate         DateTime?
+  expiryDate        DateTime?
+  certificateNumber String    @default("")
+  fileUrl           String    @default("")
+  notes             String    @default("")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@map("staff_certificates")
+}
+
+model Attendance {
+  id              String    @id @default(cuid())
+  tenantId        String
+  staffId         String
+  branchId        String
+  date            String    // YYYY-MM-DD
+  checkIn         DateTime?
+  checkOut        DateTime?
+  workingHours    Float     @default(0)
+  lateMinutes     Int       @default(0)
+  overtimeMinutes Int       @default(0)
+  status          String    @default("present")
+  location        Json      @default("{}")
+  notes           String    @default("")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@unique([tenantId, staffId, date])
+  @@index([tenantId, date])
+  @@map("attendances")
+}
+
+model AttendanceCorrection {
+  id               String    @id @default(cuid())
+  tenantId         String
+  branchId         String
+  staffId          String
+  date             DateTime
+  type             String    @default("forgot_check_in")
+  requestedCheckIn DateTime?
+  requestedCheckOut DateTime?
+  reason           String
+  status           String    @default("pending")
+  reviewedBy       String?
+  reviewNotes      String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, date])
+  @@map("attendance_corrections")
+}
+
+model Leave {
+  id          String    @id @default(cuid())
+  tenantId    String
+  staffId     String
+  branchId    String?
+  leaveType   String    @default("casual")
+  fromDate    DateTime
+  toDate      DateTime
+  days        Float     @default(1)
+  reason      String
+  status      String    @default("pending")
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  reviewNotes String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, status])
+  @@map("leaves")
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  tenantId    String
+  branchId    String?
+  name        String
+  date        String   // YYYY-MM-DD
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, date])
+  @@map("holidays")
+}
+
+model StaffRequest {
+  id            String   @id @default(cuid())
+  tenantId      String
+  branchId      String?
+  staffId       String
+  type          String
+  subject       String
+  description   String
+  attachments   String[] @default([])
+  priority      String   @default("medium")
+  status        String   @default("pending")
+  responseNotes String   @default("")
+  reviewedBy    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, status])
+  @@map("staff_requests")
+}
+
+model SkillRequest {
+  id        String   @id @default(cuid())
+  tenantId  String
+  staffId   String
+  skillName String
+  reason    String   @default("")
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@map("skill_requests")
+}
+
+model WorkSchedule {
+  id        String   @id @default(cuid())
+  tenantId  String
+  branchId  String?
+  staffId   String
+  days      Json     @default("[]")
+  weeklyOff String[] @default([])
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@map("work_schedules")
+}
+
+model Payslip {
+  id               String   @id @default(cuid())
+  tenantId         String
+  branchId         String?
+  staffId          String
+  staffName        String   @default("")
+  employeeId       String   @default("")
+  role             String   @default("")
+  month            String
+  year             Int      @default(2026)
+  baseSalary       Decimal  @default(0) @db.Decimal(12, 2)
+  commissionAmount Decimal  @default(0) @db.Decimal(12, 2)
+  serviceEarnings  Decimal  @default(0) @db.Decimal(12, 2)
+  bonus            Decimal  @default(0) @db.Decimal(12, 2)
+  overtime         Decimal  @default(0) @db.Decimal(12, 2)
+  deductions       Decimal  @default(0) @db.Decimal(12, 2)
+  netAmount        Decimal  @db.Decimal(12, 2)
+  paymentCategory  String   @default("regular")
+  monthsCovered    String[] @default([])
+  totalDue         Decimal  @default(0) @db.Decimal(12, 2)
+  amountPaid       Decimal  @default(0) @db.Decimal(12, 2)
+  balanceRemaining Decimal  @default(0) @db.Decimal(12, 2)
+  advanceDeducted  Decimal  @default(0) @db.Decimal(12, 2)
+  previousDuePaid  Decimal  @default(0) @db.Decimal(12, 2)
+  paymentStatus    String   @default("PAID")
+  paidDate         DateTime @default(now())
+  paymentMethod    String   @default("Bank Transfer")
+  transactionRef   String   @default("")
+  notes            String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, month])
+  @@index([tenantId, year, month])
+  @@map("payslips")
+}
+
+model Commission {
+  id               String    @id @default(cuid())
+  tenantId         String
+  branchId         String?
+  staffId          String
+  appointmentId    String?
+  serviceId        String?
+  customerId       String?
+  serviceAmount    Decimal   @default(0) @db.Decimal(12, 2)
+  commissionRate   Decimal   @default(0) @db.Decimal(5, 2)
+  commissionAmount Decimal   @db.Decimal(12, 2)
+  status           String    @default("pending")
+  paidDate         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, status])
+  @@map("commissions")
+}
+
+model Salary {
+  id               String   @id @default(cuid())
+  tenantId         String
+  branchId         String?
+  staffId          String
+  baseSalary       Decimal  @db.Decimal(12, 2)
+  paymentFrequency String   @default("monthly")
+  effectiveFrom    DateTime @default(now())
+  status           String   @default("active")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@map("salaries")
+}
+
+model StaffEarning {
+  id          String   @id @default(cuid())
+  tenantId    String
+  branchId    String?
+  staffId     String
+  date        DateTime @default(now())
+  type        String   @default("service_earning")
+  amount      Decimal  @db.Decimal(12, 2)
+  description String   @default("")
+  referenceId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, date])
+  @@map("staff_earnings")
+}
+
+model StaffFeedback {
+  id            String   @id @default(cuid())
+  tenantId      String
+  branchId      String?
+  staffId       String
+  customerId    String?
+  serviceId     String?
+  appointmentId String?
+  rating        Int
+  reviewText    String   @default("")
+  status        String   @default("published")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@map("staff_feedbacks")
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  tenantId    String
+  branchId    String?
+  assignedTo  String
+  assignedBy  String?
+  title       String
+  description String    @default("")
+  priority    String    @default("medium")
+  dueDate     DateTime?
+  status      String    @default("assigned")
+  completedAt DateTime?
+  attachments String[]  @default([])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff    Staff         @relation(fields: [assignedTo], references: [id], onDelete: Cascade)
+  comments TaskComment[]
+
+  @@index([tenantId, assignedTo, status])
+  @@map("tasks")
+}
+
+model TaskComment {
+  id         String   @id @default(cuid())
+  tenantId   String
+  taskId     String
+  authorId   String
+  authorName String
+  authorType String   @default("STAFF")
+  text       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, taskId])
+  @@map("task_comments")
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  tenantId    String
+  branchId    String?
+  title       String
+  content     String
+  priority    String   @default("info")
+  targetRoles String[] @default([])
+  createdBy   String?
+  readBy      String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("announcements")
+}
+
+model StaffNotification {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String?
+  staffId   String?
+  userType  String    @default("STAFF")
+  title     String
+  message   String
+  type      String    @default("general")
+  isRead    Boolean   @default(false)
+  readAt    DateTime?
+  metadata  Json      @default("{}")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId, isRead])
+  @@index([tenantId, userId, isRead])
+  @@map("staff_notifications")
+}
+
+model NotificationPreference {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  userType  String   @default("STAFF")
+  channels  Json     @default("{}")
+  events    Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, userId])
+  @@map("notification_preferences")
+}
+
+model Chat {
+  id           String   @id @default(cuid())
+  tenantId     String
+  chatType     String   // ADMIN_STAFF | STAFF_STAFF | STAFF_CUSTOMER
+  participants Json     @default("[]")
+  lastMessage  Json     @default("{}")
+  isArchived   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([tenantId])
+  @@map("chats")
+}
+
+model ChatMessage {
+  id          String   @id @default(cuid())
+  tenantId    String
+  chatId      String
+  senderId    String
+  senderType  String
+  senderName  String
+  text        String
+  attachments Json     @default("[]")
+  readBy      String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, chatId, createdAt])
+  @@map("chat_messages")
+}
+
+// ============================================================================
+// 4. ACADEMY, INSTITUTE & STUDENT PORTAL
+// ============================================================================
+
+model StudentPlan {
+  id                              String   @id @default(cuid())
+  tenantId                        String
+  name                            String
+  code                            String?
+  category                        String   @default("Master Diploma")
+  imageUrl                        String   @default("")
+  description                     String   @default("")
+  duration                        String   @default("6 Months")
+  durationMonths                  Int      @default(3)
+  durationHours                   Int      @default(120)
+  durationUnit                    String   @default("months")
+  price                           Decimal  @db.Decimal(12, 2)
+  monthlyFee                      Decimal  @default(0) @db.Decimal(12, 2)
+  discount                        Decimal  @default(0) @db.Decimal(12, 2)
+  taxRate                         Decimal  @default(0) @db.Decimal(5, 2)
+  finalPrice                      Decimal  @default(0) @db.Decimal(12, 2)
+  admissionFee                    Decimal  @default(0) @db.Decimal(12, 2)
+  registrationFee                 Decimal  @default(0) @db.Decimal(12, 2)
+  installmentOption               Boolean  @default(true)
+  numberOfInstallments            Int      @default(3)
+  courses                         String[] @default([])
+  includedCourses                 String[] @default([])
+  servicesCovered                 String[] @default([])
+  theoryHours                     Int      @default(40)
+  practicalHours                  Int      @default(80)
+  materialsIncluded               Boolean  @default(true)
+  certificateProvided             Boolean  @default(true)
+  certificateIncluded             Boolean  @default(true)
+  assessmentRequired              Boolean  @default(true)
+  attendanceRequirementPercentage Int      @default(80)
+  features                        String[] @default([])
+  status                          String   @default("active")
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  students    Student[]
+  enrollments Enrollment[]
+
+  @@index([tenantId, status])
+  @@map("student_plans")
+}
+
+model Student {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  userId              String   @unique
+  studentId           String
+  admissionNumber     String   @default("")
+  enrollmentNumber    String   @default("")
+  branchId            String?
+  name                String
+  photo               String   @default("")
+  documentUrl         String   @default("")
+  phone               String
+  email               String   @default("")
+  gender              String   @default("female")
+  dateOfBirth         String?
+  address             Json     @default("{}")
+  emergencyContact    Json     @default("{}")
+  joiningDate         DateTime @default(now())
+  admissionDate       DateTime @default(now())
+  assignedTrainerId   String?
+  course              String   @default("")
+  batch               String   @default("Morning Pro Batch (10:00 AM – 01:00 PM)")
+  enrolledCourses     String[] @default([])
+  skills              String[] @default([])
+  planId              String?
+  planName            String   @default("")
+  totalAmount         Decimal  @default(0) @db.Decimal(12, 2)
+  paidAmount          Decimal  @default(0) @db.Decimal(12, 2)
+  tuitionFee          Decimal  @default(0) @db.Decimal(12, 2)
+  paidFee             Decimal  @default(0) @db.Decimal(12, 2)
+  installments        Json     @default("[]")
+  assignedDocuments   Json     @default("[]")
+  assignedProducts    Json     @default("[]")
+  serviceQuotas       Json     @default("[]")
+  liveClassLogs       Json     @default("[]")
+  enrolledPlanDetails Json     @default("{}")
+  vertical            String   @default("PARLOUR") // PARLOUR | SOFTWARE (Tech Interns)
+  college             String   @default("")
+  degree              String   @default("")
+  projectAssigned     String   @default("")
+  githubRepo          String   @default("")
+  status              String   @default("active")
+  notes               String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant                Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user                  TenantUser                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedTrainer       Staff?                        @relation(fields: [assignedTrainerId], references: [id], onDelete: SetNull)
+  plan                  StudentPlan?                  @relation(fields: [planId], references: [id], onDelete: SetNull)
+  enrollments           Enrollment[]
+  attendances           StudentAttendance[]
+  attendanceCorrections StudentAttendanceCorrection[]
+  certificates          StudentCertificate[]
+  sessions              StudentSession[]
+  purchases             StudentPurchase[]
+  assignmentSubmissions AssignmentSubmission[]
+  testAttempts          TestAttempt[]
+  progressRecords       StudentProgress[]
+  payments              StudentPayment[]
+  paymentInstallments   StudentPaymentInstallment[]
+  documents             StudentDocument[]
+  leaves                StudentLeave[]
+  requests              StudentRequest[]
+  chats                 StudentChat[]
+  settings              StudentSettings?
+  bills                 Bill[]
+
+  @@unique([tenantId, studentId])
+  @@index([tenantId, status])
+  @@index([tenantId, vertical])
+  @@map("students")
+}
+
+model Enrollment {
+  id               String    @id @default(cuid())
+  tenantId         String
+  studentId        String
+  planId           String
+  branchId         String
+  enrollmentNumber String
+  startDate        DateTime  @default(now())
+  expectedEndDate  DateTime?
+  actualEndDate    DateTime?
+  totalFee         Decimal   @db.Decimal(12, 2)
+  paidAmount       Decimal   @default(0) @db.Decimal(12, 2)
+  balanceAmount    Decimal   @default(0) @db.Decimal(12, 2)
+  paymentStatus    String    @default("unpaid")
+  status           String    @default("active")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  student Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  plan    StudentPlan @relation(fields: [planId], references: [id])
+  branch  Branch      @relation(fields: [branchId], references: [id])
+
+  @@index([tenantId, studentId])
+  @@map("enrollments")
+}
+
+model StudentAttendance {
+  id            String    @id @default(cuid())
+  tenantId      String
+  studentId     String
+  branchId      String
+  date          String    // YYYY-MM-DD
+  checkIn       DateTime?
+  checkOut      DateTime?
+  hoursAttended Float     @default(0)
+  status        String    @default("present")
+  notes         String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, date])
+  @@map("student_attendances")
+}
+
+model StudentCertificate {
+  id                String   @id @default(cuid())
+  tenantId          String
+  studentId         String
+  enrollmentId      String?
+  certificateNumber String
+  courseName        String
+  planName          String   @default("")
+  studentName       String
+  issueDate         DateTime @default(now())
+  completionDate    DateTime @default(now())
+  grade             String   @default("A")
+  status            String   @default("issued")
+  certificateFile   String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+  @@map("student_certificates")
+}
+
+model StudentSession {
+  id               String    @id @default(cuid())
+  tenantId         String
+  studentId        String
+  userId           String
+  refreshTokenHash String
+  device           Json      @default("{}")
+  ipAddress        String    @default("")
+  lastActive       DateTime  @default(now())
+  isRevoked        Boolean   @default(false)
+  revokedAt        DateTime?
+  revokedReason    String    @default("")
+  expiresAt        DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, isRevoked])
+  @@map("student_sessions")
+}
+
+model CourseCategory {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  code          String?
+  description   String   @default("")
+  subcategories String[] @default([])
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, name])
+  @@map("course_categories")
+}
+
+model Course {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  branchId             String?
+  courseId             String?
+  name                 String
+  code                 String?
+  description          String   @default("")
+  category             String   @default("Beauty & Wellness")
+  subcategory          String   @default("")
+  duration             Int      @default(3)
+  durationUnit         String   @default("months")
+  totalClasses         Int      @default(48)
+  classDurationHours   Int      @default(2)
+  theoryHours          Int      @default(30)
+  practicalHours       Int      @default(66)
+  fee                  Decimal  @db.Decimal(12, 2)
+  discount             Decimal  @default(0) @db.Decimal(12, 2)
+  taxRate              Decimal  @default(0) @db.Decimal(5, 2)
+  trainerId            String?
+  skills               String[] @default([])
+  prerequisites        String[] @default([])
+  certificateAvailable Boolean  @default(true)
+  minAttendancePercent Int      @default(80)
+  passingMarksPercent  Int      @default(50)
+  vertical             String   @default("PARLOUR") // PARLOUR | SOFTWARE
+  status               String   @default("active")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trainer     Staff?           @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  modules     CourseModule[]
+  materials   CourseMaterial[]
+  schedules   ClassSchedule[]
+  assignments Assignment[]
+  tests       Test[]
+  progress    StudentProgress[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, vertical])
+  @@map("courses")
+}
+
+model CourseModule {
+  id            String   @id @default(cuid())
+  tenantId      String
+  courseId      String
+  title         String
+  description   String   @default("")
+  orderIndex    Int      @default(0)
+  durationHours Int      @default(10)
+  topics        Json     @default("[]")
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  materials CourseMaterial[]
+
+  @@index([tenantId, courseId])
+  @@map("course_modules")
+}
+
+model CourseMaterial {
+  id             String   @id @default(cuid())
+  tenantId       String
+  courseId       String?
+  moduleId       String?
+  title          String
+  category       String   @default("Syllabus")
+  type           String   @default("pdf")
+  fileUrl        String   @default("")
+  fileName       String   @default("")
+  fileSize       String   @default("")
+  description    String   @default("")
+  uploadedBy     String   @default("Master Admin")
+  isDownloadable Boolean  @default(true)
+  visibility     String   @default("all")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  module CourseModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, courseId])
+  @@map("course_materials")
+}
+
+model StudentService {
+  id                String   @id @default(cuid())
+  tenantId          String
+  branchId          String?
+  name              String
+  category          String   @default("Workshop")
+  description       String   @default("")
+  price             Decimal  @db.Decimal(12, 2)
+  discount          Decimal  @default(0) @db.Decimal(12, 2)
+  durationHours     Int      @default(4)
+  includedMaterials Boolean  @default(false)
+  status            String   @default("active")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("student_services")
+}
+
+model StudentPurchase {
+  id                      String   @id @default(cuid())
+  tenantId                String
+  studentId               String
+  branchId                String
+  orderId                 String
+  itemType                String
+  planId                  String?
+  courseId                String?
+  serviceId               String?
+  additionalServiceIds    String[] @default([])
+  basePrice               Decimal  @db.Decimal(12, 2)
+  additionalServiceAmount Decimal  @default(0) @db.Decimal(12, 2)
+  admissionFee            Decimal  @default(0) @db.Decimal(12, 2)
+  taxAmount               Decimal  @default(0) @db.Decimal(12, 2)
+  discountAmount          Decimal  @default(0) @db.Decimal(12, 2)
+  finalAmount             Decimal  @db.Decimal(12, 2)
+  paymentMethod           String   @default("upi")
+  paymentStatus           String   @default("paid")
+  transactionId           String   @default("")
+  invoiceNumber           String   @default("")
+  enrollmentId            String?
+  notes                   String   @default("")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, createdAt])
+  @@map("student_purchases")
+}
+
+model ClassSchedule {
+  id                String   @id @default(cuid())
+  tenantId          String
+  branchId          String
+  courseId          String
+  moduleId          String?
+  trainerId         String?
+  date              String
+  startTime         String
+  endTime           String
+  room              String   @default("Classroom 1")
+  title             String
+  classType         String   @default("theory")
+  status            String   @default("upcoming")
+  rescheduledReason String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  branch  Branch @relation(fields: [branchId], references: [id])
+  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  trainer Staff? @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, courseId, date])
+  @@map("class_schedules")
+}
+
+model StudentAttendanceCorrection {
+  id              String    @id @default(cuid())
+  tenantId        String
+  studentId       String
+  attendanceId    String?
+  classId         String?
+  date            String
+  currentStatus   String    @default("absent")
+  requestedStatus String    @default("present")
+  reason          String
+  attachment      String    @default("")
+  status          String    @default("pending")
+  adminResponse   String    @default("")
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+  @@map("student_attendance_corrections")
+}
+
+model Assignment {
+  id          String   @id @default(cuid())
+  tenantId    String
+  courseId    String
+  moduleId    String?
+  trainerId   String?
+  title       String
+  description String   @default("")
+  maxMarks    Int      @default(100)
+  dueDate     DateTime
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  submissions AssignmentSubmission[]
+
+  @@index([tenantId, courseId])
+  @@map("assignments")
+}
+
+model AssignmentSubmission {
+  id             String    @id @default(cuid())
+  tenantId       String
+  studentId      String
+  assignmentId   String
+  courseId       String
+  submissionText String    @default("")
+  attachmentUrl  String    @default("")
+  submittedAt    DateTime  @default(now())
+  status         String    @default("submitted")
+  obtainedMarks  Int?
+  feedback       String    @default("")
+  evaluatedBy    String?
+  evaluatedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, assignmentId])
+  @@map("assignment_submissions")
+}
+
+model Test {
+  id              String   @id @default(cuid())
+  tenantId        String
+  courseId        String
+  moduleId        String?
+  title           String
+  type            String   @default("module_test")
+  durationMinutes Int      @default(60)
+  totalMarks      Int      @default(100)
+  passingMarks    Int      @default(50)
+  questionsCount  Int      @default(20)
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  course   Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  attempts TestAttempt[]
+
+  @@index([tenantId, courseId])
+  @@map("tests")
+}
+
+model TestAttempt {
+  id            String    @id @default(cuid())
+  tenantId      String
+  studentId     String
+  testId        String
+  courseId      String
+  startedAt     DateTime  @default(now())
+  submittedAt   DateTime?
+  obtainedMarks Int       @default(0)
+  totalMarks    Int       @default(100)
+  percentage    Float     @default(0)
+  grade         String    @default("A")
+  isPassed      Boolean   @default(false)
+  feedback      String    @default("")
+  status        String    @default("completed")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  test    Test    @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, testId])
+  @@map("test_attempts")
+}
+
+model StudentProgress {
+  id                           String   @id @default(cuid())
+  tenantId                     String
+  studentId                    String
+  courseId                     String
+  overallProgressPercentage    Float    @default(0)
+  theoryProgressPercentage     Float    @default(0)
+  practicalProgressPercentage  Float    @default(0)
+  assignmentProgressPercentage Float    @default(0)
+  attendancePercentage         Float    @default(0)
+  completedModules             String[] @default([])
+  skillsMastered               String[] @default([])
+  lastCalculatedAt             DateTime @default(now())
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, studentId, courseId])
+  @@map("student_progress")
+}
+
+model StudentPayment {
+  id             String   @id @default(cuid())
+  tenantId       String
+  studentId      String
+  branchId       String?
+  enrollmentId   String?
+  purchaseId     String?
+  paymentId      String?
+  invoiceNumber  String
+  orderId        String   @default("")
+  transactionId  String   @default("")
+  courseName     String   @default("")
+  planName       String   @default("")
+  amount         Decimal  @db.Decimal(12, 2)
+  discount       Decimal  @default(0) @db.Decimal(12, 2)
+  tax            Decimal  @default(0) @db.Decimal(12, 2)
+  finalAmount    Decimal  @db.Decimal(12, 2)
+  paymentMethod  String   @default("upi")
+  paymentGateway String   @default("manual")
+  paymentDate    DateTime @default(now())
+  paymentStatus  String   @default("paid")
+  receiptUrl     String   @default("")
+  notes          String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, paymentDate])
+  @@map("student_payments")
+}
+
+model StudentPaymentInstallment {
+  id                String    @id @default(cuid())
+  tenantId          String
+  studentId         String
+  enrollmentId      String?
+  installmentNumber Int
+  title             String    @default("Installment")
+  amount            Decimal   @db.Decimal(12, 2)
+  dueDate           DateTime
+  paidAmount        Decimal   @default(0) @db.Decimal(12, 2)
+  remainingAmount   Decimal   @default(0) @db.Decimal(12, 2)
+  status            String    @default("pending")
+  paidDate          DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+  @@map("student_payment_installments")
+}
+
+model StudentDocument {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  studentId          String
+  documentType       String    @default("id_proof")
+  title              String
+  fileUrl            String
+  verificationStatus String    @default("pending")
+  verificationNotes  String    @default("")
+  verifiedBy         String?
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+  @@map("student_documents")
+}
+
+model StudentLeave {
+  id            String   @id @default(cuid())
+  tenantId      String
+  studentId     String
+  branchId      String?
+  leaveType     String   @default("personal")
+  fromDate      DateTime
+  toDate        DateTime
+  reason        String
+  attachment    String   @default("")
+  status        String   @default("pending")
+  adminResponse String   @default("")
+  reviewedBy    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+  @@map("student_leaves")
+}
+
+model StudentRequest {
+  id            String    @id @default(cuid())
+  tenantId      String
+  studentId     String
+  branchId      String?
+  requestType   String
+  subject       String
+  details       String
+  attachments   String[]  @default([])
+  status        String    @default("pending")
+  adminResponse String    @default("")
+  resolvedBy    String?
+  resolvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+  @@map("student_requests")
+}
+
+model StudentChat {
+  id            String   @id @default(cuid())
+  tenantId      String
+  studentId     String
+  chatType      String   @default("trainer")
+  trainerId     String?
+  title         String   @default("Academy Support")
+  lastMessage   String   @default("")
+  lastMessageAt DateTime @default(now())
+  unreadCount   Int      @default(0)
+  isArchived    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student  Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  messages StudentChatMessage[]
+
+  @@index([tenantId, studentId])
+  @@map("student_chats")
+}
+
+model StudentChatMessage {
+  id          String    @id @default(cuid())
+  tenantId    String
+  chatId      String
+  senderRole  String
+  senderId    String
+  senderName  String    @default("User")
+  message     String
+  attachments String[]  @default([])
+  isRead      Boolean   @default(false)
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  chat StudentChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, chatId])
+  @@map("student_chat_messages")
+}
+
+model StudentSettings {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  studentId             String   @unique
+  language              String   @default("en")
+  timezone              String   @default("Asia/Kolkata")
+  emailNotifications    Boolean  @default(true)
+  smsNotifications      Boolean  @default(true)
+  whatsappNotifications Boolean  @default(true)
+  pushNotifications     Boolean  @default(true)
+  profileVisibility     String   @default("academy_only")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_settings")
+}
+
+// ============================================================================
+// 5. CUSTOMERS, CATALOG, APPOINTMENTS & HOME SERVICES
+// ============================================================================
+
+model Customer {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  customerId         String
+  customerNumber     String    @default("")
+  userId             String?   @unique
+  branchId           String?
+  name               String
+  phone              String
+  email              String    @default("")
+  passwordHash       String    @default("")
+  profilePhoto       String    @default("")
+  gender             String    @default("female")
+  dateOfBirth        DateTime?
+  anniversaryDate    DateTime?
+  emergencyContact   Json      @default("{}")
+  preferredBranch    String?
+  assignedBranch     String?
+  preferredServices  String[]  @default([])
+  favoriteStaff      String[]  @default([])
+  favoritePackages   String[]  @default([])
+  city               String    @default("")
+  state              String    @default("")
+  country            String    @default("India")
+  pincode            String    @default("")
+  address            Json      @default("{}")
+  membership         Json      @default("{}")
+  loyaltyPoints      Int       @default(0)
+  totalVisits        Int       @default(0)
+  totalSpend         Decimal   @default(0) @db.Decimal(12, 2)
+  totalSpent         Decimal   @default(0) @db.Decimal(12, 2)
+  lastVisitDate      DateTime?
+  registrationDate   DateTime  @default(now())
+  lastLoginAt        DateTime?
+  status             String    @default("ACTIVE")
+  isBlocked          Boolean   @default(false)
+  blockReason        String    @default("")
+  tags               String[]  @default([])
+  notes              String    @default("")
+  businessVertical   String    @default("BEAUTY")
+  verticalRole       String    @default("CLIENT")
+  targetBusiness     String    @default("ALL")
+  registrationMethod String    @default("SELF_FORM")
+  customFields       Json      @default("{}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant                 Tenant                          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user                   TenantUser?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerNotes          CustomerNote[]
+  sessions               CustomerSession[]
+  addresses              CustomerAddress[]
+  reviews                CustomerReview[]
+  requests               CustomerRequest[]
+  refundRequests         RefundRequest[]
+  packagePurchases       PackagePurchase[]
+  documents              CustomerDocument[]
+  notifications          CustomerNotification[]
+  notificationPreference CustomerNotificationPreference?
+  chats                  CustomerChat[]
+  settings               CustomerSettings?
+  timeline               CustomerTimeline[]
+  appointments           Appointment[]
+  bills                  Bill[]
+  payments               Payment[]
+
+  @@index([tenantId, phone])
+  @@index([tenantId, email])
+  @@index([tenantId, customerId])
+  @@index([tenantId, status])
+  @@map("customers")
+}
+
+model CustomerNote {
+  id         String   @id @default(cuid())
+  tenantId   String
+  customerId String
+  note       String
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId])
+  @@map("customer_notes")
+}
+
+model CustomerSession {
+  id         String   @id @default(cuid())
+  tenantId   String
+  customerId String
+  token      String
+  userAgent  String   @default("")
+  ipAddress  String   @default("")
+  deviceInfo String   @default("")
+  expiresAt  DateTime
+  revoked    Boolean  @default(false)
+  lastActive DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId])
+  @@index([token])
+  @@map("customer_sessions")
+}
+
+model CustomerAddress {
+  id           String   @id @default(cuid())
+  tenantId     String
+  customerId   String
+  name         String   @default("Home")
+  houseFlat    String   @default("")
+  street       String   @default("")
+  area         String   @default("")
+  city         String   @default("")
+  state        String   @default("")
+  pincode      String   @default("")
+  landmark     String   @default("")
+  latitude     Float?
+  longitude    Float?
+  instructions String   @default("")
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId])
+  @@map("customer_addresses")
+}
+
+model CustomerReview {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  customerId         String
+  appointmentId      String
+  serviceId          String?
+  staffId            String?
+  branchId           String?
+  overallRating      Int
+  serviceRating      Int       @default(5)
+  staffRating        Int       @default(5)
+  branchRating       Int       @default(5)
+  reviewText         String    @default("")
+  comment            String    @default("")
+  isVerifiedPurchase Boolean   @default(true)
+  images             String[]  @default([])
+  status             String    @default("PUBLISHED")
+  moderatedBy        String?
+  moderatedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  customer    Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId])
+  @@index([tenantId, status])
+  @@map("customer_reviews")
+}
+
+model CustomerRequest {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String
+  ticketNumber    String   @default("")
+  requestType     String   @default("GENERAL_SUPPORT")
+  subject         String
+  description     String
+  priority        String   @default("NORMAL")
+  appointmentId   String?
+  serviceId       String?
+  branchId        String?
+  attachments     String[] @default([])
+  history         Json     @default("[]")
+  status          String   @default("OPEN")
+  adminRemarks    String   @default("")
+  resolutionNotes String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId, status])
+  @@map("customer_requests")
+}
+
+model RefundRequest {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  customerId          String
+  appointmentId       String?
+  paymentId           String?
+  amount              Decimal   @db.Decimal(12, 2)
+  reason              String
+  status              String    @default("REQUESTED")
+  adminRemarks        String    @default("")
+  refundTransactionId String    @default("")
+  processedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId, status])
+  @@map("refund_requests")
+}
+
+model CustomerDocument {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  customerId         String
+  title              String
+  documentType       String   @default("ID_PROOF")
+  fileUrl            String
+  description        String   @default("")
+  verificationStatus String   @default("PENDING")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId])
+  @@map("customer_documents")
+}
+
+model CustomerNotification {
+  id         String    @id @default(cuid())
+  tenantId   String
+  customerId String
+  title      String
+  message    String
+  type       String    @default("GENERAL")
+  link       String    @default("")
+  isRead     Boolean   @default(false)
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId, isRead])
+  @@map("customer_notifications")
+}
+
+model CustomerNotificationPreference {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  customerId           String   @unique
+  email                Boolean  @default(true)
+  sms                  Boolean  @default(true)
+  whatsapp             Boolean  @default(true)
+  push                 Boolean  @default(true)
+  appointmentReminders Boolean  @default(true)
+  paymentReminders     Boolean  @default(true)
+  offerAlerts          Boolean  @default(true)
+  reviewReminders      Boolean  @default(true)
+  chatAlerts           Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("customer_notification_preferences")
+}
+
+model CustomerChat {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  customerId          String
+  staffId             String?
+  branchId            String?
+  recipientType       String   @default("SUPPORT")
+  participantType     String   @default("SUPPORT")
+  participantId       String?
+  subject             String   @default("Support Desk")
+  title               String   @default("Support Desk")
+  lastMessage         String   @default("")
+  lastMessageAt       DateTime @default(now())
+  unreadCount         Int      @default(0)
+  unreadCountCustomer Int      @default(0)
+  unreadCountSupport  Int      @default(0)
+  isArchived          Boolean  @default(false)
+  status              String   @default("ACTIVE")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  customer Customer              @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages CustomerChatMessage[]
+
+  @@index([tenantId, customerId])
+  @@map("customer_chats")
+}
+
+model CustomerChatMessage {
+  id          String    @id @default(cuid())
+  tenantId    String
+  chatId      String
+  senderRole  String    @default("CUSTOMER")
+  senderType  String    @default("CUSTOMER")
+  senderId    String?
+  senderName  String    @default("Customer")
+  message     String
+  attachments String[]  @default([])
+  isRead      Boolean   @default(false)
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  chat CustomerChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, chatId])
+  @@map("customer_chat_messages")
+}
+
+model CustomerSettings {
+  id                String   @id @default(cuid())
+  tenantId          String
+  customerId        String   @unique
+  language          String   @default("en")
+  timezone          String   @default("Asia/Kolkata")
+  profileVisibility String   @default("PRIVATE")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("customer_settings")
+}
+
+model CustomerTimeline {
+  id          String   @id @default(cuid())
+  tenantId    String
+  customerId  String
+  eventType   String
+  title       String
+  description String   @default("")
+  metadata    Json     @default("{}")
+  occurredAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId])
+  @@map("customer_timelines")
+}
+
+model ServiceCategory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  slug        String
+  icon        String   @default("Sparkles")
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subcategories ServiceSubcategory[]
+  services      Service[]
+
+  @@unique([tenantId, slug])
+  @@map("service_categories")
+}
+
+model ServiceSubcategory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  categoryId  String
+  name        String
+  slug        String
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  services Service[]
+
+  @@unique([tenantId, categoryId, slug])
+  @@map("service_subcategories")
+}
+
+model Service {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  branchId           String?
+  categoryId         String
+  subcategoryId      String?
+  name               String
+  code               String?
+  description        String   @default("")
+  durationMinutes    Int      @default(30)
+  price              Decimal  @default(0) @db.Decimal(12, 2)
+  discountPrice      Decimal  @default(0) @db.Decimal(12, 2)
+  taxRate            Decimal  @default(0) @db.Decimal(5, 2)
+  gender             String   @default("unisex")
+  features           String[] @default([])
+  highlights         String   @default("")
+  branchIds          String[] @default([])
+  assignedStaff      String[] @default([])
+  requiredSkills     String[] @default([])
+  imageUrl           String   @default("")
+  gallery            String[] @default([])
+  homeServiceAllowed Boolean  @default(false)
+  appointmentAllowed Boolean  @default(true)
+  walkInAllowed      Boolean  @default(true)
+  isActive           Boolean  @default(true)
+  status             String   @default("active")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category        ServiceCategory      @relation(fields: [categoryId], references: [id])
+  subcategory     ServiceSubcategory?  @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
+  options         ServiceOption[]
+  addons          ServiceAddon[]
+  packageServices PackageService[]
+  serviceUsages   ServiceUsage[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, categoryId])
+  @@map("services")
+}
+
+model ServiceOption {
+  id              String   @id @default(cuid())
+  tenantId        String
+  serviceId       String
+  name            String
+  price           Decimal  @db.Decimal(12, 2)
+  durationMinutes Int      @default(0)
+  description     String   @default("")
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, serviceId])
+  @@map("service_options")
+}
+
+model ServiceAddon {
+  id              String   @id @default(cuid())
+  tenantId        String
+  serviceId       String
+  name            String
+  price           Decimal  @db.Decimal(12, 2)
+  durationMinutes Int      @default(15)
+  description     String   @default("")
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, serviceId])
+  @@map("service_addons")
+}
+
+model SubService {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  description String   @default("")
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, name])
+  @@map("sub_services")
+}
+
+model ParlourPlan {
+  id               String   @id @default(cuid())
+  tenantId         String
+  name             String
+  tier             String   @default("Premium")
+  price            Decimal  @db.Decimal(12, 2)
+  discountPrice    Decimal  @default(0) @db.Decimal(12, 2)
+  durationMonths   Int      @default(6)
+  description      String   @default("")
+  status           String   @default("active")
+  includedServices Json     @default("[]")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("parlour_plans")
+}
+
+model Package {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  branchId           String?
+  name               String
+  code               String?
+  description        String    @default("")
+  imageUrl           String    @default("")
+  price              Decimal   @db.Decimal(12, 2)
+  originalPrice      Decimal   @default(0) @db.Decimal(12, 2)
+  discountPrice      Decimal   @default(0) @db.Decimal(12, 2)
+  taxRate            Decimal   @default(0) @db.Decimal(5, 2)
+  durationMinutes    Int       @default(120)
+  validityDays       Int       @default(90)
+  validFrom          DateTime?
+  validUntil         DateTime?
+  options            String[]  @default([])
+  addons             String[]  @default([])
+  products           String[]  @default([])
+  customText         String[]  @default([])
+  terms              String    @default("")
+  conditions         String    @default("")
+  branchIds          String[]  @default([])
+  homeServiceAllowed Boolean   @default(false)
+  isActive           Boolean   @default(true)
+  status             String    @default("active")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  services  PackageService[]
+  purchases PackagePurchase[]
+
+  @@index([tenantId, status])
+  @@map("packages")
+}
+
+model PackageService {
+  id        String  @id @default(cuid())
+  packageId String
+  serviceId String?
+  name      String
+  optionId  String?
+  quantity  Int     @default(1)
+
+  package Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([packageId])
+  @@map("package_services")
+}
+
+model PackagePurchase {
+  id                String   @id @default(cuid())
+  tenantId          String
+  customerId        String
+  packageId         String
+  purchaseNumber    String   @default("")
+  packageName       String
+  price             Decimal  @db.Decimal(12, 2)
+  totalServices     Int      @default(1)
+  usedServices      Int      @default(0)
+  remainingServices Int      @default(1)
+  totalVisits       Int      @default(1)
+  validityDays      Int      @default(90)
+  purchaseDate      DateTime @default(now())
+  expiryDate        DateTime
+  paymentMethod     String   @default("ONLINE")
+  paymentStatus     String   @default("COMPLETED")
+  status            String   @default("ACTIVE")
+  services          Json     @default("[]")
+  usageHistory      Json     @default("[]")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  package  Package  @relation(fields: [packageId], references: [id])
+
+  @@index([tenantId, customerId, status])
+  @@map("package_purchases")
+}
+
+model Offer {
+  id              String    @id @default(cuid())
+  tenantId        String
+  name            String
+  description     String    @default("")
+  discountType    String    @default("percentage")
+  discountValue   Decimal   @db.Decimal(10, 2)
+  minimumAmount   Decimal   @default(0) @db.Decimal(12, 2)
+  maximumDiscount Decimal   @default(0) @db.Decimal(12, 2)
+  serviceIds      String[]  @default([])
+  packageIds      String[]  @default([])
+  validFrom       DateTime  @default(now())
+  validUntil      DateTime?
+  daysOfWeek      String[]  @default([])
+  startTime       String    @default("09:00")
+  endTime         String    @default("20:00")
+  customerType    String    @default("all")
+  branchId        String?
+  usageLimit      Int       @default(0)
+  usedCount       Int       @default(0)
+  status          String    @default("active")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("offers")
+}
+
+model Coupon {
+  id              String    @id @default(cuid())
+  tenantId        String
+  code            String
+  description     String    @default("")
+  discountType    String    @default("percentage")
+  discountValue   Decimal   @db.Decimal(10, 2)
+  minimumAmount   Decimal   @default(0) @db.Decimal(12, 2)
+  maximumDiscount Decimal   @default(0) @db.Decimal(12, 2)
+  validFrom       DateTime  @default(now())
+  validUntil      DateTime?
+  usageLimit      Int       @default(0)
+  usedCount       Int       @default(0)
+  status          String    @default("active")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@map("coupons")
+}
+
+model Appointment {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  appointmentNumber   String
+  customerId          String
+  branchId            String
+  staffId             String?
+  serviceMode         String    @default("IN_STORE")
+  servicesJson        Json      @default("[]")
+  packagesJson        Json      @default("[]")
+  date                String    // YYYY-MM-DD
+  scheduledStartTime  String
+  scheduledEndTime    String
+  durationMinutes     Int       @default(60)
+  actualStartTime     DateTime?
+  actualEndTime       DateTime?
+  tokenNumber         Int?
+  tokenDisplay        String?
+  chairOrStation      String    @default("Station 1")
+  queueStatus         String    @default("WAITING")
+  status              String    @default("pending")
+  subtotal            Decimal   @default(0) @db.Decimal(12, 2)
+  discountAmount      Decimal   @default(0) @db.Decimal(12, 2)
+  taxAmount           Decimal   @default(0) @db.Decimal(12, 2)
+  totalAmount         Decimal   @default(0) @db.Decimal(12, 2)
+  paidAmount          Decimal   @default(0) @db.Decimal(12, 2)
+  customerAddress     Json      @default("{}")
+  cancellationReason  String    @default("")
+  rescheduledFrom     String?
+  videoConsultationUrl String   @default("")
+  googleMeetLink      String    @default("")
+  notes               String    @default("")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  tenant           Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer         Customer                   @relation(fields: [customerId], references: [id])
+  branch           Branch                     @relation(fields: [branchId], references: [id])
+  staff            Staff?                     @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  statusHistory    AppointmentStatusHistory[]
+  homeTracking     HomeServiceTracking?
+  homeExpenses     HomeServiceExpense[]
+  homeReports      HomeServiceReport[]
+  homeLocations    HomeServiceLocation[]
+  reviews          CustomerReview[]
+  bills            Bill[]
+
+  @@index([tenantId, date, staffId])
+  @@index([tenantId, branchId, status])
+  @@index([tenantId, customerId])
+  @@index([tenantId, date, queueStatus])
+  @@map("appointments")
+}
+
+model AppointmentStatusHistory {
+  id            String   @id @default(cuid())
+  tenantId      String
+  appointmentId String
+  status        String   @default("confirmed")
+  fromStatus    String   @default("pending")
+  toStatus      String   @default("confirmed")
+  changedBy     String?
+  notes         String   @default("")
+  timestamp     DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, appointmentId])
+  @@map("appointment_status_history")
+}
+
+model HomeServiceTracking {
+  id              String    @id @default(cuid())
+  tenantId        String
+  appointmentId   String    @unique
+  staffId         String
+  currentStatus   String    @default("ASSIGNED")
+  assignedAt      DateTime  @default(now())
+  acceptedAt      DateTime?
+  rejectedAt      DateTime?
+  onTheWayAt      DateTime?
+  arrivedAt       DateTime?
+  startedAt       DateTime?
+  pausedAt        DateTime?
+  resumedAt       DateTime?
+  completedAt     DateTime?
+  departedAt      DateTime?
+  doneAt          DateTime?
+  locationEvents  Json      @default("[]")
+  delayMinutes    Int       @default(0)
+  overtimeMinutes Int       @default(0)
+  notes           String    @default("")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff       Staff       @relation(fields: [staffId], references: [id])
+
+  @@index([tenantId, staffId, currentStatus])
+  @@map("home_service_trackings")
+}
+
+model HomeServiceExpense {
+  id            String   @id @default(cuid())
+  tenantId      String
+  appointmentId String
+  staffId       String
+  category      String   @default("travel")
+  amount        Decimal  @db.Decimal(12, 2)
+  notes         String   @default("")
+  receiptUrl    String   @default("")
+  status        String   @default("pending")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff       Staff       @relation(fields: [staffId], references: [id])
+
+  @@index([tenantId, appointmentId])
+  @@map("home_service_expenses")
+}
+
+model HomeServiceReport {
+  id               String   @id @default(cuid())
+  tenantId         String
+  appointmentId    String
+  staffId          String
+  notes            String   @default("")
+  productsUsed     Json     @default("[]")
+  additionalWork   String   @default("")
+  customerFeedback String   @default("")
+  beforePhotos     String[] @default([])
+  afterPhotos      String[] @default([])
+  completionTime   DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff       Staff       @relation(fields: [staffId], references: [id])
+
+  @@index([tenantId, appointmentId])
+  @@map("home_service_reports")
+}
+
+model HomeServiceLocation {
+  id            String   @id @default(cuid())
+  tenantId      String
+  appointmentId String
+  staffId       String
+  latitude      Float
+  longitude     Float
+  timestamp     DateTime @default(now())
+  status        String   @default("")
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff       Staff       @relation(fields: [staffId], references: [id])
+
+  @@index([tenantId, appointmentId, timestamp])
+  @@map("home_service_locations")
+}
+
+// ============================================================================
+// 6. POS BILLING, INVENTORY & FACILITIES
+// ============================================================================
+
+model Bill {
+  id             String   @id @default(cuid())
+  tenantId       String
+  billNumber     String
+  billType       String   @default("SERVICE")
+  branchId       String
+  customerId     String?
+  studentId      String?
+  staffId        String?
+  customerName   String   @default("Walk-in Client")
+  customerPhone  String   @default("")
+  billedByName   String   @default("")
+  appointmentId  String?
+  subtotal       Decimal  @db.Decimal(12, 2)
+  discountTotal  Decimal  @default(0) @db.Decimal(12, 2)
+  taxTotal       Decimal  @default(0) @db.Decimal(12, 2)
+  grandTotal     Decimal  @db.Decimal(12, 2)
+  paidAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  balanceAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  paymentStatus  String   @default("unpaid")
+  paymentMethod  String   @default("Cash")
+  refundedAmount Decimal  @default(0) @db.Decimal(12, 2)
+  refundReason   String   @default("")
+  notes          String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  student     Student?     @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  items       BillItem[]
+  payments    Payment[]
+
+  @@index([tenantId, billNumber])
+  @@index([tenantId, branchId, paymentStatus])
+  @@map("bills")
+}
+
+model BillItem {
+  id             String  @id @default(cuid())
+  billId         String
+  itemType       String  // service | package | product | custom
+  itemId         String?
+  name           String
+  quantity       Int     @default(1)
+  unitPrice      Decimal @db.Decimal(12, 2)
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
+  taxAmount      Decimal @default(0) @db.Decimal(12, 2)
+  totalPrice     Decimal @db.Decimal(12, 2)
+  staffId        String?
+
+  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+  @@map("bill_items")
+}
+
+model Payment {
+  id                String   @id @default(cuid())
+  tenantId          String
+  billId            String?
+  branchId          String?
+  customerId        String?
+  appointmentId     String?
+  packagePurchaseId String?
+  amount            Decimal  @db.Decimal(12, 2)
+  totalAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  paymentType       String   @default("SERVICE_PAYMENT")
+  paymentMethod     String   @default("Cash")
+  transactionId     String   @default("")
+  invoiceNumber     String   @default("")
+  status            String   @default("success")
+  paidAt            DateTime @default(now())
+  notes             String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bill     Bill?     @relation(fields: [billId], references: [id], onDelete: SetNull)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, paidAt])
+  @@index([tenantId, status])
+  @@map("payments")
+}
+
+model PaymentMethod {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  code      String
+  type      String   @default("cash")
+  isEnabled Boolean  @default(true)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@map("payment_methods")
+}
+
+model PaymentGateway {
+  id            String   @id @default(cuid())
+  tenantId      String
+  provider      String
+  name          String
+  keyId         String   @default("")
+  keySecret     String   @default("")
+  webhookSecret String   @default("")
+  isLive        Boolean  @default(false)
+  isActive      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, provider])
+  @@map("payment_gateways")
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  sku           String   @default("")
+  barcode       String   @default("")
+  category      String   @default("Beauty Products")
+  brand         String   @default("")
+  description   String   @default("")
+  costPrice     Decimal  @default(0) @db.Decimal(12, 2)
+  sellingPrice  Decimal  @default(0) @db.Decimal(12, 2)
+  stockQuantity Int      @default(0)
+  minStockAlert Int      @default(5)
+  unit          String   @default("pcs")
+  branchId      String?
+  imageUrl      String   @default("")
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant                Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch                Branch?                @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  inventoryTransactions InventoryTransaction[]
+  inventoryRequests     InventoryRequest[]
+  serviceUsages         ServiceUsage[]
+
+  @@index([tenantId, sku])
+  @@index([tenantId, barcode])
+  @@index([tenantId, status])
+  @@map("products")
+}
+
+model InventoryTransaction {
+  id            String   @id @default(cuid())
+  tenantId      String
+  productId     String
+  branchId      String?
+  type          String   // STOCK_IN | STOCK_OUT | ADJUST | TRANSFER
+  quantity      Int
+  previousStock Int      @default(0)
+  currentStock  Int      @default(0)
+  reason        String   @default("")
+  performedBy   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, productId, createdAt])
+  @@map("inventory_transactions")
+}
+
+model ProductAssignment {
+  id          String   @id @default(cuid())
+  tenantId    String
+  branchId    String?
+  staffId     String?
+  staffName   String
+  staffRole   String   @default("Parlour Stylist")
+  productId   String
+  productName String
+  qty         Int      @default(1)
+  date        String
+  purpose     String   @default("Salon Client Service / Styling Station")
+  status      String   @default("ACTIVE")
+  notes       String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("product_assignments")
+}
+
+model InventoryRequest {
+  id          String   @id @default(cuid())
+  tenantId    String
+  branchId    String
+  staffId     String
+  productId   String
+  productName String
+  quantity    Int
+  reason      String   @default("")
+  priority    String   @default("medium")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("inventory_requests")
+}
+
+model ServiceUsage {
+  id            String   @id @default(cuid())
+  tenantId      String
+  branchId      String
+  staffId       String
+  serviceId     String
+  appointmentId String?
+  customerId    String?
+  productId     String
+  quantity      Int
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("service_usages")
+}
+
+model Inquiry {
+  id            String   @id @default(cuid())
+  tenantId      String
+  inquiryNumber String
+  customerName  String
+  customerPhone String
+  customerEmail String   @default("")
+  serviceType   String   @default("parlour")
+  serviceName   String   @default("Bridal HD Airbrush Makeup")
+  preferredDate String   @default("")
+  preferredTime String   @default("")
+  budget        String   @default("")
+  source        String   @default("WEBSITE")
+  status        String   @default("NEW")
+  notes         String   @default("")
+  assignedStaff String   @default("")
+  followUpDate  String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+  @@map("inquiries")
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  contactPerson String   @default("")
+  phone         String   @default("")
+  email         String   @default("")
+  address       String   @default("")
+  gstNumber     String   @default("")
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  purchases Purchase[]
+
+  @@index([tenantId])
+  @@map("suppliers")
+}
+
+model Purchase {
+  id             String   @id @default(cuid())
+  tenantId       String
+  purchaseNumber String
+  supplierId     String
+  branchId       String
+  items          Json     @default("[]")
+  totalAmount    Decimal  @db.Decimal(12, 2)
+  paidAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  paymentStatus  String   @default("unpaid")
+  invoiceNumber  String   @default("")
+  invoiceDate    DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  branch   Branch   @relation(fields: [branchId], references: [id])
+
+  @@index([tenantId, invoiceDate])
+  @@map("purchases")
+}
+
+model ScrapItem {
+  id             String   @id @default(cuid())
+  tenantId       String
+  branchId       String?
+  item           String
+  category       String   @default("Broken Item")
+  quantity       Int      @default(1)
+  reason         String
+  estimatedValue Decimal  @default(0) @db.Decimal(12, 2)
+  disposalMethod String   @default("Recycle")
+  date           DateTime @default(now())
+  photoUrl       String   @default("")
+  notes          String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("scrap_items")
+}
+
+model Asset {
+  id              String    @id @default(cuid())
+  tenantId        String
+  branchId        String
+  name            String
+  assetTag        String    @default("")
+  category        String    @default("Equipment")
+  modelNumber     String    @default("")
+  serialNumber    String    @default("")
+  purchaseDate    DateTime?
+  cost            Decimal   @default(0) @db.Decimal(12, 2)
+  assignedStaffId String?
+  status          String    @default("active")
+  warrantyExpiry  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id])
+  maintenances Maintenance[]
+
+  @@index([tenantId, status])
+  @@map("assets")
+}
+
+model Maintenance {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  assetId             String?
+  branchId            String?
+  item                String
+  problem             String
+  vendor              String    @default("")
+  cost                Decimal   @default(0) @db.Decimal(12, 2)
+  date                DateTime  @default(now())
+  status              String    @default("scheduled")
+  warranty            String    @default("")
+  nextMaintenanceDate DateTime?
+  notes               String    @default("")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset  Asset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@map("maintenances")
+}
+
+model ElectricityBill {
+  id                   String    @id @default(cuid())
+  tenantId             String
+  branchId             String
+  month                String
+  previousMeterReading Float
+  currentMeterReading  Float
+  unitsConsumed        Float
+  ratePerUnit          Decimal   @db.Decimal(10, 2)
+  fixedCharge          Decimal   @default(0) @db.Decimal(12, 2)
+  taxAmount            Decimal   @default(0) @db.Decimal(12, 2)
+  totalAmount          Decimal   @db.Decimal(12, 2)
+  dueDate              DateTime?
+  paidDate             DateTime?
+  paymentStatus        String    @default("unpaid")
+  billFileUrl          String    @default("")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@index([tenantId, month])
+  @@map("electricity_bills")
+}
+
+model UtilityBill {
+  id            String    @id @default(cuid())
+  tenantId      String
+  branchId      String
+  utilityType   String
+  name          String
+  month         String
+  amount        Decimal   @db.Decimal(12, 2)
+  dueDate       DateTime?
+  paidDate      DateTime?
+  paymentStatus String    @default("unpaid")
+  billFileUrl   String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@index([tenantId, month])
+  @@map("utility_bills")
+}
+
+model RentRecord {
+  id            String    @id @default(cuid())
+  tenantId      String
+  branchId      String
+  month         String
+  rentAmount    Decimal   @db.Decimal(12, 2)
+  dueDate       DateTime
+  paidDate      DateTime?
+  lateFee       Decimal   @default(0) @db.Decimal(12, 2)
+  status        String    @default("pending")
+  paymentMethod String    @default("Bank Transfer")
+  receiptUrl    String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@index([tenantId, month])
+  @@map("rent_records")
+}
+
+model Expense {
+  id            String   @id @default(cuid())
+  tenantId      String
+  branchId      String?
+  title         String
+  category      String   @default("other")
+  amount        Decimal  @db.Decimal(12, 2)
+  date          DateTime @default(now())
+  paidTo        String   @default("")
+  paymentMethod String   @default("Cash")
+  receiptUrl    String   @default("")
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, date])
+  @@map("expenses")
+}
+
+model AdditionalWork {
+  id           String   @id @default(cuid())
+  tenantId     String
+  branchId     String?
+  title        String
+  customerName String
+  phone        String   @default("")
+  staffIds     String[] @default([])
+  date         DateTime @default(now())
+  location     String   @default("")
+  workDetails  String   @default("")
+  income       Decimal  @default(0) @db.Decimal(12, 2)
+  expenses     Decimal  @default(0) @db.Decimal(12, 2)
+  profit       Decimal  @default(0) @db.Decimal(12, 2)
+  status       String   @default("scheduled")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("additional_works")
+}
+
+model CommunicationProvider {
+  id           String   @id @default(cuid())
+  tenantId     String
+  providerType String
+  name         String
+  apiKey       String   @default("")
+  senderId     String   @default("")
+  webhookUrl   String   @default("")
+  smtpHost     String   @default("")
+  smtpPort     Int      @default(587)
+  smtpUser     String   @default("")
+  smtpPass     String   @default("")
+  isDefault    Boolean  @default(false)
+  isEnabled    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, providerType])
+  @@map("communication_providers")
+}
+
+model NotificationTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  code      String
+  channel   String   @default("whatsapp")
+  subject   String   @default("")
+  body      String
+  variables String[] @default([])
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@map("notification_templates")
+}
+
+model WebsiteConfig {
+  id               String   @id @default(cuid())
+  tenantId         String   @unique
+  businessName     String   @default("")
+  tagline          String   @default("")
+  logoUrl          String   @default("")
+  faviconUrl       String   @default("")
+  bannerUrl        String   @default("")
+  banners          Json     @default("[]")
+  navMenu          Json     @default("[]")
+  primaryColor     String   @default("#e11d48")
+  contactPhone     String   @default("")
+  whatsappPhone    String   @default("")
+  contactEmail     String   @default("")
+  address          String   @default("")
+  mapEmbedUrl      String   @default("")
+  openingHoursText String   @default("Mon-Sun: 9:00 AM - 8:00 PM")
+  aboutFounder     Json     @default("{}")
+  socialLinks      Json     @default("{}")
+  metaTitle        String   @default("")
+  metaDescription  String   @default("")
+  heroHeading      String   @default("")
+  heroSubheading   String   @default("")
+  aboutStory       String   @default("")
+  aboutStats       Json     @default("[]")
+  announcementBar  Json     @default("{}")
+  floatingCta      Json     @default("{}")
+  seo              Json     @default("{}")
+  dynamicCategories Json    @default("[]")
+  inquiries        Json     @default("[]")
+  gallery          Json     @default("[]")
+  testimonials     Json     @default("[]")
+  faqs             Json     @default("[]")
+  extra            Json     @default("{}")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("website_configs")
+}
+
+model WebsitePage {
+  id          String   @id @default(cuid())
+  tenantId    String
+  title       String
+  slug        String
+  content     String   @default("")
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
+  @@map("website_pages")
+}
+
+model WebsiteSection {
+  id         String   @id @default(cuid())
+  tenantId   String
+  sectionKey String
+  title      String
+  subtitle   String   @default("")
+  content    String   @default("")
+  isVisible  Boolean  @default(true)
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, sectionKey])
+  @@map("website_sections")
+}
+
+model TenantSettings {
+  id                   String   @id @default(cuid())
+  tenantId             String   @unique
+  businessName         String   @default("")
+  defaultBranchId      String?
+  timezone             String   @default("Asia/Kolkata")
+  currency             String   @default("INR")
+  currencySymbol       String   @default("₹")
+  taxRate              Decimal  @default(18) @db.Decimal(5, 2)
+  bufferTimeMinutes    Int      @default(15)
+  openingTime          String   @default("09:00")
+  closingTime          String   @default("20:00")
+  weeklyWorkingDays    String[] @default([])
+  cancellationPolicy   String   @default("Free cancellation up to 2 hours prior")
+  notifications        Json     @default("{}")
+  databaseConfig       Json     @default("{}")
+  smsWhatsappConfig    Json     @default("{}")
+  paymentGatewayConfig Json     @default("{}")
+  cloudStorageConfig   Json     @default("{}")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_settings")
+}
+
+model ActivityTimeline {
+  id            String   @id @default(cuid())
+  tenantId      String
+  entityType    String
+  entityId      String
+  action        String
+  performerId   String?
+  performerName String   @default("System")
+  details       Json     @default("{}")
+  ipAddress     String   @default("")
+  createdAt     DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, entityType, entityId])
+  @@map("activity_timelines")
+}
+
+// ============================================================================
+// 7. VERTICAL 2: JAY GURUDEV EVENT DECORATION (PERSISTENT IN POSTGRESQL)
+// ============================================================================
+
+model EventProduction {
+  id           String   @id @default(cuid())
+  tenantId     String
+  name         String
+  category     String   @default("WEDDING")
+  clientName   String
+  phone        String   @default("")
+  venue        String   @default("")
+  eventDate    String
+  status       String   @default("PLANNING")
+  budget       Decimal  @default(0) @db.Decimal(14, 2)
+  paidAmount   Decimal  @default(0) @db.Decimal(14, 2)
+  guestCount   Int      @default(100)
+  milestones   Json     @default("[]")
+  vendorLedger Json     @default("[]")
+  qrCheckIns   Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("event_productions")
+}
+
+model EventCatalogItem {
+  id              String   @id @default(cuid())
+  tenantId        String
+  itemType        String   @default("EVENT") // EVENT | PACKAGE
+  name            String
+  category        String   @default("STAGE_DECORATION")
+  categoryName    String   @default("Stage Decoration & Setup")
+  description     String   @default("")
+  features        String[] @default([])
+  rate            Decimal  @default(0) @db.Decimal(12, 2)
+  discount        Decimal  @default(0) @db.Decimal(12, 2)
+  finalPrice      Decimal  @default(0) @db.Decimal(12, 2)
+  showPrice       Boolean  @default(true)
+  imageUrl        String   @default("")
+  status          String   @default("ACTIVE")
+  setupTime       String   @default("4-6 Hours")
+  crewSize        String   @default("6 Crew Members")
+  advanceRequired String   @default("40% Advance")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  packageItems   EventPackageItem[] @relation("PackageParent")
+  includedInPkgs EventPackageItem[] @relation("PackageServiceChild")
+
+  @@index([tenantId, itemType, status])
+  @@map("event_catalog_items")
+}
+
+model EventPackageItem {
+  id        String @id @default(cuid())
+  packageId String
+  serviceId String
+
+  package EventCatalogItem @relation("PackageParent", fields: [packageId], references: [id], onDelete: Cascade)
+  service EventCatalogItem @relation("PackageServiceChild", fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, serviceId])
+  @@map("event_package_items")
+}
+
+model EventBooking {
+  id            String   @id @default(cuid())
+  tenantId      String
+  bookingNumber String
+  customerName  String
+  customerPhone String
+  customerEmail String   @default("")
+  catalogItemId String?
+  itemName      String
+  itemType      String   @default("EVENT")
+  eventDate     String
+  paymentDate   String   @default("")
+  venue         String   @default("")
+  totalAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  advancePaid   Decimal  @default(0) @db.Decimal(12, 2)
+  balanceAmount Decimal  @default(0) @db.Decimal(12, 2)
+  paymentMode   String   @default("CASH") // CASH | UPI | BANK
+  status        String   @default("CONFIRMED")
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, eventDate])
+  @@index([tenantId, status])
+  @@map("event_bookings")
+}
+
+// ============================================================================
+// 8. VERTICAL 3: REAL ESTATE PLOTTING / KASHIPLOT
+// ============================================================================
+
+model Colony {
+  id               String   @id @default(cuid())
+  tenantId         String
+  name             String
+  location         String
+  totalPlots       Int      @default(0)
+  availablePlots   Int      @default(0)
+  bookedPlots      Int      @default(0)
+  soldPlots        Int      @default(0)
+  pricePerSqYd     Decimal  @default(0) @db.Decimal(12, 2)
+  reraRegistration String   @default("")
+  approvedBy       String   @default("")
+  status           String   @default("ACTIVE")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plots  Plot[]
+
+  @@index([tenantId])
+  @@map("colonies")
+}
+
+model Plot {
+  id           String   @id @default(cuid())
+  tenantId     String
+  colonyId     String
+  number       String
+  colonyName   String   @default("")
+  location     String   @default("")
+  biswa        Float    @default(1)
+  sizeSqFt     Float    @default(1000)
+  ratePerBiswa Decimal  @default(0) @db.Decimal(14, 2)
+  grossPrice   Decimal  @default(0) @db.Decimal(14, 2)
+  discount     Decimal  @default(0) @db.Decimal(12, 2)
+  price        Decimal  @default(0) @db.Decimal(14, 2)
+  roadWidth    String   @default("30 Ft")
+  dimensions   String   @default("")
+  frontFt      Float    @default(0)
+  depthFt      Float    @default(0)
+  facing       String   @default("East")
+  landmark     String   @default("")
+  familyZone   String   @default("")
+  amenities    String[] @default([])
+  images       String[] @default([])
+  status       String   @default("AVAILABLE") // AVAILABLE | BOOKED | SOLD
+  buyerName    String   @default("")
+  tokenAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  colony   Colony        @relation(fields: [colonyId], references: [id], onDelete: Cascade)
+  bookings PlotBooking[]
+
+  @@unique([tenantId, colonyId, number])
+  @@index([tenantId, status])
+  @@map("plots")
+}
+
+model PlotBooking {
+  id            String   @id @default(cuid())
+  tenantId      String
+  plotId        String
+  buyerName     String
+  buyerPhone    String
+  buyerEmail    String   @default("")
+  agentName     String   @default("")
+  totalPrice    Decimal  @db.Decimal(14, 2)
+  tokenPaid     Decimal  @default(0) @db.Decimal(12, 2)
+  balanceAmount Decimal  @default(0) @db.Decimal(14, 2)
+  emiMonths     Int      @default(0)
+  status        String   @default("BOOKED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plot   Plot   @relation(fields: [plotId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("plot_bookings")
+}
+
+// ============================================================================
+// 9. VERTICAL 4: OFFICE & COMMERCIAL RENT + ELECTRICITY METERING
+// ============================================================================
+
+model RentalFloor {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  code          String
+  totalAreaSqFt Int      @default(4000)
+  status        String   @default("Active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  halls  CommercialHall[]
+
+  @@unique([tenantId, code])
+  @@map("rental_floors")
+}
+
+model CommercialHall {
+  id              String   @id @default(cuid())
+  tenantId        String
+  floorId         String
+  title           String
+  floorName       String   @default("")
+  lengthFt        Float    @default(0)
+  widthFt         Float    @default(0)
+  heightFt        Float    @default(12)
+  totalCarpetSqFt Float    @default(0)
+  monthlyRent     Decimal  @default(0) @db.Decimal(12, 2)
+  securityDeposit Decimal  @default(0) @db.Decimal(12, 2)
+  locationSpecs   String   @default("")
+  landmark        String   @default("")
+  amenities       String[] @default([])
+  contactPerson   String   @default("")
+  contactPhone    String   @default("")
+  contactEmail    String   @default("")
+  photos          String[] @default([])
+  status          String   @default("AVAILABLE_FOR_LEASE")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  floor  RentalFloor @relation(fields: [floorId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("commercial_halls")
+}
+
+model RentalLease {
+  id                       String   @id @default(cuid())
+  tenantId                 String
+  houseName                String
+  propertyType             String   @default("HOUSE") // HOUSE | OFFICE | GODAM | BRIDAL_COUTURE | HEAVY_EQUIPMENT
+  location                 String   @default("")
+  tenantName               String   @default("")
+  tenantPhone              String   @default("")
+  tenantEmail              String   @default("")
+  bookingDate              String   @default("")
+  checkInDate              String   @default("")
+  bookingMonth             String   @default("")
+  monthlyRent              Decimal  @default(0) @db.Decimal(12, 2)
+  securityDeposit          Decimal  @default(0) @db.Decimal(12, 2)
+  advancePaid              Decimal  @default(0) @db.Decimal(12, 2)
+  meterUnitRate            Decimal  @default(10) @db.Decimal(8, 2)
+  electricityBillingCycle  Json     @default("{}")
+  features                 String[] @default([])
+  status                   String   @default("ACTIVE_LEASE")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, propertyType, status])
+  @@map("rental_leases")
+}
+
+// ============================================================================
+// 10. VERTICAL 5: RB SOFTWARE HUB, PROJECTS, INQUIRIES & INTERNSHIPS
+// ============================================================================
+
+model SoftwareCategory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  slug        String
+  icon        String   @default("Globe")
+  description String   @default("")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  projects SoftwareProject[]
+
+  @@unique([tenantId, slug])
+  @@map("software_categories")
+}
+
+model SoftwareService {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  priceRange  String   @default("")
+  description String   @default("")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("software_services")
+}
+
+model SoftwareProject {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String
+  categoryId     String?
+  categoryName   String   @default("")
+  services       String[] @default([])
+  description    String   @default("")
+  features       String[] @default([])
+  licenseType    String   @default("SaaS Subscription")
+  price          Decimal  @default(0) @db.Decimal(12, 2)
+  discount       Decimal  @default(0) @db.Decimal(12, 2)
+  clientIndustry String   @default("")
+  redirectUrl    String   @default("")
+  status         String   @default("LIVE_PRODUCTION")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category SoftwareCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@map("software_projects")
+}
+
+model SoftwareInquiry {
+  id          String   @id @default(cuid())
+  tenantId    String
+  inquiryCode String
+  clientName  String
+  phone       String
+  email       String   @default("")
+  projectType String   @default("")
+  budget      String   @default("")
+  details     String   @default("")
+  status      String   @default("Pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("software_inquiries")
+}
+
+model InternshipProgram {
+  id            String   @id @default(cuid())
+  tenantId      String
+  title         String
+  trackType     String   @default("6-Month Industrial Training")
+  techStack     String[] @default([])
+  pricingModel  String   @default("Free Training") // Free Training | Paid Internship | Stipend-Earning Trainee
+  feeOrStipend  Decimal  @default(0) @db.Decimal(12, 2)
+  durationLabel String   @default("6 Months")
+  description   String   @default("")
+  syllabus      Json     @default("[]")
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contracts InternContract[]
+
+  @@index([tenantId, status])
+  @@map("internship_programs")
+}
+
+model InternContract {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  programId          String?
+  internName         String
+  phone              String
+  email              String    @default("")
+  college            String    @default("")
+  degree             String    @default("")
+  startDate          DateTime  @default(now())
+  completionDate     DateTime?
+  stipendOrFee       Decimal   @default(0) @db.Decimal(12, 2)
+  joiningLetterUrl   String    @default("")
+  relievingLetterUrl String    @default("")
+  conductRating      String    @default("Excellent")
+  status             String    @default("ACTIVE")
+  notes              String    @default("")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant  Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  program InternshipProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@map("intern_contracts")
+}
+
+model UploadedAsset {
+  id           String   @id @default(cuid())
+  tenantId     String?
+  externalId   String   @unique
+  filename     String
+  mimeType     String
+  url          String
+  provider     String   @default("local")
+  folder       String   @default("general")
+  entityType   String?
+  entityId     String?
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, folder])
+  @@map("uploaded_assets")
+}
+
