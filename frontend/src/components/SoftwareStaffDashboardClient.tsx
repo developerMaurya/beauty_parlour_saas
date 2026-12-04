@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import { staffService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
+import { MobileBottomNav } from '@/components/shell/MobileBottomNav';
+import { ModernDataList } from '@/components/shell/ModernDataList';
+import { ModernModal } from '@/components/shell/ModernModal';
 
 type TabKey =
   | 'workspace'
@@ -146,7 +149,7 @@ export function SoftwareStaffDashboardClient() {
   const clusters = softData?.clusterServices || [];
 
   const computedMetrics = [
-    { label: 'Assigned Tasks', value: String(sprintTasks.length || 3), color: '#3a034e' },
+    { label: 'Assigned Tasks', value: String(sprintTasks.length || 3), color: '#15803D' },
     { label: 'Active Interns', value: String(interns.length), color: '#831843' },
     { label: 'Courses & Tracks', value: String(courses.length), color: '#a55908' },
     { label: 'Duty Status', value: isCheckedIn ? 'Active' : 'Off Duty', color: isCheckedIn ? '#15803d' : '#64748b' },
@@ -177,7 +180,7 @@ export function SoftwareStaffDashboardClient() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#fffdfa', color: '#2e1039', display: 'flex' }}>
+    <div style={{ minHeight: '100vh', background: '#F8FAFC', color: '#2e1039', display: 'flex' }}>
       {drawerOpen && (
         <div
           onClick={() => setDrawerOpen(false)}
@@ -192,7 +195,7 @@ export function SoftwareStaffDashboardClient() {
           width: '264px',
           flexShrink: 0,
           background: '#ffffff',
-          borderRight: '1px solid #f1e4f3',
+          borderRight: '1px solid #E5E7EB',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -202,29 +205,35 @@ export function SoftwareStaffDashboardClient() {
         <div>
           <div
             style={{
-              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+              background: 'linear-gradient(135deg, #14532D 0%, #15803D 68%, #14532D 100%)',
               borderRadius: '14px',
-              padding: '14px',
+              padding: '12px 14px',
               color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              boxShadow: '0 6px 18px rgba(131, 24, 67, 0.22)',
+              gap: '10px',
+              boxShadow: '0 6px 18px rgba(46, 7, 82, 0.16)',
             }}
           >
-            <div>
-              <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.6px', color: '#fde68a', textTransform: 'uppercase' }}>
-                💻 RB Software Hub
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ background: '#ffffff', padding: '3px 5px', borderRadius: '8px', display: 'flex', alignItems: 'center' }}>
+                <img src="/kashi-logo.png" alt="Kashi" style={{ height: '24px', width: 'auto', objectFit: 'contain' }} />
               </div>
-              <div style={{ fontSize: '14px', fontWeight: 900, marginTop: '2px' }}>
-                {user?.designation || 'Software Engineer'}
+              <div>
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.6px', color: '#16A34A', textTransform: 'uppercase' }}>
+                  RB Software Hub
+                </div>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, marginTop: '1px' }}>
+                  {user?.designation || 'Software Engineer'}
+                </div>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
               className="show-on-tablet-down-inline"
-              style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: '8px', padding: '5px', color: '#fff', cursor: 'pointer' }}
+              style={{ background: 'rgba(255,255,255,0.16)', border: 'none', borderRadius: '8px', padding: '5px', color: '#fff', cursor: 'pointer' }}
             >
               <X size={16} />
             </button>
@@ -233,7 +242,7 @@ export function SoftwareStaffDashboardClient() {
           <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             {sidebarGroups.map((grp) => (
               <div key={grp.heading}>
-                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.08em', color: '#6b5b76', padding: '0 8px 6px' }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.08em', color: '#6B7280', padding: '0 8px 6px' }}>
                   {grp.heading}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -255,16 +264,16 @@ export function SoftwareStaffDashboardClient() {
                           width: '100%',
                           padding: '9px 11px',
                           borderRadius: '10px',
-                          border: active ? '1px solid #f0abfc' : '1px solid transparent',
-                          background: active ? 'linear-gradient(90deg, rgba(58, 3, 78, 0.1), rgba(131, 24, 67, 0.1))' : 'transparent',
-                          color: active ? '#3a034e' : '#6b5b76',
+                          border: active ? '1px solid #d7c7e4' : '1px solid transparent',
+                          background: active ? '#ECFDF5' : 'transparent',
+                          color: active ? '#15803D' : '#6B7280',
                           fontSize: '12.5px',
                           fontWeight: active ? 800 : 600,
                           cursor: 'pointer',
                           textAlign: 'left',
                         }}
                       >
-                        <Icon size={16} color={active ? '#831843' : '#6b5b76'} />
+                        <Icon size={16} color={active ? '#15803D' : '#6B7280'} />
                         <span>{item.label}</span>
                       </button>
                     );
@@ -275,14 +284,14 @@ export function SoftwareStaffDashboardClient() {
           </div>
         </div>
 
-        <div style={{ borderTop: '1px solid #f1e4f3', paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
             <div
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #3a034e, #831843 60%, #c9820f)',
+                background: 'linear-gradient(135deg, #15803D 0%, #16A34A 100%)',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -294,8 +303,8 @@ export function SoftwareStaffDashboardClient() {
               {(user?.name || 'A')[0]}
             </div>
             <div>
-              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#1f0728' }}>{user?.name || 'Aman Verma'}</div>
-              <div style={{ fontSize: '10.5px', color: '#831843', fontWeight: 700 }}>{user?.employeeId || 'RB-DEV-01'}</div>
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#1F2937' }}>{user?.name || 'Aman Verma'}</div>
+              <div style={{ fontSize: '10.5px', color: '#16A34A', fontWeight: 700 }}>{user?.employeeId || 'RB-DEV-01'}</div>
             </div>
           </div>
           <button
@@ -304,7 +313,7 @@ export function SoftwareStaffDashboardClient() {
               logout();
               router.push('/staff/login');
             }}
-            style={{ background: '#fdf2f8', border: '1px solid #f1e4f3', borderRadius: '8px', padding: '7px', color: '#be185d', cursor: 'pointer' }}
+            style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '7px', color: '#15803D', cursor: 'pointer' }}
             title="Logout"
           >
             <LogOut size={15} />
@@ -313,17 +322,20 @@ export function SoftwareStaffDashboardClient() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="portal-main-content staff-outlet-shell" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="portal-main-content staff-outlet-shell" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC' }}>
         {/* Responsive Top Header */}
         <div
           style={{
             background: '#ffffff',
-            borderBottom: '1px solid #f1e4f3',
+            borderBottom: '1px solid #E5E7EB',
             padding: '0.75rem clamp(1rem, 2.5vw, 1.5rem)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '10px',
+            position: 'sticky',
+            top: 0,
+            zIndex: 40,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -334,15 +346,15 @@ export function SoftwareStaffDashboardClient() {
               style={{
                 padding: '7px 10px',
                 borderRadius: '9px',
-                border: '1px solid #f1e4f3',
-                background: '#fdf4ff',
-                color: '#3a034e',
+                border: '1px solid #E5E7EB',
+                background: '#ECFDF5',
+                color: '#15803D',
                 cursor: 'pointer',
               }}
             >
               <Menu size={18} />
             </button>
-            <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#3a034e' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#15803D' }}>
               Main Flagship Sanctuary • RB Software Division
             </span>
           </div>
@@ -352,7 +364,7 @@ export function SoftwareStaffDashboardClient() {
               borderRadius: '999px',
               background: '#fdf4ff',
               border: '1px solid #f0abfc',
-              color: '#3a034e',
+              color: '#15803D',
               fontSize: '11px',
               fontWeight: 800,
             }}
@@ -373,7 +385,7 @@ export function SoftwareStaffDashboardClient() {
           <div
             style={{
               background: '#ffffff',
-              border: '1px solid #f1e4f3',
+              border: '1px solid #E5E7EB',
               borderRadius: '16px',
               padding: 'clamp(1rem, 2.2vw, 1.35rem) clamp(1rem, 2.2vw, 1.5rem)',
               display: 'flex',
@@ -390,7 +402,7 @@ export function SoftwareStaffDashboardClient() {
                   width: '46px',
                   height: '46px',
                   borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #be185d 100%)',
+                  background: 'linear-gradient(135deg, #15803D 0%, #831843 60%, #be185d 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -401,11 +413,11 @@ export function SoftwareStaffDashboardClient() {
                 💻
               </div>
               <div>
-                <h1 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.45rem)', fontWeight: 900, color: '#1f0728', margin: 0 }}>
+                <h1 style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.45rem)', fontWeight: 900, color: '#1F2937', margin: 0 }}>
                   RB Software &amp; Tech Workspace
                 </h1>
                 <p style={{ margin: '3px 0 0', color: '#64748b', fontSize: '13px' }}>
-                  <strong style={{ color: '#3a034e' }}>{user?.name || 'Aman Verma'}</strong> • {user?.designation || 'Senior Full-Stack Engineer'}
+                  <strong style={{ color: '#15803D' }}>{user?.name || 'Aman Verma'}</strong> • {user?.designation || 'Senior Full-Stack Engineer'}
                 </p>
               </div>
             </div>
@@ -419,7 +431,7 @@ export function SoftwareStaffDashboardClient() {
                   padding: '9px 14px',
                   borderRadius: '10px',
                   border: '1px solid #e2e8f0',
-                  background: '#fffdfa',
+                  background: '#F8FAFC',
                   color: '#334155',
                   fontWeight: 700,
                   fontSize: '12.5px',
@@ -465,7 +477,7 @@ export function SoftwareStaffDashboardClient() {
                 key={st.label}
                 style={{
                   background: '#ffffff',
-                  border: '1px solid #f1e4f3',
+                  border: '1px solid #E5E7EB',
                   borderRadius: '14px',
                   padding: '16px 18px',
                   display: 'flex',
@@ -489,7 +501,7 @@ export function SoftwareStaffDashboardClient() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1f0728', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1F2937', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
                     <Code2 size={18} color="#831843" /> Active Tasks ({sprintTasks.length})
                   </h2>
                   <button
@@ -506,7 +518,7 @@ export function SoftwareStaffDashboardClient() {
                     key={task.id}
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #f1e4f3',
+                      border: '1px solid #E5E7EB',
                       borderRadius: '14px',
                       padding: '16px',
                       boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)',
@@ -517,14 +529,14 @@ export function SoftwareStaffDashboardClient() {
                         <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#831843', fontFamily: 'monospace' }}>
                           {task.id}
                         </span>
-                        <h3 style={{ margin: '2px 0 0', fontSize: '14.5px', fontWeight: 800, color: '#1f0728' }}>
+                        <h3 style={{ margin: '2px 0 0', fontSize: '14.5px', fontWeight: 800, color: '#1F2937' }}>
                           {task.title}
                         </h3>
                         <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#64748b' }}>
                           {task.project || 'Core Platform'} • {task.points || 5} pts
                         </p>
                       </div>
-                      <span style={{ height: 'fit-content', padding: '3px 9px', borderRadius: '999px', background: '#fdf4ff', color: '#3a034e', fontSize: '10.5px', fontWeight: 800 }}>
+                      <span style={{ height: 'fit-content', padding: '3px 9px', borderRadius: '999px', background: '#fdf4ff', color: '#15803D', fontSize: '10.5px', fontWeight: 800 }}>
                         {task.status}
                       </span>
                     </div>
@@ -537,14 +549,14 @@ export function SoftwareStaffDashboardClient() {
                 <div
                   style={{
                     background: '#ffffff',
-                    border: '1px solid #f1e4f3',
+                    border: '1px solid #E5E7EB',
                     borderRadius: '16px',
                     padding: '18px',
                     boxShadow: '0 4px 14px rgba(58, 3, 78, 0.04)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#3a034e', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#15803D', display: 'flex', alignItems: 'center', gap: '7px' }}>
                       <GraduationCap size={18} color="#831843" /> Training &amp; Interns Desk
                     </h3>
                     <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#fdf4ff', color: '#831843', fontSize: '11px', fontWeight: 800 }}>
@@ -562,7 +574,7 @@ export function SoftwareStaffDashboardClient() {
                       padding: '10px',
                       borderRadius: '10px',
                       border: 'none',
-                      background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #c9820f 100%)',
+                      background: 'linear-gradient(135deg, #15803D 0%, #831843 60%, #16A34A 100%)',
                       color: '#ffffff',
                       fontWeight: 800,
                       fontSize: '12.5px',
@@ -574,8 +586,8 @@ export function SoftwareStaffDashboardClient() {
                 </div>
 
                 {/* Standup Log */}
-                <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px' }}>
-                  <h3 style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 800, color: '#1f0728' }}>
+                <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
+                  <h3 style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 800, color: '#1F2937' }}>
                     Daily Standup &amp; Work Log
                   </h3>
                   <textarea
@@ -583,7 +595,7 @@ export function SoftwareStaffDashboardClient() {
                     value={standupNote}
                     onChange={(e) => setStandupNote(e.target.value)}
                     placeholder="What did you ship today?"
-                    style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '12.5px', background: '#fffdfa' }}
+                    style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '12.5px', background: '#F8FAFC' }}
                   />
                   <button
                     type="button"
@@ -599,7 +611,7 @@ export function SoftwareStaffDashboardClient() {
                       padding: '9px',
                       borderRadius: '10px',
                       border: 'none',
-                      background: '#3a034e',
+                      background: '#15803D',
                       color: '#fff',
                       fontWeight: 800,
                       fontSize: '12.5px',
@@ -611,13 +623,13 @@ export function SoftwareStaffDashboardClient() {
                 </div>
 
                 {/* Cluster Health */}
-                <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px' }}>
-                  <h3 style={{ margin: '0 0 10px', fontSize: '14px', fontWeight: 800, color: '#1f0728', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
+                  <h3 style={{ margin: '0 0 10px', fontSize: '14px', fontWeight: 800, color: '#1F2937', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Server size={16} color="#15803d" /> Service Cluster Health
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                     {clusters.map((c: any) => (
-                      <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: '9px', background: '#fffdfa', border: '1px solid #f1e4f3', fontSize: '12px' }}>
+                      <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: '9px', background: '#F8FAFC', border: '1px solid #E5E7EB', fontSize: '12px' }}>
                         <span style={{ fontWeight: 600, color: '#334155' }}>{c.name}</span>
                         <span style={{ fontWeight: 800, color: '#15803d' }}>{c.latency}</span>
                       </div>
@@ -630,66 +642,77 @@ export function SoftwareStaffDashboardClient() {
 
           {/* Interns Tab */}
           {tab === 'interns' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 900, color: '#1f0728' }}>
-                  Training &amp; Tech Interns ({interns.length})
-                </h2>
+            <ModernDataList
+              title="Training, Computer & Tech Interns"
+              subtitle="Indexed batch roster with fast search & pagination"
+              rows={interns}
+              getRowId={(i) => i._id || i.id}
+              searchKeys={(i) => `${i.id} ${i.name} ${i.phone} ${i.college} ${i.track} ${i.projectAssigned}`}
+              headerRight={
                 <button
                   type="button"
                   onClick={() => setShowInternModal(true)}
-                  style={{ padding: '8px 14px', borderRadius: '10px', border: 'none', background: '#3a034e', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  className="kashi-btn-primary inline-flex items-center gap-1.5 border-0 px-3.5 py-2 text-xs cursor-pointer"
                 >
-                  <Plus size={15} /> Enroll Intern
+                  <Plus size={14} /> Enroll Intern
                 </button>
-              </div>
-              <div className="responsive-table-wrap">
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #f1e4f3', color: '#64748b', textAlign: 'left' }}>
-                      <th style={{ padding: '8px' }}>ID</th>
-                      <th style={{ padding: '8px' }}>Intern</th>
-                      <th style={{ padding: '8px' }}>College &amp; Degree</th>
-                      <th style={{ padding: '8px' }}>Track &amp; Project</th>
-                      <th style={{ padding: '8px' }}>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {interns.map((i) => (
-                      <tr key={i._id || i.id} style={{ borderBottom: '1px solid #fdf4ff' }}>
-                        <td style={{ padding: '10px 8px', fontWeight: 800, color: '#831843' }}>{i.id}</td>
-                        <td style={{ padding: '10px 8px' }}>
-                          <div style={{ fontWeight: 800 }}>{i.name}</div>
-                          <div style={{ fontSize: '11px', color: '#64748b' }}>{i.phone}</div>
-                        </td>
-                        <td style={{ padding: '10px 8px' }}>{i.college} ({i.degree})</td>
-                        <td style={{ padding: '10px 8px' }}>
-                          <div style={{ fontWeight: 700 }}>{i.track}</div>
-                          <div style={{ fontSize: '11px', color: '#64748b' }}>{i.projectAssigned}</div>
-                        </td>
-                        <td style={{ padding: '10px 8px' }}>
-                          <span style={{ padding: '3px 9px', borderRadius: '999px', background: '#ecfdf5', color: '#065f46', fontSize: '10.5px', fontWeight: 800 }}>
-                            {i.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              }
+              columns={[
+                {
+                  key: 'id',
+                  label: 'ID',
+                  render: (i) => <span className="mono-num font-extrabold text-[#15803D]">{i.id}</span>,
+                },
+                {
+                  key: 'intern',
+                  label: 'Intern Name',
+                  sortValue: (i) => i.name,
+                  render: (i) => (
+                    <div>
+                      <p className="font-bold text-[#1F2937]">{i.name}</p>
+                      <p className="text-[11px] text-[#6B7280]">{i.phone}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'college',
+                  label: 'Institute & Track',
+                  render: (i) => (
+                    <div>
+                      <p className="font-semibold text-[#1F2937]">{i.track}</p>
+                      <p className="text-[11px] text-[#6B7280]">{i.college} ({i.degree})</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'project',
+                  label: 'Assigned Project',
+                  render: (i) => <span className="text-xs text-[#6B7280]">{i.projectAssigned || 'Live Training'}</span>,
+                },
+                {
+                  key: 'status',
+                  label: 'Status',
+                  align: 'right',
+                  render: (i) => (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                      {i.status}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           )}
 
           {/* Tasks Tab */}
           {tab === 'tasks' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {sprintTasks.map((t: any) => (
-                <div key={t.id} style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <div key={t.id} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '14px', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <div>
                     <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#831843' }}>{t.id}</span>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#1f0728' }}>{t.title}</div>
+                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#1F2937' }}>{t.title}</div>
                   </div>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '999px', background: '#fdf4ff', color: '#3a034e', fontSize: '11px', fontWeight: 800 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '999px', background: '#fdf4ff', color: '#15803D', fontSize: '11px', fontWeight: 800 }}>
                     <CheckCircle2 size={13} /> {t.status}
                   </span>
                 </div>
@@ -701,12 +724,12 @@ export function SoftwareStaffDashboardClient() {
           {tab === 'courses' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
               {courses.map((c) => (
-                <div key={c._id || c.id} style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px' }}>
+                <div key={c._id || c.id} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '14px', padding: '16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800, color: '#831843' }}>
                     <span>{c.track}</span>
                     <span>₹{Number(c.fee)}</span>
                   </div>
-                  <h3 style={{ margin: '6px 0 4px', fontSize: '15px', fontWeight: 800, color: '#1f0728' }}>{c.title}</h3>
+                  <h3 style={{ margin: '6px 0 4px', fontSize: '15px', fontWeight: 800, color: '#1F2937' }}>{c.title}</h3>
                   <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>{c.description}</p>
                 </div>
               ))}
@@ -715,11 +738,11 @@ export function SoftwareStaffDashboardClient() {
 
           {/* Attendance Tab */}
           {tab === 'attendance' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
               <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 900 }}>Attendance History</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
                 {attendance.map((a) => (
-                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
+                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '10px', border: '1px solid #E5E7EB' }}>
                     <strong>{a.date}</strong>
                     <span style={{ color: '#15803d', fontWeight: 800 }}>{a.status} ({a.workingHours || 0} hrs)</span>
                   </div>
@@ -732,7 +755,7 @@ export function SoftwareStaffDashboardClient() {
           {/* Leaves Tab */}
           {tab === 'leaves' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: '16px' }}>
-              <form onSubmit={handleApplyLeave} style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <form onSubmit={handleApplyLeave} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Apply Leave</h3>
                 <select value={leaveForm.leaveType} onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }}>
                   <option value="casual">Casual Leave</option>
@@ -744,15 +767,15 @@ export function SoftwareStaffDashboardClient() {
                   <input type="date" required value={leaveForm.toDate} onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
                 </div>
                 <textarea rows={2} required placeholder="Reason..." value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#3a034e', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>
+                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#15803D', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>
                   Submit Leave
                 </button>
               </form>
-              <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
                 <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Leave History ({leaves.length})</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
                   {leaves.map((lv) => (
-                    <div key={lv.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
+                    <div key={lv.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: '10px', border: '1px solid #E5E7EB' }}>
                       <span>{lv.leaveType} • {lv.reason}</span>
                       <strong style={{ color: '#a55908' }}>{lv.status}</strong>
                     </div>
@@ -764,13 +787,13 @@ export function SoftwareStaffDashboardClient() {
 
           {/* Salary Tab */}
           {tab === 'salary' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
               <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 900 }}>
                 Salary &amp; Payslips (Base: ₹{Number(earnings?.baseSalary || 75000).toLocaleString('en-IN')})
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
                 {(earnings?.payslips || []).map((ps: any) => (
-                  <div key={ps.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
+                  <div key={ps.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderRadius: '10px', border: '1px solid #E5E7EB' }}>
                     <div>
                       <strong>{ps.month} {ps.year}</strong>
                       <div style={{ fontSize: '11px', color: '#64748b' }}>Base: ₹{Number(ps.baseSalary)} + Bonus: ₹{Number(ps.bonus || 0)}</div>
@@ -786,7 +809,7 @@ export function SoftwareStaffDashboardClient() {
           {tab === 'birthdays' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '12px' }}>
               {birthdays.map((b) => (
-                <div key={b.id} style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px' }}>
+                <div key={b.id} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '14px', padding: '16px' }}>
                   <Cake size={22} color="#831843" />
                   <div style={{ fontWeight: 800, marginTop: '6px' }}>{b.name}</div>
                   <div style={{ fontSize: '11.5px', color: '#64748b' }}>{b.designation}</div>
@@ -798,21 +821,27 @@ export function SoftwareStaffDashboardClient() {
       </div>
 
       {/* Enroll Tech Intern Modal */}
-      {showInternModal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(15, 23, 42, 0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <form onSubmit={handleAddIntern} style={{ width: '100%', maxWidth: '420px', background: '#ffffff', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#3a034e' }}>Enroll Tech Intern</h3>
-            <input required placeholder="Intern Name" value={internForm.name} onChange={(e) => setInternForm({ ...internForm, name: e.target.value })} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-            <input required placeholder="Phone" value={internForm.phone} onChange={(e) => setInternForm({ ...internForm, phone: e.target.value })} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-            <input placeholder="College" value={internForm.college} onChange={(e) => setInternForm({ ...internForm, college: e.target.value })} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-            <input placeholder="Project Assigned" value={internForm.projectAssigned} onChange={(e) => setInternForm({ ...internForm, projectAssigned: e.target.value })} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-              <button type="button" onClick={() => setShowInternModal(false)} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #e2e8f0', background: '#fff', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cancel</button>
-              <button type="submit" style={{ padding: '8px 16px', borderRadius: '9px', border: 'none', background: '#3a034e', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Save Intern</button>
-            </div>
-          </form>
-        </div>
-      )}
+      <ModernModal open={showInternModal} onClose={() => setShowInternModal(false)} title="Enroll Tech Intern" subtitle="Assign internship cohort, project & repository tracking">
+        <form onSubmit={handleAddIntern} className="space-y-3">
+          <input required placeholder="Intern Name" value={internForm.name} onChange={(e) => setInternForm({ ...internForm, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+          <input required placeholder="Phone" value={internForm.phone} onChange={(e) => setInternForm({ ...internForm, phone: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+          <input placeholder="College / Institute" value={internForm.college} onChange={(e) => setInternForm({ ...internForm, college: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+          <input placeholder="Project Assigned" value={internForm.projectAssigned} onChange={(e) => setInternForm({ ...internForm, projectAssigned: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setShowInternModal(false)} className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#6B7280] cursor-pointer">Cancel</button>
+            <button type="submit" className="kashi-btn-primary border-0 px-5 py-2 text-xs cursor-pointer">Save Intern</button>
+          </div>
+        </form>
+      </ModernModal>
+      <MobileBottomNav
+        items={[
+          { id: 'workspace', label: 'Desk', icon: Code2, active: tab === 'workspace', onClick: () => setTab('workspace') },
+          { id: 'interns', label: 'Interns', icon: GraduationCap, active: tab === 'interns', onClick: () => setTab('interns') },
+          { id: 'tasks', label: 'Tasks', icon: FileCode2, active: tab === 'tasks', onClick: () => setTab('tasks') },
+          { id: 'attendance', label: 'Check-In', icon: Clock, active: tab === 'attendance', onClick: () => setTab('attendance') },
+          { id: 'more', label: 'More', icon: Menu, active: drawerOpen || ['courses', 'leaves', 'salary', 'birthdays'].includes(tab), onClick: () => setDrawerOpen(true) },
+        ]}
+      />
     </div>
   );
 }

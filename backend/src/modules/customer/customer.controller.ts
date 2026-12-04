@@ -22,13 +22,19 @@ export class CustomerController {
   @Get(['dashboard', 'dashboard/overview'])
   async getDashboard(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
     const customerId = await this.resolveCustomerId(tenantId, user);
-    const [customer, appointments, packages, notifications] = await Promise.all([
+    const [customer, appointments, packages, notifications, bills] = await Promise.all([
       this.prisma.customer.findUnique({ where: { id: customerId } }),
-      this.prisma.appointment.findMany({ where: { tenantId, customerId }, orderBy: { createdAt: 'desc' }, take: 10 }),
+      this.prisma.appointment.findMany({
+        where: { tenantId, customerId },
+        include: { branch: true, staff: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
       this.prisma.packagePurchase.findMany({ where: { tenantId, customerId } }),
       this.prisma.customerNotification.findMany({ where: { tenantId, customerId }, orderBy: { createdAt: 'desc' }, take: 10 }),
+      this.prisma.bill.findMany({ where: { tenantId, customerId }, include: { items: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
     ]);
-    return { success: true, data: { customer, appointments, packages, notifications } };
+    return { success: true, data: { customer, appointments, packages, notifications, bills } };
   }
 
   @Get('profile')

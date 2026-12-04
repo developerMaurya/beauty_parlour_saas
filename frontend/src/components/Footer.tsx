@@ -1,60 +1,110 @@
+'use client';
+
 import Link from 'next/link';
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Mail, Phone, Facebook, Youtube, Linkedin, Instagram } from 'lucide-react';
 
 export function Footer() {
+  const pathname = usePathname();
+
+  if (
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/staff') ||
+    pathname?.startsWith('/student') ||
+    pathname?.startsWith('/superadmin')
+  ) {
+    return null;
+  }
+
   return (
-    <footer className="border-t border-slate-200 bg-[#12081c] text-slate-300">
-      <div className="kashi-container grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <div className="flex items-center gap-2.5">
+    <footer className="desktop-web-only relative overflow-hidden border-t border-emerald-900/20 bg-[#064E3B] text-white">
+      <div className="kashi-container relative grid gap-8 py-9 md:grid-cols-12 md:items-start">
+        {/* Column 1: Logo & Tagline */}
+        <div className="md:col-span-3">
+          <Link href="/" className="inline-flex items-center gap-2.5 no-underline">
             <img
               src="/kashi-logo.png"
               alt="Kashi Service"
-              className="h-9 w-auto rounded-lg bg-white p-1 object-contain"
+              className="h-10 w-auto rounded-lg bg-white p-1 object-contain"
             />
-            <div>
-              <p className="text-sm font-bold text-white">Kashi Service Ecosystem</p>
-              <p className="text-[11px] text-[#f5b041]">Trusted Multi-Business Group</p>
-            </div>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-400">
-            Luxury bridal artistry, turnkey event productions, approved residential colonies, commercial floor leasing &amp; enterprise software engineering.
+          </Link>
+          <p className="mt-2.5 text-xs text-white/80 m-0">
+            One Platform, Many Possibilities
           </p>
         </div>
 
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-white">Our 5 Businesses</h4>
-          <ul className="mt-3 space-y-2 text-xs">
-            <li><Link href="/golden-beauty" className="hover:text-[#f5b041]">Golden Beauty Parlour &amp; Academy</Link></li>
-            <li><Link href="/events" className="hover:text-[#f5b041]">Jay Gurudev Events &amp; Decor</Link></li>
-            <li><Link href="/plotting" className="hover:text-[#f5b041]">Real Estate Plotting &amp; Colonies</Link></li>
-            <li><Link href="/rent" className="hover:text-[#f5b041]">Office &amp; Commercial Rent</Link></li>
-            <li><Link href="/software" className="hover:text-[#f5b041]">RB Software &amp; Tech Hub</Link></li>
+        {/* Column 2: Quick Links */}
+        <div className="md:col-span-4">
+          <h4 className="text-xs font-bold tracking-wide text-white m-0">Quick Links</h4>
+          <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/90">
+            <Link href="/" className="text-white/90 hover:text-[#BBF7D0] no-underline">Home</Link>
+            <span className="text-white/35">|</span>
+            <Link href="/explore" className="text-white/90 hover:text-[#BBF7D0] no-underline">Services</Link>
+            <span className="text-white/35">|</span>
+            <Link href="/about" className="text-white/90 hover:text-[#BBF7D0] no-underline">About</Link>
+            <span className="text-white/35">|</span>
+            <Link href="/contact" className="text-white/90 hover:text-[#BBF7D0] no-underline">Contact</Link>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/70">
+            <Link href="/golden-beauty" className="text-white/75 hover:text-[#BBF7D0] no-underline">Beauty Parlour</Link>
+            <span>•</span>
+            <Link href="/events" className="text-white/75 hover:text-[#BBF7D0] no-underline">Events</Link>
+            <span>•</span>
+            <Link href="/plotting" className="text-white/75 hover:text-[#BBF7D0] no-underline">Plotting</Link>
+            <span>•</span>
+            <Link href="/rent" className="text-white/75 hover:text-[#BBF7D0] no-underline">Rent</Link>
+            <span>•</span>
+            <Link href="/software" className="text-white/75 hover:text-[#BBF7D0] no-underline">Software</Link>
+          </div>
+        </div>
+
+        {/* Column 3: Contact Us */}
+        <div className="md:col-span-3">
+          <h4 className="text-xs font-bold tracking-wide text-white m-0">Contact Us</h4>
+          <ul className="mt-3 space-y-2 text-xs text-white/90 list-none p-0 m-0">
+            <li className="flex items-center gap-2">
+              <Phone className="h-3.5 w-3.5 text-[#86EFAC] shrink-0" />
+              <span>+91 98765 43210</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <Mail className="h-3.5 w-3.5 text-[#86EFAC] shrink-0" />
+              <span>info@kashi-service.com</span>
+            </li>
           </ul>
         </div>
 
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-white">Dedicated Portals</h4>
-          <ul className="mt-3 space-y-2 text-xs">
-            <li><Link href="/admin/login" className="hover:text-white">Owner / Admin Login</Link></li>
-            <li><Link href="/staff/login" className="hover:text-white">Staff Login (Parlour &amp; Software)</Link></li>
-            <li><Link href="/student/login" className="hover:text-white">Student &amp; Intern Login</Link></li>
-            <li><Link href="/live-queue" className="hover:text-white">Live Floor Queue Board</Link></li>
-            <li><Link href="/superadmin/login" className="hover:text-white">Master SuperAdmin Login</Link></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-white">Head Office &amp; Branches</h4>
-          <ul className="mt-3 space-y-2 text-xs text-slate-400">
-            <li className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-[#f5b041]" /> +91 98765 43210 / +91 76519 72973</li>
-            <li className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-[#f5b041]" /> hello@kashiservice.in</li>
-            <li className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f5b041]" /> Naibazar Sathwa Road &amp; Lanka Complex, Varanasi</li>
-          </ul>
+        {/* Column 4: Follow Us */}
+        <div className="md:col-span-2">
+          <h4 className="text-xs font-bold tracking-wide text-white m-0">Follow Us</h4>
+          <div className="mt-3 flex items-center gap-2">
+            {[
+              { label: 'Facebook', icon: Facebook, href: '/contact' },
+              { label: 'YouTube', icon: Youtube, href: '/contact' },
+              { label: 'LinkedIn', icon: Linkedin, href: '/contact' },
+              { label: 'Instagram', icon: Instagram, href: '/contact' },
+            ].map((soc) => {
+              const Icon = soc.icon;
+              return (
+                <Link
+                  key={soc.label}
+                  href={soc.href}
+                  aria-label={soc.label}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white hover:text-[#064E3B]"
+                >
+                  <Icon className="h-4 w-4" />
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
-        © {new Date().getFullYear()} Kashi Service Ecosystem. All rights reserved.
+
+      {/* Bottom Copyright Strip */}
+      <div className="relative border-t border-white/15 py-3.5">
+        <div className="kashi-container flex flex-col gap-2 text-[11px] text-white/80 sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} Kashi Service. All Rights Reserved.</span>
+          <span>Crafted for Beauty, Events, Realty &amp; Enterprise Tech</span>
+        </div>
       </div>
     </footer>
   );

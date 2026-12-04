@@ -118,7 +118,10 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
 
   const highlights = currentTab?.highlights || config.singleDemo?.highlights || [];
   const demoLabel = currentTab ? `${currentTab.shortLabel} Test Account` : config.singleDemo?.label;
-  const activeGradient = currentTab?.accentGradient || config.heroGradient;
+  const activeGradient =
+    currentTab?.accentGradient ||
+    config.heroGradient ||
+    'linear-gradient(145deg, #14532D 0%, #15803D 60%, #14532D 100%)';
 
   return (
     <div
@@ -126,35 +129,35 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
         minHeight: 'calc(100vh - 64px)',
         display: 'flex',
         alignItems: 'center',
-        padding: 'clamp(1.25rem, 3vw, 2.5rem) 0',
+        padding: 'clamp(1rem, 3vw, 2.25rem) 0 clamp(5.5rem, 6vw, 2.5rem)',
         background:
-          'radial-gradient(circle at 12% 18%, rgba(201,130,15,0.10), transparent 36%), radial-gradient(circle at 88% 82%, rgba(131,24,67,0.09), transparent 40%), #fffdfa',
+          'radial-gradient(circle at 12% 18%, rgba(201,134,18,0.09), transparent 38%), radial-gradient(circle at 88% 82%, rgba(46,7,82,0.07), transparent 42%), #F8FAFC',
       }}
     >
       <div className="kashi-container">
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-            gap: 'clamp(1.25rem, 2.5vw, 2.25rem)',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+            gap: 'clamp(1rem, 2.5vw, 2rem)',
             alignItems: 'stretch',
             background: '#ffffff',
-            borderRadius: '24px',
-            border: '1px solid #ede5f0',
-            boxShadow: '0 24px 60px rgba(45, 3, 59, 0.08)',
+            borderRadius: '22px',
+            border: '1px solid #E5E7EB',
+            boxShadow: '0 20px 50px rgba(46, 7, 82, 0.08)',
             overflow: 'hidden',
           }}
         >
           {/* Left Showcase Panel */}
           <div
             style={{
-              background: activeGradient,
+              background: 'linear-gradient(145deg, #14532D 0%, #15803D 62%, #14532D 100%)',
               color: '#ffffff',
-              padding: 'clamp(1.75rem, 3.5vw, 2.75rem)',
+              padding: 'clamp(1.5rem, 3.2vw, 2.5rem)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              gap: '1.75rem',
+              gap: '1.5rem',
             }}
           >
             <div>
@@ -164,18 +167,17 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '0.75rem',
-                  marginBottom: '1.5rem',
+                  marginBottom: '1.4rem',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#ffffff', padding: '5px 10px', borderRadius: '10px' }}>
                   <img
-                    src="/kashi-logo-transparent.png"
+                    src="/kashi-logo.png"
                     alt="Kashi Service"
                     style={{
-                      height: '38px',
+                      height: '30px',
                       width: 'auto',
                       objectFit: 'contain',
-                      filter: 'brightness(0) invert(1)',
                     }}
                   />
                 </div>
@@ -262,7 +264,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
-                  color: '#fde68a',
+                  color: '#BBF7D0',
                   fontWeight: 600,
                 }}
               >
@@ -292,7 +294,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   fontWeight: 700,
                   textTransform: 'uppercase',
                   letterSpacing: '0.08em',
-                  color: '#831843',
+                  color: '#16A34A',
                 }}
               >
                 Authenticated Workspace
@@ -302,13 +304,13 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   margin: '0.25rem 0 0.25rem',
                   fontSize: '1.45rem',
                   fontWeight: 700,
-                  color: '#1e022d',
+                  color: '#1F2937',
                   letterSpacing: '-0.015em',
                 }}
               >
                 Sign In to Your Account
               </h2>
-              <p style={{ margin: 0, fontSize: '0.84rem', color: '#64748b' }}>
+              <p style={{ margin: 0, fontSize: '0.84rem', color: '#6B7280' }}>
                 Enter your registered email or mobile number and password.
               </p>
             </div>
@@ -320,8 +322,8 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   gridTemplateColumns: `repeat(${config.tabs.length}, minmax(0, 1fr))`,
                   gap: '8px',
                   padding: '5px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: '#F8FAFC',
+                  border: '1px solid #E5E7EB',
                   borderRadius: '14px',
                   marginBottom: '1.25rem',
                 }}
@@ -336,10 +338,10 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                       style={{
                         padding: '10px 12px',
                         borderRadius: '10px',
-                        border: 'none',
+                        border: selected ? '1px solid #E5E7EB' : 'none',
                         background: selected ? '#ffffff' : 'transparent',
-                        boxShadow: selected ? '0 2px 10px rgba(30, 2, 45, 0.08)' : 'none',
-                        color: selected ? '#3a034e' : '#64748b',
+                        boxShadow: selected ? '0 2px 10px rgba(46, 7, 82, 0.08)' : 'none',
+                        color: selected ? '#15803D' : '#6B7280',
                         fontWeight: selected ? 700 : 600,
                         fontSize: '13px',
                         cursor: 'pointer',
@@ -468,9 +470,9 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                     gap: '0.5rem',
                     padding: '10px 13px',
                     borderRadius: '12px',
-                    border: '1px dashed #d8b4fe',
-                    background: '#faf5ff',
-                    color: '#3a034e',
+                    border: '1px dashed #d4b887',
+                    background: '#F0FDF4',
+                    color: '#15803D',
                     fontSize: '12.5px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -478,7 +480,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   }}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={14} color="#c9820f" />
+                    <Sparkles size={14} color="#16A34A" />
                     <span>
                       {demoLabel}: <code style={{ fontWeight: 700 }}>{currentTab?.demoEmail || config.singleDemo?.email}</code>
                     </span>
@@ -511,7 +513,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   padding: '12.5px 18px',
                   borderRadius: '12px',
                   border: 'none',
-                  background: activeGradient,
+                  background: '#15803D',
                   color: '#ffffff',
                   fontSize: '14.5px',
                   fontWeight: 700,
@@ -520,7 +522,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 10px 24px rgba(58, 3, 78, 0.22)',
+                  boxShadow: '0 8px 20px rgba(46, 7, 82, 0.2)',
                 }}
               >
                 {loading ? 'Signing in...' : 'Sign In Securely'}

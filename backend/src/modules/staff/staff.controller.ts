@@ -188,7 +188,7 @@ export class StaffController {
   @Get('dashboard/software/courses')
   async getSoftwareCourses(@CurrentTenantId() tenantId: string) {
     const courses = await this.prisma.course.findMany({
-      where: { tenantId, vertical: 'SOFTWARE', status: 'active' },
+      where: { tenantId, vertical: { in: ['SOFTWARE', 'COMPUTER'] }, status: 'active' },
       include: { modules: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -405,13 +405,182 @@ export class StaffController {
   }
 
   @Get('students')
-  async getStudents(@CurrentTenantId() tenantId: string) {
-    const list = await this.prisma.student.findMany({
-      where: { tenantId, vertical: 'PARLOUR' },
-      include: { plan: true },
-      orderBy: { createdAt: 'desc' },
+  async getStudents(
+    @CurrentTenantId() tenantId: string,
+    @Query('search') search?: string,
+    @Query('vertical') vertical?: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '50',
+  ) {
+    const p = Math.max(1, Number(page) || 1);
+    const l = Math.max(1, Math.min(100, Number(limit) || 50));
+    const where: any = {
+      tenantId,
+      vertical: vertical ? vertical.toUpperCase() : 'PARLOUR',
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { phone: { contains: search } },
+              { course: { contains: search, mode: 'insensitive' } },
+              { planName: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    const [list, total] = await Promise.all([
+      this.prisma.student.findMany({
+        where,
+        include: { plan: true },
+        orderBy: { createdAt: 'desc' },
+        skip: (p - 1) * l,
+        take: l,
+      }),
+      this.prisma.student.count({ where }),
+    ]);
+    return {
+      success: true,
+      data: list.map((s) => ({ ...s, _id: s.id })),
+      meta: { total, page: p, limit: l },
+    };
+  }
+
+  @Get('parlour-plans')
+  async getParlourPlans(@CurrentTenantId() tenantId: string) {
+    return { success: true, data: await this.prisma.parlourPlan.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } }) };
+  }
+
+  @Post('students/:id/assign-plan')
+  async assignPlanToStudent(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      planId?: string;
+      planName?: string;
+      services?: Array<{ serviceName: string; totalLimit: number }>;
+    },
+  ) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+
+    let planName = body.planName || '';
+    let serviceItems: Array<{ serviceName: string; totalLimit: number }> = Array.isArray(body.services) ? body.services : [];
+
+    if (body.planId) {
+      const plan = await this.prisma.parlourPlan.findUnique({ where: { id: body.planId } });
+      if (plan) {
+        planName = plan.name;
+        const planServices = Array.isArray(plan.includedServices) ? (plan.includedServices as any[]) : [];
+        if (serviceItems.length === 0 && planServices.length > 0) {
+          serviceItems = planServices.map((s: any) => ({
+            serviceName: s.serviceName || s.name || String(s),
+            totalLimit: Number(s.limit ?? s.totalLimit ?? 5),
+          }));
+        }
+      }
+    }
+
+    const quotas = serviceItems.map((s) => ({
+      serviceName: s.serviceName,
+      totalLimit: Number(s.totalLimit || 1),
+      usedCount: 0,
+      remainingLimit: Number(s.totalLimit || 1),
+    }));
+
+    const updated = await this.prisma.student.update({
+      where: { id },
+      data: {
+        planId: body.planId || null,
+        planName,
+        serviceQuotas: quotas,
+        enrolledPlanDetails: {
+          planName,
+          assignedAt: new Date().toISOString(),
+          totalServices: quotas.length,
+        },
+      },
     });
-    return { success: true, data: list.map((s) => ({ ...s, _id: s.id })) };
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Post('students/:id/deduct-service')
+  async deductStudentService(
+    @CurrentUser() user: Record<string, any>,
+    @Param('id') id: string,
+    @Body() body: { serviceName: string; note?: string },
+  ) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const quotas = Array.isArray(student.serviceQuotas) ? [...(student.serviceQuotas as any[])] : [];
+    const logs = Array.isArray(student.liveClassLogs) ? [...(student.liveClassLogs as any[])] : [];
+
+    const idx = quotas.findIndex((q) => String(q.serviceName).toLowerCase() === String(body.serviceName).toLowerCase());
+    if (idx === -1) return { success: false, message: `Service "${body.serviceName}" not assigned to student` };
+    if (Number(quotas[idx].remainingLimit) <= 0) {
+      return { success: false, message: `Service limit reached (0 sessions left for ${body.serviceName})` };
+    }
+
+    quotas[idx] = {
+      ...quotas[idx],
+      usedCount: Number(quotas[idx].usedCount || 0) + 1,
+      remainingLimit: Math.max(0, Number(quotas[idx].remainingLimit || 0) - 1),
+    };
+
+    const nextLog = {
+      id: `LOG-${Date.now().toString().slice(-5)}`,
+      serviceName: quotas[idx].serviceName,
+      trainerName: user?.name || 'Parlour Trainer',
+      note: body.note || 'Practical training session completed',
+      remainingAfter: quotas[idx].remainingLimit,
+      loggedAt: new Date().toISOString(),
+    };
+
+    const updated = await this.prisma.student.update({
+      where: { id },
+      data: {
+        serviceQuotas: quotas,
+        liveClassLogs: [nextLog, ...logs].slice(0, 50),
+      },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Post('students/:id/assign-product')
+  async assignProductToStudent(
+    @Param('id') id: string,
+    @Body() body: { productId?: string; productName: string; qty?: number; notes?: string },
+  ) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const qty = Math.max(1, Number(body.qty || 1));
+    let productName = body.productName;
+
+    if (body.productId) {
+      const prod = await this.prisma.product.findUnique({ where: { id: body.productId } });
+      if (prod) {
+        productName = prod.name;
+        await this.prisma.product.update({
+          where: { id: prod.id },
+          data: { stockQuantity: Math.max(0, prod.stockQuantity - qty) },
+        });
+      }
+    }
+
+    const existing = Array.isArray(student.assignedProducts) ? [...(student.assignedProducts as any[])] : [];
+    const entry = {
+      id: `PRD-${Date.now().toString().slice(-5)}`,
+      productId: body.productId || null,
+      productName,
+      qty,
+      notes: body.notes || 'Training Kit Issue',
+      assignedAt: new Date().toISOString(),
+    };
+
+    const updated = await this.prisma.student.update({
+      where: { id },
+      data: { assignedProducts: [entry, ...existing] },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
   }
 
   @Post('students')

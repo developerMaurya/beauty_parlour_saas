@@ -495,6 +495,42 @@ async function main() {
       }),
   );
 
+  // Seed Parlour Training Service Quota Plans
+  const existingParlourPlans = await prisma.parlourPlan.count({ where: { tenantId: tenant.id } });
+  if (existingParlourPlans === 0) {
+    await prisma.parlourPlan.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          name: 'Basic Parlour Starter Plan',
+          tier: 'Basic',
+          description: 'Essential eyebrow threading, cleanups, hair spa & waxing live floor practice.',
+          price: 15000,
+          durationMonths: 3,
+          includedServices: [
+            { serviceName: 'Hair Spa & Nourishment', limit: 6 },
+            { serviceName: 'Cleanups & Facial Basics', limit: 5 },
+            { serviceName: 'Threading & Waxing Practice', limit: 10 },
+          ],
+        },
+        {
+          tenantId: tenant.id,
+          name: 'Royal Bridal Pro Training Plan',
+          tier: 'Advanced',
+          description: 'Complete HD bridal makeup, airbrush, keratin hair & saree draping practical sessions.',
+          price: 35000,
+          durationMonths: 6,
+          includedServices: [
+            { serviceName: 'HD & Airbrush Bridal Makeup', limit: 8 },
+            { serviceName: 'Global Keratin & Hair Styling', limit: 6 },
+            { serviceName: 'Hydra & Gold Luxury Facial', limit: 6 },
+            { serviceName: 'Bridal Saree & Dupatta Draping', limit: 8 },
+          ],
+        },
+      ],
+    });
+  }
+
   // 5 Software Courses + 3 Parlour Courses
   const courseSeeds = [
     {
@@ -551,6 +587,39 @@ async function main() {
       skills: ['Keratin', 'Botox Hair', 'Balayage', 'Precision Cuts'],
       vertical: 'PARLOUR',
       trainerId: priyaStaff.id,
+    },
+    {
+      code: 'COMP-CCC-101',
+      name: 'CCC & MS Office Complete Automation',
+      category: 'Computer Fundamentals & Office',
+      duration: 3,
+      totalClasses: 36,
+      fee: 4500,
+      skills: ['MS Word', 'Excel Formulas & Pivot', 'PowerPoint', 'Digital Governance'],
+      vertical: 'COMPUTER',
+      trainerId: amanStaff.id,
+    },
+    {
+      code: 'COMP-TALLY-102',
+      name: 'Tally Prime with GST, E-Invoicing & Payroll',
+      category: 'Accounting & Taxation',
+      duration: 3,
+      totalClasses: 40,
+      fee: 6500,
+      skills: ['Tally Prime', 'GSTR-1 / 3B', 'Inventory Billing', 'Payroll TDS'],
+      vertical: 'COMPUTER',
+      trainerId: amanStaff.id,
+    },
+    {
+      code: 'COMP-ADCA-103',
+      name: 'ADCA — Advanced Diploma in Computer Applications',
+      category: 'Diploma Track',
+      duration: 6,
+      totalClasses: 72,
+      fee: 12000,
+      skills: ['Windows & Networking', 'MS Office Suite', 'Tally Prime', 'HTML/CSS & Python'],
+      vertical: 'COMPUTER',
+      trainerId: amanStaff.id,
     },
   ];
 
@@ -613,6 +682,60 @@ async function main() {
       totalAmount: 24000,
       paidAmount: 24000,
       trainerId: priyaStaff.id,
+    },
+    {
+      studentId: 'STU-GBP-03',
+      name: 'Pooja Yadav',
+      phone: '9833001103',
+      email: 'pooja.student@goldenbeauty.in',
+      course: 'Basic Parlour & Skincare Foundation',
+      vertical: 'PARLOUR',
+      planId: parlourStudentPlan.id,
+      planName: parlourStudentPlan.name,
+      totalAmount: 18000,
+      paidAmount: 12000,
+      trainerId: priyaStaff.id,
+    },
+    {
+      studentId: 'STU-GBP-04',
+      name: 'Anjali Verma',
+      phone: '9833001104',
+      email: 'anjali.student@goldenbeauty.in',
+      course: 'Royal Bridal HD & Airbrush Makeup Certification',
+      vertical: 'PARLOUR',
+      planId: parlourStudentPlan.id,
+      planName: parlourStudentPlan.name,
+      totalAmount: 39999,
+      paidAmount: 30000,
+      trainerId: priyaStaff.id,
+    },
+    {
+      studentId: 'STU-GBP-05',
+      name: 'Simran Kaur',
+      phone: '9833001105',
+      email: 'simran.student@goldenbeauty.in',
+      course: 'Advanced Cosmetology & Hair Spa Therapy',
+      vertical: 'PARLOUR',
+      planId: parlourStudentPlan.id,
+      planName: parlourStudentPlan.name,
+      totalAmount: 28000,
+      paidAmount: 18000,
+      trainerId: priyaStaff.id,
+    },
+    {
+      studentId: 'STU-COMP-01',
+      name: 'Rohan Kumar',
+      phone: '9855001101',
+      email: 'rohan.computer@kashiservice.in',
+      course: 'Tally Prime with GST, E-Invoicing & Payroll',
+      vertical: 'COMPUTER',
+      planId: softwareInternPlan.id,
+      planName: 'Computer Training Pro Batch',
+      college: 'Kashi Computer Academy',
+      degree: 'ADCA & Tally Prime',
+      totalAmount: 6500,
+      paidAmount: 6500,
+      trainerId: amanStaff.id,
     },
     {
       studentId: 'INT-RB-01',
@@ -1025,6 +1148,14 @@ async function main() {
         budget: 150000,
         paidAmount: 60000,
         guestCount: 650,
+        milestones: [
+          { name: 'Ramesh Patel', role: 'Lead Stage Decor Supervisor', phone: '9839100011', shift: 'Full Day', status: 'ASSIGNED' },
+          { name: 'Sonu Yadav', role: 'DJ & Cold Pyro Operator', phone: '9839100022', shift: 'Evening', status: 'ASSIGNED' },
+        ],
+        vendorLedger: [
+          { serverName: 'JBL VRX Line Array Audio Server', unitType: 'Audio Rig', operator: 'Sonu Yadav', qty: 1, rate: 25000, status: 'DEPLOYED' },
+          { serverName: 'DMX Moving-Head & Truss Lighting Console', unitType: 'Lighting Server', operator: 'Vikas Rai', qty: 2, rate: 18000, status: 'READY' },
+        ],
       },
     });
 
@@ -1190,7 +1321,36 @@ async function main() {
         securityDeposit: 76000,
         advancePaid: 38000,
         meterUnitRate: 10,
-        electricityBillingCycle: { prevReading: 4210, currentReading: 4590, units: 380, amount: 3800 },
+        electricityBillingCycle: {
+          month: '2026-11',
+          previousReading: 4210,
+          currentReading: 4590,
+          unitsConsumed: 380,
+          ratePerUnit: 10,
+          fixedCharge: 250,
+          electricityBill: 4050,
+          monthlyRent: 38000,
+          totalPayable: 42050,
+          paymentStatus: 'UNPAID',
+          updatedAt: new Date().toISOString(),
+          history: [
+            {
+              id: 'EL-202611',
+              month: '2026-11',
+              previousReading: 4210,
+              currentReading: 4590,
+              unitsConsumed: 380,
+              ratePerUnit: 10,
+              fixedCharge: 250,
+              electricityBill: 4050,
+              monthlyRent: 38000,
+              totalPayable: 42050,
+              paymentStatus: 'UNPAID',
+              notes: 'Commercial sub-meter #B-204 monthly reading',
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+        },
         features: ['Fiber Ready', 'Sub-Meter Billing', 'Night Security'],
         status: 'ACTIVE_LEASE',
       },

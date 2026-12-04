@@ -8,6 +8,21 @@ export const DEFAULT_TENANT_SLUG =
 
 const AUTH_STORAGE_KEY = 'kashi_saas_auth';
 
+// Fast client-side GET cache (12s TTL) + inflight deduplication
+const clientCache = new Map<string, { ts: number; data: ApiResponse<any> }>();
+const inflightRequests = new Map<string, Promise<ApiResponse<any>>>();
+const CACHE_TTL_MS = 12_000;
+
+export function invalidateApiCache(prefix?: string) {
+  if (!prefix) {
+    clientCache.clear();
+    return;
+  }
+  for (const key of clientCache.keys()) {
+    if (key.includes(prefix)) clientCache.delete(key);
+  }
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -32,36 +47,69 @@ export function getTenantHeaders(extra?: HeadersInit): HeadersInit {
 
 export async function apiRequest<T = any>(
   path: string,
-  options: RequestInit & { revalidate?: number } = {},
+  options: RequestInit & { revalidate?: number; bypassCache?: boolean } = {},
 ): Promise<ApiResponse<T>> {
-  const { revalidate, ...fetchOptions } = options;
+  const { revalidate, bypassCache, ...fetchOptions } = options;
+  const method = (fetchOptions.method || 'GET').toUpperCase();
   const url = path.startsWith('http')
     ? path
     : `${API_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
 
-  const res = await fetch(url, {
-    ...fetchOptions,
-    headers: {
-      ...getTenantHeaders(),
-      ...(fetchOptions.headers || {}),
-    },
-    ...(revalidate !== undefined ? { next: { revalidate } } : { cache: 'no-store' }),
-  });
-
-  const json = await res.json().catch(() => ({
-    success: false,
-    message: `HTTP ${res.status}`,
-    data: null,
-  }));
-
-  if (!res.ok) {
-    throw new Error(json?.message || `API Error ${res.status}`);
+  // Clear client cache immediately on any mutation so views stay fresh
+  if (method !== 'GET') {
+    clientCache.clear();
   }
-  return json as ApiResponse<T>;
+
+  const cacheKey = `${getStoredToken() ? 'auth' : 'pub'}:${url}`;
+  if (method === 'GET' && !bypassCache && typeof window !== 'undefined') {
+    const hit = clientCache.get(cacheKey);
+    if (hit && Date.now() - hit.ts < CACHE_TTL_MS) {
+      return hit.data as ApiResponse<T>;
+    }
+    const pending = inflightRequests.get(cacheKey);
+    if (pending) return pending as Promise<ApiResponse<T>>;
+  }
+
+  const execFetch = (async () => {
+    const res = await fetch(url, {
+      ...fetchOptions,
+      headers: {
+        ...getTenantHeaders(),
+        ...(fetchOptions.headers || {}),
+      },
+      ...(revalidate !== undefined ? { next: { revalidate } } : { cache: 'no-store' }),
+    });
+
+    const json = await res.json().catch(() => ({
+      success: false,
+      message: `HTTP ${res.status}`,
+      data: null,
+    }));
+
+    if (!res.ok) {
+      throw new Error(json?.message || `API Error ${res.status}`);
+    }
+
+    if (method === 'GET' && typeof window !== 'undefined') {
+      clientCache.set(cacheKey, { ts: Date.now(), data: json });
+    }
+    return json as ApiResponse<T>;
+  })();
+
+  if (method === 'GET' && typeof window !== 'undefined') {
+    inflightRequests.set(cacheKey, execFetch);
+    try {
+      return await execFetch;
+    } finally {
+      inflightRequests.delete(cacheKey);
+    }
+  }
+
+  return execFetch;
 }
 
 /**
- * Safe Server-Component fetcher that never crashes SSR build/page render if API is cold.
+ * Fast SSR fetcher with 3s abort timeout + 30s Next.js ISR cache.
  */
 export async function ssrFetch<T = any>(path: string, fallback: T): Promise<T> {
   try {
@@ -73,6 +121,7 @@ export async function ssrFetch<T = any>(path: string, fallback: T): Promise<T> {
     const res = await fetch(url, {
       headers: { 'x-tenant-slug': DEFAULT_TENANT_SLUG },
       next: { revalidate: 30 },
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return fallback;
     const json = await res.json();
@@ -81,4 +130,3 @@ export async function ssrFetch<T = any>(path: string, fallback: T): Promise<T> {
     return fallback;
   }
 }
-

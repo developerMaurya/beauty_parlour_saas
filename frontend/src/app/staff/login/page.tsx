@@ -15,7 +15,7 @@ export default function StaffLoginPage() {
         title: 'Employee & Specialist Portal',
         subtitle:
           'Dedicated sign-in exclusively for Golden Beauty Parlour specialists and RB Software & Tech Hub engineers.',
-        heroGradient: 'linear-gradient(135deg, #4c0519 0%, #831843 60%, #9d174d 100%)',
+        heroGradient: 'linear-gradient(135deg, #14532D 0%, #15803D 62%, #14532D 100%)',
         allowGoogle: true,
         tabs: [
           {
@@ -25,13 +25,13 @@ export default function StaffLoginPage() {
             verticalCode: 'BEAUTY',
             badge: 'Golden Beauty',
             description:
-              'Manage daily client appointments, service desk, salon products, attendance, leave requests, and beauty academy students.',
+              'Manage daily client appointments, beauty product retail sales & bills, student plan limits & live practical deductions.',
             demoEmail: 'priya@blossomsalon.com',
-            accentGradient: 'linear-gradient(135deg, #500724 0%, #831843 60%, #be185d 100%)',
+            accentGradient: 'linear-gradient(135deg, #15803D 0%, #581c87 100%)',
             redirectTo: '/staff/parlour-dashboard',
             highlights: [
-              'Assigned salon & bridal appointments checklist',
-              'Parlour services, retail products & beauty students',
+              'Assigned salon & bridal appointments live floor queue',
+              'Beauty product retail POS billing & student service limits',
               'Daily clock-in attendance, salary & leave portal',
             ],
           },
@@ -42,9 +42,9 @@ export default function StaffLoginPage() {
             verticalCode: 'SOFTWARE',
             badge: 'RB Software',
             description:
-              'Track daily shift check-in/out, sprint tasks, training & tech interns ("kya padhana hai"), leave, salary, and birthdays.',
+              'Track daily shift check-in/out, sprint tasks, software interns & computer training syllabus, leave, salary, and birthdays.',
             demoEmail: 'aman@rbsoftware.in',
-            accentGradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0369a1 100%)',
+            accentGradient: 'linear-gradient(135deg, #14532D 0%, #3730a3 100%)',
             redirectTo: '/staff/software-dashboard',
             highlights: [
               'Check-in / check-out attendance & monthly salary slips',

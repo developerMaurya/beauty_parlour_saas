@@ -1,12 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { AppCacheService } from '../../common/cache/cache.service';
 
 @Injectable()
 export class VerticalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: AppCacheService,
+  ) {}
 
   // ── 1. JAY GURUDEV EVENTS & COMBO PACKAGES ───────────────────────────────
   async listEventCatalog(tenantId: string, itemType?: string) {
+    const cacheKey = `events:catalog:${tenantId}:${itemType || 'ALL'}`;
+    const cached = await this.cache.get<any[]>(cacheKey);
+    if (cached) return cached;
+
     const items = await this.prisma.eventCatalogItem.findMany({
       where: { tenantId, ...(itemType ? { itemType: itemType.toUpperCase() } : {}) },
       include: {
@@ -15,7 +23,7 @@ export class VerticalsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return items.map((item) => ({
+    const mapped = items.map((item) => ({
       ...item,
       _id: item.id,
       includedServices: item.packageItems.map((pi) => ({
@@ -28,6 +36,8 @@ export class VerticalsService {
         description: pi.service.description,
       })),
     }));
+    await this.cache.set(cacheKey, mapped, 60);
+    return mapped;
   }
 
   async createEventCatalogItem(tenantId: string, body: Record<string, any>) {
@@ -72,7 +82,20 @@ export class VerticalsService {
       return item;
     });
 
+    await this.invalidateEventCatalogCache(tenantId);
     return { ...created, _id: created.id };
+  }
+
+  async invalidateEventCatalogCache(tenantId: string) {
+    await Promise.all([
+      this.cache.del(`events:catalog:${tenantId}:ALL`),
+      this.cache.del(`events:catalog:${tenantId}:EVENT`),
+      this.cache.del(`events:catalog:${tenantId}:PACKAGE`),
+    ]);
+  }
+
+  async invalidatePlottingCache(tenantId: string) {
+    await this.cache.del(`plotting:colonies:${tenantId}`);
   }
 
   async updateEventCatalogItem(id: string, body: Record<string, any>) {
@@ -113,6 +136,7 @@ export class VerticalsService {
       return item;
     });
 
+    await this.invalidateEventCatalogCache(updated.tenantId);
     return { ...updated, _id: updated.id };
   }
 
@@ -147,12 +171,18 @@ export class VerticalsService {
 
   // ── 2. REAL ESTATE PLOTTING / KASHIPLOT ──────────────────────────────────
   async listColoniesWithPlots(tenantId: string) {
+    const cacheKey = `plotting:colonies:${tenantId}`;
+    const cached = await this.cache.get<any[]>(cacheKey);
+    if (cached) return cached;
+
     const colonies = await this.prisma.colony.findMany({
       where: { tenantId },
       include: { plots: { orderBy: { number: 'asc' } } },
       orderBy: { createdAt: 'asc' },
     });
-    return colonies.map((c) => ({ ...c, _id: c.id }));
+    const mapped = colonies.map((c) => ({ ...c, _id: c.id }));
+    await this.cache.set(cacheKey, mapped, 60);
+    return mapped;
   }
 
   async createPlotBooking(tenantId: string, body: Record<string, any>) {
@@ -184,12 +214,24 @@ export class VerticalsService {
         data: { status: body.status || 'BOOKED', buyerName: body.buyerName },
       });
 
+      await this.cache.del(`plotting:colonies:${tenantId}`);
       return booking;
     });
   }
 
   // ── 3. OFFICE & COMMERCIAL RENT + ELECTRICITY METER ──────────────────────
-  async recordRentalElectricityReading(id: string, body: { previousReading?: number; currentReading: number; ratePerUnit?: number }) {
+  async recordRentalElectricityReading(
+    id: string,
+    body: {
+      month?: string;
+      previousReading?: number;
+      currentReading: number;
+      ratePerUnit?: number;
+      fixedCharge?: number;
+      paymentStatus?: string;
+      notes?: string;
+    },
+  ) {
     const lease = await this.prisma.rentalLease.findUnique({ where: { id } });
     if (!lease) throw new NotFoundException('Rental lease not found');
     const prevCycle = (lease.electricityBillingCycle || {}) as Record<string, any>;
@@ -197,7 +239,29 @@ export class VerticalsService {
     const currentReading = Number(body.currentReading);
     const unitsConsumed = Math.max(0, currentReading - previousReading);
     const rate = Number(body.ratePerUnit ?? lease.meterUnitRate ?? 10);
-    const electricityBill = unitsConsumed * rate;
+    const fixedCharge = Number(body.fixedCharge ?? 0);
+    const electricityBill = Number((unitsConsumed * rate + fixedCharge).toFixed(2));
+    const monthlyRent = Number(lease.monthlyRent || 0);
+    const totalPayable = Number((monthlyRent + electricityBill).toFixed(2));
+    const month = body.month || new Date().toISOString().slice(0, 7);
+    const nowIso = new Date().toISOString();
+
+    const prevHistory = Array.isArray(prevCycle.history) ? prevCycle.history : [];
+    const entry = {
+      id: `EL-${Date.now().toString().slice(-6)}`,
+      month,
+      previousReading,
+      currentReading,
+      unitsConsumed,
+      ratePerUnit: rate,
+      fixedCharge,
+      electricityBill,
+      monthlyRent,
+      totalPayable,
+      paymentStatus: body.paymentStatus || 'UNPAID',
+      notes: body.notes || '',
+      updatedAt: nowIso,
+    };
 
     const updated = await this.prisma.rentalLease.update({
       where: { id },
@@ -205,11 +269,41 @@ export class VerticalsService {
         meterUnitRate: rate,
         electricityBillingCycle: {
           ...prevCycle,
+          month,
           previousReading,
           currentReading,
           unitsConsumed,
+          ratePerUnit: rate,
+          fixedCharge,
           electricityBill,
-          updatedAt: new Date().toISOString(),
+          monthlyRent,
+          totalPayable,
+          paymentStatus: entry.paymentStatus,
+          updatedAt: nowIso,
+          history: [entry, ...prevHistory].slice(0, 24),
+        },
+      },
+    });
+    return { ...updated, _id: updated.id };
+  }
+
+  async toggleRentalElectricityPayment(id: string, entryId: string, paymentStatus?: string) {
+    const lease = await this.prisma.rentalLease.findUnique({ where: { id } });
+    if (!lease) throw new NotFoundException('Rental lease not found');
+    const cycle = (lease.electricityBillingCycle || {}) as Record<string, any>;
+    const history = Array.isArray(cycle.history) ? cycle.history : [];
+    const nextHistory = history.map((h: any) =>
+      h.id === entryId
+        ? { ...h, paymentStatus: paymentStatus || (h.paymentStatus === 'PAID' ? 'UNPAID' : 'PAID') }
+        : h,
+    );
+    const updated = await this.prisma.rentalLease.update({
+      where: { id },
+      data: {
+        electricityBillingCycle: {
+          ...cycle,
+          history: nextHistory,
+          paymentStatus: nextHistory[0]?.paymentStatus || cycle.paymentStatus,
         },
       },
     });

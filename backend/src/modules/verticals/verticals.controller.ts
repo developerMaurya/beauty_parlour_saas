@@ -47,12 +47,15 @@ export class VerticalsController {
   async toggleEventCatalogStatus(@Param('id') id: string, @Body() body: { status?: string }) {
     const cur = await this.prisma.eventCatalogItem.findUnique({ where: { id } });
     const nextStatus = body.status || (cur?.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE');
-    return { success: true, data: await this.prisma.eventCatalogItem.update({ where: { id }, data: { status: nextStatus } }) };
+    const updated = await this.prisma.eventCatalogItem.update({ where: { id }, data: { status: nextStatus } });
+    await this.verticals.invalidateEventCatalogCache(updated.tenantId);
+    return { success: true, data: updated };
   }
 
   @Delete(['events/catalog/:id', 'platform/events/catalog/:id', 'kashi/events/catalog/:id'])
   async deleteEventCatalogItem(@Param('id') id: string) {
-    await this.prisma.eventCatalogItem.delete({ where: { id } });
+    const deleted = await this.prisma.eventCatalogItem.delete({ where: { id } });
+    await this.verticals.invalidateEventCatalogCache(deleted.tenantId);
     return { success: true };
   }
 
@@ -79,6 +82,78 @@ export class VerticalsController {
     return { success: true, data: await this.verticals.createEventBooking(tenantId, body) };
   }
 
+  @Patch(['events/bookings/:id', 'platform/events/bookings/:id', 'kashi/events/bookings/:id'])
+  async updateEventBooking(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.eventBooking.findUnique({ where: { id } });
+    if (!existing) return { success: false, message: 'Event booking not found' };
+    const totalAmount = body.totalAmount !== undefined ? Number(body.totalAmount) : Number(existing.totalAmount);
+    const advancePaid = body.advancePaid !== undefined ? Number(body.advancePaid) : Number(existing.advancePaid);
+    const updated = await this.prisma.eventBooking.update({
+      where: { id },
+      data: {
+        ...(body.status !== undefined ? { status: body.status } : {}),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+        ...(body.paymentMode !== undefined ? { paymentMode: body.paymentMode } : {}),
+        totalAmount,
+        advancePaid,
+        balanceAmount: Math.max(0, totalAmount - advancePaid),
+      },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Get(['events/productions', 'platform/events/productions', 'kashi/events/productions'])
+  async listEventProductions(@CurrentTenantId() tenantId: string) {
+    const list = await this.prisma.eventProduction.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
+    return { success: true, data: list.map((p) => ({ ...p, _id: p.id })) };
+  }
+
+  @Post(['events/productions', 'platform/events/productions', 'kashi/events/productions'])
+  async createEventProduction(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const created = await this.prisma.eventProduction.create({
+      data: {
+        tenantId,
+        name: body.name,
+        category: body.category || 'WEDDING',
+        clientName: body.clientName || 'Event Production',
+        phone: body.phone || '',
+        venue: body.venue || 'Varanasi Venue',
+        eventDate: body.eventDate || new Date().toISOString().split('T')[0],
+        status: body.status || 'PLANNING',
+        budget: Number(body.budget || 0),
+        paidAmount: Number(body.paidAmount || 0),
+        guestCount: Number(body.guestCount || 150),
+        milestones: Array.isArray(body.milestones) ? body.milestones : [],
+        vendorLedger: Array.isArray(body.vendorLedger) ? body.vendorLedger : [],
+      },
+    });
+    return { success: true, data: { ...created, _id: created.id } };
+  }
+
+  @Patch(['events/productions/:id', 'platform/events/productions/:id', 'kashi/events/productions/:id'])
+  @Put(['events/productions/:id', 'platform/events/productions/:id', 'kashi/events/productions/:id'])
+  async updateEventProduction(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const updated = await this.prisma.eventProduction.update({
+      where: { id },
+      data: {
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.status !== undefined ? { status: body.status } : {}),
+        ...(body.venue !== undefined ? { venue: body.venue } : {}),
+        ...(body.budget !== undefined ? { budget: Number(body.budget) } : {}),
+        ...(body.paidAmount !== undefined ? { paidAmount: Number(body.paidAmount) } : {}),
+        ...(body.milestones !== undefined ? { milestones: body.milestones } : {}),
+        ...(body.vendorLedger !== undefined ? { vendorLedger: body.vendorLedger } : {}),
+      },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Delete(['events/productions/:id', 'platform/events/productions/:id', 'kashi/events/productions/:id'])
+  async deleteEventProduction(@Param('id') id: string) {
+    await this.prisma.eventProduction.delete({ where: { id } });
+    return { success: true };
+  }
+
   // =========================================================================
   // 2. REAL ESTATE PLOTTING / KASHIPLOT
   // =========================================================================
@@ -90,23 +165,36 @@ export class VerticalsController {
 
   @Post(['plotting/colonies', 'platform/plotting/colonies', 'kashi/plotting/colonies'])
   async createColony(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      data: await this.prisma.colony.create({
-        data: {
-          tenantId,
-          name: body.name,
-          location: body.location || '',
-          totalPlots: Number(body.totalPlots || 0),
-          availablePlots: Number(body.availablePlots || 0),
-          pricePerSqYd: Number(body.pricePerSqYd || 0),
-          reraRegistration: body.reraRegistration || '',
-          approvedBy: body.approvedBy || '',
-        },
-      }),
-    };
+    const created = await this.prisma.colony.create({
+      data: {
+        tenantId,
+        name: body.name,
+        location: body.location || '',
+        totalPlots: Number(body.totalPlots || 0),
+        availablePlots: Number(body.availablePlots || 0),
+        pricePerSqYd: Number(body.pricePerSqYd || 0),
+        reraRegistration: body.reraRegistration || '',
+        approvedBy: body.approvedBy || '',
+      },
+    });
+    await this.verticals.invalidatePlottingCache(tenantId);
+    return { success: true, data: created };
   }
 
+  @Patch(['plotting/colonies/:id', 'platform/plotting/colonies/:id', 'kashi/plotting/colonies/:id'])
+  async updateColony(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _i, plots: _p, _id: _mi, ...safe } = body;
+    const updated = await this.prisma.colony.update({ where: { id }, data: safe });
+    await this.verticals.invalidatePlottingCache(updated.tenantId);
+    return { success: true, data: updated };
+  }
+
+  @Delete(['plotting/colonies/:id', 'platform/plotting/colonies/:id', 'kashi/plotting/colonies/:id'])
+  async deleteColony(@Param('id') id: string) {
+    const deleted = await this.prisma.colony.delete({ where: { id } });
+    await this.verticals.invalidatePlottingCache(deleted.tenantId);
+    return { success: true };
+  }
   @Public()
   @Get(['plotting/plots', 'platform/plotting/plots', 'kashi/plotting/plots'])
   async listPlots(@CurrentTenantId() tenantId: string, @Query('status') status?: string, @Query('colonyId') colonyId?: string) {
@@ -144,24 +232,35 @@ export class VerticalsController {
         tokenAmount: Number(body.tokenAmount || 51000),
       },
     });
+    await this.verticals.invalidatePlottingCache(tenantId);
     return { success: true, data: { ...plot, _id: plot.id } };
   }
 
   @Put(['plotting/plots/:id', 'platform/plotting/plots/:id', 'kashi/plotting/plots/:id'])
+  @Patch(['plotting/plots/:id', 'platform/plotting/plots/:id', 'kashi/plotting/plots/:id'])
   async updatePlot(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.plot.update({ where: { id }, data: body }) };
+    const { id: _i, _id: _mi, colony: _c, bookings: _b, ...safe } = body;
+    const updated = await this.prisma.plot.update({ where: { id }, data: safe });
+    await this.verticals.invalidatePlottingCache(updated.tenantId);
+    return { success: true, data: updated };
   }
 
   @Delete(['plotting/plots/:id', 'platform/plotting/plots/:id', 'kashi/plotting/plots/:id'])
   async deletePlot(@Param('id') id: string) {
-    await this.prisma.plot.delete({ where: { id } });
+    const deleted = await this.prisma.plot.delete({ where: { id } });
+    await this.verticals.invalidatePlottingCache(deleted.tenantId);
     return { success: true };
   }
 
   @Public()
-  @Post(['plotting/book', 'platform/plotting/book', 'kashi/plotting/book'])
-  async bookPlot(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.verticals.createPlotBooking(tenantId, body) };
+  @Post(['plotting/book', 'plotting/plots/:plotId/book', 'platform/plotting/book', 'kashi/plotting/book'])
+  async bookPlot(@CurrentTenantId() tenantId: string, @Param('plotId') plotId: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.verticals.createPlotBooking(tenantId, { ...body, plotId: body.plotId || plotId }) };
+  }
+
+  @Patch(['plotting/bookings/:id', 'platform/plotting/bookings/:id', 'kashi/plotting/bookings/:id'])
+  async updatePlotBooking(@Param('id') id: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.prisma.plotBooking.update({ where: { id }, data: body }) };
   }
 
   @Public()
@@ -181,12 +280,12 @@ export class VerticalsController {
   // 3. OFFICE & COMMERCIAL RENT + ELECTRICITY METER
   // =========================================================================
   @Public()
-  @Get(['rent/floors', 'platform/rent/floors', 'kashi/rent/floors'])
+  @Get(['rent/floors', 'rental-floors', 'platform/rent/floors', 'kashi/rent/floors'])
   async listFloors(@CurrentTenantId() tenantId: string) {
     return { success: true, data: await this.prisma.rentalFloor.findMany({ where: { tenantId }, include: { halls: true } }) };
   }
 
-  @Post(['rent/floors', 'platform/rent/floors', 'kashi/rent/floors'])
+  @Post(['rent/floors', 'rental-floors', 'platform/rent/floors', 'kashi/rent/floors'])
   async createFloor(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
     return {
       success: true,
@@ -199,6 +298,12 @@ export class VerticalsController {
         },
       }),
     };
+  }
+
+  @Delete(['rent/floors/:id', 'rental-floors/:id', 'platform/rent/floors/:id', 'kashi/rent/floors/:id'])
+  async deleteFloor(@Param('id') id: string) {
+    await this.prisma.rentalFloor.delete({ where: { id } });
+    return { success: true };
   }
 
   @Public()
@@ -237,8 +342,20 @@ export class VerticalsController {
     };
   }
 
+  @Patch(['rent/halls/:id', 'platform/rent/halls/:id', 'kashi/rent/halls/:id'])
+  async updateHall(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _i, floor: _f, ...safe } = body;
+    return { success: true, data: await this.prisma.commercialHall.update({ where: { id }, data: safe }) };
+  }
+
+  @Delete(['rent/halls/:id', 'platform/rent/halls/:id', 'kashi/rent/halls/:id'])
+  async deleteHall(@Param('id') id: string) {
+    await this.prisma.commercialHall.delete({ where: { id } });
+    return { success: true };
+  }
+
   @Public()
-  @Get(['rent/assets', 'rent/leases', 'platform/rent/assets', 'platform/rent/leases', 'kashi/rent/assets', 'kashi/rent/leases'])
+  @Get(['rent/assets', 'rent/leases', 'rent/houses', 'platform/rent/assets', 'platform/rent/leases', 'kashi/rent/assets', 'kashi/rent/leases'])
   async listRentalLeases(@CurrentTenantId() tenantId: string, @Query('propertyType') propertyType?: string) {
     const leases = await this.prisma.rentalLease.findMany({
       where: { tenantId, ...(propertyType ? { propertyType } : {}) },
@@ -247,13 +364,13 @@ export class VerticalsController {
     return { success: true, data: { total: leases.length, assets: leases, leases } };
   }
 
-  @Post(['rent/leases', 'platform/rent/leases', 'kashi/rent/leases'])
+  @Post(['rent/leases', 'rent/houses', 'platform/rent/leases', 'kashi/rent/leases'])
   async createLease(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
     const lease = await this.prisma.rentalLease.create({
       data: {
         tenantId,
         houseName: body.houseName || body.name,
-        propertyType: body.propertyType || 'HOUSE',
+        propertyType: body.propertyType || 'OFFICE',
         location: body.location || '',
         tenantName: body.tenantName || '',
         tenantPhone: body.tenantPhone || '',
@@ -265,7 +382,7 @@ export class VerticalsController {
         securityDeposit: Number(body.securityDeposit || 0),
         advancePaid: Number(body.advancePaid || 0),
         meterUnitRate: Number(body.meterUnitRate || 10),
-        electricityBillingCycle: body.electricityBillingCycle || { previousReading: 0, currentReading: 0, unitsConsumed: 0 },
+        electricityBillingCycle: body.electricityBillingCycle || { previousReading: 0, currentReading: 0, unitsConsumed: 0, history: [] },
         features: body.features || [],
         status: body.status || 'ACTIVE_LEASE',
       },
@@ -273,12 +390,41 @@ export class VerticalsController {
     return { success: true, data: lease };
   }
 
+  @Patch(['rent/leases/:id', 'platform/rent/leases/:id', 'kashi/rent/leases/:id'])
+  async updateLease(@Param('id') id: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.prisma.rentalLease.update({ where: { id }, data: body }) };
+  }
+
+  @Delete(['rent/leases/:id', 'platform/rent/leases/:id', 'kashi/rent/leases/:id'])
+  async deleteLease(@Param('id') id: string) {
+    await this.prisma.rentalLease.delete({ where: { id } });
+    return { success: true };
+  }
+
   @Post(['rent/leases/:id/electricity', 'platform/rent/leases/:id/electricity', 'kashi/rent/leases/:id/electricity'])
   async recordElectricity(
     @Param('id') id: string,
-    @Body() body: { previousReading?: number; currentReading: number; ratePerUnit?: number },
+    @Body()
+    body: {
+      month?: string;
+      previousReading?: number;
+      currentReading: number;
+      ratePerUnit?: number;
+      fixedCharge?: number;
+      paymentStatus?: string;
+      notes?: string;
+    },
   ) {
     return { success: true, data: await this.verticals.recordRentalElectricityReading(id, body) };
+  }
+
+  @Patch(['rent/leases/:id/electricity/:entryId', 'platform/rent/leases/:id/electricity/:entryId', 'kashi/rent/leases/:id/electricity/:entryId'])
+  async toggleElectricityPayment(
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+    @Body() body: { paymentStatus?: string },
+  ) {
+    return { success: true, data: await this.verticals.toggleRentalElectricityPayment(id, entryId, body?.paymentStatus) };
   }
 
   // =========================================================================

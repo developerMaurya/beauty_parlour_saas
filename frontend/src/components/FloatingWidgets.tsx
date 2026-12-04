@@ -89,37 +89,36 @@ export function FloatingWidgets() {
 
   return (
     <>
-      {/* Bottom-Right (Stacked above WhatsApp so Next.js bottom-left badge never overlaps) */}
-      <div style={{ position: 'fixed', bottom: 'clamp(74px, 10vw, 82px)', right: 'clamp(14px, 2vw, 22px)', zIndex: 900 }}>
+      {/* Bottom-Right Floating Kashi Assistant */}
+      <div className="floating-chat-btn" style={{ position: 'fixed', right: 'clamp(14px, 2vw, 22px)', zIndex: 900 }}>
         {!chatOpen ? (
           <button
             type="button"
             onClick={() => setChatOpen(true)}
             aria-label="Open Kashi Service Assistant"
+            title="Kashi Service Assistant"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
-              padding: '10px 16px',
+              justifyContent: 'center',
+              width: '46px',
+              height: '46px',
               borderRadius: '999px',
               border: '1px solid rgba(255,255,255,0.2)',
-              background: 'linear-gradient(135deg, #3a034e 0%, #831843 60%, #c9820f 100%)',
+              background: '#15803D',
               color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 800,
               cursor: 'pointer',
-              boxShadow: '0 10px 28px rgba(58, 3, 78, 0.35)',
+              boxShadow: '0 8px 22px rgba(38, 0, 68, 0.32)',
             }}
           >
-            <Bot size={18} />
-            <span className="hide-on-mobile">Kashi Assistant</span>
+            <Bot size={20} color="#16A34A" />
           </button>
         ) : (
           <div
             style={{
               width: 'min(92vw, 360px)',
               background: '#ffffff',
-              border: '1px solid #f1e4f3',
+              border: '1px solid #E5E7EB',
               borderRadius: '18px',
               boxShadow: '0 22px 50px rgba(30, 2, 45, 0.25)',
               overflow: 'hidden',
@@ -127,7 +126,7 @@ export function FloatingWidgets() {
           >
             <div
               style={{
-                background: 'linear-gradient(135deg, #3a034e 0%, #831843 65%, #c9820f 100%)',
+                background: '#15803D',
                 padding: '12px 14px',
                 color: '#ffffff',
                 display: 'flex',
@@ -165,10 +164,10 @@ export function FloatingWidgets() {
               </div>
             </div>
 
-            <div style={{ padding: '14px', maxHeight: '360px', overflowY: 'auto', background: '#fffdfa' }}>
+            <div style={{ padding: '14px', maxHeight: '360px', overflowY: 'auto', background: '#F8FAFC' }}>
               {quickInquiryMode ? (
                 <form onSubmit={submitQuickInquiry} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <p style={{ margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#3a034e' }}>
+                  <p style={{ margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#15803D' }}>
                     Request Instant Callback
                   </p>
                   {inqSent ? (
@@ -197,7 +196,7 @@ export function FloatingWidgets() {
                           padding: '9px',
                           borderRadius: '9px',
                           border: 'none',
-                          background: 'linear-gradient(135deg, #3a034e, #831843)',
+                          background: 'linear-gradient(135deg, #15803D, #831843)',
                           color: '#fff',
                           fontWeight: 800,
                           fontSize: '12.5px',
@@ -218,7 +217,7 @@ export function FloatingWidgets() {
                   <span style={{ fontSize: '10px', fontWeight: 800, color: '#831843', textTransform: 'uppercase' }}>
                     {selectedTopic.badge}
                   </span>
-                  <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#1f0728' }}>
+                  <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#1F2937' }}>
                     {selectedTopic.title}
                   </h4>
                   <p style={{ margin: 0, fontSize: '12.5px', lineHeight: 1.5, color: '#475569' }}>
@@ -235,7 +234,7 @@ export function FloatingWidgets() {
                         padding: '8px',
                         borderRadius: '9px',
                         border: 'none',
-                        background: '#3a034e',
+                        background: '#15803D',
                         color: '#fff',
                         fontWeight: 700,
                         fontSize: '12px',
@@ -254,9 +253,9 @@ export function FloatingWidgets() {
                       style={{
                         padding: '8px',
                         borderRadius: '9px',
-                        border: '1px solid #f1e4f3',
+                        border: '1px solid #E5E7EB',
                         background: '#fdf4ff',
-                        color: '#3a034e',
+                        color: '#15803D',
                         fontWeight: 700,
                         fontSize: '12px',
                         cursor: 'pointer',
@@ -273,7 +272,7 @@ export function FloatingWidgets() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Sparkles size={13} color="#c9820f" /> Choose a business vertical:
+                    <Sparkles size={13} color="#16A34A" /> Choose a business vertical:
                   </div>
                   {ASSISTANT_TOPICS.map((item) => (
                     <button
@@ -287,9 +286,9 @@ export function FloatingWidgets() {
                         width: '100%',
                         padding: '9px 11px',
                         borderRadius: '10px',
-                        border: '1px solid #f1e4f3',
+                        border: '1px solid #E5E7EB',
                         background: '#ffffff',
-                        color: '#1f0728',
+                        color: '#1F2937',
                         fontSize: '12.5px',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -300,7 +299,7 @@ export function FloatingWidgets() {
                         <strong style={{ color: '#831843', marginRight: '6px' }}>{item.num}.</strong>
                         {item.title}
                       </span>
-                      <span style={{ fontSize: '10px', color: '#c9820f', fontWeight: 800 }}>→</span>
+                      <span style={{ fontSize: '10px', color: '#16A34A', fontWeight: 800 }}>→</span>
                     </button>
                   ))}
                 </div>
@@ -317,22 +316,21 @@ export function FloatingWidgets() {
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
         title="Chat with Kashi Service on WhatsApp"
+        className="floating-wa-btn"
         style={{
           position: 'fixed',
-          bottom: 'clamp(16px, 3vw, 24px)',
-          right: 'clamp(16px, 3vw, 24px)',
+          right: 'clamp(12px, 1.8vw, 20px)',
           zIndex: 900,
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '8px',
-          padding: '10px 16px 10px 12px',
+          justifyContent: 'center',
+          width: '46px',
+          height: '46px',
           borderRadius: '999px',
           background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
           color: '#ffffff',
           textDecoration: 'none',
-          fontWeight: 800,
-          fontSize: '13px',
-          boxShadow: '0 10px 28px rgba(18, 140, 126, 0.36), 0 0 0 4px rgba(37, 211, 102, 0.16)',
+          boxShadow: '0 8px 22px rgba(18, 140, 126, 0.36)',
         }}
       >
         <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -343,7 +341,6 @@ export function FloatingWidgets() {
             fill="#FFFFFF"
           />
         </svg>
-        <span className="hide-on-mobile">WhatsApp</span>
       </a>
     </>
   );

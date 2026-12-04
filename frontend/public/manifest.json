@@ -1,0 +1,15 @@
+{
+  "name": "Kashi Service",
+  "short_name": "Kashi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#15803D",
+  "icons": [
+    {
+      "src": "/kashi-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

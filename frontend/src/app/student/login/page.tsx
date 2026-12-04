@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { PortalLoginShell } from '@/components/PortalLoginShell';
 
 export const metadata: Metadata = {
-  title: 'Student Login — Beauty Academy & RB Software Interns',
-  description: 'Sign in to Golden Beauty Academy or RB Software Industrial Training & Internship LMS portal.',
+  title: 'Student Login — Beauty Academy, RB Software Interns & Computer Training',
+  description: 'Sign in to Golden Beauty Academy, RB Software Internship, or Kashi Computer Training LMS portal.',
 };
 
 export default function StudentLoginPage() {
@@ -11,45 +11,62 @@ export default function StudentLoginPage() {
     <PortalLoginShell
       config={{
         portal: 'student',
-        portalBadge: 'Student & Intern LMS',
-        title: 'Academy & Internship Portal',
+        portalBadge: 'Student & Training LMS',
+        title: 'Academy, Intern & Computer Portal',
         subtitle:
-          'Choose your learning track below to access batch schedules, syllabus modules, fee installments, attendance, and certificates.',
-        heroGradient: 'linear-gradient(135deg, #312e81 0%, #4338ca 55%, #0284c7 100%)',
+          'Choose your learning track below to access batch schedules, syllabus modules, fee receipts, attendance, and certificates.',
+        heroGradient: 'linear-gradient(135deg, #14532D 0%, #15803D 62%, #14532D 100%)',
         allowGoogle: true,
         tabs: [
           {
             id: 'parlour-student',
-            shortLabel: 'Beauty Academy Student',
+            shortLabel: 'Beauty Parlour',
             label: 'Golden Beauty Academy Portal',
             verticalCode: 'PARLOUR',
             badge: 'Beauty Academy',
             description:
-              'Access bridal makeup & cosmetology curriculum, practical batch timings, attendance history, and fee receipts.',
+              'Access bridal makeup & cosmetology curriculum, service practice quota limits, batch timings, and receipts.',
             demoEmail: 'neha.student@goldenbeauty.in',
-            accentGradient: 'linear-gradient(135deg, #581c87 0%, #9d174d 60%, #db2777 100%)',
+            accentGradient: 'linear-gradient(135deg, #15803D 0%, #581c87 100%)',
             redirectTo: '/student',
             highlights: [
-              'Bridal artistry & cosmetology syllabus tracker',
-              'Live attendance logs & practical batch schedule',
-              'Installments, receipts & certification status',
+              'Bridal artistry, facial & hair practical quotas',
+              'Live class deductions & kit product inventory',
+              'Fee receipts & verified academy certificates',
             ],
           },
           {
             id: 'software-intern',
-            shortLabel: 'RB Software Intern',
+            shortLabel: 'Software Intern',
             label: 'RB Software Tech Internships',
             verticalCode: 'SOFTWARE',
             badge: 'Tech Internship',
             description:
-              'Track Full-Stack / Cloud / AI sprint assignments, code mentor feedback, attendance logs, and project evaluations.',
+              'Track Full-Stack / Cloud / Mobile sprint assignments, code mentor feedback, GitHub repos, and evaluations.',
             demoEmail: 'aarav.intern@rbsoftware.in',
-            accentGradient: 'linear-gradient(135deg, #1e1b4b 0%, #3730a3 60%, #0284c7 100%)',
+            accentGradient: 'linear-gradient(135deg, #14532D 0%, #3730a3 100%)',
             redirectTo: '/student',
             highlights: [
-              'MERN / Next.js / NestJS curriculum & daily topics',
-              'Assigned mentor updates & project milestone tracking',
-              'Internship attendance, stipend & completion certificate',
+              'Next.js / NestJS / PostgreSQL project milestones',
+              'Mentor code reviews & sprint progress tracking',
+              'Attendance, stipend & completion certificate',
+            ],
+          },
+          {
+            id: 'computer-student',
+            shortLabel: 'Computer Course',
+            label: 'Kashi Computer Training Center',
+            verticalCode: 'COMPUTER',
+            badge: 'CCC • Tally • ADCA',
+            description:
+              'Learn CCC, MS Office Automation, Tally Prime with GST, E-Invoicing, and ADCA diploma courses with lab practice.',
+            demoEmail: 'rohan.computer@kashiservice.in',
+            accentGradient: 'linear-gradient(135deg, #15803D 0%, #14532D 100%)',
+            redirectTo: '/student',
+            highlights: [
+              'CCC, MS Word, Excel Pivot & PowerPoint labs',
+              'Tally Prime GST filing & commercial billing',
+              'ADCA certification, exams & lab attendance',
             ],
           },
         ],

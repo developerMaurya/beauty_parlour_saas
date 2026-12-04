@@ -52,8 +52,13 @@ export const publicService = {
   getWebsite: () => apiRequest<PlatformWebsiteData>('/public/website'),
   getServices: () => apiRequest<ServiceItem[]>('/public/services'),
   getPackages: () => apiRequest<PackageItem[]>('/public/packages'),
+  getCourses: () => apiRequest<{ plans: any[]; courses: any[] }>('/public/courses'),
   getStaff: () => apiRequest<StaffMember[]>('/public/staff'),
   getLiveQueue: () => apiRequest<AppointmentRecord[]>('/public/live-queue'),
+  trackBooking: (q: string) =>
+    apiRequest<{ matches: any[]; currentServing: string | null; waitingCount: number }>(
+      `/public/track?q=${encodeURIComponent(q)}`,
+    ),
   createBooking: (payload: Record<string, unknown>) =>
     apiRequest<AppointmentRecord>('/public/book', { method: 'POST', body: JSON.stringify(payload) }),
   createInquiry: (payload: Record<string, unknown>) =>
@@ -73,25 +78,66 @@ export const verticalsService = {
   getEventBookings: () => apiRequest<EventBookingRecord[]>('/events/bookings'),
   bookEvent: (payload: Record<string, unknown>) =>
     apiRequest<EventBookingRecord>('/events/book', { method: 'POST', body: JSON.stringify(payload) }),
+  updateEventBooking: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<EventBookingRecord>(`/events/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  getEventProductions: () => apiRequest<any[]>('/events/productions'),
+  createEventProduction: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/events/productions', { method: 'POST', body: JSON.stringify(payload) }),
+  updateEventProduction: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/events/productions/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteEventProduction: (id: string) =>
+    apiRequest(`/events/productions/${id}`, { method: 'DELETE' }),
 
   getColonies: () => apiRequest<ColonyRecord[]>('/plotting/colonies'),
   createColony: (payload: Record<string, unknown>) =>
     apiRequest<ColonyRecord>('/plotting/colonies', { method: 'POST', body: JSON.stringify(payload) }),
+  updateColony: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<ColonyRecord>(`/plotting/colonies/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteColony: (id: string) => apiRequest(`/plotting/colonies/${id}`, { method: 'DELETE' }),
+  createPlot: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/plotting/plots', { method: 'POST', body: JSON.stringify(payload) }),
+  updatePlot: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/plotting/plots/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deletePlot: (id: string) => apiRequest(`/plotting/plots/${id}`, { method: 'DELETE' }),
   bookPlot: (plotId: string, payload: Record<string, unknown>) =>
     apiRequest(`/plotting/plots/${plotId}/book`, { method: 'POST', body: JSON.stringify(payload) }),
+  getPlotBookings: () => apiRequest<any[]>('/plotting/bookings'),
 
-  getRentalFloors: () => apiRequest<RentalFloorRecord[]>('/rental-floors'),
+  getRentalFloors: () => apiRequest<RentalFloorRecord[]>('/rent/floors'),
+  createRentalFloor: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/rent/floors', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteRentalFloor: (id: string) => apiRequest(`/rent/floors/${id}`, { method: 'DELETE' }),
+  getRentalHalls: () => apiRequest<any[]>('/rent/halls'),
+  createRentalHall: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/rent/halls', { method: 'POST', body: JSON.stringify(payload) }),
+  updateRentalHall: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/rent/halls/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteRentalHall: (id: string) => apiRequest(`/rent/halls/${id}`, { method: 'DELETE' }),
   createRentalLease: (payload: Record<string, unknown>) =>
-    apiRequest('/rent/houses', { method: 'POST', body: JSON.stringify(payload) }),
-  getRentalLeases: () => apiRequest('/rent/houses'),
+    apiRequest('/rent/leases', { method: 'POST', body: JSON.stringify(payload) }),
+  updateRentalLease: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/rent/leases/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteRentalLease: (id: string) => apiRequest(`/rent/leases/${id}`, { method: 'DELETE' }),
+  getRentalLeases: () => apiRequest<any>('/rent/leases'),
+  recordRentalElectricity: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/rent/leases/${id}/electricity`, { method: 'POST', body: JSON.stringify(payload) }),
+  toggleRentalElectricityPayment: (id: string, entryId: string, paymentStatus?: string) =>
+    apiRequest(`/rent/leases/${id}/electricity/${entryId}`, { method: 'PATCH', body: JSON.stringify({ paymentStatus }) }),
 
   getSoftwareOverview: () => apiRequest('/software/overview'),
   getSoftwareProjects: () => apiRequest<SoftwareProjectRecord[]>('/software/projects'),
   createSoftwareProject: (payload: Record<string, unknown>) =>
     apiRequest('/software/projects', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteSoftwareProject: (id: string) =>
+    apiRequest(`/software/projects/${id}`, { method: 'DELETE' }),
+  getSoftwareInquiries: () => apiRequest<any[]>('/software/inquiries'),
+  updateSoftwareInquiry: (id: string, status: string) =>
+    apiRequest(`/software/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   submitSoftwareInquiry: (payload: Record<string, unknown>) =>
     apiRequest('/software/inquiries', { method: 'POST', body: JSON.stringify(payload) }),
-  getSoftwareInternships: () => apiRequest('/software/internships'),
+  getSoftwareInternships: () => apiRequest<any[]>('/software/internships'),
+  createSoftwareInternship: (payload: Record<string, unknown>) =>
+    apiRequest('/software/internships', { method: 'POST', body: JSON.stringify(payload) }),
 };
 
 export const adminService = {
@@ -116,6 +162,18 @@ export const adminService = {
   getProducts: () => apiRequest<ProductRecord[]>('/admin/products'),
   createProduct: (payload: Record<string, unknown>) =>
     apiRequest<ProductRecord>('/admin/products', { method: 'POST', body: JSON.stringify(payload) }),
+  updateProduct: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<ProductRecord>(`/admin/products/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteProduct: (id: string) => apiRequest(`/admin/products/${id}`, { method: 'DELETE' }),
+  getParlourPlans: () => apiRequest<any[]>('/admin/parlour-plans'),
+  createParlourPlan: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/parlour-plans', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteParlourPlan: (id: string) => apiRequest(`/admin/parlour-plans/${id}`, { method: 'DELETE' }),
+  getCourses: (vertical?: string) =>
+    apiRequest<any[]>(`/admin/courses${vertical ? `?vertical=${vertical}` : ''}`),
+  createCourse: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/courses', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteCourse: (id: string) => apiRequest(`/admin/courses/${id}`, { method: 'DELETE' }),
   getBills: () => apiRequest('/admin/bills'),
   createBill: (payload: Record<string, unknown>) =>
     apiRequest('/admin/bills', { method: 'POST', body: JSON.stringify(payload) }),
@@ -124,6 +182,8 @@ export const adminService = {
   createStudent: (payload: Record<string, unknown>) =>
     apiRequest<StudentRecord>('/admin/students', { method: 'POST', body: JSON.stringify(payload) }),
   getInquiries: () => apiRequest('/admin/inquiries'),
+  updateInquiry: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/admin/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 };
 
 export const staffService = {
@@ -154,11 +214,30 @@ export const staffService = {
   getProducts: () => apiRequest<ProductRecord[]>('/staff/products'),
   createProduct: (payload: Record<string, unknown>) =>
     apiRequest('/staff/products', { method: 'POST', body: JSON.stringify(payload) }),
+  updateProduct: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/staff/products/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteProduct: (id: string) => apiRequest(`/staff/products/${id}`, { method: 'DELETE' }),
-  getStudents: () => apiRequest<StudentRecord[]>('/staff/students'),
+  getStudents: (params?: { search?: string; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const qStr = qs.toString();
+    return apiRequest<StudentRecord[]>(`/staff/students${qStr ? `?${qStr}` : ''}`);
+  },
+  getParlourPlans: () => apiRequest<any[]>('/staff/parlour-plans'),
   createStudent: (payload: Record<string, unknown>) =>
     apiRequest('/staff/students', { method: 'POST', body: JSON.stringify(payload) }),
+  assignStudentPlan: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/staff/students/${id}/assign-plan`, { method: 'POST', body: JSON.stringify(payload) }),
+  deductStudentService: (id: string, payload: { serviceName: string; note?: string }) =>
+    apiRequest(`/staff/students/${id}/deduct-service`, { method: 'POST', body: JSON.stringify(payload) }),
+  assignStudentProduct: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/staff/students/${id}/assign-product`, { method: 'POST', body: JSON.stringify(payload) }),
   deleteStudent: (id: string) => apiRequest(`/staff/students/${id}`, { method: 'DELETE' }),
+  getPosBills: () => apiRequest<any[]>('/staff/pos-bills'),
+  createPosBill: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/staff/pos-bills', { method: 'POST', body: JSON.stringify(payload) }),
   updateTaskStatus: (id: string, status: string) =>
     apiRequest(`/staff/tasks/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }),
 };

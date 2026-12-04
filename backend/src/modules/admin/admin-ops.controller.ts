@@ -296,7 +296,7 @@ export class AdminOpsController {
   @Get('parlour-plans')
   @Post('parlour-plans/filter')
   async getParlourPlans(@CurrentTenantId() tenantId: string) {
-    return { success: true, data: await this.prisma.parlourPlan.findMany({ where: { tenantId } }) };
+    return { success: true, data: await this.prisma.parlourPlan.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } }) };
   }
 
   @Post('parlour-plans')
@@ -304,9 +304,75 @@ export class AdminOpsController {
     return {
       success: true,
       data: await this.prisma.parlourPlan.create({
-        data: { tenantId, name: body.name, tier: body.tier || 'Premium', description: body.description || '', price: Number(body.price || 0), durationMonths: Number(body.durationMonths || 6) },
+        data: {
+          tenantId,
+          name: body.name,
+          tier: body.tier || 'Premium',
+          description: body.description || '',
+          price: Number(body.price || 0),
+          durationMonths: Number(body.durationMonths || 6),
+          includedServices: Array.isArray(body.includedServices || body.services)
+            ? (body.includedServices || body.services)
+            : [],
+        },
       }),
     };
+  }
+
+  @Patch('parlour-plans/:id')
+  async updateParlourPlan(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _i, ...safe } = body;
+    return { success: true, data: await this.prisma.parlourPlan.update({ where: { id }, data: safe }) };
+  }
+
+  @Delete('parlour-plans/:id')
+  async deleteParlourPlan(@Param('id') id: string) {
+    await this.prisma.parlourPlan.delete({ where: { id } });
+    return { success: true };
+  }
+
+  @Get('courses')
+  async getCourses(@CurrentTenantId() tenantId: string, @Query('vertical') vertical?: string) {
+    const data = await this.prisma.course.findMany({
+      where: { tenantId, ...(vertical ? { vertical: vertical.toUpperCase() } : {}) },
+      orderBy: { createdAt: 'desc' },
+    });
+    return { success: true, data };
+  }
+
+  @Post('courses')
+  async createCourse(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    return {
+      success: true,
+      data: await this.prisma.course.create({
+        data: {
+          tenantId,
+          name: body.name,
+          code: body.code || `CRS-${Date.now().toString().slice(-4)}`,
+          category: body.category || (body.vertical === 'COMPUTER' ? 'Computer Training' : body.vertical === 'SOFTWARE' ? 'Software Engineering' : 'Beauty Academy'),
+          description: body.description || '',
+          duration: Number(body.duration || 3),
+          durationUnit: body.durationUnit || 'months',
+          totalClasses: Number(body.totalClasses || 36),
+          fee: Number(body.fee || 0),
+          skills: Array.isArray(body.skills) ? body.skills : [],
+          vertical: (body.vertical || 'PARLOUR').toUpperCase(),
+          status: 'active',
+        },
+      }),
+    };
+  }
+
+  @Patch('courses/:id')
+  async updateCourse(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _i, ...safe } = body;
+    return { success: true, data: await this.prisma.course.update({ where: { id }, data: safe }) };
+  }
+
+  @Delete('courses/:id')
+  async deleteCourse(@Param('id') id: string) {
+    await this.prisma.course.delete({ where: { id } });
+    return { success: true };
   }
 
   // ── Appointments & 13-Stage Lifecycle ────────────────────────────────────
@@ -372,6 +438,17 @@ export class AdminOpsController {
         },
       }),
     };
+  }
+
+  @Patch('inquiries/:id')
+  async updateInquiry(@Param('id') id: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.prisma.inquiry.update({ where: { id }, data: body }) };
+  }
+
+  @Delete('inquiries/:id')
+  async deleteInquiry(@Param('id') id: string) {
+    await this.prisma.inquiry.delete({ where: { id } });
+    return { success: true };
   }
 
   // ── POS Billing, Products, Inventory & Facilities ────────────────────────

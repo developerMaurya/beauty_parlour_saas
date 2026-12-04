@@ -82,33 +82,33 @@ export function LoginPortalClient() {
         alignItems: 'center',
         padding: 'clamp(1.25rem, 3vw, 2.5rem) 0',
         background:
-          'radial-gradient(circle at 12% 18%, rgba(201,130,15,0.10), transparent 36%), radial-gradient(circle at 88% 82%, rgba(131,24,67,0.09), transparent 40%), #fffdfa',
+          'radial-gradient(circle at 12% 18%, rgba(201,134,18,0.09), transparent 38%), radial-gradient(circle at 88% 82%, rgba(46,7,82,0.07), transparent 42%), #F8FAFC',
       }}
     >
       <div className="kashi-container">
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-            gap: 'clamp(1.25rem, 2.5vw, 2.25rem)',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+            gap: 'clamp(1rem, 2.5vw, 2rem)',
             alignItems: 'stretch',
             background: '#ffffff',
-            borderRadius: '24px',
-            border: '1px solid #ede5f0',
-            boxShadow: '0 24px 60px rgba(45, 3, 59, 0.08)',
+            borderRadius: '22px',
+            border: '1px solid #E5E7EB',
+            boxShadow: '0 20px 50px rgba(46, 7, 82, 0.08)',
             overflow: 'hidden',
           }}
         >
           {/* Left Customer Showcase */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #3a034e 0%, #831843 65%, #c9820f 100%)',
+              background: 'linear-gradient(145deg, #14532D 0%, #15803D 62%, #14532D 100%)',
               color: '#ffffff',
-              padding: 'clamp(1.75rem, 3.5vw, 2.75rem)',
+              padding: 'clamp(1.5rem, 3.2vw, 2.5rem)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              gap: '1.75rem',
+              gap: '1.5rem',
             }}
           >
             <div>
@@ -117,19 +117,20 @@ export function LoginPortalClient() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  marginBottom: '1.5rem',
+                  marginBottom: '1.4rem',
                 }}
               >
-                <img
-                  src="/kashi-logo-transparent.png"
-                  alt="Kashi Service"
-                  style={{
-                    height: '38px',
-                    width: 'auto',
-                    objectFit: 'contain',
-                    filter: 'brightness(0) invert(1)',
-                  }}
-                />
+                <div style={{ background: '#ffffff', padding: '5px 10px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center' }}>
+                  <img
+                    src="/kashi-logo.png"
+                    alt="Kashi Service"
+                    style={{
+                      height: '30px',
+                      width: 'auto',
+                      objectFit: 'contain',
+                    }}
+                  />
+                </div>
                 <span
                   style={{
                     fontSize: '11px',
@@ -210,7 +211,7 @@ export function LoginPortalClient() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
-                  color: '#fde68a',
+                  color: '#BBF7D0',
                   fontWeight: 600,
                 }}
               >
@@ -234,60 +235,60 @@ export function LoginPortalClient() {
             }}
           >
             <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px',
-                padding: '5px',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                marginBottom: '1.35rem',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setError('');
-                }}
                 style={{
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: mode === 'login' ? '#ffffff' : 'transparent',
-                  boxShadow: mode === 'login' ? '0 2px 10px rgba(30, 2, 45, 0.08)' : 'none',
-                  color: mode === 'login' ? '#3a034e' : '#64748b',
-                  fontWeight: mode === 'login' ? 700 : 600,
-                  fontSize: '13px',
-                  cursor: 'pointer',
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '8px',
+                  padding: '5px',
+                  background: '#F8FAFC',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '14px',
+                  marginBottom: '1.35rem',
                 }}
               >
-                Customer Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('register');
-                  setIdentifier('');
-                  setPassword('');
-                  setError('');
-                }}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: mode === 'register' ? '#ffffff' : 'transparent',
-                  boxShadow: mode === 'register' ? '0 2px 10px rgba(30, 2, 45, 0.08)' : 'none',
-                  color: mode === 'register' ? '#3a034e' : '#64748b',
-                  fontWeight: mode === 'register' ? 700 : 600,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                }}
-              >
-                New Registration
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setError('');
+                  }}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: mode === 'login' ? '1px solid #E5E7EB' : 'none',
+                    background: mode === 'login' ? '#ffffff' : 'transparent',
+                    boxShadow: mode === 'login' ? '0 2px 10px rgba(46, 7, 82, 0.08)' : 'none',
+                    color: mode === 'login' ? '#15803D' : '#6B7280',
+                    fontWeight: mode === 'login' ? 700 : 600,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Customer Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setIdentifier('');
+                    setPassword('');
+                    setError('');
+                  }}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: mode === 'register' ? '1px solid #E5E7EB' : 'none',
+                    background: mode === 'register' ? '#ffffff' : 'transparent',
+                    boxShadow: mode === 'register' ? '0 2px 10px rgba(46, 7, 82, 0.08)' : 'none',
+                    color: mode === 'register' ? '#15803D' : '#6B7280',
+                    fontWeight: mode === 'register' ? 700 : 600,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  New Registration
+                </button>
+              </div>
 
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.95rem' }}>
               {mode === 'register' && (
@@ -480,63 +481,64 @@ export function LoginPortalClient() {
                     setPassword('Admin@123');
                     setError('');
                   }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 13px',
-                    borderRadius: '12px',
-                    border: '1px dashed #d8b4fe',
-                    background: '#faf5ff',
-                    color: '#3a034e',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={14} color="#c9820f" />
-                    Demo VIP Customer: <code>meera.kapoor@example.com</code>
-                  </span>
-                  <strong>Fill Test →</strong>
-                </button>
-              )}
-
-              {error && (
-                <div
-                  style={{
-                    padding: '10px 13px',
-                    borderRadius: '10px',
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    color: '#b91c1c',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                  }}
-                >
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
                 style={{
-                  width: '100%',
-                  padding: '12.5px 18px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #3a034e 0%, #831843 100%)',
-                  color: '#ffffff',
-                  fontSize: '14.5px',
-                  fontWeight: 700,
-                  cursor: loading ? 'wait' : 'pointer',
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
+                  justifyContent: 'space-between',
+                  padding: '10px 13px',
+                  borderRadius: '12px',
+                  border: '1px dashed #d4b887',
+                  background: '#F0FDF4',
+                  color: '#15803D',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
                 }}
               >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} color="#16A34A" />
+                  Demo VIP Customer: <code>meera.kapoor@example.com</code>
+                </span>
+                <strong>Fill Test →</strong>
+              </button>
+            )}
+
+            {error && (
+              <div
+                style={{
+                  padding: '10px 13px',
+                  borderRadius: '10px',
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#b91c1c',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: '100%',
+                padding: '12.5px 18px',
+                borderRadius: '12px',
+                border: 'none',
+                background: '#15803D',
+                color: '#ffffff',
+                fontSize: '14.5px',
+                fontWeight: 700,
+                cursor: loading ? 'wait' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                boxShadow: '0 8px 20px rgba(46, 7, 82, 0.2)',
+              }}
+            >
                 {loading
                   ? 'Please wait...'
                   : mode === 'login'

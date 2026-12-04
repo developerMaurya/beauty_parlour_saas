@@ -33,9 +33,22 @@ import {
 } from 'lucide-react';
 import { adminService, verticalsService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
+import { MobileBottomNav } from '@/components/shell/MobileBottomNav';
+import { ModernDataList } from '@/components/shell/ModernDataList';
+import { ModernModal } from '@/components/shell/ModernModal';
+import { AdminEventsPanel } from '@/components/admin/AdminEventsPanel';
+import { AdminPlottingPanel } from '@/components/admin/AdminPlottingPanel';
+import { AdminRentMeterPanel } from '@/components/admin/AdminRentMeterPanel';
+import { AdminSoftwareCoursesPanel } from '@/components/admin/AdminSoftwareCoursesPanel';
+import {
+  AdminProductsPosPanel,
+  AdminStudentsPlansPanel,
+  AdminStaffInquiriesPanel,
+} from '@/components/admin/AdminParlourMasterPanel';
 
 type AdminTab =
   | 'overview'
+  | 'team'
   | 'appointments'
   | 'customers'
   | 'services'
@@ -74,13 +87,22 @@ export function AdminDashboardClient() {
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [eventCatalog, setEventCatalog] = useState<any[]>([]);
   const [eventBookings, setEventBookings] = useState<any[]>([]);
+  const [eventProductions, setEventProductions] = useState<any[]>([]);
   const [colonies, setColonies] = useState<any[]>([]);
+  const [plotBookings, setPlotBookings] = useState<any[]>([]);
   const [floors, setFloors] = useState<any[]>([]);
+  const [leases, setLeases] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
+  const [softwareInquiries, setSoftwareInquiries] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [parlourPlans, setParlourPlans] = useState<any[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const [newService, setNewService] = useState({ name: '', price: '', durationMinutes: '45' });
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '' });
+  const [customerModalOpen, setCustomerModalOpen] = useState(false);
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
   const [eventBookForm, setEventBookForm] = useState({
     customerName: '',
     customerPhone: '',
@@ -103,40 +125,53 @@ export function AdminDashboardClient() {
 
   async function loadAll() {
     try {
-      const ov = await adminService.getOverview();
-      setOverview(ov.data);
-      const [ap, cu, sr, pr] = await Promise.all([
+      const results = await Promise.allSettled([
+        adminService.getOverview(),
         adminService.getAppointments(),
         adminService.getCustomers(),
         adminService.getServices(),
         adminService.getProducts(),
-      ]);
-      setAppointments(ap.data || []);
-      setCustomers(cu.data || []);
-      setServices(sr.data || []);
-      setProducts(pr.data || []);
-
-      const [bi, st, inq] = await Promise.all([
         adminService.getBills(),
         adminService.getStudents(),
         adminService.getInquiries(),
-      ]);
-      setBills(Array.isArray(bi.data) ? bi.data : []);
-      setStudents(st.data || []);
-      setInquiries(Array.isArray(inq.data) ? inq.data : []);
-
-      const [ec, eb, co, fl, sj] = await Promise.all([
         verticalsService.getEventCatalog(),
         verticalsService.getEventBookings(),
+        verticalsService.getEventProductions(),
         verticalsService.getColonies(),
+        verticalsService.getPlotBookings(),
         verticalsService.getRentalFloors(),
+        verticalsService.getRentalLeases(),
         verticalsService.getSoftwareProjects(),
+        verticalsService.getSoftwareInquiries(),
+        adminService.getStaff(),
+        adminService.getParlourPlans(),
+        adminService.getCourses(),
       ]);
-      setEventCatalog(ec.data || []);
-      setEventBookings(eb.data || []);
-      setColonies(co.data || []);
-      setFloors(fl.data || []);
-      setProjects(sj.data || []);
+
+      const val = (idx: number) =>
+        results[idx].status === 'fulfilled' ? (results[idx] as PromiseFulfilledResult<any>).value?.data : null;
+
+      if (val(0)) setOverview(val(0));
+      setAppointments(val(1) || []);
+      setCustomers(val(2) || []);
+      setServices(val(3) || []);
+      setProducts(val(4) || []);
+      setBills(Array.isArray(val(5)) ? val(5) : []);
+      setStudents(val(6) || []);
+      setInquiries(Array.isArray(val(7)) ? val(7) : []);
+      setEventCatalog(val(8) || []);
+      setEventBookings(val(9) || []);
+      setEventProductions(val(10) || []);
+      setColonies(val(11) || []);
+      setPlotBookings(val(12) || []);
+      setFloors(val(13) || []);
+      const ls = val(14);
+      setLeases(Array.isArray(ls?.leases) ? ls.leases : Array.isArray(ls) ? ls : []);
+      setProjects(val(15) || []);
+      setSoftwareInquiries(Array.isArray(val(16)) ? val(16) : []);
+      setStaffList(Array.isArray(val(17)) ? val(17) : []);
+      setParlourPlans(Array.isArray(val(18)) ? val(18) : []);
+      setCourses(Array.isArray(val(19)) ? val(19) : []);
     } catch {
       // handled gracefully
     }
@@ -174,7 +209,10 @@ export function AdminDashboardClient() {
       id: 'master',
       title: 'Master Management',
       emoji: '👑',
-      items: [{ key: 'overview' as AdminTab, label: 'Master Overview', icon: LayoutDashboard, badge: 'Hub' }],
+      items: [
+        { key: 'overview' as AdminTab, label: 'Master Overview', icon: LayoutDashboard, badge: 'Hub' },
+        { key: 'team' as AdminTab, label: 'Staff & Inquiries', icon: Users },
+      ],
     },
     {
       id: 'parlour',
@@ -215,11 +253,11 @@ export function AdminDashboardClient() {
     },
   ];
 
-  // Dynamic Sidebar Theme Matching Original TenantAdminLayout (#241434 Wine / #0a2618 Plotting / #ffffff Light)
-  const sidebarBg = !darkSidebar ? '#ffffff' : tab === 'plotting' ? '#0a2618' : '#241434';
-  const sidebarText = darkSidebar ? '#f8fafc' : '#1f0728';
-  const sidebarMuted = darkSidebar ? '#cbd5e1' : '#64748b';
-  const sidebarBorder = darkSidebar ? 'rgba(255,255,255,0.1)' : '#f1e4f3';
+  // Dynamic Sidebar Theme aligned with Kashi Royal Indigo & Gold
+  const sidebarBg = !darkSidebar ? '#ffffff' : tab === 'plotting' ? '#0f291e' : '#14532D';
+  const sidebarText = darkSidebar ? '#f8fafc' : '#1F2937';
+  const sidebarMuted = darkSidebar ? '#d6cde0' : '#6B7280';
+  const sidebarBorder = darkSidebar ? 'rgba(255,255,255,0.1)' : '#E5E7EB';
 
   const verticalsSummary = [
     {
@@ -275,7 +313,7 @@ export function AdminDashboardClient() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#fffdfa', color: '#1f0728', display: 'flex' }}>
+    <div style={{ minHeight: '100vh', background: '#F8FAFC', color: '#1F2937', display: 'flex' }}>
       {drawerOpen && (
         <div
           onClick={() => setDrawerOpen(false)}
@@ -303,22 +341,20 @@ export function AdminDashboardClient() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div
                 style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '11px',
-                  background: 'linear-gradient(135deg, #c9820f 0%, #f5b041 100%)',
+                  background: '#ffffff',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '10px',
+                  padding: '4px 6px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#1e022d',
-                  fontWeight: 900,
                 }}
               >
-                <Crown size={19} />
+                <img src="/kashi-logo.png" alt="Kashi" style={{ height: '26px', width: 'auto', objectFit: 'contain' }} />
               </div>
               <div>
                 <div style={{ fontSize: '13.5px', fontWeight: 900 }}>Kashi Enterprise</div>
-                <div style={{ fontSize: '10px', color: darkSidebar ? '#f5b041' : '#831843', fontWeight: 800 }}>OWNER ADMIN CONSOLE</div>
+                <div style={{ fontSize: '10px', color: darkSidebar ? '#16A34A' : '#16A34A', fontWeight: 800 }}>OWNER ADMIN CONSOLE</div>
               </div>
             </div>
             <button
@@ -395,7 +431,7 @@ export function AdminDashboardClient() {
                               borderRadius: '8px',
                               border: 'none',
                               background: active
-                                ? 'linear-gradient(90deg, #831843 0%, #c9820f 100%)'
+                                ? 'linear-gradient(90deg, #15803D 0%, #15803D 100%)'
                                 : 'transparent',
                               color: active ? '#ffffff' : sidebarMuted,
                               fontSize: '12px',
@@ -420,7 +456,7 @@ export function AdminDashboardClient() {
         <div style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '12.5px', fontWeight: 800 }}>{user?.name || 'Master Admin'}</div>
-            <div style={{ fontSize: '10.5px', color: darkSidebar ? '#f5b041' : '#831843', fontWeight: 700 }}>5 Verticals Active</div>
+            <div style={{ fontSize: '10.5px', color: darkSidebar ? '#16A34A' : '#831843', fontWeight: 700 }}>5 Verticals Active</div>
           </div>
           <button
             type="button"
@@ -442,7 +478,7 @@ export function AdminDashboardClient() {
         <header
           style={{
             background: '#ffffff',
-            borderBottom: '1px solid #f1e4f3',
+            borderBottom: '1px solid #E5E7EB',
             padding: '0.75rem clamp(1rem, 2.5vw, 1.5rem)',
             display: 'flex',
             alignItems: 'center',
@@ -458,12 +494,12 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setDrawerOpen(true)}
               className="show-on-tablet-down-inline"
-              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #f1e4f3', background: '#fdf4ff', color: '#3a034e', cursor: 'pointer' }}
+              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#ECFDF5', color: '#15803D', cursor: 'pointer' }}
             >
               <Menu size={18} />
             </button>
             <div>
-              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 2vw, 1.25rem)', fontWeight: 900, color: '#1f0728', textTransform: 'capitalize' }}>
+              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 2vw, 1.25rem)', fontWeight: 900, color: '#1F2937', textTransform: 'capitalize' }}>
                 {tab === 'overview' ? 'Enterprise Cockpit Overview' : `${tab} Management`}
               </h1>
             </div>
@@ -474,7 +510,7 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setDarkSidebar((p) => !p)}
               title="Toggle Sidebar Theme"
-              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #f1e4f3', background: '#fffdfa', color: '#3a034e', cursor: 'pointer' }}
+              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#F8FAFC', color: '#15803D', cursor: 'pointer' }}
             >
               {darkSidebar ? <Sun size={16} /> : <Moon size={16} />}
             </button>
@@ -482,19 +518,19 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setBellOpen((p) => !p)}
               title="Pending Inquiries"
-              style={{ position: 'relative', padding: '7px 10px', borderRadius: '9px', border: '1px solid #f1e4f3', background: '#fdf4ff', color: '#3a034e', cursor: 'pointer' }}
+              style={{ position: 'relative', padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#ECFDF5', color: '#15803D', cursor: 'pointer' }}
             >
               <Bell size={16} />
               {inquiries.length > 0 && (
-                <span style={{ position: 'absolute', top: '-4px', right: '-4px', background: '#be185d', color: '#fff', borderRadius: '999px', fontSize: '9px', fontWeight: 800, padding: '1px 5px' }}>
+                <span style={{ position: 'absolute', top: '-4px', right: '-4px', background: '#16A34A', color: '#fff', borderRadius: '999px', fontSize: '9px', fontWeight: 800, padding: '1px 5px' }}>
                   {inquiries.length}
                 </span>
               )}
             </button>
 
             {bellOpen && (
-              <div style={{ position: 'absolute', right: 0, top: '44px', width: '280px', background: '#fff', border: '1px solid #f1e4f3', borderRadius: '14px', boxShadow: '0 16px 40px rgba(30,2,45,0.16)', padding: '12px', zIndex: 50 }}>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#3a034e', marginBottom: '8px' }}>
+              <div style={{ position: 'absolute', right: 0, top: '44px', width: '280px', background: '#fff', border: '1px solid #E5E7EB', borderRadius: '14px', boxShadow: '0 16px 40px rgba(30,2,45,0.16)', padding: '12px', zIndex: 50 }}>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: '#15803D', marginBottom: '8px' }}>
                   Recent Inquiries ({inquiries.length})
                 </div>
                 {inquiries.length === 0 ? (
@@ -526,10 +562,10 @@ export function AdminDashboardClient() {
                 {[
                   { label: 'Total Customers', value: overview?.stats?.customersCount ?? customers.length, color: '#831843', bg: '#fdf2f8' },
                   { label: 'Appointments Today', value: overview?.stats?.appointmentsToday ?? appointments.length, color: '#a55908', bg: '#fffbeb' },
-                  { label: 'Active Staff', value: overview?.stats?.staffCount ?? 4, color: '#3a034e', bg: '#fdf4ff' },
+                  { label: 'Active Staff', value: overview?.stats?.staffCount ?? 4, color: '#15803D', bg: '#fdf4ff' },
                   { label: 'Total Revenue', value: `₹${Number(overview?.stats?.totalRevenue || 0).toLocaleString('en-IN')}`, color: '#15803d', bg: '#ecfdf5' },
                 ].map((k) => (
-                  <div key={k.label} style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '14px', padding: '16px', boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)' }}>
+                  <div key={k.label} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '14px', padding: '16px', boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)' }}>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{k.label}</span>
                     <div style={{ marginTop: '4px', fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: 900, color: k.color }}>
                       {k.value}
@@ -539,14 +575,14 @@ export function AdminDashboardClient() {
               </div>
 
               {/* Birthday Spotlight Card */}
-              <div style={{ background: 'linear-gradient(135deg, #faf5ff 0%, #fdf4ff 100%)', border: '1px solid #e9d5ff', borderRadius: '14px', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ background: 'linear-gradient(135deg, #faf5ff 0%, #fdf4ff 100%)', border: '1px solid #BBF7D0', borderRadius: '14px', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Cake size={20} color="#831843" />
                   <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#3a034e' }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#15803D' }}>
                       Master Cockpit Birthday &amp; Team Celebrations
                     </div>
-                    <div style={{ fontSize: '12px', color: '#6b5b76' }}>
+                    <div style={{ fontSize: '12px', color: '#6B7280' }}>
                       Priya Sharma &amp; Aman Verma upcoming December celebrations in team roster
                     </div>
                   </div>
@@ -557,7 +593,7 @@ export function AdminDashboardClient() {
               </div>
 
               {/* 5 Business Dashboard Summary Cards */}
-              <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '1.35rem', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '1.35rem', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                   <div>
                     <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#e0e7ff', color: '#4338ca', textTransform: 'uppercase' }}>
@@ -610,209 +646,288 @@ export function AdminDashboardClient() {
             </>
           )}
 
+          {tab === 'team' && (
+            <AdminStaffInquiriesPanel
+              staffList={staffList}
+              inquiries={inquiries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+
           {tab === 'appointments' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900 }}>Queue &amp; Appointments ({appointments.length})</h2>
-              {appointments.map((ap) => (
-                <div key={ap.id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '12px', borderRadius: '12px', border: '1px solid #f1e4f3', background: '#fffdfa' }}>
-                  <div>
-                    <span style={{ padding: '2px 8px', borderRadius: '6px', background: '#fdf4ff', color: '#831843', fontSize: '11px', fontWeight: 800 }}>{ap.tokenDisplay || ap.appointmentNumber}</span>
-                    <strong style={{ marginLeft: '8px', fontSize: '13.5px' }}>{ap.customer?.name} ({ap.customer?.phone})</strong>
-                    <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '3px' }}>{ap.date} • {ap.scheduledStartTime} • {ap.status}</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {(['confirm', 'check-in', 'start', 'complete', 'cancel'] as const).map((action) => (
-                      <button
-                        key={action}
-                        type="button"
-                        onClick={async () => {
-                          await adminService.transitionAppt(ap.id, action);
-                          setMsg(`Appointment ${action} updated`);
-                          loadAll();
-                        }}
-                        style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff', fontWeight: 700, fontSize: '11px', textTransform: 'capitalize', cursor: 'pointer' }}
-                      >
-                        {action}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ModernDataList
+              title="Queue & Salon Appointments"
+              subtitle="13-stage live token tracking with instant action triggers"
+              rows={appointments}
+              getRowId={(ap) => ap.id}
+              searchKeys={(ap) => `${ap.tokenDisplay || ''} ${ap.appointmentNumber || ''} ${ap.customer?.name || ''} ${ap.customer?.phone || ''}`}
+              filterOptions={[
+                { value: 'pending', label: 'Pending' },
+                { value: 'confirmed', label: 'Confirmed' },
+                { value: 'checked_in', label: 'Checked In' },
+                { value: 'working', label: 'In Service' },
+                { value: 'completed', label: 'Completed' },
+              ]}
+              getFilterValue={(ap) => ap.status || 'pending'}
+              columns={[
+                {
+                  key: 'token',
+                  label: 'Token & Guest',
+                  render: (ap) => (
+                    <div>
+                      <span className="mono-num rounded-md bg-[#15803D] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                        {ap.tokenDisplay || ap.appointmentNumber}
+                      </span>
+                      <p className="mt-1 font-bold text-[#1F2937]">{ap.customer?.name} ({ap.customer?.phone})</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'slot',
+                  label: 'Date & Status',
+                  render: (ap) => (
+                    <div>
+                      <p className="font-semibold text-[#1F2937]">{ap.date} • {ap.scheduledStartTime}</p>
+                      <span className="rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#14532D]">
+                        {ap.status}
+                      </span>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'actions',
+                  label: 'Queue Actions',
+                  align: 'right',
+                  render: (ap) => (
+                    <div className="inline-flex flex-wrap justify-end gap-1">
+                      {(['confirm', 'check-in', 'start', 'complete', 'cancel'] as const).map((action) => (
+                        <button
+                          key={action}
+                          type="button"
+                          onClick={async () => {
+                            await adminService.transitionAppt(ap.id, action);
+                            setMsg(`Appointment ${action} updated`);
+                            loadAll();
+                          }}
+                          className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[10.5px] font-bold capitalize text-[#15803D] hover:bg-[#ECFDF5] cursor-pointer"
+                        >
+                          {action}
+                        </button>
+                      ))}
+                    </div>
+                  ),
+                },
+              ]}
+            />
           )}
 
           {tab === 'customers' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await adminService.createCustomer(newCustomer);
-                  setNewCustomer({ name: '', phone: '', email: '' });
-                  setMsg('Customer created!');
-                  loadAll();
-                }}
-                style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', height: 'fit-content' }}
-              >
-                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Plus size={15} color="#831843" /> Add Customer
-                </h3>
-                <input required placeholder="Name" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <input required placeholder="Phone" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <input placeholder="Email" value={newCustomer.email} onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#3a034e', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>Save Customer</button>
-              </form>
-              <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
-                {customers.map((c) => (
-                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
-                    <div>
-                      <strong>{c.name}</strong>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>{c.phone} • {c.email}</div>
-                    </div>
-                    <strong style={{ color: '#831843' }}>₹{Number(c.totalSpend || 0)}</strong>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <>
+              <ModernDataList
+                title="Customers CRM Directory"
+                subtitle="Searchable indexed customer database with loyalty spend"
+                rows={customers}
+                getRowId={(c) => c.id}
+                searchKeys={(c) => `${c.name} ${c.phone} ${c.email || ''}`}
+                headerRight={
+                  <button type="button" onClick={() => setCustomerModalOpen(true)} className="kashi-btn-primary inline-flex items-center gap-1.5 border-0 px-3.5 py-2 text-xs cursor-pointer">
+                    <Plus size={14} /> Add Customer
+                  </button>
+                }
+                columns={[
+                  {
+                    key: 'name',
+                    label: 'Customer',
+                    sortValue: (c) => c.name,
+                    render: (c) => (
+                      <div>
+                        <p className="font-bold text-[#1F2937]">{c.name}</p>
+                        <p className="text-[11px] text-[#6B7280]">{c.email || 'No email'}</p>
+                      </div>
+                    ),
+                  },
+                  { key: 'phone', label: 'Phone', render: (c) => <span className="mono-num font-semibold text-[#1F2937]">{c.phone}</span> },
+                  { key: 'visits', label: 'Visits', align: 'center', sortValue: (c) => Number(c.totalVisits || 0), render: (c) => <span className="mono-num font-bold text-[#15803D]">{c.totalVisits || 0}</span> },
+                  { key: 'spend', label: 'Total Spend', align: 'right', sortValue: (c) => Number(c.totalSpend || 0), render: (c) => <span className="mono-num font-extrabold text-emerald-700">₹{Number(c.totalSpend || 0).toLocaleString('en-IN')}</span> },
+                ]}
+              />
+              <ModernModal open={customerModalOpen} onClose={() => setCustomerModalOpen(false)} title="Add Customer" subtitle="Register a new client into Kashi CRM">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await adminService.createCustomer(newCustomer);
+                    setNewCustomer({ name: '', phone: '', email: '' });
+                    setCustomerModalOpen(false);
+                    setMsg('Customer created!');
+                    loadAll();
+                  }}
+                  className="space-y-3"
+                >
+                  <input required placeholder="Full Name" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+                  <input required placeholder="Phone Number" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+                  <input type="email" placeholder="Email (Optional)" value={newCustomer.email} onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+                  <button type="submit" className="kashi-btn-primary w-full border-0 py-2.5 text-xs cursor-pointer">Save Customer</button>
+                </form>
+              </ModernModal>
+            </>
           )}
 
           {tab === 'services' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await adminService.createService({ name: newService.name, price: Number(newService.price), discountPrice: Number(newService.price), durationMinutes: Number(newService.durationMinutes) });
-                  setNewService({ name: '', price: '', durationMinutes: '45' });
-                  setMsg('Service created!');
-                  loadAll();
-                }}
-                style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', height: 'fit-content' }}
-              >
-                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900 }}>Add Salon Service</h3>
-                <input required placeholder="Service Name" value={newService.name} onChange={(e) => setNewService({ ...newService, name: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <input required type="number" placeholder="Price ₹" value={newService.price} onChange={(e) => setNewService({ ...newService, price: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#3a034e', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>Save Service</button>
-              </form>
-              <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
-                {services.map((s) => (
-                  <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
-                    <div>
-                      <strong>{s.name}</strong>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>{s.durationMinutes} min • ₹{Number(s.discountPrice || s.price)}</div>
-                    </div>
-                    <button type="button" onClick={async () => { await adminService.deleteService(s.id); loadAll(); }} style={{ background: 'none', border: 'none', color: '#be185d', cursor: 'pointer' }}><Trash2 size={15} /></button>
+            <>
+              <ModernDataList
+                title="Golden Beauty Services Catalog"
+                rows={services}
+                getRowId={(s) => s.id}
+                searchKeys={(s) => `${s.name} ${s.category?.name || ''}`}
+                headerRight={
+                  <button type="button" onClick={() => setServiceModalOpen(true)} className="kashi-btn-primary inline-flex items-center gap-1.5 border-0 px-3.5 py-2 text-xs cursor-pointer">
+                    <Plus size={14} /> Add Service
+                  </button>
+                }
+                columns={[
+                  { key: 'name', label: 'Service', sortValue: (s) => s.name, render: (s) => <span className="font-bold text-[#1F2937]">{s.name}</span> },
+                  { key: 'dur', label: 'Duration', align: 'center', render: (s) => <span className="text-[#6B7280]">{s.durationMinutes} min</span> },
+                  { key: 'price', label: 'Price', align: 'right', sortValue: (s) => Number(s.discountPrice || s.price), render: (s) => <span className="mono-num font-extrabold text-[#15803D]">₹{Number(s.discountPrice || s.price).toLocaleString('en-IN')}</span> },
+                  {
+                    key: 'del',
+                    label: 'Remove',
+                    align: 'right',
+                    render: (s) => (
+                      <button type="button" onClick={async () => { await adminService.deleteService(s.id); loadAll(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                    ),
+                  },
+                ]}
+              />
+              <ModernModal open={serviceModalOpen} onClose={() => setServiceModalOpen(false)} title="Add Salon Service">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await adminService.createService({ name: newService.name, price: Number(newService.price), discountPrice: Number(newService.price), durationMinutes: Number(newService.durationMinutes) });
+                    setNewService({ name: '', price: '', durationMinutes: '45' });
+                    setServiceModalOpen(false);
+                    setMsg('Service created!');
+                    loadAll();
+                  }}
+                  className="space-y-3"
+                >
+                  <input required placeholder="Service Name" value={newService.name} onChange={(e) => setNewService({ ...newService, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input required type="number" placeholder="Price ₹" value={newService.price} onChange={(e) => setNewService({ ...newService, price: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+                    <input required type="number" placeholder="Duration (min)" value={newService.durationMinutes} onChange={(e) => setNewService({ ...newService, durationMinutes: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
                   </div>
-                ))}
-              </div>
-            </div>
+                  <button type="submit" className="kashi-btn-primary w-full border-0 py-2.5 text-xs cursor-pointer">Save Service</button>
+                </form>
+              </ModernModal>
+            </>
           )}
 
           {tab === 'products' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
-              <h3 style={{ margin: '0 0 6px', fontSize: '14.5px', fontWeight: 900 }}>Salon Products ({products.length})</h3>
-              {products.map((p) => (
-                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
-                  <strong>{p.name} ({p.brand})</strong>
-                  <span>Qty: {p.stockQuantity} • <strong style={{ color: '#831843' }}>₹{Number(p.sellingPrice)}</strong></span>
-                </div>
-              ))}
-            </div>
+            <AdminProductsPosPanel
+              products={products}
+              customers={customers}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'bills' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
-              <h3 style={{ margin: '0 0 6px', fontSize: '14.5px', fontWeight: 900 }}>POS Invoices ({bills.length})</h3>
-              {bills.map((b) => (
-                <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
-                  <div><strong>{b.billNumber} • {b.customerName}</strong><div style={{ fontSize: '11px', color: '#64748b' }}>{b.paymentMethod} • {b.paymentStatus}</div></div>
-                  <div style={{ textAlign: 'right' }}><strong style={{ color: '#15803d' }}>Paid ₹{Number(b.paidAmount)}</strong><div style={{ fontSize: '11px', color: '#be185d' }}>Bal ₹{Number(b.balanceAmount)}</div></div>
-                </div>
-              ))}
-            </div>
+            <ModernDataList
+              title="POS Invoices & Billing Ledger"
+              subtitle="Service & retail product bills with instant filter"
+              rows={bills}
+              getRowId={(b) => b.id}
+              searchKeys={(b) => `${b.billNumber} ${b.customerName} ${b.billType} ${b.paymentMethod}`}
+              filterOptions={[
+                { value: 'SERVICE', label: 'Salon Service' },
+                { value: 'PRODUCT', label: 'Retail Product' },
+              ]}
+              getFilterValue={(b) => b.billType || 'SERVICE'}
+              columns={[
+                { key: 'no', label: 'Invoice #', render: (b) => <span className="mono-num font-extrabold text-[#15803D]">{b.billNumber}</span> },
+                { key: 'cust', label: 'Customer', render: (b) => <span className="font-bold text-[#1F2937]">{b.customerName}</span> },
+                { key: 'meta', label: 'Type & Mode', render: (b) => <span className="text-[11px] text-[#6B7280]">{b.billType} • {b.paymentMethod} • {b.paymentStatus}</span> },
+                {
+                  key: 'amt',
+                  label: 'Paid / Balance',
+                  align: 'right',
+                  sortValue: (b) => Number(b.paidAmount || 0),
+                  render: (b) => (
+                    <div className="text-right">
+                      <span className="mono-num font-extrabold text-emerald-700">₹{Number(b.paidAmount).toLocaleString('en-IN')}</span>
+                      {Number(b.balanceAmount) > 0 && <div className="text-[10.5px] font-bold text-rose-600">Bal ₹{Number(b.balanceAmount)}</div>}
+                    </div>
+                  ),
+                },
+              ]}
+            />
           )}
 
           {tab === 'students' && (
-            <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
-              <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900 }}>Academy Students &amp; Tech Interns ({students.length})</h3>
-              {students.map((st) => (
-                <div key={st.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', borderRadius: '10px', border: '1px solid #f1e4f3' }}>
-                  <div>
-                    <span style={{ padding: '2px 7px', borderRadius: '5px', background: '#fdf4ff', color: '#3a034e', fontSize: '10px', fontWeight: 800, marginRight: '6px' }}>{st.vertical}</span>
-                    <strong>{st.name}</strong>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>{st.course} • {st.phone}</div>
-                  </div>
-                  <strong style={{ color: '#15803d' }}>Paid ₹{Number(st.paidAmount || 0)}</strong>
-                </div>
-              ))}
-            </div>
+            <AdminStudentsPlansPanel
+              students={students}
+              plans={parlourPlans}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'events' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
-              <form onSubmit={handleEventBook} style={{ background: '#ffffff', border: '1px solid #fde68a', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', height: 'fit-content' }}>
-                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900 }}>Book Event &amp; Advance Bill</h3>
-                <input required placeholder="Customer Name" value={eventBookForm.customerName} onChange={(e) => setEventBookForm({ ...eventBookForm, customerName: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <input required placeholder="Phone" value={eventBookForm.customerPhone} onChange={(e) => setEventBookForm({ ...eventBookForm, customerPhone: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <select required value={eventBookForm.catalogItemId} onChange={(e) => setEventBookForm({ ...eventBookForm, catalogItemId: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }}>
-                  <option value="">Select Service / Combo Package</option>
-                  {eventCatalog.map((ev) => (<option key={ev.id} value={ev.id}>[{ev.itemType}] {ev.name} — ₹{Number(ev.finalPrice)}</option>))}
-                </select>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  <input required type="date" value={eventBookForm.eventDate} onChange={(e) => setEventBookForm({ ...eventBookForm, eventDate: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                  <select value={eventBookForm.paymentMode} onChange={(e) => setEventBookForm({ ...eventBookForm, paymentMode: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }}>
-                    <option value="UPI">UPI</option>
-                    <option value="CASH">Cash</option>
-                    <option value="BANK">Bank Transfer</option>
-                  </select>
-                </div>
-                <input required type="number" placeholder="Advance Paid ₹" value={eventBookForm.advancePaid} onChange={(e) => setEventBookForm({ ...eventBookForm, advancePaid: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#c9820f', color: '#1e022d', fontWeight: 900, fontSize: '12.5px', cursor: 'pointer' }}>Book Event &amp; Record Bill</button>
-              </form>
-              <div style={{ background: '#ffffff', border: '1px solid #f1e4f3', borderRadius: '16px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
-                <h3 style={{ margin: '0 0 6px', fontSize: '14.5px', fontWeight: 900 }}>Event Bookings &amp; Balance History ({eventBookings.length})</h3>
-                {eventBookings.map((eb) => (
-                  <div key={eb.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', borderRadius: '10px', border: '1px solid #fde68a', background: '#fffbeb' }}>
-                    <div><strong>{eb.bookingNumber} • {eb.customerName}</strong><div style={{ fontSize: '11px', color: '#64748b' }}>{eb.itemName} • {eb.eventDate}</div></div>
-                    <div style={{ textAlign: 'right' }}><strong style={{ color: '#15803d' }}>Adv ₹{Number(eb.advancePaid)} ({eb.paymentMode})</strong><div style={{ fontSize: '11px', color: '#be185d', fontWeight: 800 }}>Bal ₹{Number(eb.balanceAmount)}</div></div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AdminEventsPanel
+              eventCatalog={eventCatalog}
+              eventBookings={eventBookings}
+              productions={eventProductions}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'plotting' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {colonies.map((c) => (
-                <div key={c.id} style={{ background: '#ffffff', border: '1px solid #a7f3d0', borderRadius: '14px', padding: '16px', fontSize: '13px' }}>
-                  <strong style={{ fontSize: '15px', color: '#065f46' }}>{c.name}</strong> — {c.location}
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Plots loaded: {c.plots?.length || 0} • Available: {c.availablePlots}</div>
-                </div>
-              ))}
-            </div>
+            <AdminPlottingPanel
+              colonies={colonies}
+              plotBookings={plotBookings}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'rent' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {floors.map((f) => (
-                <div key={f.id} style={{ background: '#ffffff', border: '1px solid #bae6fd', borderRadius: '14px', padding: '16px', fontSize: '13px' }}>
-                  <strong style={{ fontSize: '15px', color: '#0369a1' }}>{f.name} ({f.code})</strong>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Commercial Units: {f.halls?.length || 0}</div>
-                </div>
-              ))}
-            </div>
+            <AdminRentMeterPanel
+              floors={floors}
+              leases={leases}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'software' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {projects.map((p) => (
-                <div key={p.id} style={{ background: '#ffffff', border: '1px solid #c7d2fe', borderRadius: '14px', padding: '16px', fontSize: '13px' }}>
-                  <strong style={{ fontSize: '15px', color: '#3730a3' }}>{p.name}</strong>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>{p.description}</div>
-                </div>
-              ))}
-            </div>
+            <AdminSoftwareCoursesPanel
+              projects={projects}
+              softwareInquiries={softwareInquiries}
+              courses={courses}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
         </div>
       </div>
+
+      <MobileBottomNav
+        items={[
+          { id: 'overview', label: 'Home', icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
+          {
+            id: 'appointments',
+            label: 'Queue',
+            icon: Calendar,
+            active: tab === 'appointments',
+            onClick: () => setTab('appointments'),
+            badge: appointments.length || undefined,
+          },
+          { id: 'customers', label: 'Clients', icon: Users, active: tab === 'customers', onClick: () => setTab('customers') },
+          { id: 'bills', label: 'Bills', icon: Receipt, active: tab === 'bills', onClick: () => setTab('bills') },
+          { id: 'more', label: 'Menu', icon: Menu, active: drawerOpen, onClick: () => setDrawerOpen(true) },
+        ]}
+      />
     </div>
   );
 }

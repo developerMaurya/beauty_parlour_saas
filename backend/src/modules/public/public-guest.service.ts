@@ -180,6 +180,56 @@ export class PublicGuestService {
     };
   }
 
+  async trackAppointment(tenantId: string, query: string) {
+    const q = String(query || '').trim();
+    if (!q) return { matches: [], currentServing: null, waitingCount: 0 };
+
+    const today = new Date().toISOString().split('T')[0];
+    const [matches, todayQueue] = await Promise.all([
+      this.prisma.appointment.findMany({
+        where: {
+          tenantId,
+          OR: [
+            { tokenDisplay: { contains: q, mode: 'insensitive' } },
+            { appointmentNumber: { contains: q, mode: 'insensitive' } },
+            { customer: { phone: { contains: q } } },
+            { customer: { name: { contains: q, mode: 'insensitive' } } },
+          ],
+        },
+        include: {
+          customer: { select: { id: true, name: true, phone: true } },
+          staff: { select: { id: true, name: true, designation: true } },
+          branch: { select: { id: true, name: true } },
+        },
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        take: 15,
+      }),
+      this.prisma.appointment.findMany({
+        where: { tenantId, date: today, status: { notIn: ['cancelled', 'no_show'] } },
+        orderBy: [{ tokenNumber: 'asc' }, { scheduledStartTime: 'asc' }],
+      }),
+    ]);
+
+    const currentServing =
+      todayQueue.find((a) => a.queueStatus === 'IN_SERVICE' || a.status === 'working') ||
+      todayQueue.find((a) => a.queueStatus === 'CALLED') ||
+      null;
+    const waitingCount = todayQueue.filter((a) => a.queueStatus === 'WAITING').length;
+
+    return {
+      matches: matches.map((m) => ({
+        ...m,
+        _id: m.id,
+        waitingAhead:
+          m.date === today && m.queueStatus === 'WAITING'
+            ? todayQueue.filter((x) => x.queueStatus === 'WAITING' && (x.tokenNumber || 999) < (m.tokenNumber || 999)).length
+            : 0,
+      })),
+      currentServing: currentServing ? currentServing.tokenDisplay || `T-${currentServing.tokenNumber}` : null,
+      waitingCount,
+    };
+  }
+
   async createBooking(tenantId: string, body: Record<string, any>) {
     const branch = body.branchId
       ? await this.prisma.branch.findUnique({ where: { id: body.branchId } })

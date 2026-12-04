@@ -237,11 +237,17 @@ export class PublicGuestController {
     return { success: true, message: 'Booking confirmed', data: appt };
   }
 
-  // ── Live Parlour Queue & Beauty Parlour Overview ─────────────────────────
+  // ── Live Parlour Queue & Track Booking ───────────────────────────────────
   @Public()
   @Get(['public/live-queue', 'parlour-queue', 'parlour-queue/live'])
   async getLiveQueue(@CurrentTenantId() tenantId: string, @Query('date') date?: string) {
     return { success: true, data: await this.service.getLiveQueue(tenantId, date) };
+  }
+
+  @Public()
+  @Get(['public/track', 'public/appointments/track'])
+  async trackAppointment(@CurrentTenantId() tenantId: string, @Query('q') q?: string) {
+    return { success: true, data: await this.service.trackAppointment(tenantId, q || '') };
   }
 
   @Patch(['parlour-queue/:id/status', 'parlour-queue/:id'])

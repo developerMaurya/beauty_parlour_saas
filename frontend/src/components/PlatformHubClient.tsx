@@ -4,22 +4,23 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Scissors,
-  PartyPopper,
-  Compass,
-  Key,
-  Code2,
-  CheckCircle2,
-  ArrowRight,
-  Phone,
-  MapPin,
-  Mail,
-  Send,
-  Sparkles,
-  UserCheck,
   Calendar,
+  Compass,
+  Home,
+  Wrench,
+  ArrowRight,
+  Star,
+  PlayCircle,
+  ShieldCheck,
+  Headphones,
+  Zap,
+  Tv,
+  Phone,
+  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
-import { useAuth } from '@/components/Providers';
+import { ModernModal } from '@/components/shell/ModernModal';
 
 interface PlatformHubProps {
   servicesCount: number;
@@ -27,313 +28,377 @@ interface PlatformHubProps {
 }
 
 export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubProps) {
-  const { user, openCustomerAuthModal } = useAuth();
-  const [inquiryForm, setInquiryForm] = useState({
-    name: '',
-    phone: '',
-    serviceType: 'parlour',
-    preferredDate: '',
-    message: '',
-  });
-  const [inquirySent, setInquirySent] = useState(false);
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [trackInput, setTrackInput] = useState('');
+  const [trackData, setTrackData] = useState<{ matches: any[]; currentServing: string | null } | null>(null);
+  const [tracking, setTracking] = useState(false);
 
-  const businessCards = [
+  async function handleQuickTrack(e: React.FormEvent) {
+    e.preventDefault();
+    if (!trackInput.trim()) return;
+    setTracking(true);
+    try {
+      const res = await publicService.trackBooking(trackInput.trim());
+      setTrackData({
+        matches: res.data?.matches || [],
+        currentServing: res.data?.currentServing || null,
+      });
+    } finally {
+      setTracking(false);
+    }
+  }
+
+  // Strictly the 5 core Kashi Service verticals (no Wellness & Spa)
+  const serviceCards = [
     {
       id: 'BEAUTY',
-      name: 'Golden Beauty Parlour & Salon',
-      category: 'Luxury Salon & Beauty Academy',
-      tagline: 'Bridal makeovers, hair styling, skin aesthetics & doorstep home treatments.',
+      tag: 'Salon & Bridal',
+      title: 'Beauty Parlour',
+      subtitle: 'Bridal artistry, hair treatments, skin care & instant studio bookings.',
+      href: '/golden-beauty',
       icon: Scissors,
-      color: '#db2777',
-      bgLight: '#fdf2f8',
-      borderSoft: '#fbcfe8',
-      route: '/golden-beauty',
-      badge: `Open Now • ${servicesCount} Services`,
-      spanClass: 'lg:col-span-2',
-      features: [
-        'Bridal & Pre-Bridal Luxury Makeovers',
-        'Advanced Hair Spa, Styling & Keratin Treatment',
-        `Skin Aesthetics, Facials & ${packagesCount || 3} Bridal Combos`,
-        'Certified Beauty Training Academy Courses',
-        'Verified Doorstep Home Services',
-      ],
     },
     {
       id: 'EVENTS',
-      name: 'Jay Gurudev Event & Management',
-      category: 'Aadiyogi Stage Decor & Royal Weddings',
-      tagline:
-        'Aadiyogi Theme Stage + Royal Bridal Entry + Dry Ice & Cold Pyro in one grand turnkey combo.',
-      icon: PartyPopper,
-      color: '#d97706',
-      bgLight: '#fffbeb',
-      borderSoft: '#fde68a',
-      route: '/events',
-      badge: 'Wedding Special',
-      spanClass: 'lg:col-span-2',
-      features: [
-        'Aadiyogi Theme Stage (Mahadev + Nandi + Trishul)',
-        '15-Ft Illuminated Flower Arch Bridal Entry',
-        'Heavy Dry Ice Fog & Cold Pyro Entry Crackers',
-        'Fresh Floral & Luxury Lawn Decorations',
-        'Direct Booking: +91 76519 72973 (Sarnath, Varanasi)',
-      ],
+      tag: 'Turnkey Events',
+      title: 'Event Decoration',
+      subtitle: 'Royal floral stages, bridal entries & complete wedding productions.',
+      href: '/events',
+      icon: Calendar,
     },
     {
       id: 'PLOTTING',
-      name: 'Real Estate Plotting & Colonies',
-      category: 'Residential Townships & Plots',
-      tagline:
-        'Prime residential plots, wide pitch roads, transparent registry & flexible monthly EMI plans.',
+      tag: 'VDA Approved',
+      title: 'Plotting & Lands',
+      subtitle: 'Gated freehold residential colonies with immediate registry & EMIs.',
+      href: '/plotting',
       icon: Compass,
-      color: '#059669',
-      bgLight: '#ecfdf5',
-      borderSoft: '#a7f3d0',
-      route: '/plotting',
-      badge: 'RERA Verified',
-      spanClass: 'lg:col-span-2',
-      features: [
-        'VDA Approved Freehold Residential Plots',
-        '40 Ft & 30 Ft Wide Blacktop / RCC Roads',
-        'Immediate Registry & Dakhil-Kharij Clarity',
-        'Instant Plot Hold & Transparent EMI Plans',
-      ],
     },
     {
       id: 'RENT',
-      name: 'Office & Commercial Rent',
-      category: 'Showrooms, IT Suites & Leasing',
-      tagline:
-        'Glass-facade retail showrooms, fiber-ready IT floors & digital electricity sub-meter billing.',
-      icon: Key,
-      color: '#0284c7',
-      bgLight: '#f0f9ff',
-      borderSoft: '#bae6fd',
-      route: '/rent',
-      badge: 'Commercial Leasing',
-      spanClass: 'lg:col-span-3',
-      features: [
-        'Highway-Facing Commercial Showrooms & Godams',
-        'Dual-Fiber Co-Working & Private IT Office Cabins',
-        'Automated Digital Sub-Meter Electricity Unit Billing',
-        '24x7 Power Backup, Lift Access & Parking',
-      ],
+      tag: 'Commercial Spaces',
+      title: 'Rent Service',
+      subtitle: 'Prime showrooms, IT offices, halls & digital sub-meter billing.',
+      href: '/rent',
+      icon: Home,
     },
     {
       id: 'SOFTWARE',
-      name: 'RB Software & Tech Hub',
-      category: 'Custom SaaS, Apps & Tech Academy',
-      tagline:
-        'Enterprise cloud SaaS systems, mobile apps & 6-month live production industrial internships.',
-      icon: Code2,
-      color: '#4f46e5',
-      bgLight: '#eef2ff',
-      borderSoft: '#c7d2fe',
-      route: '/software',
-      badge: 'Live Production',
-      spanClass: 'lg:col-span-3',
-      features: [
-        'Custom SaaS Web & Cross-Platform Mobile Engineering',
-        'Scalable PostgreSQL & Cloud Backend Architecture',
-        '6-Month Live Project Industrial Training & Internships',
-        'Dedicated Mentorship & Verified Certificates',
-      ],
+      tag: 'Enterprise Tech',
+      title: 'Software Service',
+      subtitle: 'Custom SaaS, cloud APIs, mobile apps & IT internship programs.',
+      href: '/software',
+      icon: Wrench,
     },
   ];
 
-  async function handleInquirySubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!inquiryForm.name.trim() || !inquiryForm.phone.trim()) return;
-    await publicService
-      .createInquiry({
-        customerName: inquiryForm.name.trim(),
-        customerPhone: inquiryForm.phone.trim(),
-        serviceType: inquiryForm.serviceType,
-        serviceName:
-          businessCards.find((b) => b.id.toLowerCase() === inquiryForm.serviceType)?.name ||
-          'Kashi Service Inquiry',
-        notes: inquiryForm.message.trim() || `Preferred date: ${inquiryForm.preferredDate}`,
-      })
-      .catch(() => undefined);
-    setInquirySent(true);
-    setInquiryForm({ name: '', phone: '', serviceType: 'parlour', preferredDate: '', message: '' });
-    setTimeout(() => setInquirySent(false), 4500);
-  }
+  const trustPillars = [
+    {
+      title: 'Trusted & Verified',
+      sub: 'Transparent records',
+      icon: ShieldCheck,
+    },
+    {
+      title: '24/7 Concierge',
+      sub: 'Dedicated support',
+      icon: Headphones,
+    },
+    {
+      title: 'Instant Booking',
+      sub: 'Live chair tokens',
+      icon: Zap,
+    },
+    {
+      title: 'Signature Quality',
+      sub: '15+ years legacy',
+      icon: Star,
+    },
+  ];
 
   return (
-    <div className="bg-[#fffdfa]">
-      {/* Sleek Compact Full-Width Brand Header Strip */}
-      <section className="border-b border-[#ede5f0] bg-gradient-to-r from-[#240333] via-[#560b47] to-[#9b5b0a] text-white">
-        <div className="kashi-container flex flex-col gap-4 py-7 sm:flex-row sm:items-center sm:justify-between sm:py-9">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
-              <Sparkles size={12} /> Kashi Service Ecosystem
-            </span>
-            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">
-              Our 5 Specialized Businesses &amp; Client Services
+    <div className="bg-white">
+      {/* High-Key Bright White Editorial Hero with Morning Kashi Ghats Architecture */}
+      <section className="relative overflow-hidden border-b border-slate-100 bg-white">
+        <img
+          src="/images/hero-kashi-white.jpg"
+          alt="Sunlit Kashi Ghats Heritage Architecture"
+          className="hidden md:block absolute inset-0 h-full w-full object-cover object-right"
+        />
+        {/* Clean White Left-to-Right Seamless Editorial Mask */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block absolute inset-0 bg-gradient-to-r from-white via-white/95 md:via-white/60 to-transparent"
+        />
+
+        <div className="kashi-container relative z-10 py-10 sm:py-16 lg:py-20">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#065F46]">
+              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+              <span>Varanasi&apos;s Premier Multi-Service House</span>
+            </div>
+
+            <h1 className="font-display mt-3.5 text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-slate-900 sm:text-5xl lg:text-[52px]">
+              Explore Our <span className="text-[#065F46]">Services</span>
+              <br className="hidden sm:block" /> &amp; Dedicated Portals
             </h1>
-            <p className="mt-1.5 text-sm text-white/85 sm:text-base">
-              Book bridal makeovers, grand wedding stages, approved plots, commercial offices, or custom software — all under one trusted name.
+
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-[15.5px]">
+              From luxury bridal salons and turnkey wedding productions to VDA-approved colonies, commercial floors &amp; enterprise software — engineered under one unified roof.
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <Link
-              href="/book"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f5b041] to-[#d97706] px-5 py-2.5 text-xs font-bold text-[#1e022d] shadow-md transition hover:brightness-105"
-            >
-              <Calendar size={15} /> Book Salon Slot
-            </Link>
-            {!user && (
+
+            {/* Clean Executive Two-CTA Hierarchy */}
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <Link
+                href="/book"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#065F46] px-6 py-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(6,95,70,0.45)] transition hover:bg-[#064E3B] no-underline"
+              >
+                <Calendar size={16} />
+                <span>Book Appointment</span>
+                <ArrowRight size={15} />
+              </Link>
+
               <button
                 type="button"
-                onClick={openCustomerAuthModal}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
+                onClick={() => setDemoModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-5 py-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs backdrop-blur-xs transition hover:border-[#065F46] hover:text-[#065F46] cursor-pointer"
               >
-                <UserCheck size={15} /> Customer Sign In / Register
+                <PlayCircle size={16} className="text-[#065F46]" />
+                <span>Track Queue &amp; Tour</span>
               </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Full-Width Balanced 5-Card Bento Grid (3 on top row, 2 wide balanced on bottom row) */}
-      <section className="kashi-container py-7 sm:py-9">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
-          {businessCards.map((b) => {
-            const Icon = b.icon;
-            return (
-              <div
-                key={b.id}
-                className={`${b.spanClass} flex flex-col justify-between rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg`}
-                style={{ borderColor: b.borderSoft }}
-              >
-                <div>
-                  <div className="mb-3.5 flex items-center justify-between gap-2">
-                    <div
-                      className="flex h-11 w-11 items-center justify-center rounded-xl"
-                      style={{ background: b.bgLight, color: b.color }}
-                    >
-                      <Icon size={22} />
-                    </div>
-                    <span
-                      className="rounded-full px-3 py-1 text-[11px] font-bold"
-                      style={{ background: b.bgLight, color: b.color }}
-                    >
-                      {b.badge}
-                    </span>
-                  </div>
-
-                  <h2 className="text-lg font-bold text-slate-900">{b.name}</h2>
-                  <p className="mt-0.5 text-xs font-semibold" style={{ color: b.color }}>
-                    {b.category}
-                  </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">{b.tagline}</p>
-
-                  <ul className="mt-4 space-y-1.5">
-                    {b.features.map((feat, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-[12.5px] text-slate-700">
-                        <CheckCircle2 size={14} color={b.color} className="mt-0.5 shrink-0" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5 border-t border-slate-100 pt-4">
-                  <Link
-                    href={b.route}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition hover:opacity-95"
-                    style={{ background: b.color }}
-                  >
-                    <span>Visit Website</span>
-                    <ArrowRight size={15} />
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Clean Direct Inquiry & Contact Strip */}
-      <section id="inquiry" className="kashi-container pb-10">
-        <div className="grid gap-6 rounded-2xl border border-[#ede5f0] bg-white p-5 sm:p-7 shadow-sm lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fdf4ff] px-3 py-1 text-[11px] font-bold text-[#3a034e]">
-              <Sparkles size={12} color="#c9820f" /> Instant Callback Desk
-            </span>
-            <h2 className="mt-2.5 text-xl font-bold text-slate-900 sm:text-2xl">
-              Connect With Kashi Service
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Share your inquiry for salon bookings, wedding decor packages, plot site visits, office spaces, or software consultations.
-            </p>
-            <div className="mt-5 space-y-2.5 text-xs sm:text-sm text-slate-700">
-              <p className="flex items-center gap-2.5 font-semibold">
-                <Phone size={15} className="text-[#831843]" /> +91 98765 43210 / +91 76519 72973
-              </p>
-              <p className="flex items-center gap-2.5">
-                <Mail size={15} className="text-[#831843]" /> hello@kashiservice.in
-              </p>
-              <p className="flex items-start gap-2.5">
-                <MapPin size={15} className="mt-0.5 shrink-0 text-[#831843]" /> Naibazar Sathwa Road &amp; Lanka Complex, Varanasi
-              </p>
             </div>
           </div>
 
-          <form onSubmit={handleInquirySubmit} className="lg:col-span-7 grid gap-3 sm:grid-cols-2">
-            <input
-              required
-              placeholder="Your Full Name *"
-              value={inquiryForm.name}
-              onChange={(e) => setInquiryForm({ ...inquiryForm, name: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#831843]"
-            />
-            <input
-              required
-              placeholder="Phone / WhatsApp Number *"
-              value={inquiryForm.phone}
-              onChange={(e) => setInquiryForm({ ...inquiryForm, phone: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#831843]"
-            />
-            <select
-              value={inquiryForm.serviceType}
-              onChange={(e) => setInquiryForm({ ...inquiryForm, serviceType: e.target.value })}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#831843]"
-            >
-              <option value="parlour">Golden Beauty Parlour</option>
-              <option value="events">Jay Gurudev Events</option>
-              <option value="plotting">KashiPlot Real Estate</option>
-              <option value="rent">Office &amp; Commercial Rent</option>
-              <option value="software">RB Software Hub</option>
-            </select>
-            <input
-              type="date"
-              value={inquiryForm.preferredDate}
-              onChange={(e) => setInquiryForm({ ...inquiryForm, preferredDate: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#831843]"
-            />
-            <textarea
-              rows={2}
-              placeholder="Write your service requirement..."
-              value={inquiryForm.message}
-              onChange={(e) => setInquiryForm({ ...inquiryForm, message: e.target.value })}
-              className="sm:col-span-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#831843]"
-            />
-            {inquirySent && (
-              <div className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800">
-                Inquiry submitted! Our coordinator will contact you shortly.
-              </div>
-            )}
-            <button
-              type="submit"
-              className="sm:col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3a034e] via-[#831843] to-[#c9820f] py-3 text-sm font-bold text-white shadow transition hover:brightness-110"
-            >
-              <Send size={15} /> Send Inquiry
-            </button>
-          </form>
+          {/* Mobile App Quick Action Strip (< 1024px) */}
+          <div className="mobile-app-only mt-7 grid grid-cols-4 gap-2">
+            {[
+              { href: '/book', label: 'Book Now', icon: Calendar },
+              { href: '/explore', label: 'Services', icon: Scissors },
+              { href: '/live-queue', label: 'Live Track', icon: Tv },
+              { href: '/contact', label: 'Contact', icon: Phone },
+            ].map((tile) => {
+              const TileIcon = tile.icon;
+              return (
+                <Link
+                  key={tile.href}
+                  href={tile.href}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-3 px-1 text-center shadow-xs no-underline active:scale-95"
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-[#065F46]">
+                    <TileIcon size={15} />
+                  </div>
+                  <span className="text-[10.5px] font-semibold text-slate-800">{tile.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Subtle Editorial Badge on Lower Right Image Space */}
+          <div className="pointer-events-none hidden lg:block absolute bottom-6 right-8">
+            <div className="rounded-full border border-emerald-100/80 bg-white/90 px-4 py-1.5 shadow-sm backdrop-blur-sm">
+              <span className="font-script text-xl text-[#064E3B]">
+                Service Beyond Expectations
+              </span>
+            </div>
+          </div>
         </div>
       </section>
+
+      {/* Architectural 5-Card Services Showcase */}
+      <section className="bg-[#F8FAFC] py-10 sm:py-14">
+        <div className="kashi-container">
+          <div className="text-center max-w-xl mx-auto">
+            <div className="inline-flex items-center gap-3">
+              <span className="hidden sm:block h-px w-16 bg-gradient-to-r from-transparent to-emerald-500/60" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#065F46]">
+                Our Ecosystem
+              </span>
+              <span className="hidden sm:block h-px w-16 bg-gradient-to-l from-transparent to-emerald-500/60" />
+            </div>
+            <h2 className="font-display mt-1.5 text-2xl font-bold text-slate-900 sm:text-4xl m-0">
+              Our Services
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 m-0">
+              Five specialized businesses built on reliability, craftsmanship, and transparent service.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {serviceCards.map((card) => {
+              const CardIcon = card.icon;
+              return (
+                <Link
+                  key={card.id}
+                  href={card.href}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.06)] transition duration-200 hover:-translate-y-1 hover:border-emerald-500/60 hover:shadow-[0_18px_36px_-12px_rgba(6,78,59,0.14)] no-underline"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-[#065F46] transition-colors group-hover:bg-[#065F46] group-hover:text-white">
+                        <CardIcon size={20} />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                        {card.tag}
+                      </span>
+                    </div>
+
+                    <h3 className="font-sans mt-4 text-[16px] font-bold text-slate-900 m-0">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500 m-0">
+                      {card.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-[#065F46]">
+                    <span>Open Portal</span>
+                    <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Executive Trust Bar & Emerald Partner Promo Card */}
+      <section className="bg-white border-t border-slate-100 py-9 sm:py-11">
+        <div className="kashi-container grid gap-5 lg:grid-cols-12 items-stretch">
+          {/* Left: Clean White-Surface 4-Pillar Trust Bar */}
+          <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-5 items-center">
+            {trustPillars.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div key={pillar.title} className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#065F46] shadow-2xs">
+                    <Icon size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-slate-900 m-0">{pillar.title}</p>
+                    <p className="truncate text-[10.5px] text-slate-500 m-0">{pillar.sub}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Right: Editorial Emerald Partner Banner */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-2xl bg-[#064E3B] text-white shadow-lg min-h-[132px] flex items-center">
+            <img
+              src="/images/promo-emerald.jpg"
+              alt="Kashi Service Partner Representative"
+              className="absolute inset-0 h-full w-full object-cover object-right"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#064E3B] via-[#064E3B]/92 to-transparent w-4/5"
+            />
+            <div className="relative z-10 max-w-[65%] p-5 sm:p-6">
+              <h3 className="font-display text-lg font-bold leading-snug text-white m-0">
+                Grow Your Business with Kashi Service
+              </h3>
+              <p className="mt-1 text-[11.5px] leading-snug text-emerald-100/90 m-0">
+                Launch your dedicated SaaS portal, appointments &amp; client workflows cleanly.
+              </p>
+              <Link
+                href="/software"
+                className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-[11.5px] font-bold text-[#064E3B] shadow-xs transition hover:bg-emerald-50 no-underline"
+              >
+                <span>Get Started</span>
+                <ArrowRight size={12} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Live Queue & Platform Tour Modal */}
+      <ModernModal
+        open={demoModalOpen}
+        onClose={() => setDemoModalOpen(false)}
+        title="Kashi Service Live Token Tracker & Quick Tour"
+        subtitle={`${servicesCount} Salon Services • ${packagesCount} Bridal Packages • 5 Signature Portals`}
+        maxWidth="max-w-2xl"
+      >
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-[#064E3B] p-4 text-white">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
+                <Tv size={14} /> Instant Booking &amp; Live Queue Check
+              </span>
+              <Link
+                href="/live-queue"
+                onClick={() => setDemoModalOpen(false)}
+                className="text-[11px] font-semibold text-white underline"
+              >
+                Open Full Queue TV →
+              </Link>
+            </div>
+            <form onSubmit={handleQuickTrack} className="mt-3 flex gap-2">
+              <input
+                value={trackInput}
+                onChange={(e) => setTrackInput(e.target.value)}
+                placeholder="Enter Phone or Token (e.g. B-101)"
+                className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-emerald-100/70 outline-none focus:border-white"
+              />
+              <button
+                type="submit"
+                disabled={tracking}
+                className="shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#064E3B] border-0 cursor-pointer"
+              >
+                {tracking ? '...' : 'Track'}
+              </button>
+            </form>
+            {trackData && (
+              <div className="mt-3 rounded-xl bg-white/10 p-2.5 text-xs">
+                <p className="font-bold text-emerald-200 m-0">
+                  Now Serving: {trackData.currentServing || 'Next Ready'} • {trackData.matches.length} Match(es)
+                </p>
+                {trackData.matches.slice(0, 3).map((m) => (
+                  <div key={m.id} className="mt-1.5 flex items-center justify-between border-t border-white/15 pt-1.5 text-[11px]">
+                    <span>{m.tokenDisplay || m.appointmentNumber} • {m.customer?.name}</span>
+                    <span className="rounded bg-white/20 px-1.5 py-0.5 font-bold uppercase">{m.queueStatus || m.status}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {[
+              { title: 'Instant Salon Booking', desc: 'Chair token assignment + doorstep home visit scheduling', href: '/book' },
+              { title: 'Jay Gurudev Event Suites', desc: 'Mandap decor, floral arch & turnkey combo packages', href: '/events' },
+              { title: 'KashiPlot Townships', desc: 'VDA-approved residential plots with EMI calculator', href: '/plotting' },
+              { title: 'RB Software & Rent', desc: 'Commercial office leasing + enterprise SaaS & web', href: '/software' },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setDemoModalOpen(false)}
+                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-emerald-600 no-underline transition"
+              >
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#065F46]" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900 m-0">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 m-0">{item.desc}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+              <Sparkles size={13} className="text-[#065F46]" /> Need custom assistance?
+            </span>
+            <Link
+              href="/contact"
+              onClick={() => setDemoModalOpen(false)}
+              className="rounded-lg bg-[#065F46] px-4 py-2 text-xs font-semibold text-white no-underline hover:bg-[#064E3B]"
+            >
+              Request Callback Desk
+            </Link>
+          </div>
+        </div>
+      </ModernModal>
     </div>
   );
 }

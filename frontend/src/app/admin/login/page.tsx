@@ -15,7 +15,7 @@ export default function AdminLoginPage() {
         title: 'Kashi Service Command Center',
         subtitle:
           'Manage Golden Beauty Parlour, Jay Gurudev Events, Real Estate Plotting, Office Rent, and RB Software from one unified executive workspace.',
-        heroGradient: 'linear-gradient(135deg, #3a034e 0%, #831843 68%, #b45309 100%)',
+        heroGradient: 'linear-gradient(135deg, #14532D 0%, #15803D 62%, #14532D 100%)',
         allowGoogle: true,
         singleDemo: {
           label: 'Seeded Owner Admin',

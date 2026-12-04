@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { GoldenBeautyClient } from '@/components/GoldenBeautyClient';
 import type { PlatformWebsiteData } from '@/types';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Golden Beauty Parlour & Academy',
@@ -17,7 +17,7 @@ export default async function GoldenBeautyPage() {
       services={site?.services || []}
       packages={site?.packages || []}
       offers={site?.offers || []}
-      courses={(site?.courses || []).filter((c) => c.vertical !== 'SOFTWARE')}
+      courses={(site?.courses || []).filter((c) => c.vertical === 'PARLOUR')}
     />
   );
 }
