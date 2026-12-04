@@ -19,7 +19,6 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
   const [branchId, setBranchId] = useState(branches[0]?.id || '');
   const [staffId, setStaffId] = useState('');
   const [serviceMode, setServiceMode] = useState<'IN_STORE' | 'HOME'>('IN_STORE');
-  // Dropdown selection: supports selecting either a Service (`srv:<id>`) or Bridal Package (`pkg:<id>`)
   const [selectedPrimary, setSelectedPrimary] = useState<string>(
     services[0]?.id ? `srv:${services[0].id}` : packages[0]?.id ? `pkg:${packages[0].id}` : '',
   );
@@ -108,22 +107,22 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
 
   if (bookingResult) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-[#BBF7D0] bg-white p-8 text-center shadow-lg">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-[#16A34A]" />
-        <h2 className="mt-4 font-display text-2xl font-bold text-[#14532D]">Booking Confirmed!</h2>
-        <p className="mt-1 text-sm text-[#6B7280]">
-          Appointment <strong>{bookingResult.appointmentNumber}</strong> • Live Token{' '}
-          <span className="rounded-lg bg-[#DCFCE7] px-2.5 py-0.5 font-extrabold text-[#14532D]">
+      <div className="mx-auto max-w-xl rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-lg">
+        <CheckCircle2 className="mx-auto h-14 w-14 text-[#09090B]" />
+        <h2 className="mt-4 font-display text-2xl font-bold text-[#09090B]">Booking Confirmed!</h2>
+        <p className="mt-1 text-sm text-zinc-600">
+          Appointment <strong className="text-[#09090B]">{bookingResult.appointmentNumber}</strong> • Live Token{' '}
+          <span className="rounded-lg bg-[#09090B] px-2.5 py-0.5 font-extrabold text-white">
             {bookingResult.tokenDisplay || `B-${bookingResult.tokenNumber}`}
           </span>
         </p>
-        <p className="mt-4 text-xs text-[#6B7280]">
+        <p className="mt-4 text-xs text-zinc-600">
           Date: {bookingResult.date} at {bookingResult.scheduledStartTime} • Total: ₹{Number(bookingResult.totalAmount)}
         </p>
         <button
           type="button"
           onClick={() => setBookingResult(null)}
-          className="mt-6 rounded-full bg-[#15803D] px-6 py-2.5 text-sm font-bold text-white border-0 cursor-pointer hover:bg-[#14532D]"
+          className="mt-6 rounded-xl bg-[#09090B] px-6 py-2.5 text-sm font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
         >
           Book Another Appointment
         </button>
@@ -134,28 +133,27 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
   return (
     <form
       onSubmit={handleBook}
-      className="mx-auto max-w-3xl rounded-3xl border border-[#D1FAE5] bg-white p-5 sm:p-8 shadow-[0_12px_36px_-12px_rgba(21,128,61,0.14)]"
+      className="mx-auto max-w-3xl rounded-3xl border border-zinc-200 bg-white p-5 sm:p-8 shadow-[0_12px_36px_-12px_rgba(0,0,0,0.1)] text-[#09090B]"
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#ECFDF5] pb-4">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#14532D] m-0">
-          <CalendarCheck className="h-5 w-5 text-[#16A34A]" /> Direct Appointment Booking Form
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-4">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#09090B] m-0">
+          <CalendarCheck className="h-5 w-5" /> Direct Appointment Booking Form
         </h2>
-        <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#15803D]">
-          Estimated Payable: ₹{total}
+        <span className="rounded-full bg-[#09090B] px-3.5 py-1 text-xs font-extrabold text-white">
+          Total: ₹{total}
         </span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {/* Primary Service / Package Dropdown */}
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">
             Select Service / Package *
           </label>
           <select
             required
             value={selectedPrimary}
             onChange={(e) => setSelectedPrimary(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm font-medium text-[#1F2937] outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm font-medium text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             {services.length > 0 && (
               <optgroup label="Salon &amp; Beauty Services">
@@ -178,15 +176,14 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
           </select>
         </div>
 
-        {/* Optional Add-on Dropdown */}
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">
             Add Second Service (Optional Dropdown)
           </label>
           <select
             value={selectedAddon}
             onChange={(e) => setSelectedAddon(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#1F2937] outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             <option value="">-- No Additional Service --</option>
             {services.map((srv) => (
@@ -203,33 +200,33 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Full Name *</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Full Name *</label>
           <input
             required
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Priya Singh"
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Mobile Number *</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Mobile Number *</label>
           <input
             required
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             placeholder="+91 98XXXXXXXX"
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Service Mode *</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Service Mode *</label>
           <select
             value={serviceMode}
             onChange={(e) => setServiceMode(e.target.value as 'IN_STORE' | 'HOME')}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             <option value="IN_STORE">In-Salon Studio Visit</option>
             <option value="HOME">Home Visit Service</option>
@@ -237,11 +234,11 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Branch *</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Branch *</label>
           <select
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
@@ -252,11 +249,11 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Preferred Artist</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Preferred Artist</label>
           <select
             value={staffId}
             onChange={(e) => setStaffId(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             <option value="">Any Available Senior Artist</option>
             {staff
@@ -270,22 +267,22 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Appointment Date *</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Appointment Date *</label>
           <input
             type="date"
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Time Slot *</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Time Slot *</label>
           <select
             value={timeSlot}
             onChange={(e) => setTimeSlot(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             <option value="10:00">10:00 AM</option>
             <option value="11:00">11:00 AM</option>
@@ -298,59 +295,58 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Email (Optional)</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Email (Optional)</label>
           <input
             type="email"
             value={customerEmail}
             onChange={(e) => setCustomerEmail(e.target.value)}
             placeholder="guest@example.com"
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           />
         </div>
 
-        {/* Promo & Notes */}
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-xs font-bold text-[#1F2937]">Special Notes / Home Address</label>
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Special Notes / Home Address</label>
           <textarea
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Address for home visit or styling preferences..."
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2 text-sm outline-none focus:border-[#15803D] focus:bg-white"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           />
         </div>
 
-        <div className="sm:col-span-2 flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-zinc-50 p-3">
           <div className="relative flex-1 min-w-[180px]">
-            <Tag className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#6B7280]" />
+            <Tag className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
             <input
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value)}
               placeholder="Promo Code (Optional)"
-              className="w-full rounded-xl border border-[#CBD5E1] bg-white py-2 pl-8 pr-3 text-xs uppercase outline-none focus:border-[#15803D]"
+              className="w-full rounded-xl border border-zinc-300 bg-white py-2 pl-8 pr-3 text-xs uppercase text-[#09090B] outline-none focus:border-[#09090B]"
             />
           </div>
           <button
             type="button"
             onClick={applyCoupon}
-            className="rounded-xl border border-[#15803D] bg-white px-4 py-2 text-xs font-bold text-[#15803D] cursor-pointer hover:bg-[#ECFDF5]"
+            className="rounded-xl border border-[#09090B] bg-white px-4 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
           >
             Apply Code
           </button>
           <div className="ml-auto text-right">
-            <span className="block text-[10.5px] text-[#6B7280]">Total Payable</span>
-            <span className="text-lg font-extrabold text-[#15803D]">₹{total}</span>
+            <span className="block text-[10.5px] text-zinc-500">Total Payable</span>
+            <span className="text-lg font-extrabold text-[#09090B]">₹{total}</span>
           </div>
         </div>
       </div>
 
-      {couponMsg && <p className="mt-2 text-xs font-semibold text-[#15803D]">{couponMsg}</p>}
+      {couponMsg && <p className="mt-2 text-xs font-semibold text-[#09090B]">{couponMsg}</p>}
       {error && <p className="mt-2 text-xs font-semibold text-rose-600">{error}</p>}
 
       <button
         type="submit"
         disabled={submitting || !selectedPrimary}
-        className="mt-5 w-full rounded-full bg-[#15803D] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#14532D] disabled:opacity-50 border-0 cursor-pointer"
+        className="mt-5 w-full rounded-xl bg-[#09090B] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-zinc-800 disabled:opacity-50 border-0 cursor-pointer"
       >
         {submitting ? 'Confirming Booking...' : 'Confirm Booking & Get Live Token'}
       </button>

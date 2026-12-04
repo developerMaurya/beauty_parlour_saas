@@ -40,7 +40,7 @@ export function SuperAdminClient() {
           <div className="flex items-center gap-2.5">
             <img src="/kashi-logo.png" alt="Kashi" className="h-8 w-auto object-contain" />
             <div className="leading-tight">
-              <p className="text-xs font-extrabold text-[#15803D]">Master Control Plane</p>
+              <p className="text-xs font-extrabold text-[#09090B]">Master Control Plane</p>
               <p className="text-[11px] font-medium text-[#6B7280]">Multi-Tenant SaaS Governance</p>
             </div>
           </div>
@@ -48,7 +48,7 @@ export function SuperAdminClient() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#15803D] transition hover:bg-[#ECFDF5]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#09090B] transition hover:bg-[#F4F4F5]"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Sign Out</span>
@@ -57,9 +57,9 @@ export function SuperAdminClient() {
       </header>
 
       <div className="kashi-container pt-5 sm:pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5E7EB] bg-gradient-to-br from-[#14532D] via-[#15803D] to-[#14532D] p-5 sm:p-6 text-white shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5E7EB] bg-gradient-to-br from-[#09090B] via-[#09090B] to-[#09090B] p-5 sm:p-6 text-white shadow-lg">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#16A34A]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#18181B]">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
@@ -67,7 +67,7 @@ export function SuperAdminClient() {
               <p className="text-xs text-white/75">Multi-Tenant PostgreSQL Organizations &amp; Subscription Plans</p>
             </div>
           </div>
-          <span className="rounded-full bg-[#F0FDF4] px-3 py-1 text-[11px] font-bold text-[#9c6306]">
+          <span className="rounded-full bg-[#FAFAFA] px-3 py-1 text-[11px] font-bold text-[#9c6306]">
             {tenants.length} Active Tenants
           </span>
         </div>
@@ -79,7 +79,7 @@ export function SuperAdminClient() {
           </div>
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-sm">
             <p className="text-xs text-[#6B7280]">Platform Plans</p>
-            <p className="mt-1 text-2xl font-extrabold text-[#15803D]">{dash?.plansCount ?? 2}</p>
+            <p className="mt-1 text-2xl font-extrabold text-[#09090B]">{dash?.plansCount ?? 2}</p>
           </div>
           <div className="col-span-2 md:col-span-1 rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-sm">
             <p className="text-xs text-[#6B7280]">Database Engine</p>
@@ -89,7 +89,7 @@ export function SuperAdminClient() {
 
         <div className={`mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm ${section === 'control' ? 'block' : 'block'}`}>
           <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2937]">
-            <Building2 className="h-4 w-4 text-[#16A34A]" /> Active White-Label Organizations
+            <Building2 className="h-4 w-4 text-[#18181B]" /> Active White-Label Organizations
           </h2>
           <div className="mt-4 space-y-3 text-xs">
             {tenants.map((t) => (

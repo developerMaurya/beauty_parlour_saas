@@ -37,7 +37,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: 'cover',
-  themeColor: '#15803D',
+  themeColor: '#09090B',
 };
 
 export const metadata: Metadata = {
@@ -65,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${playfair.variable} ${poppins.variable} ${jetbrains.variable} ${dancingScript.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-white text-[#1F2937] selection:bg-[#15803D]/15 selection:text-[#15803D]">
+      <body className="min-h-screen flex flex-col bg-[#F8F5F0] text-[#09090B] selection:bg-zinc-900 selection:text-white">
         <Providers>
           <Navbar />
           <main className="flex-1 mobile-app-shell-pad">{children}</main>

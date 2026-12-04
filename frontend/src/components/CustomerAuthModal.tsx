@@ -97,7 +97,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
       >
         <div
           style={{
-            background: 'linear-gradient(135deg, #15803D 0%, #831843 65%, #16A34A 100%)',
+            background: 'linear-gradient(135deg, #09090B 0%, #831843 65%, #18181B 100%)',
             padding: '18px 20px',
             color: '#ffffff',
             display: 'flex',
@@ -106,7 +106,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           }}
         >
           <div>
-            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#BBF7D0', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#E4E4E7', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
               Kashi Customer Account
             </span>
             <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 800 }}>
@@ -138,7 +138,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                   borderRadius: '8px',
                   border: 'none',
                   background: mode === m ? '#ffffff' : 'transparent',
-                  color: mode === m ? '#15803D' : '#64748b',
+                  color: mode === m ? '#09090B' : '#64748b',
                   fontWeight: 700,
                   fontSize: '12.5px',
                   cursor: 'pointer',
@@ -214,14 +214,14 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                   borderRadius: '9px',
                   border: '1px dashed #d8b4fe',
                   background: '#faf5ff',
-                  color: '#15803D',
+                  color: '#09090B',
                   fontSize: '11.5px',
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Sparkles size={13} color="#16A34A" /> Use Demo VIP Customer
+                  <Sparkles size={13} color="#18181B" /> Use Demo VIP Customer
                 </span>
                 <strong>Auto-Fill →</strong>
               </button>
@@ -240,7 +240,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 padding: '11px',
                 borderRadius: '10px',
                 border: 'none',
-                background: 'linear-gradient(135deg, #15803D 0%, #831843 100%)',
+                background: 'linear-gradient(135deg, #09090B 0%, #831843 100%)',
                 color: '#ffffff',
                 fontWeight: 700,
                 fontSize: '13.5px',

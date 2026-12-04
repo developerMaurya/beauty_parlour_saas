@@ -35,11 +35,11 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24 lg:pb-14">
+    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14">
       <section className="border-b border-[#E5E7EB] bg-white py-8 sm:py-10">
         <div className="kashi-container">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">Get In Touch</span>
-          <h1 className="font-display mt-1 text-3xl font-bold text-[#15803D] sm:text-4xl">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#18181B]">Get In Touch</span>
+          <h1 className="font-display mt-1 text-3xl font-bold text-[#09090B] sm:text-4xl">
             Contact Kashi Service Desk
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[#6B7280]">
@@ -60,8 +60,8 @@ export default function ContactPage() {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="kashi-card flex items-start gap-3.5 p-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#15803D]">
-                    <Icon className="h-5 w-5 text-[#16A34A]" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#09090B]">
+                    <Icon className="h-5 w-5 text-[#18181B]" />
                   </div>
                   <div>
                     <p className="text-xs font-extrabold text-[#1F2937]">{item.title}</p>
@@ -76,7 +76,7 @@ export default function ContactPage() {
               href="https://wa.me/919876543210?text=Hello%20Kashi%20Service%2C%20I%20would%20like%20assistance."
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#16a34a] py-3.5 text-xs font-extrabold text-white no-underline shadow-sm transition hover:brightness-105"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#18181B] py-3.5 text-xs font-extrabold text-white no-underline shadow-sm transition hover:brightness-105"
             >
               <MessageCircle className="h-4 w-4" /> Chat Instantly on WhatsApp
             </a>
@@ -100,7 +100,7 @@ export default function ContactPage() {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Your Name"
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -110,7 +110,7 @@ export default function ContactPage() {
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+91 98XXXXXXXX"
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -120,7 +120,7 @@ export default function ContactPage() {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -128,7 +128,7 @@ export default function ContactPage() {
                 <select
                   value={form.serviceType}
                   onChange={(e) => setForm({ ...form, serviceType: e.target.value })}
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 >
                   <option value="parlour">Golden Beauty Parlour &amp; Academy</option>
                   <option value="events">Jay Gurudev Events &amp; Decor</option>
@@ -145,7 +145,7 @@ export default function ContactPage() {
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
                   placeholder="Tell us your preferred date, service, plot inquiry, office size, or training batch..."
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div className="sm:col-span-2">

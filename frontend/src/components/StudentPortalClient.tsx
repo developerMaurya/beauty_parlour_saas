@@ -50,7 +50,7 @@ export function StudentPortalClient() {
           <div className="flex items-center gap-2.5">
             <img src="/kashi-logo.png" alt="Kashi" className="h-8 w-auto object-contain" />
             <div className="leading-tight">
-              <p className="text-xs font-extrabold text-[#15803D]">Kashi Academy &amp; Interns</p>
+              <p className="text-xs font-extrabold text-[#09090B]">Kashi Academy &amp; Interns</p>
               <p className="text-[11px] font-medium text-[#6B7280]">{user?.name || 'Student Desk'}</p>
             </div>
           </div>
@@ -66,7 +66,7 @@ export function StudentPortalClient() {
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                  tab === item.id ? 'bg-[#15803D] text-white' : 'text-[#6B7280] hover:text-[#15803D]'
+                  tab === item.id ? 'bg-[#09090B] text-white' : 'text-[#6B7280] hover:text-[#09090B]'
                 }`}
               >
                 {item.label}
@@ -77,7 +77,7 @@ export function StudentPortalClient() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#15803D] transition hover:bg-[#ECFDF5]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#09090B] transition hover:bg-[#F4F4F5]"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Sign Out</span>
@@ -88,7 +88,7 @@ export function StudentPortalClient() {
       <div className="kashi-container pt-5 sm:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#15803D]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#09090B]">
               <GraduationCap className="h-6 w-6" />
             </div>
             <div>
@@ -100,7 +100,7 @@ export function StudentPortalClient() {
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-[#F0FDF4] px-3 py-1 text-xs font-bold text-[#9c6306]">
+          <span className="rounded-full bg-[#FAFAFA] px-3 py-1 text-xs font-bold text-[#9c6306]">
             {dash?.student?.vertical === 'COMPUTER'
               ? 'Computer Course Learner'
               : dash?.student?.vertical === 'SOFTWARE'
@@ -112,12 +112,12 @@ export function StudentPortalClient() {
         {/* Service Quotas & Assigned Products (for Beauty Academy / Practical Tracks) */}
         {tab === 'overview' && Array.isArray(dash?.student?.serviceQuotas) && dash.student.serviceQuotas.length > 0 && (
           <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-extrabold text-[#15803D]">My Practice Service Limits ({dash.student.planName || 'Assigned Plan'})</h2>
+            <h2 className="text-sm font-extrabold text-[#09090B]">My Practice Service Limits ({dash.student.planName || 'Assigned Plan'})</h2>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {dash.student.serviceQuotas.map((q: any, idx: number) => (
                 <div key={idx} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3 text-xs">
                   <p className="font-bold text-[#1F2937]">{q.serviceName}</p>
-                  <p className="mt-1 text-[#6B7280]">Remaining: <strong className="text-[#15803D]">{q.remainingLimit} / {q.totalLimit}</strong></p>
+                  <p className="mt-1 text-[#6B7280]">Remaining: <strong className="text-[#09090B]">{q.remainingLimit} / {q.totalLimit}</strong></p>
                 </div>
               ))}
             </div>
@@ -128,11 +128,11 @@ export function StudentPortalClient() {
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-[#6B7280]">Available Courses</p>
-              <p className="mt-1 text-2xl font-extrabold text-[#15803D]">{dash?.coursesCount ?? courses.length}</p>
+              <p className="mt-1 text-2xl font-extrabold text-[#09090B]">{dash?.coursesCount ?? courses.length}</p>
             </div>
             <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
               <p className="flex items-center gap-1 text-xs font-medium text-[#6B7280]">
-                <Wallet className="h-3.5 w-3.5 text-[#16A34A]" /> Fees Paid
+                <Wallet className="h-3.5 w-3.5 text-[#18181B]" /> Fees Paid
               </p>
               <p className="mt-1 text-2xl font-extrabold text-emerald-700">
                 ₹{Number(dash?.student?.paidAmount || 0).toLocaleString('en-IN')}
@@ -140,9 +140,9 @@ export function StudentPortalClient() {
             </div>
             <div className="col-span-2 md:col-span-1 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
               <p className="flex items-center gap-1 text-xs font-medium text-[#6B7280]">
-                <Award className="h-3.5 w-3.5 text-[#16A34A]" /> Certificates
+                <Award className="h-3.5 w-3.5 text-[#18181B]" /> Certificates
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#16A34A]">{certs.length}</p>
+              <p className="mt-1 text-2xl font-extrabold text-[#18181B]">{certs.length}</p>
             </div>
           </div>
         )}
@@ -151,7 +151,7 @@ export function StudentPortalClient() {
           <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2937]">
-                <BookOpen className="h-4 w-4 text-[#15803D]" /> Curriculum &amp; Modules
+                <BookOpen className="h-4 w-4 text-[#09090B]" /> Curriculum &amp; Modules
               </h2>
               <div className="flex flex-wrap gap-1.5">
                 {(['ALL', 'PARLOUR', 'SOFTWARE', 'COMPUTER'] as const).map((trk) => (
@@ -160,7 +160,7 @@ export function StudentPortalClient() {
                     type="button"
                     onClick={() => setCourseFilter(trk)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                      courseFilter === trk ? 'bg-[#15803D] text-white' : 'border border-[#E5E7EB] bg-[#F8FAFC] text-[#6B7280]'
+                      courseFilter === trk ? 'bg-[#09090B] text-white' : 'border border-[#E5E7EB] bg-[#F8FAFC] text-[#6B7280]'
                     }`}
                   >
                     {trk === 'COMPUTER' ? 'Computer (CCC/Tally)' : trk}
@@ -171,7 +171,7 @@ export function StudentPortalClient() {
             <div className="mt-4 grid gap-3 sm:gap-4 md:grid-cols-2">
               {(courseFilter === 'ALL' ? courses : courses.filter((c) => c.vertical === courseFilter)).map((c) => (
                 <div key={c.id} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4">
-                  <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold uppercase text-[#15803D]">
+                  <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">
                     {c.vertical}
                   </span>
                   <h3 className="mt-2 text-sm font-bold text-[#1F2937]">{c.name}</h3>
@@ -188,12 +188,12 @@ export function StudentPortalClient() {
         {(tab === 'overview' || tab === 'certificates') && (
           <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2937]">
-              <Award className="h-4 w-4 text-[#16A34A]" /> Earned Certificates ({certs.length})
+              <Award className="h-4 w-4 text-[#18181B]" /> Earned Certificates ({certs.length})
             </h2>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               {certs.map((cert: any, idx: number) => (
                 <div key={cert.id || idx} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4">
-                  <p className="text-sm font-bold text-[#15803D]">{cert.title || cert.courseName || 'Completion Certificate'}</p>
+                  <p className="text-sm font-bold text-[#09090B]">{cert.title || cert.courseName || 'Completion Certificate'}</p>
                   <p className="mt-1 text-xs text-[#6B7280]">Issued: {cert.issuedAt || cert.date || 'Verified'}</p>
                 </div>
               ))}

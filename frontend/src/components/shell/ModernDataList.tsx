@@ -101,7 +101,7 @@ export function ModernDataList<T>({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="m-0 text-sm font-extrabold text-[#1F2937] sm:text-base">{title}</h3>
-            <span className="mono-num rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D]">
+            <span className="mono-num rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#09090B]">
               {indexedRows.length}
             </span>
           </div>
@@ -118,7 +118,7 @@ export function ModernDataList<T>({
                 setPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="w-full sm:w-56 rounded-xl border border-[#E5E7EB] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#1F2937] outline-none transition focus:border-[#15803D] focus:ring-2 focus:ring-[#15803D]/10"
+              className="w-full sm:w-56 rounded-xl border border-[#E5E7EB] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#1F2937] outline-none transition focus:border-[#09090B] focus:ring-2 focus:ring-[#09090B]/10"
             />
           </div>
 
@@ -131,7 +131,7 @@ export function ModernDataList<T>({
                   setFilterVal(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-xl border border-[#E5E7EB] bg-white py-2 pl-8 pr-7 text-xs font-bold text-[#15803D] outline-none cursor-pointer"
+                className="rounded-xl border border-[#E5E7EB] bg-white py-2 pl-8 pr-7 text-xs font-bold text-[#09090B] outline-none cursor-pointer"
               >
                 <option value="ALL">All Filter</option>
                 {filterOptions.map((opt) => (
@@ -164,7 +164,7 @@ export function ModernDataList<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
-                      className="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] hover:text-[#15803D] cursor-pointer"
+                      className="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] hover:text-[#09090B] cursor-pointer"
                     >
                       {col.label}
                       <ArrowUpDown className="h-3 w-3 opacity-60" />
@@ -185,7 +185,7 @@ export function ModernDataList<T>({
                   key={rowId}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={`transition ${onRowClick ? 'cursor-pointer' : ''} ${
-                    isSelected ? 'bg-[#ECFDF5]/90' : 'hover:bg-[#F8FAFC]'
+                    isSelected ? 'bg-[#F4F4F5]/90' : 'hover:bg-[#F8FAFC]'
                   }`}
                 >
                   <td className="mono-num px-4 py-3 text-center font-bold text-[#6B7280]">
@@ -224,10 +224,10 @@ export function ModernDataList<T>({
             <div
               key={rowId}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`p-4 space-y-2 ${isSelected ? 'bg-[#ECFDF5]/80' : 'bg-white'}`}
+              className={`p-4 space-y-2 ${isSelected ? 'bg-[#F4F4F5]/80' : 'bg-white'}`}
             >
               <div className="flex items-center justify-between text-[11px] font-bold text-[#6B7280]">
-                <span className="mono-num rounded bg-[#ECFDF5] px-2 py-0.5 text-[#15803D]">
+                <span className="mono-num rounded bg-[#F4F4F5] px-2 py-0.5 text-[#09090B]">
                   #{startIdx + idx + 1}
                 </span>
                 {columns[columns.length - 1] && <div>{columns[columns.length - 1].render(row, startIdx + idx)}</div>}
@@ -262,7 +262,7 @@ export function ModernDataList<T>({
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-bold text-[#15803D] cursor-pointer"
+            className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
           >
             {[5, 8, 15, 25, 50].map((sz) => (
               <option key={sz} value={sz}>
@@ -277,18 +277,18 @@ export function ModernDataList<T>({
             type="button"
             disabled={safePage <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#15803D] disabled:opacity-40 cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#09090B] disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="mono-num px-2 text-xs font-extrabold text-[#15803D]">
+          <span className="mono-num px-2 text-xs font-extrabold text-[#09090B]">
             {safePage} / {totalPages}
           </span>
           <button
             type="button"
             disabled={safePage >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#15803D] disabled:opacity-40 cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#09090B] disabled:opacity-40 cursor-pointer"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

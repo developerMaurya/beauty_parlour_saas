@@ -39,12 +39,12 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
   useSocket(refresh);
 
   return (
-    <div className="min-h-[82vh] bg-[#F8FAFC] py-6 sm:py-9">
+    <div className="min-h-[82vh] bg-[#F8F5F0] py-6 sm:py-9">
       <div className="kashi-container">
         <div className="kashi-card flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#15803D]">
-              <Tv className="h-5 w-5 text-[#16A34A]" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#09090B]">
+              <Tv className="h-5 w-5 text-[#18181B]" />
             </div>
             <div>
               <h1 className="text-xl font-extrabold text-[#1F2937] sm:text-2xl m-0">
@@ -69,7 +69,7 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
         <div className="kashi-card mt-5 p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-sm font-extrabold text-[#15803D] m-0">Track My Booking / Token Number</h2>
+              <h2 className="text-sm font-extrabold text-[#09090B] m-0">Track My Booking / Token Number</h2>
               <p className="text-xs text-[#6B7280] m-0">Enter your Phone Number, Token (e.g. B-101), or Appointment ID (APT-...)</p>
             </div>
             <form onSubmit={handleTrack} className="flex w-full sm:w-auto gap-2">
@@ -79,7 +79,7 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
                   value={trackQuery}
                   onChange={(e) => setTrackQuery(e.target.value)}
                   placeholder="Phone or Token e.g. B-101"
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-2 pl-9 pr-3 text-xs"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] py-2 pl-9 pr-3 text-xs"
                 />
               </div>
               <button
@@ -95,7 +95,7 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
           {trackResult && (
             <div className="mt-4 border-t border-[#E5E7EB] pt-4">
               <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-[#6B7280]">
-                <span>Currently Serving: <strong className="text-[#15803D]">{trackResult.currentServing || 'Next Ready'}</strong></span>
+                <span>Currently Serving: <strong className="text-[#09090B]">{trackResult.currentServing || 'Next Ready'}</strong></span>
                 <span>•</span>
                 <span>Waiting in Floor Queue: <strong>{trackResult.waitingCount}</strong></span>
               </div>
@@ -104,15 +104,15 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
               ) : (
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {trackResult.matches.map((m) => (
-                    <div key={m.id} className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3 text-xs">
+                    <div key={m.id} className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] p-3 text-xs">
                       <div>
-                        <span className="rounded bg-[#15803D] px-2 py-0.5 font-extrabold text-white">{m.tokenDisplay || m.appointmentNumber}</span>
+                        <span className="rounded bg-[#09090B] px-2 py-0.5 font-extrabold text-white">{m.tokenDisplay || m.appointmentNumber}</span>
                         <strong className="ml-2 text-[#1F2937]">{m.customer?.name}</strong>
                         <div className="mt-1 text-[11px] text-[#6B7280]">{m.date} • {m.scheduledStartTime} • Artist: {m.staff?.name || 'Senior Stylist'}</div>
                       </div>
                       <div className="text-right">
-                        <span className="rounded-full bg-[#F0FDF4] px-2.5 py-0.5 font-bold uppercase text-[#14532D]">{m.queueStatus || m.status}</span>
-                        {m.queueStatus === 'WAITING' && <div className="mt-1 text-[10.5px] font-bold text-[#15803D]">{m.waitingAhead} ahead</div>}
+                        <span className="rounded-full bg-[#F8F5F0] px-2.5 py-0.5 font-bold uppercase text-[#09090B]">{m.queueStatus || m.status}</span>
+                        {m.queueStatus === 'WAITING' && <div className="mt-1 text-[10.5px] font-bold text-[#09090B]">{m.waitingAhead} ahead</div>}
                       </div>
                     </div>
                   ))}
@@ -133,12 +133,12 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
                   isServing
                     ? 'border-emerald-300 bg-emerald-50/40'
                     : isCalled
-                      ? 'border-[#e8c67a] bg-[#F0FDF4]'
+                      ? 'border-[#e8c67a] bg-[#F8F5F0]'
                       : ''
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="mono-num rounded-xl bg-[#15803D] px-3 py-1 text-base font-extrabold text-white">
+                  <span className="mono-num rounded-xl bg-[#09090B] px-3 py-1 text-base font-extrabold text-white">
                     {item.tokenDisplay || `B-${item.tokenNumber || 101}`}
                   </span>
                   <span
@@ -146,8 +146,8 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
                       isServing
                         ? 'bg-emerald-100 text-emerald-800'
                         : isCalled
-                          ? 'bg-[#F0FDF4] text-[#14532D] border border-[#e8c67a]'
-                          : 'bg-[#ECFDF5] text-[#15803D]'
+                          ? 'bg-[#F8F5F0] text-[#09090B] border border-[#e8c67a]'
+                          : 'bg-[#F4F4F5] text-[#09090B]'
                     }`}
                   >
                     {item.queueStatus.replace(/_/g, ' ')}
@@ -156,11 +156,11 @@ export function LiveQueueClient({ initialQueue }: { initialQueue: AppointmentRec
                 <p className="mt-3.5 text-base font-bold text-[#1F2937]">{item.customer?.name || 'Guest'}</p>
                 <div className="mt-2 flex items-center justify-between text-xs text-[#6B7280]">
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <UserCheck className="h-3.5 w-3.5 text-[#16A34A]" />
+                    <UserCheck className="h-3.5 w-3.5 text-[#18181B]" />
                     {item.staff?.name || 'Senior Artist'}
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <Clock className="h-3.5 w-3.5 text-[#15803D]" />
+                    <Clock className="h-3.5 w-3.5 text-[#09090B]" />
                     {item.chairOrStation || 'Station 1'}
                   </span>
                 </div>

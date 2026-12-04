@@ -98,10 +98,10 @@ export function AdminProductsPosPanel({
       {/* Stock Management KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: 'Total Stock SKUs', value: stockStats.totalSkus, color: 'text-[#15803D]', bg: 'bg-[#ECFDF5]', icon: Package },
+          { label: 'Total Stock SKUs', value: stockStats.totalSkus, color: 'text-[#09090B]', bg: 'bg-[#F4F4F5]', icon: Package },
           { label: 'Units Available', value: stockStats.totalUnits, color: 'text-emerald-700', bg: 'bg-emerald-50', icon: CheckCircle2 },
           { label: 'Low Stock Alerts', value: stockStats.lowStock, color: 'text-rose-700', bg: 'bg-rose-50', icon: AlertTriangle },
-          { label: 'Inventory Valuation', value: `₹${stockStats.valuation.toLocaleString('en-IN')}`, color: 'text-[#14532D]', bg: 'bg-[#F0FDF4]', icon: Receipt },
+          { label: 'Inventory Valuation', value: `₹${stockStats.valuation.toLocaleString('en-IN')}`, color: 'text-[#09090B]', bg: 'bg-[#FAFAFA]', icon: Receipt },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
@@ -190,7 +190,7 @@ export function AdminProductsPosPanel({
             label: 'Selling Price',
             align: 'right',
             sortValue: (p) => Number(p.sellingPrice || 0),
-            render: (p) => <span className="mono-num font-extrabold text-[#15803D]">₹{Number(p.sellingPrice).toLocaleString('en-IN')}</span>,
+            render: (p) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(p.sellingPrice).toLocaleString('en-IN')}</span>,
           },
           {
             key: 'actions',
@@ -204,7 +204,7 @@ export function AdminProductsPosPanel({
                     setRestockTarget(p);
                     setRestockQty('10');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#15803D] cursor-pointer hover:bg-[#e8dcf3]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#e8dcf3]"
                 >
                   <RefreshCw className="h-3 w-3" /> Restock
                 </button>
@@ -214,7 +214,7 @@ export function AdminProductsPosPanel({
                     setSaleForm((s) => ({ ...s, productId: p.id }));
                     setSellModalOpen(true);
                   }}
-                  className="rounded-lg bg-[#F0FDF4] px-2.5 py-1 text-[11px] font-bold text-[#14532D] border border-[#BBF7D0] cursor-pointer"
+                  className="rounded-lg bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-bold text-[#09090B] border border-[#E4E4E7] cursor-pointer"
                 >
                   Sell
                 </button>
@@ -235,18 +235,18 @@ export function AdminProductsPosPanel({
       {/* Modern Add Product Modal */}
       <ModernModal open={addModalOpen} onClose={() => setAddModalOpen(false)} title="Add Beauty Product / Stock SKU" subtitle="Track stock quantities, low-stock threshold and retail pricing">
         <form onSubmit={handleAddProduct} className="space-y-3">
-          <input required placeholder="Product Name (e.g. L'Oreal Mythic Serum)" value={prodForm.name} onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+          <input required placeholder="Product Name (e.g. L'Oreal Mythic Serum)" value={prodForm.name} onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
           <div className="grid grid-cols-2 gap-3">
-            <input placeholder="Brand" value={prodForm.brand} onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
-            <input placeholder="Category (Cream/Serum/Kit)" value={prodForm.category} onChange={(e) => setProdForm({ ...prodForm, category: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+            <input placeholder="Brand" value={prodForm.brand} onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
+            <input placeholder="Category (Cream/Serum/Kit)" value={prodForm.category} onChange={(e) => setProdForm({ ...prodForm, category: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Cost Price ₹" value={prodForm.costPrice} onChange={(e) => setProdForm({ ...prodForm, costPrice: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
-            <input required type="number" placeholder="Selling Price ₹ *" value={prodForm.sellingPrice} onChange={(e) => setProdForm({ ...prodForm, sellingPrice: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+            <input type="number" placeholder="Cost Price ₹" value={prodForm.costPrice} onChange={(e) => setProdForm({ ...prodForm, costPrice: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
+            <input required type="number" placeholder="Selling Price ₹ *" value={prodForm.sellingPrice} onChange={(e) => setProdForm({ ...prodForm, sellingPrice: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <input required type="number" placeholder="Opening Stock Qty *" value={prodForm.stockQuantity} onChange={(e) => setProdForm({ ...prodForm, stockQuantity: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
-            <input type="number" placeholder="Low Stock Alert Threshold" value={prodForm.minStockAlert} onChange={(e) => setProdForm({ ...prodForm, minStockAlert: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+            <input required type="number" placeholder="Opening Stock Qty *" value={prodForm.stockQuantity} onChange={(e) => setProdForm({ ...prodForm, stockQuantity: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
+            <input type="number" placeholder="Low Stock Alert Threshold" value={prodForm.minStockAlert} onChange={(e) => setProdForm({ ...prodForm, minStockAlert: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setAddModalOpen(false)} className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#6B7280] cursor-pointer">Cancel</button>
@@ -259,7 +259,7 @@ export function AdminProductsPosPanel({
       <ModernModal open={sellModalOpen} onClose={() => setSellModalOpen(false)} title="Retail Product Sale & POS Bill" subtitle="Automatically deducts inventory stock and records customer payment">
         <form onSubmit={handleSellProduct} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#15803D]">Select Product</label>
+            <label className="mb-1 block text-xs font-bold text-[#09090B]">Select Product</label>
             <select value={saleForm.productId || products[0]?.id || ''} onChange={(e) => setSaleForm({ ...saleForm, productId: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
               {products.map((p) => (<option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock: {p.stockQuantity})</option>))}
             </select>
@@ -279,7 +279,7 @@ export function AdminProductsPosPanel({
               <option value="Card">Card</option>
             </select>
           </div>
-          <div className="rounded-xl bg-[#F0FDF4] p-3 text-right text-xs font-extrabold text-[#14532D]">
+          <div className="rounded-xl bg-[#FAFAFA] p-3 text-right text-xs font-extrabold text-[#09090B]">
             Payable Total: ₹{saleTotal.toLocaleString('en-IN')}
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -368,13 +368,13 @@ export function AdminStudentsPlansPanel({
             {plans.map((pl) => (
               <div key={pl.id} className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-3.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <strong className="text-[#15803D]">{pl.name}</strong>
+                  <strong className="text-[#09090B]">{pl.name}</strong>
                   <button type="button" onClick={async () => { await adminService.deleteParlourPlan(pl.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
-                <p className="mt-0.5 text-[11px] font-bold text-[#14532D]">{pl.tier} • ₹{Number(pl.price).toLocaleString('en-IN')}</p>
+                <p className="mt-0.5 text-[11px] font-bold text-[#09090B]">{pl.tier} • ₹{Number(pl.price).toLocaleString('en-IN')}</p>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {(Array.isArray(pl.includedServices) ? pl.includedServices : []).map((sv: any, idx: number) => (
-                    <span key={idx} className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[10.5px] font-bold text-[#15803D]">
+                    <span key={idx} className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[10.5px] font-bold text-[#09090B]">
                       {sv.serviceName}: {sv.limit}x
                     </span>
                   ))}
@@ -423,7 +423,7 @@ export function AdminStudentsPlansPanel({
             key: 'vertical',
             label: 'Track',
             render: (s) => (
-              <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#15803D]">
+              <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#09090B]">
                 {s.vertical}
               </span>
             ),
@@ -434,7 +434,7 @@ export function AdminStudentsPlansPanel({
             render: (s) => (
               <div>
                 <p className="font-semibold text-[#1F2937]">{s.course}</p>
-                {s.planName && <p className="text-[11px] text-[#14532D]">{s.planName}</p>}
+                {s.planName && <p className="text-[11px] text-[#09090B]">{s.planName}</p>}
               </div>
             ),
           },
@@ -548,7 +548,7 @@ export function AdminStaffInquiriesPanel({
             label: 'Vertical & Role',
             render: (st) => (
               <div>
-                <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[10.5px] font-bold text-[#15803D]">{st.businessVertical || 'BEAUTY'}</span>
+                <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[10.5px] font-bold text-[#09090B]">{st.businessVertical || 'BEAUTY'}</span>
                 <p className="mt-1 text-[11px] text-[#6B7280]">{st.designation}</p>
               </div>
             ),
@@ -557,7 +557,7 @@ export function AdminStaffInquiriesPanel({
             key: 'salary',
             label: 'Base Salary',
             align: 'right',
-            render: (st) => <span className="mono-num font-extrabold text-[#15803D]">₹{Number(st.salary || 0).toLocaleString('en-IN')}</span>,
+            render: (st) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(st.salary || 0).toLocaleString('en-IN')}</span>,
           },
         ]}
       />
@@ -591,7 +591,7 @@ export function AdminStaffInquiriesPanel({
             label: 'Vertical & Notes',
             render: (inq) => (
               <div>
-                <p className="font-semibold text-[#15803D]">{inq.serviceType?.toUpperCase()} — {inq.serviceName}</p>
+                <p className="font-semibold text-[#09090B]">{inq.serviceType?.toUpperCase()} — {inq.serviceName}</p>
                 {inq.notes && <p className="text-[11px] text-[#6B7280]">{inq.notes}</p>}
               </div>
             ),
@@ -604,7 +604,7 @@ export function AdminStaffInquiriesPanel({
               <select
                 value={inq.status || 'NEW'}
                 onChange={async (e) => { await adminService.updateInquiry(inq.id, { status: e.target.value }); onRefresh(); }}
-                className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#15803D]"
+                className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B]"
               >
                 <option value="NEW">NEW</option>
                 <option value="CONTACTED">CONTACTED</option>

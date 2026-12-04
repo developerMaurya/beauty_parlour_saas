@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24 lg:pb-14">
+    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14">
       <section className="border-b border-[#E5E7EB] bg-white py-8 sm:py-12">
         <div className="kashi-container">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F0FDF4] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#14532D]">
-            <Sparkles className="h-3.5 w-3.5 text-[#16A34A]" /> About Kashi Service
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F8F5F0] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#09090B]">
+            <Sparkles className="h-3.5 w-3.5 text-[#18181B]" /> About Kashi Service
           </span>
-          <h1 className="font-display mt-3 text-3xl font-bold text-[#15803D] sm:text-4xl">
+          <h1 className="font-display mt-3 text-3xl font-bold text-[#09090B] sm:text-4xl">
             Varanasi&apos;s Multi-Vertical Service &amp; Technology House
           </h1>
           <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-[#6B7280] sm:text-base">
@@ -33,8 +33,8 @@ export default function AboutPage() {
               const Icon = stat.icon;
               return (
                 <div key={stat.label} className="kashi-card p-4">
-                  <Icon className="h-5 w-5 text-[#16A34A]" />
-                  <p className="mt-2 text-2xl font-extrabold text-[#15803D]">{stat.value}</p>
+                  <Icon className="h-5 w-5 text-[#18181B]" />
+                  <p className="mt-2 text-2xl font-extrabold text-[#09090B]">{stat.value}</p>
                   <p className="text-xs font-medium text-[#6B7280]">{stat.label}</p>
                 </div>
               );
@@ -56,7 +56,7 @@ export default function AboutPage() {
                 'RB Software & Computer Academy: Enterprise SaaS builds alongside hands-on internships, CCC, Tally Prime GST & ADCA.',
               ].map((point) => (
                 <li key={point} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#18181B]" />
                   <span>{point}</span>
                 </li>
               ))}
@@ -67,15 +67,15 @@ export default function AboutPage() {
             <div>
               <h2 className="text-lg font-extrabold text-[#1F2937]">Our Flagship Centers</h2>
               <div className="mt-4 space-y-4 text-sm text-[#6B7280]">
-                <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4">
-                  <p className="flex items-center gap-1.5 font-extrabold text-[#15803D]">
-                    <MapPin className="h-4 w-4 text-[#16A34A]" /> Varanasi Head Office &amp; Studio
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] p-4">
+                  <p className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
+                    <MapPin className="h-4 w-4 text-[#18181B]" /> Varanasi Head Office &amp; Studio
                   </p>
                   <p className="mt-1 text-xs">Lanka Main Highway &amp; Ring Road Phase 2, Harhua, Varanasi, UP — 221005</p>
                 </div>
-                <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4">
-                  <p className="flex items-center gap-1.5 font-extrabold text-[#15803D]">
-                    <MapPin className="h-4 w-4 text-[#16A34A]" /> Mumbai Boutique Lounge
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] p-4">
+                  <p className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
+                    <MapPin className="h-4 w-4 text-[#18181B]" /> Mumbai Boutique Lounge
                   </p>
                   <p className="mt-1 text-xs">Bandra West Bridal &amp; Consultation Studio, Mumbai, Maharashtra — 400050</p>
                 </div>

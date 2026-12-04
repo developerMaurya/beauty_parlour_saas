@@ -149,10 +149,10 @@ export function SoftwareStaffDashboardClient() {
   const clusters = softData?.clusterServices || [];
 
   const computedMetrics = [
-    { label: 'Assigned Tasks', value: String(sprintTasks.length || 3), color: '#15803D' },
+    { label: 'Assigned Tasks', value: String(sprintTasks.length || 3), color: '#09090B' },
     { label: 'Active Interns', value: String(interns.length), color: '#831843' },
     { label: 'Courses & Tracks', value: String(courses.length), color: '#a55908' },
-    { label: 'Duty Status', value: isCheckedIn ? 'Active' : 'Off Duty', color: isCheckedIn ? '#15803d' : '#64748b' },
+    { label: 'Duty Status', value: isCheckedIn ? 'Active' : 'Off Duty', color: isCheckedIn ? '#09090B' : '#64748b' },
   ];
 
   const sidebarGroups: Array<{
@@ -205,7 +205,7 @@ export function SoftwareStaffDashboardClient() {
         <div>
           <div
             style={{
-              background: 'linear-gradient(135deg, #14532D 0%, #15803D 68%, #14532D 100%)',
+              background: 'linear-gradient(135deg, #09090B 0%, #09090B 68%, #09090B 100%)',
               borderRadius: '14px',
               padding: '12px 14px',
               color: '#ffffff',
@@ -213,7 +213,7 @@ export function SoftwareStaffDashboardClient() {
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '10px',
-              boxShadow: '0 6px 18px rgba(46, 7, 82, 0.16)',
+              boxShadow: '0 6px 18px rgba(9, 9, 11, 0.16)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -221,7 +221,7 @@ export function SoftwareStaffDashboardClient() {
                 <img src="/kashi-logo.png" alt="Kashi" style={{ height: '24px', width: 'auto', objectFit: 'contain' }} />
               </div>
               <div>
-                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.6px', color: '#16A34A', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.6px', color: '#18181B', textTransform: 'uppercase' }}>
                   RB Software Hub
                 </div>
                 <div style={{ fontSize: '13.5px', fontWeight: 800, marginTop: '1px' }}>
@@ -265,15 +265,15 @@ export function SoftwareStaffDashboardClient() {
                           padding: '9px 11px',
                           borderRadius: '10px',
                           border: active ? '1px solid #d7c7e4' : '1px solid transparent',
-                          background: active ? '#ECFDF5' : 'transparent',
-                          color: active ? '#15803D' : '#6B7280',
+                          background: active ? '#F4F4F5' : 'transparent',
+                          color: active ? '#09090B' : '#6B7280',
                           fontSize: '12.5px',
                           fontWeight: active ? 800 : 600,
                           cursor: 'pointer',
                           textAlign: 'left',
                         }}
                       >
-                        <Icon size={16} color={active ? '#15803D' : '#6B7280'} />
+                        <Icon size={16} color={active ? '#09090B' : '#6B7280'} />
                         <span>{item.label}</span>
                       </button>
                     );
@@ -291,7 +291,7 @@ export function SoftwareStaffDashboardClient() {
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #15803D 0%, #16A34A 100%)',
+                background: 'linear-gradient(135deg, #09090B 0%, #18181B 100%)',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -304,7 +304,7 @@ export function SoftwareStaffDashboardClient() {
             </div>
             <div>
               <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#1F2937' }}>{user?.name || 'Aman Verma'}</div>
-              <div style={{ fontSize: '10.5px', color: '#16A34A', fontWeight: 700 }}>{user?.employeeId || 'RB-DEV-01'}</div>
+              <div style={{ fontSize: '10.5px', color: '#18181B', fontWeight: 700 }}>{user?.employeeId || 'RB-DEV-01'}</div>
             </div>
           </div>
           <button
@@ -313,7 +313,7 @@ export function SoftwareStaffDashboardClient() {
               logout();
               router.push('/staff/login');
             }}
-            style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '7px', color: '#15803D', cursor: 'pointer' }}
+            style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '7px', color: '#09090B', cursor: 'pointer' }}
             title="Logout"
           >
             <LogOut size={15} />
@@ -347,14 +347,14 @@ export function SoftwareStaffDashboardClient() {
                 padding: '7px 10px',
                 borderRadius: '9px',
                 border: '1px solid #E5E7EB',
-                background: '#ECFDF5',
-                color: '#15803D',
+                background: '#F4F4F5',
+                color: '#09090B',
                 cursor: 'pointer',
               }}
             >
               <Menu size={18} />
             </button>
-            <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#15803D' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#09090B' }}>
               Main Flagship Sanctuary • RB Software Division
             </span>
           </div>
@@ -364,7 +364,7 @@ export function SoftwareStaffDashboardClient() {
               borderRadius: '999px',
               background: '#fdf4ff',
               border: '1px solid #f0abfc',
-              color: '#15803D',
+              color: '#09090B',
               fontSize: '11px',
               fontWeight: 800,
             }}
@@ -375,7 +375,7 @@ export function SoftwareStaffDashboardClient() {
 
         <div style={{ maxWidth: '1400px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {msg && (
-            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#F4F4F5', border: '1px solid #a7f3d0', color: '#09090B', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
               <span>{msg}</span>
               <button type="button" onClick={() => setMsg('')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 800 }}>✕</button>
             </div>
@@ -402,7 +402,7 @@ export function SoftwareStaffDashboardClient() {
                   width: '46px',
                   height: '46px',
                   borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #15803D 0%, #831843 60%, #be185d 100%)',
+                  background: 'linear-gradient(135deg, #09090B 0%, #831843 60%, #be185d 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -417,7 +417,7 @@ export function SoftwareStaffDashboardClient() {
                   RB Software &amp; Tech Workspace
                 </h1>
                 <p style={{ margin: '3px 0 0', color: '#64748b', fontSize: '13px' }}>
-                  <strong style={{ color: '#15803D' }}>{user?.name || 'Aman Verma'}</strong> • {user?.designation || 'Senior Full-Stack Engineer'}
+                  <strong style={{ color: '#09090B' }}>{user?.name || 'Aman Verma'}</strong> • {user?.designation || 'Senior Full-Stack Engineer'}
                 </p>
               </div>
             </div>
@@ -454,7 +454,7 @@ export function SoftwareStaffDashboardClient() {
                   border: 'none',
                   background: isCheckedIn
                     ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)'
-                    : 'linear-gradient(135deg, #16a34a 0%, #059669 100%)',
+                    : 'linear-gradient(135deg, #18181B 0%, #18181B 100%)',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '13px',
@@ -536,7 +536,7 @@ export function SoftwareStaffDashboardClient() {
                           {task.project || 'Core Platform'} • {task.points || 5} pts
                         </p>
                       </div>
-                      <span style={{ height: 'fit-content', padding: '3px 9px', borderRadius: '999px', background: '#fdf4ff', color: '#15803D', fontSize: '10.5px', fontWeight: 800 }}>
+                      <span style={{ height: 'fit-content', padding: '3px 9px', borderRadius: '999px', background: '#fdf4ff', color: '#09090B', fontSize: '10.5px', fontWeight: 800 }}>
                         {task.status}
                       </span>
                     </div>
@@ -556,7 +556,7 @@ export function SoftwareStaffDashboardClient() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#15803D', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#09090B', display: 'flex', alignItems: 'center', gap: '7px' }}>
                       <GraduationCap size={18} color="#831843" /> Training &amp; Interns Desk
                     </h3>
                     <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#fdf4ff', color: '#831843', fontSize: '11px', fontWeight: 800 }}>
@@ -574,7 +574,7 @@ export function SoftwareStaffDashboardClient() {
                       padding: '10px',
                       borderRadius: '10px',
                       border: 'none',
-                      background: 'linear-gradient(135deg, #15803D 0%, #831843 60%, #16A34A 100%)',
+                      background: 'linear-gradient(135deg, #09090B 0%, #831843 60%, #18181B 100%)',
                       color: '#ffffff',
                       fontWeight: 800,
                       fontSize: '12.5px',
@@ -611,7 +611,7 @@ export function SoftwareStaffDashboardClient() {
                       padding: '9px',
                       borderRadius: '10px',
                       border: 'none',
-                      background: '#15803D',
+                      background: '#09090B',
                       color: '#fff',
                       fontWeight: 800,
                       fontSize: '12.5px',
@@ -625,13 +625,13 @@ export function SoftwareStaffDashboardClient() {
                 {/* Cluster Health */}
                 <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
                   <h3 style={{ margin: '0 0 10px', fontSize: '14px', fontWeight: 800, color: '#1F2937', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Server size={16} color="#15803d" /> Service Cluster Health
+                    <Server size={16} color="#09090B" /> Service Cluster Health
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                     {clusters.map((c: any) => (
                       <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: '9px', background: '#F8FAFC', border: '1px solid #E5E7EB', fontSize: '12px' }}>
                         <span style={{ fontWeight: 600, color: '#334155' }}>{c.name}</span>
-                        <span style={{ fontWeight: 800, color: '#15803d' }}>{c.latency}</span>
+                        <span style={{ fontWeight: 800, color: '#09090B' }}>{c.latency}</span>
                       </div>
                     ))}
                   </div>
@@ -661,7 +661,7 @@ export function SoftwareStaffDashboardClient() {
                 {
                   key: 'id',
                   label: 'ID',
-                  render: (i) => <span className="mono-num font-extrabold text-[#15803D]">{i.id}</span>,
+                  render: (i) => <span className="mono-num font-extrabold text-[#09090B]">{i.id}</span>,
                 },
                 {
                   key: 'intern',
@@ -712,7 +712,7 @@ export function SoftwareStaffDashboardClient() {
                     <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#831843' }}>{t.id}</span>
                     <div style={{ fontSize: '14px', fontWeight: 800, color: '#1F2937' }}>{t.title}</div>
                   </div>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '999px', background: '#fdf4ff', color: '#15803D', fontSize: '11px', fontWeight: 800 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '999px', background: '#fdf4ff', color: '#09090B', fontSize: '11px', fontWeight: 800 }}>
                     <CheckCircle2 size={13} /> {t.status}
                   </span>
                 </div>
@@ -744,7 +744,7 @@ export function SoftwareStaffDashboardClient() {
                 {attendance.map((a) => (
                   <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '10px', border: '1px solid #E5E7EB' }}>
                     <strong>{a.date}</strong>
-                    <span style={{ color: '#15803d', fontWeight: 800 }}>{a.status} ({a.workingHours || 0} hrs)</span>
+                    <span style={{ color: '#09090B', fontWeight: 800 }}>{a.status} ({a.workingHours || 0} hrs)</span>
                   </div>
                 ))}
                 {attendance.length === 0 && <p style={{ color: '#64748b', margin: 0 }}>Click Clock In to begin today&apos;s attendance log.</p>}
@@ -767,7 +767,7 @@ export function SoftwareStaffDashboardClient() {
                   <input type="date" required value={leaveForm.toDate} onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
                 </div>
                 <textarea rows={2} required placeholder="Reason..." value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} style={{ padding: '9px', borderRadius: '9px', border: '1px solid #e2e8f0', fontSize: '12.5px' }} />
-                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#15803D', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>
+                <button type="submit" style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#09090B', color: '#fff', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>
                   Submit Leave
                 </button>
               </form>
@@ -798,7 +798,7 @@ export function SoftwareStaffDashboardClient() {
                       <strong>{ps.month} {ps.year}</strong>
                       <div style={{ fontSize: '11px', color: '#64748b' }}>Base: ₹{Number(ps.baseSalary)} + Bonus: ₹{Number(ps.bonus || 0)}</div>
                     </div>
-                    <strong style={{ color: '#15803d', fontSize: '14px' }}>₹{Number(ps.netAmount).toLocaleString('en-IN')}</strong>
+                    <strong style={{ color: '#09090B', fontSize: '14px' }}>₹{Number(ps.netAmount).toLocaleString('en-IN')}</strong>
                   </div>
                 ))}
               </div>
@@ -823,10 +823,10 @@ export function SoftwareStaffDashboardClient() {
       {/* Enroll Tech Intern Modal */}
       <ModernModal open={showInternModal} onClose={() => setShowInternModal(false)} title="Enroll Tech Intern" subtitle="Assign internship cohort, project & repository tracking">
         <form onSubmit={handleAddIntern} className="space-y-3">
-          <input required placeholder="Intern Name" value={internForm.name} onChange={(e) => setInternForm({ ...internForm, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
-          <input required placeholder="Phone" value={internForm.phone} onChange={(e) => setInternForm({ ...internForm, phone: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
-          <input placeholder="College / Institute" value={internForm.college} onChange={(e) => setInternForm({ ...internForm, college: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
-          <input placeholder="Project Assigned" value={internForm.projectAssigned} onChange={(e) => setInternForm({ ...internForm, projectAssigned: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#15803D]" />
+          <input required placeholder="Intern Name" value={internForm.name} onChange={(e) => setInternForm({ ...internForm, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
+          <input required placeholder="Phone" value={internForm.phone} onChange={(e) => setInternForm({ ...internForm, phone: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
+          <input placeholder="College / Institute" value={internForm.college} onChange={(e) => setInternForm({ ...internForm, college: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
+          <input placeholder="Project Assigned" value={internForm.projectAssigned} onChange={(e) => setInternForm({ ...internForm, projectAssigned: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowInternModal(false)} className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#6B7280] cursor-pointer">Cancel</button>
             <button type="submit" className="kashi-btn-primary border-0 px-5 py-2 text-xs cursor-pointer">Save Intern</button>

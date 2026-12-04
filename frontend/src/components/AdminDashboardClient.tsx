@@ -254,7 +254,7 @@ export function AdminDashboardClient() {
   ];
 
   // Dynamic Sidebar Theme aligned with Kashi Royal Indigo & Gold
-  const sidebarBg = !darkSidebar ? '#ffffff' : tab === 'plotting' ? '#0f291e' : '#14532D';
+  const sidebarBg = !darkSidebar ? '#ffffff' : tab === 'plotting' ? '#0f291e' : '#09090B';
   const sidebarText = darkSidebar ? '#f8fafc' : '#1F2937';
   const sidebarMuted = darkSidebar ? '#d6cde0' : '#6B7280';
   const sidebarBorder = darkSidebar ? 'rgba(255,255,255,0.1)' : '#E5E7EB';
@@ -285,8 +285,8 @@ export function AdminDashboardClient() {
       name: 'Real Estate Plotting',
       type: 'Residential Townships',
       icon: Compass,
-      color: '#059669',
-      bgColor: '#ecfdf5',
+      color: '#18181B',
+      bgColor: '#F4F4F5',
       metric: `${colonies.length} Approved Colony`,
       sub: `${colonies[0]?.availablePlots ?? 32} Available Plots`,
     },
@@ -354,7 +354,7 @@ export function AdminDashboardClient() {
               </div>
               <div>
                 <div style={{ fontSize: '13.5px', fontWeight: 900 }}>Kashi Enterprise</div>
-                <div style={{ fontSize: '10px', color: darkSidebar ? '#16A34A' : '#16A34A', fontWeight: 800 }}>OWNER ADMIN CONSOLE</div>
+                <div style={{ fontSize: '10px', color: darkSidebar ? '#18181B' : '#18181B', fontWeight: 800 }}>OWNER ADMIN CONSOLE</div>
               </div>
             </div>
             <button
@@ -431,7 +431,7 @@ export function AdminDashboardClient() {
                               borderRadius: '8px',
                               border: 'none',
                               background: active
-                                ? 'linear-gradient(90deg, #15803D 0%, #15803D 100%)'
+                                ? 'linear-gradient(90deg, #09090B 0%, #09090B 100%)'
                                 : 'transparent',
                               color: active ? '#ffffff' : sidebarMuted,
                               fontSize: '12px',
@@ -456,7 +456,7 @@ export function AdminDashboardClient() {
         <div style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '12.5px', fontWeight: 800 }}>{user?.name || 'Master Admin'}</div>
-            <div style={{ fontSize: '10.5px', color: darkSidebar ? '#16A34A' : '#831843', fontWeight: 700 }}>5 Verticals Active</div>
+            <div style={{ fontSize: '10.5px', color: darkSidebar ? '#18181B' : '#831843', fontWeight: 700 }}>5 Verticals Active</div>
           </div>
           <button
             type="button"
@@ -494,7 +494,7 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setDrawerOpen(true)}
               className="show-on-tablet-down-inline"
-              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#ECFDF5', color: '#15803D', cursor: 'pointer' }}
+              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#F4F4F5', color: '#09090B', cursor: 'pointer' }}
             >
               <Menu size={18} />
             </button>
@@ -510,7 +510,7 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setDarkSidebar((p) => !p)}
               title="Toggle Sidebar Theme"
-              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#F8FAFC', color: '#15803D', cursor: 'pointer' }}
+              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#F8FAFC', color: '#09090B', cursor: 'pointer' }}
             >
               {darkSidebar ? <Sun size={16} /> : <Moon size={16} />}
             </button>
@@ -518,11 +518,11 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setBellOpen((p) => !p)}
               title="Pending Inquiries"
-              style={{ position: 'relative', padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#ECFDF5', color: '#15803D', cursor: 'pointer' }}
+              style={{ position: 'relative', padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#F4F4F5', color: '#09090B', cursor: 'pointer' }}
             >
               <Bell size={16} />
               {inquiries.length > 0 && (
-                <span style={{ position: 'absolute', top: '-4px', right: '-4px', background: '#16A34A', color: '#fff', borderRadius: '999px', fontSize: '9px', fontWeight: 800, padding: '1px 5px' }}>
+                <span style={{ position: 'absolute', top: '-4px', right: '-4px', background: '#18181B', color: '#fff', borderRadius: '999px', fontSize: '9px', fontWeight: 800, padding: '1px 5px' }}>
                   {inquiries.length}
                 </span>
               )}
@@ -530,7 +530,7 @@ export function AdminDashboardClient() {
 
             {bellOpen && (
               <div style={{ position: 'absolute', right: 0, top: '44px', width: '280px', background: '#fff', border: '1px solid #E5E7EB', borderRadius: '14px', boxShadow: '0 16px 40px rgba(30,2,45,0.16)', padding: '12px', zIndex: 50 }}>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#15803D', marginBottom: '8px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: '#09090B', marginBottom: '8px' }}>
                   Recent Inquiries ({inquiries.length})
                 </div>
                 {inquiries.length === 0 ? (
@@ -549,7 +549,7 @@ export function AdminDashboardClient() {
 
         <div style={{ maxWidth: '1400px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {msg && (
-            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#F4F4F5', border: '1px solid #a7f3d0', color: '#09090B', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
               <span>{msg}</span>
               <button type="button" onClick={() => setMsg('')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 800 }}>✕</button>
             </div>
@@ -562,8 +562,8 @@ export function AdminDashboardClient() {
                 {[
                   { label: 'Total Customers', value: overview?.stats?.customersCount ?? customers.length, color: '#831843', bg: '#fdf2f8' },
                   { label: 'Appointments Today', value: overview?.stats?.appointmentsToday ?? appointments.length, color: '#a55908', bg: '#fffbeb' },
-                  { label: 'Active Staff', value: overview?.stats?.staffCount ?? 4, color: '#15803D', bg: '#fdf4ff' },
-                  { label: 'Total Revenue', value: `₹${Number(overview?.stats?.totalRevenue || 0).toLocaleString('en-IN')}`, color: '#15803d', bg: '#ecfdf5' },
+                  { label: 'Active Staff', value: overview?.stats?.staffCount ?? 4, color: '#09090B', bg: '#fdf4ff' },
+                  { label: 'Total Revenue', value: `₹${Number(overview?.stats?.totalRevenue || 0).toLocaleString('en-IN')}`, color: '#09090B', bg: '#F4F4F5' },
                 ].map((k) => (
                   <div key={k.label} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '14px', padding: '16px', boxShadow: '0 2px 10px rgba(58, 3, 78, 0.03)' }}>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{k.label}</span>
@@ -575,11 +575,11 @@ export function AdminDashboardClient() {
               </div>
 
               {/* Birthday Spotlight Card */}
-              <div style={{ background: 'linear-gradient(135deg, #faf5ff 0%, #fdf4ff 100%)', border: '1px solid #BBF7D0', borderRadius: '14px', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ background: 'linear-gradient(135deg, #faf5ff 0%, #fdf4ff 100%)', border: '1px solid #E4E4E7', borderRadius: '14px', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Cake size={20} color="#831843" />
                   <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#15803D' }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#09090B' }}>
                       Master Cockpit Birthday &amp; Team Celebrations
                     </div>
                     <div style={{ fontSize: '12px', color: '#6B7280' }}>
@@ -676,7 +676,7 @@ export function AdminDashboardClient() {
                   label: 'Token & Guest',
                   render: (ap) => (
                     <div>
-                      <span className="mono-num rounded-md bg-[#15803D] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                      <span className="mono-num rounded-md bg-[#09090B] px-2 py-0.5 text-[11px] font-extrabold text-white">
                         {ap.tokenDisplay || ap.appointmentNumber}
                       </span>
                       <p className="mt-1 font-bold text-[#1F2937]">{ap.customer?.name} ({ap.customer?.phone})</p>
@@ -689,7 +689,7 @@ export function AdminDashboardClient() {
                   render: (ap) => (
                     <div>
                       <p className="font-semibold text-[#1F2937]">{ap.date} • {ap.scheduledStartTime}</p>
-                      <span className="rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#14532D]">
+                      <span className="rounded-full bg-[#FAFAFA] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#09090B]">
                         {ap.status}
                       </span>
                     </div>
@@ -710,7 +710,7 @@ export function AdminDashboardClient() {
                             setMsg(`Appointment ${action} updated`);
                             loadAll();
                           }}
-                          className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[10.5px] font-bold capitalize text-[#15803D] hover:bg-[#ECFDF5] cursor-pointer"
+                          className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[10.5px] font-bold capitalize text-[#09090B] hover:bg-[#F4F4F5] cursor-pointer"
                         >
                           {action}
                         </button>
@@ -748,7 +748,7 @@ export function AdminDashboardClient() {
                     ),
                   },
                   { key: 'phone', label: 'Phone', render: (c) => <span className="mono-num font-semibold text-[#1F2937]">{c.phone}</span> },
-                  { key: 'visits', label: 'Visits', align: 'center', sortValue: (c) => Number(c.totalVisits || 0), render: (c) => <span className="mono-num font-bold text-[#15803D]">{c.totalVisits || 0}</span> },
+                  { key: 'visits', label: 'Visits', align: 'center', sortValue: (c) => Number(c.totalVisits || 0), render: (c) => <span className="mono-num font-bold text-[#09090B]">{c.totalVisits || 0}</span> },
                   { key: 'spend', label: 'Total Spend', align: 'right', sortValue: (c) => Number(c.totalSpend || 0), render: (c) => <span className="mono-num font-extrabold text-emerald-700">₹{Number(c.totalSpend || 0).toLocaleString('en-IN')}</span> },
                 ]}
               />
@@ -788,7 +788,7 @@ export function AdminDashboardClient() {
                 columns={[
                   { key: 'name', label: 'Service', sortValue: (s) => s.name, render: (s) => <span className="font-bold text-[#1F2937]">{s.name}</span> },
                   { key: 'dur', label: 'Duration', align: 'center', render: (s) => <span className="text-[#6B7280]">{s.durationMinutes} min</span> },
-                  { key: 'price', label: 'Price', align: 'right', sortValue: (s) => Number(s.discountPrice || s.price), render: (s) => <span className="mono-num font-extrabold text-[#15803D]">₹{Number(s.discountPrice || s.price).toLocaleString('en-IN')}</span> },
+                  { key: 'price', label: 'Price', align: 'right', sortValue: (s) => Number(s.discountPrice || s.price), render: (s) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(s.discountPrice || s.price).toLocaleString('en-IN')}</span> },
                   {
                     key: 'del',
                     label: 'Remove',
@@ -844,7 +844,7 @@ export function AdminDashboardClient() {
               ]}
               getFilterValue={(b) => b.billType || 'SERVICE'}
               columns={[
-                { key: 'no', label: 'Invoice #', render: (b) => <span className="mono-num font-extrabold text-[#15803D]">{b.billNumber}</span> },
+                { key: 'no', label: 'Invoice #', render: (b) => <span className="mono-num font-extrabold text-[#09090B]">{b.billNumber}</span> },
                 { key: 'cust', label: 'Customer', render: (b) => <span className="font-bold text-[#1F2937]">{b.customerName}</span> },
                 { key: 'meta', label: 'Type & Mode', render: (b) => <span className="text-[11px] text-[#6B7280]">{b.billType} • {b.paymentMethod} • {b.paymentStatus}</span> },
                 {

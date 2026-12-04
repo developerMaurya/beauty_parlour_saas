@@ -42,8 +42,8 @@ export function AdminSoftwareCoursesPanel({ projects, softwareInquiries, courses
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
         <form onSubmit={handleAddProject} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900, color: '#15803D', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Code2 size={15} color="#16A34A" /> Add RB Software Build / Product
+          <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900, color: '#09090B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Code2 size={15} color="#18181B" /> Add RB Software Build / Product
           </h3>
           <input required placeholder="Project Name" value={projForm.name} onChange={(e) => setProjForm({ ...projForm, name: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
@@ -51,12 +51,12 @@ export function AdminSoftwareCoursesPanel({ projects, softwareInquiries, courses
             <input type="number" placeholder="Price ₹" value={projForm.price} onChange={(e) => setProjForm({ ...projForm, price: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           </div>
           <textarea rows={2} placeholder="Short description..." value={projForm.description} onChange={(e) => setProjForm({ ...projForm, description: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
-          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#15803D', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Save Project</button>
+          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#09090B', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Save Project</button>
         </form>
 
         <form onSubmit={handleAddCourse} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900, color: '#14532D', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Monitor size={15} color="#15803D" /> Add Computer / Tech / Beauty Course
+          <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900, color: '#09090B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Monitor size={15} color="#09090B" /> Add Computer / Tech / Beauty Course
           </h3>
           <input required placeholder="Course Name (e.g. Tally Prime + GST)" value={courseForm.name} onChange={(e) => setCourseForm({ ...courseForm, name: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
@@ -68,7 +68,7 @@ export function AdminSoftwareCoursesPanel({ projects, softwareInquiries, courses
             <input type="number" placeholder="Fee ₹" value={courseForm.fee} onChange={(e) => setCourseForm({ ...courseForm, fee: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           </div>
           <input placeholder="Skills comma-separated (Excel, GST, Tally)" value={courseForm.skillsText} onChange={(e) => setCourseForm({ ...courseForm, skillsText: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
-          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#16A34A', color: '#1F2937', fontWeight: 900, fontSize: '12px', cursor: 'pointer' }}>Publish Course</button>
+          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#18181B', color: '#1F2937', fontWeight: 900, fontSize: '12px', cursor: 'pointer' }}>Publish Course</button>
         </form>
       </div>
 
@@ -79,7 +79,7 @@ export function AdminSoftwareCoursesPanel({ projects, softwareInquiries, courses
           {courses.map((c) => (
             <div key={c.id} style={{ border: '1px solid #E5E7EB', background: '#F8FAFC', borderRadius: '12px', padding: '12px', fontSize: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <span style={{ padding: '2px 7px', borderRadius: '5px', background: '#ECFDF5', color: '#15803D', fontSize: '10px', fontWeight: 800 }}>{c.vertical}</span>
+                <span style={{ padding: '2px 7px', borderRadius: '5px', background: '#F4F4F5', color: '#09090B', fontSize: '10px', fontWeight: 800 }}>{c.vertical}</span>
                 <div style={{ fontWeight: 800, marginTop: '4px' }}>{c.name}</div>
                 <div style={{ fontSize: '11px', color: '#6B7280' }}>{c.duration}m • {c.totalClasses} classes • ₹{Number(c.fee)}</div>
               </div>
@@ -96,14 +96,14 @@ export function AdminSoftwareCoursesPanel({ projects, softwareInquiries, courses
           {projects.map((p) => (
             <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderRadius: '10px', border: '1px solid #E5E7EB', background: '#F8FAFC' }}>
               <div>
-                <strong style={{ color: '#15803D' }}>{p.name}</strong>
+                <strong style={{ color: '#09090B' }}>{p.name}</strong>
                 <div style={{ fontSize: '11px', color: '#6B7280' }}>{p.description}</div>
               </div>
               <button type="button" onClick={async () => { await verticalsService.deleteSoftwareProject(p.id); onRefresh(); }} style={{ background: 'none', border: 'none', color: '#be185d', cursor: 'pointer' }}><Trash2 size={14} /></button>
             </div>
           ))}
           {softwareInquiries.map((inq) => (
-            <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderRadius: '10px', border: '1px solid #BBF7D0', background: '#F0FDF4' }}>
+            <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderRadius: '10px', border: '1px solid #E4E4E7', background: '#FAFAFA' }}>
               <div>
                 <strong>{inq.clientName} ({inq.phone})</strong> • {inq.projectType}
                 <div style={{ fontSize: '11px', color: '#6B7280' }}>{inq.details}</div>

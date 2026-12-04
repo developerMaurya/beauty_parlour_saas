@@ -15,7 +15,7 @@ export default function StaffLoginPage() {
         title: 'Employee & Specialist Portal',
         subtitle:
           'Dedicated sign-in exclusively for Golden Beauty Parlour specialists and RB Software & Tech Hub engineers.',
-        heroGradient: 'linear-gradient(135deg, #14532D 0%, #15803D 62%, #14532D 100%)',
+        heroGradient: 'linear-gradient(135deg, #09090B 0%, #09090B 62%, #09090B 100%)',
         allowGoogle: true,
         tabs: [
           {
@@ -27,7 +27,7 @@ export default function StaffLoginPage() {
             description:
               'Manage daily client appointments, beauty product retail sales & bills, student plan limits & live practical deductions.',
             demoEmail: 'priya@blossomsalon.com',
-            accentGradient: 'linear-gradient(135deg, #15803D 0%, #581c87 100%)',
+            accentGradient: 'linear-gradient(135deg, #09090B 0%, #581c87 100%)',
             redirectTo: '/staff/parlour-dashboard',
             highlights: [
               'Assigned salon & bridal appointments live floor queue',
@@ -44,7 +44,7 @@ export default function StaffLoginPage() {
             description:
               'Track daily shift check-in/out, sprint tasks, software interns & computer training syllabus, leave, salary, and birthdays.',
             demoEmail: 'aman@rbsoftware.in',
-            accentGradient: 'linear-gradient(135deg, #14532D 0%, #3730a3 100%)',
+            accentGradient: 'linear-gradient(135deg, #09090B 0%, #3730a3 100%)',
             redirectTo: '/staff/software-dashboard',
             highlights: [
               'Check-in / check-out attendance & monthly salary slips',

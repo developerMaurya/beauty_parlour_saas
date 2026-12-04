@@ -15,7 +15,7 @@ export default function StudentLoginPage() {
         title: 'Academy, Intern & Computer Portal',
         subtitle:
           'Choose your learning track below to access batch schedules, syllabus modules, fee receipts, attendance, and certificates.',
-        heroGradient: 'linear-gradient(135deg, #14532D 0%, #15803D 62%, #14532D 100%)',
+        heroGradient: 'linear-gradient(135deg, #09090B 0%, #09090B 62%, #09090B 100%)',
         allowGoogle: true,
         tabs: [
           {
@@ -27,7 +27,7 @@ export default function StudentLoginPage() {
             description:
               'Access bridal makeup & cosmetology curriculum, service practice quota limits, batch timings, and receipts.',
             demoEmail: 'neha.student@goldenbeauty.in',
-            accentGradient: 'linear-gradient(135deg, #15803D 0%, #581c87 100%)',
+            accentGradient: 'linear-gradient(135deg, #09090B 0%, #581c87 100%)',
             redirectTo: '/student',
             highlights: [
               'Bridal artistry, facial & hair practical quotas',
@@ -44,7 +44,7 @@ export default function StudentLoginPage() {
             description:
               'Track Full-Stack / Cloud / Mobile sprint assignments, code mentor feedback, GitHub repos, and evaluations.',
             demoEmail: 'aarav.intern@rbsoftware.in',
-            accentGradient: 'linear-gradient(135deg, #14532D 0%, #3730a3 100%)',
+            accentGradient: 'linear-gradient(135deg, #09090B 0%, #3730a3 100%)',
             redirectTo: '/student',
             highlights: [
               'Next.js / NestJS / PostgreSQL project milestones',
@@ -61,7 +61,7 @@ export default function StudentLoginPage() {
             description:
               'Learn CCC, MS Office Automation, Tally Prime with GST, E-Invoicing, and ADCA diploma courses with lab practice.',
             demoEmail: 'rohan.computer@kashiservice.in',
-            accentGradient: 'linear-gradient(135deg, #15803D 0%, #14532D 100%)',
+            accentGradient: 'linear-gradient(135deg, #09090B 0%, #09090B 100%)',
             redirectTo: '/student',
             highlights: [
               'CCC, MS Word, Excel Pivot & PowerPoint labs',

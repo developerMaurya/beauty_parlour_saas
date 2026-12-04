@@ -133,7 +133,7 @@ export function ParlourStaffDashboardClient() {
         <div>
           <div
             style={{
-              background: 'linear-gradient(135deg, #14532D 0%, #15803D 68%, #14532D 100%)',
+              background: 'linear-gradient(135deg, #09090B 0%, #09090B 68%, #09090B 100%)',
               borderRadius: '14px',
               padding: '12px 14px',
               color: '#ffffff',
@@ -141,7 +141,7 @@ export function ParlourStaffDashboardClient() {
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '10px',
-              boxShadow: '0 6px 18px rgba(46, 7, 82, 0.16)',
+              boxShadow: '0 6px 18px rgba(9, 9, 11, 0.16)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -149,7 +149,7 @@ export function ParlourStaffDashboardClient() {
                 <img src="/kashi-logo.png" alt="Kashi" style={{ height: '24px', width: 'auto', objectFit: 'contain' }} />
               </div>
               <div>
-                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.6px', color: '#16A34A', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.6px', color: '#18181B', textTransform: 'uppercase' }}>
                   Golden Beauty
                 </div>
                 <div style={{ fontSize: '13.5px', fontWeight: 800, marginTop: '1px' }}>
@@ -187,15 +187,15 @@ export function ParlourStaffDashboardClient() {
                     padding: '9px 11px',
                     borderRadius: '10px',
                     border: active ? '1px solid #d7c7e4' : '1px solid transparent',
-                    background: active ? '#ECFDF5' : 'transparent',
-                    color: active ? '#15803D' : '#6B7280',
+                    background: active ? '#F4F4F5' : 'transparent',
+                    color: active ? '#09090B' : '#6B7280',
                     fontSize: '12.5px',
                     fontWeight: active ? 800 : 600,
                     cursor: 'pointer',
                     textAlign: 'left',
                   }}
                 >
-                  <Icon size={16} color={active ? '#15803D' : '#6B7280'} />
+                  <Icon size={16} color={active ? '#09090B' : '#6B7280'} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -206,7 +206,7 @@ export function ParlourStaffDashboardClient() {
         <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#1F2937' }}>{user?.name || 'Priya Sharma'}</div>
-            <div style={{ fontSize: '10.5px', color: '#16A34A', fontWeight: 700 }}>{user?.designation || 'Senior Bridal Specialist'}</div>
+            <div style={{ fontSize: '10.5px', color: '#18181B', fontWeight: 700 }}>{user?.designation || 'Senior Bridal Specialist'}</div>
           </div>
           <button
             type="button"
@@ -214,7 +214,7 @@ export function ParlourStaffDashboardClient() {
               logout();
               router.push('/staff/login');
             }}
-            style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '7px', color: '#15803D', cursor: 'pointer' }}
+            style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '7px', color: '#09090B', cursor: 'pointer' }}
             title="Logout"
           >
             <LogOut size={15} />
@@ -241,14 +241,14 @@ export function ParlourStaffDashboardClient() {
             type="button"
             onClick={() => setDrawerOpen(true)}
             className="show-on-tablet-down-inline"
-            style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#ECFDF5', color: '#15803D', cursor: 'pointer' }}
+            style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E5E7EB', background: '#F4F4F5', color: '#09090B', cursor: 'pointer' }}
           >
             <Menu size={18} />
           </button>
-          <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#15803D' }}>
+          <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#09090B' }}>
             Golden Beauty Parlour Studio • Active Floor Queue
           </span>
-          <span style={{ fontSize: '11px', fontWeight: 800, color: isCheckedIn ? '#15803d' : '#16A34A' }}>
+          <span style={{ fontSize: '11px', fontWeight: 800, color: isCheckedIn ? '#09090B' : '#18181B' }}>
             {isCheckedIn ? '● On Floor' : '○ Off Duty'}
           </span>
         </div>
@@ -266,7 +266,7 @@ export function ParlourStaffDashboardClient() {
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '1rem',
-              boxShadow: '0 4px 16px rgba(46, 7, 82, 0.04)',
+              boxShadow: '0 4px 16px rgba(9, 9, 11, 0.04)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -275,12 +275,12 @@ export function ParlourStaffDashboardClient() {
                   width: '44px',
                   height: '44px',
                   borderRadius: '12px',
-                  background: '#ECFDF5',
+                  background: '#F4F4F5',
                   border: '1px solid #E5E7EB',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#15803D',
+                  color: '#09090B',
                 }}
               >
                 <Scissors size={20} />
@@ -290,7 +290,7 @@ export function ParlourStaffDashboardClient() {
                   Golden Beauty Parlour Desk
                 </h1>
                 <p style={{ margin: '3px 0 0', color: '#6B7280', fontSize: '13px' }}>
-                  <strong style={{ color: '#15803D' }}>{user?.name || 'Priya Sharma'}</strong> • Manage Bookings, Clients, Products &amp; Students
+                  <strong style={{ color: '#09090B' }}>{user?.name || 'Priya Sharma'}</strong> • Manage Bookings, Clients, Products &amp; Students
                 </p>
               </div>
             </div>
@@ -301,7 +301,7 @@ export function ParlourStaffDashboardClient() {
               style={{
                 background: isCheckedIn
                   ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)'
-                  : 'linear-gradient(135deg, #16a34a 0%, #059669 100%)',
+                  : 'linear-gradient(135deg, #18181B 0%, #18181B 100%)',
                 color: '#fff',
                 border: 'none',
                 padding: '10px 18px',
@@ -316,7 +316,7 @@ export function ParlourStaffDashboardClient() {
           </div>
 
           {msg && (
-            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '12.5px', fontWeight: 700 }}>
+            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#F4F4F5', border: '1px solid #a7f3d0', color: '#09090B', fontSize: '12.5px', fontWeight: 700 }}>
               {msg}
             </div>
           )}
@@ -327,7 +327,7 @@ export function ParlourStaffDashboardClient() {
               { label: "Today's Bookings", val: overview?.todayAppointmentsCount ?? appointments.length, bg: '#fdf2f8', fg: '#831843', icon: '✂️' },
               { label: 'Salon Customers', val: customers.length, bg: '#fffbeb', fg: '#a55908', icon: '👩' },
               { label: 'Stock Products', val: products.length, bg: '#f0f9ff', fg: '#0284c7', icon: '🛍️' },
-              { label: 'Academy Students', val: students.length, bg: '#ecfdf5', fg: '#15803d', icon: '🎓' },
+              { label: 'Academy Students', val: students.length, bg: '#F4F4F5', fg: '#09090B', icon: '🎓' },
             ].map((k) => (
               <div
                 key={k.label}
@@ -366,7 +366,7 @@ export function ParlourStaffDashboardClient() {
                   label: 'Token & Client',
                   render: (ap) => (
                     <div>
-                      <span className="mono-num rounded-md bg-[#15803D] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                      <span className="mono-num rounded-md bg-[#09090B] px-2 py-0.5 text-[11px] font-extrabold text-white">
                         {ap.tokenDisplay || ap.appointmentNumber}
                       </span>
                       <p className="mt-1 font-bold text-[#1F2937]">{ap.customer?.name || 'Guest'}</p>
@@ -379,7 +379,7 @@ export function ParlourStaffDashboardClient() {
                   render: (ap) => (
                     <div>
                       <p className="text-[#1F2937] font-semibold">{ap.date} • {ap.scheduledStartTime}</p>
-                      <span className="text-[11px] font-bold uppercase text-[#14532D]">{ap.status}</span>
+                      <span className="text-[11px] font-bold uppercase text-[#09090B]">{ap.status}</span>
                     </div>
                   ),
                 },
@@ -415,7 +415,7 @@ export function ParlourStaffDashboardClient() {
                 columns={[
                   { key: 'name', label: 'Client', sortValue: (c) => c.name, render: (c) => <span className="font-bold text-[#1F2937]">{c.name}</span> },
                   { key: 'phone', label: 'Phone', render: (c) => <span className="mono-num text-[#6B7280]">{c.phone}</span> },
-                  { key: 'visits', label: 'Visits', align: 'right', sortValue: (c) => Number(c.totalVisits || 0), render: (c) => <span className="mono-num font-extrabold text-[#15803D]">{c.totalVisits || 0}</span> },
+                  { key: 'visits', label: 'Visits', align: 'right', sortValue: (c) => Number(c.totalVisits || 0), render: (c) => <span className="mono-num font-extrabold text-[#09090B]">{c.totalVisits || 0}</span> },
                 ]}
               />
               <ModernModal open={customerModalOpen} onClose={() => setCustomerModalOpen(false)} title="Quick Add Salon Client">
@@ -468,7 +468,7 @@ export function ParlourStaffDashboardClient() {
                 {(earnings?.payslips || []).map((ps: any) => (
                   <div key={ps.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderRadius: '10px', border: '1px solid #E5E7EB' }}>
                     <strong>{ps.month} {ps.year}</strong>
-                    <strong style={{ color: '#15803d' }}>₹{Number(ps.netAmount).toLocaleString('en-IN')}</strong>
+                    <strong style={{ color: '#09090B' }}>₹{Number(ps.netAmount).toLocaleString('en-IN')}</strong>
                   </div>
                 ))}
               </div>

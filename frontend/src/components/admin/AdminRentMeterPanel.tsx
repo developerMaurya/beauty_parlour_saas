@@ -97,13 +97,13 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
       {/* Floors & Commercial Units Creation */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '14px' }}>
         <form onSubmit={handleCreateFloor} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#15803D' }}>+ Add Commercial Floor</h3>
+          <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>+ Add Commercial Floor</h3>
           <input required placeholder="Floor Name (e.g. Second Floor Tech Hub)" value={floorForm.name} onChange={(e) => setFloorForm({ ...floorForm, name: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <input placeholder="Code (FLR-F2)" value={floorForm.code} onChange={(e) => setFloorForm({ ...floorForm, code: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
             <input type="number" placeholder="Total SqFt" value={floorForm.totalAreaSqFt} onChange={(e) => setFloorForm({ ...floorForm, totalAreaSqFt: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           </div>
-          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#15803D', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Save Floor</button>
+          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#09090B', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Save Floor</button>
         </form>
 
         <form onSubmit={handleCreateHall} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -120,7 +120,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
         </form>
 
         <form onSubmit={handleCreateLease} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#14532D' }}>+ Assign Tenant Lease &amp; Meter</h3>
+          <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>+ Assign Tenant Lease &amp; Meter</h3>
           <input required placeholder="Unit / Suite Name" value={leaseForm.houseName} onChange={(e) => setLeaseForm({ ...leaseForm, houseName: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <input required placeholder="Tenant Name" value={leaseForm.tenantName} onChange={(e) => setLeaseForm({ ...leaseForm, tenantName: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
@@ -130,14 +130,14 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
             <input required type="number" placeholder="Monthly Rent ₹" value={leaseForm.monthlyRent} onChange={(e) => setLeaseForm({ ...leaseForm, monthlyRent: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
             <input required type="number" placeholder="Bijli Rate ₹/Unit" value={leaseForm.meterUnitRate} onChange={(e) => setLeaseForm({ ...leaseForm, meterUnitRate: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
           </div>
-          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#16A34A', color: '#1F2937', fontWeight: 900, fontSize: '12px', cursor: 'pointer' }}>Activate Lease</button>
+          <button type="submit" style={{ padding: '9px', borderRadius: '8px', border: 'none', background: '#18181B', color: '#1F2937', fontWeight: 900, fontSize: '12px', cursor: 'pointer' }}>Activate Lease</button>
         </form>
       </div>
 
       {/* Electricity Sub-Meter Billing Calculator */}
       <div style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '18px' }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900, color: '#15803D', display: 'flex', alignItems: 'center', gap: '7px' }}>
-          <Zap size={17} color="#16A34A" /> Bijli (Electricity) Sub-Meter Reading &amp; Monthly Rent Calculator
+        <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900, color: '#09090B', display: 'flex', alignItems: 'center', gap: '7px' }}>
+          <Zap size={17} color="#18181B" /> Bijli (Electricity) Sub-Meter Reading &amp; Monthly Rent Calculator
         </h3>
         <form onSubmit={handleRecordMeter} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', alignItems: 'end' }}>
           <div>
@@ -165,7 +165,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
               <input type="number" value={meterForm.fixedCharge} onChange={(e) => setMeterForm({ ...meterForm, fixedCharge: e.target.value })} style={{ width: '50%', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }} />
             </div>
           </div>
-          <button type="submit" style={{ padding: '9px 14px', borderRadius: '9px', border: 'none', background: '#15803D', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>
+          <button type="submit" style={{ padding: '9px 14px', borderRadius: '9px', border: 'none', background: '#09090B', color: '#fff', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>
             Record Bill ({previewUnits}u = ₹{previewElecBill})
           </button>
         </form>
@@ -180,7 +180,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
             <div key={l.id} style={{ background: '#ffffff', border: '1px solid #E5E7EB', borderRadius: '16px', padding: '16px', fontSize: '12.5px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                 <div>
-                  <strong style={{ fontSize: '14.5px', color: '#15803D' }}>{l.houseName}</strong> • Tenant: <strong>{l.tenantName}</strong> ({l.tenantPhone})
+                  <strong style={{ fontSize: '14.5px', color: '#09090B' }}>{l.houseName}</strong> • Tenant: <strong>{l.tenantName}</strong> ({l.tenantPhone})
                   <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
                     Monthly Rent: <strong>₹{Number(l.monthlyRent).toLocaleString('en-IN')}</strong> • Unit Rate: <strong>₹{Number(l.meterUnitRate)}/kWh</strong> • Current Meter: <strong>{cycle.currentReading ?? 0}</strong> ({cycle.unitsConsumed ?? 0} units last cycle)
                   </div>
@@ -207,8 +207,8 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
                           <td style={{ padding: '7px', fontWeight: 700 }}>{h.month}</td>
                           <td style={{ padding: '7px' }}>{h.previousReading} → {h.currentReading}</td>
                           <td style={{ padding: '7px', fontWeight: 700 }}>{h.unitsConsumed} kWh @ ₹{h.ratePerUnit}</td>
-                          <td style={{ padding: '7px', color: '#14532D', fontWeight: 800 }}>₹{Number(h.electricityBill).toLocaleString('en-IN')}</td>
-                          <td style={{ padding: '7px', color: '#15803D', fontWeight: 900 }}>₹{Number(h.totalPayable).toLocaleString('en-IN')}</td>
+                          <td style={{ padding: '7px', color: '#09090B', fontWeight: 800 }}>₹{Number(h.electricityBill).toLocaleString('en-IN')}</td>
+                          <td style={{ padding: '7px', color: '#09090B', fontWeight: 900 }}>₹{Number(h.totalPayable).toLocaleString('en-IN')}</td>
                           <td style={{ padding: '7px' }}>
                             <button
                               type="button"
@@ -220,7 +220,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
                                 padding: '3px 9px',
                                 borderRadius: '999px',
                                 border: 'none',
-                                background: h.paymentStatus === 'PAID' ? '#dcfce7' : '#fef2f2',
+                                background: h.paymentStatus === 'PAID' ? '#F4F4F5' : '#fef2f2',
                                 color: h.paymentStatus === 'PAID' ? '#166534' : '#b91c1c',
                                 fontWeight: 800,
                                 fontSize: '10px',

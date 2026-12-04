@@ -76,7 +76,7 @@ export function ParlourStaffProductsPos({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="kashi-card p-4">
           <p className="text-[11px] font-bold uppercase text-[#6B7280]">Salon SKUs</p>
-          <p className="mono-num mt-1 text-xl font-extrabold text-[#15803D]">{products.length}</p>
+          <p className="mono-num mt-1 text-xl font-extrabold text-[#09090B]">{products.length}</p>
         </div>
         <div className="kashi-card p-4">
           <p className="flex items-center gap-1 text-[11px] font-bold uppercase text-rose-700">
@@ -85,8 +85,8 @@ export function ParlourStaffProductsPos({
           <p className="mono-num mt-1 text-xl font-extrabold text-rose-700">{lowCount}</p>
         </div>
         <div className="kashi-card col-span-2 sm:col-span-1 p-4">
-          <p className="text-[11px] font-bold uppercase text-[#14532D]">Product POS Bills</p>
-          <p className="mono-num mt-1 text-xl font-extrabold text-[#14532D]">{posBills.length}</p>
+          <p className="text-[11px] font-bold uppercase text-[#09090B]">Product POS Bills</p>
+          <p className="mono-num mt-1 text-xl font-extrabold text-[#09090B]">{posBills.length}</p>
         </div>
       </div>
 
@@ -141,7 +141,7 @@ export function ParlourStaffProductsPos({
             label: 'Price',
             align: 'right',
             sortValue: (p) => Number(p.sellingPrice || 0),
-            render: (p) => <span className="mono-num font-extrabold text-[#15803D]">₹{Number(p.sellingPrice)}</span>,
+            render: (p) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(p.sellingPrice)}</span>,
           },
           {
             key: 'actions',
@@ -152,14 +152,14 @@ export function ParlourStaffProductsPos({
                 <button
                   type="button"
                   onClick={() => { setRestockTarget(p); setRestockQty('10'); }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#ECFDF5] px-2 py-1 text-[11px] font-bold text-[#15803D] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F4F4F5] px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
                   <RefreshCw className="h-3 w-3" /> +Stock
                 </button>
                 <button
                   type="button"
                   onClick={() => { setSaleForm((s) => ({ ...s, productId: p.id })); setSellModal(true); }}
-                  className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1 text-[11px] font-bold text-[#14532D] cursor-pointer"
+                  className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
                   Sell
                 </button>
@@ -179,7 +179,7 @@ export function ParlourStaffProductsPos({
         searchKeys={(b) => `${b.billNumber} ${b.customerName} ${b.customerPhone || ''}`}
         defaultPageSize={5}
         columns={[
-          { key: 'bill', label: 'Bill #', render: (b) => <span className="mono-num font-extrabold text-[#15803D]">{b.billNumber}</span> },
+          { key: 'bill', label: 'Bill #', render: (b) => <span className="mono-num font-extrabold text-[#09090B]">{b.billNumber}</span> },
           { key: 'cust', label: 'Customer', render: (b) => <span className="font-bold text-[#1F2937]">{b.customerName}</span> },
           { key: 'items', label: 'Items', render: (b) => <span className="text-[11px] text-[#6B7280]">{(b.items || []).map((i: any) => `${i.name} x${i.quantity}`).join(', ')}</span> },
           { key: 'paid', label: 'Paid', align: 'right', render: (b) => <span className="mono-num font-extrabold text-emerald-700">₹{Number(b.paidAmount).toLocaleString('en-IN')}</span> },
@@ -338,7 +338,7 @@ export function ParlourStaffStudentsPanel({
               render: (st) => (
                 <div>
                   <p className="font-semibold text-[#1F2937]">{st.course}</p>
-                  {st.planName && <span className="text-[10.5px] font-bold text-[#14532D]">Plan: {st.planName}</span>}
+                  {st.planName && <span className="text-[10.5px] font-bold text-[#09090B]">Plan: {st.planName}</span>}
                 </div>
               ),
             },
@@ -368,14 +368,14 @@ export function ParlourStaffStudentsPanel({
         {selectedStudent && (
           <div className="kashi-card space-y-4 p-5">
             <div>
-              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#16A34A]">Selected Trainee</span>
-              <h3 className="m-0 text-lg font-extrabold text-[#15803D]">{selectedStudent.name}</h3>
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#18181B]">Selected Trainee</span>
+              <h3 className="m-0 text-lg font-extrabold text-[#09090B]">{selectedStudent.name}</h3>
               <p className="text-xs text-[#6B7280]">{selectedStudent.course} • {selectedStudent.phone}</p>
             </div>
 
             <form onSubmit={handleAssignPlan} className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-3.5 space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#15803D]">
-                <Award className="h-3.5 w-3.5 text-[#16A34A]" /> Assign Plan &amp; Service Limits
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#09090B]">
+                <Award className="h-3.5 w-3.5 text-[#18181B]" /> Assign Plan &amp; Service Limits
               </p>
               <div className="flex gap-2">
                 <select value={planToAssign || plans[0]?.id || ''} onChange={(e) => setPlanToAssign(e.target.value)} className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-2 text-xs">
@@ -386,21 +386,21 @@ export function ParlourStaffStudentsPanel({
             </form>
 
             <div>
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#15803D]">
-                <Sparkles className="h-3.5 w-3.5 text-[#16A34A]" /> Service Limits &amp; Live Class Deduction
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#09090B]">
+                <Sparkles className="h-3.5 w-3.5 text-[#18181B]" /> Service Limits &amp; Live Class Deduction
               </p>
               <div className="space-y-2">
                 {(Array.isArray(selectedStudent.serviceQuotas) ? selectedStudent.serviceQuotas : []).map((q: any, idx: number) => (
                   <div key={idx} className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2 text-xs">
                     <div>
                       <p className="font-bold text-[#1F2937]">{q.serviceName}</p>
-                      <p className="text-[11px] text-[#6B7280]">Used: {q.usedCount}/{q.totalLimit} • <strong className="text-[#15803D]">Left: {q.remainingLimit}</strong></p>
+                      <p className="text-[11px] text-[#6B7280]">Used: {q.usedCount}/{q.totalLimit} • <strong className="text-[#09090B]">Left: {q.remainingLimit}</strong></p>
                     </div>
                     <button
                       type="button"
                       disabled={Number(q.remainingLimit) <= 0}
                       onClick={() => handleDeductSession(q.serviceName)}
-                      className="inline-flex items-center gap-1 rounded-lg border-0 bg-[#16A34A] px-2.5 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border-0 bg-[#18181B] px-2.5 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-40 cursor-pointer"
                     >
                       <MinusCircle className="h-3 w-3" /> -1 Class
                     </button>
@@ -413,8 +413,8 @@ export function ParlourStaffStudentsPanel({
             </div>
 
             <form onSubmit={handleAssignProduct} className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-3.5 space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#15803D]">
-                <Package className="h-3.5 w-3.5 text-[#16A34A]" /> Assign Kit Product ({(selectedStudent.assignedProducts || []).length} issued)
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#09090B]">
+                <Package className="h-3.5 w-3.5 text-[#18181B]" /> Assign Kit Product ({(selectedStudent.assignedProducts || []).length} issued)
               </p>
               <div className="flex gap-2">
                 <select value={prodAssign.productId || products[0]?.id || ''} onChange={(e) => setProdAssign({ ...prodAssign, productId: e.target.value })} className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-2 text-xs">

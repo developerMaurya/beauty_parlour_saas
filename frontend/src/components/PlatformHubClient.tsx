@@ -48,21 +48,21 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
     }
   }
 
-  // Strictly the 5 core Kashi Service verticals (no Wellness & Spa)
+  // Strictly the 5 core Kashi Service dedicated websites
   const serviceCards = [
     {
       id: 'BEAUTY',
       tag: 'Salon & Bridal',
       title: 'Beauty Parlour',
-      subtitle: 'Bridal artistry, hair treatments, skin care & instant studio bookings.',
+      subtitle: 'Bridal artistry, hair couture, skin studio & instant slot booking.',
       href: '/golden-beauty',
       icon: Scissors,
     },
     {
       id: 'EVENTS',
-      tag: 'Turnkey Events',
+      tag: 'Jay Gurudev',
       title: 'Event Decoration',
-      subtitle: 'Royal floral stages, bridal entries & complete wedding productions.',
+      subtitle: 'Aadiyogi stages, royal mandaps, cold pyro & wedding productions.',
       href: '/events',
       icon: Calendar,
     },
@@ -70,23 +70,23 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
       id: 'PLOTTING',
       tag: 'VDA Approved',
       title: 'Plotting & Lands',
-      subtitle: 'Gated freehold residential colonies with immediate registry & EMIs.',
+      subtitle: 'Freehold gated colonies, EMI calculator & instant plot holds.',
       href: '/plotting',
       icon: Compass,
     },
     {
       id: 'RENT',
-      tag: 'Commercial Spaces',
+      tag: 'Commercial Leasing',
       title: 'Rent Service',
-      subtitle: 'Prime showrooms, IT offices, halls & digital sub-meter billing.',
+      subtitle: 'Highway showrooms, IT offices, halls & sub-meter transparency.',
       href: '/rent',
       icon: Home,
     },
     {
       id: 'SOFTWARE',
-      tag: 'Enterprise Tech',
+      tag: 'RB Software',
       title: 'Software Service',
-      subtitle: 'Custom SaaS, cloud APIs, mobile apps & IT internship programs.',
+      subtitle: 'Enterprise SaaS, web portals, mobile apps & engineering.',
       href: '/software',
       icon: Wrench,
     },
@@ -94,63 +94,62 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
 
   const trustPillars = [
     {
-      title: 'Trusted & Verified',
-      sub: 'Transparent records',
+      title: 'Verified Service',
+      sub: 'Transparent billing',
       icon: ShieldCheck,
     },
     {
-      title: '24/7 Concierge',
-      sub: 'Dedicated support',
+      title: '24/7 Support',
+      sub: 'Dedicated desk',
       icon: Headphones,
     },
     {
-      title: 'Instant Booking',
-      sub: 'Live chair tokens',
+      title: 'Live Tokens',
+      sub: 'Instant chair queue',
       icon: Zap,
     },
     {
-      title: 'Signature Quality',
-      sub: '15+ years legacy',
+      title: '15+ Yrs Trust',
+      sub: 'Signature quality',
       icon: Star,
     },
   ];
 
   return (
-    <div className="bg-white">
-      {/* High-Key Bright White Editorial Hero with Morning Kashi Ghats Architecture */}
-      <section className="relative overflow-hidden border-b border-slate-100 bg-white">
+    <div className="bg-[#F8F5F0] text-[#09090B]">
+      {/* Warm Ivory Ambient Hero with Sandstone Kashi Architecture + Crisp Black Typography */}
+      <section className="relative overflow-hidden border-b border-[#E6E0D5] bg-gradient-to-br from-[#FAF8F4] via-[#F6F1E9] to-[#EFE8DC]">
         <img
           src="/images/hero-kashi-white.jpg"
-          alt="Sunlit Kashi Ghats Heritage Architecture"
-          className="hidden md:block absolute inset-0 h-full w-full object-cover object-right"
+          alt="Kashi Ghats Heritage Architecture"
+          className="hidden md:block absolute inset-0 h-full w-full object-cover object-right mix-blend-multiply grayscale-[35%] contrast-[1.05] opacity-90"
         />
-        {/* Clean White Left-to-Right Seamless Editorial Mask */}
         <div
           aria-hidden="true"
-          className="hidden md:block absolute inset-0 bg-gradient-to-r from-white via-white/95 md:via-white/60 to-transparent"
+          className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FAF8F4] via-[#FAF8F4]/92 md:via-[#F6F1E9]/55 to-transparent"
         />
 
         <div className="kashi-container relative z-10 py-10 sm:py-16 lg:py-20">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#065F46]">
-              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-              <span>Varanasi&apos;s Premier Multi-Service House</span>
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#09090B]">
+              <span className="h-2 w-2 rounded-full bg-[#09090B]" />
+              <span>Varanasi&apos;s Multi-Vertical Service House</span>
             </div>
 
-            <h1 className="font-display mt-3.5 text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-slate-900 sm:text-5xl lg:text-[52px]">
-              Explore Our <span className="text-[#065F46]">Services</span>
-              <br className="hidden sm:block" /> &amp; Dedicated Portals
+            <h1 className="font-display mt-3.5 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-[#09090B] sm:text-5xl lg:text-[54px]">
+              Explore Our <span className="underline decoration-zinc-900 decoration-2 underline-offset-8">Services</span>
+              <br className="hidden sm:block" /> &amp; Dedicated Websites
             </h1>
 
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-[15.5px]">
-              From luxury bridal salons and turnkey wedding productions to VDA-approved colonies, commercial floors &amp; enterprise software — engineered under one unified roof.
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-[15.5px]">
+              From bridal beauty &amp; Jay Gurudev wedding productions to VDA-approved colonies, commercial spaces &amp; enterprise software — click any vertical to enter its full website.
             </p>
 
-            {/* Clean Executive Two-CTA Hierarchy */}
+            {/* Clean Black & White CTA Hierarchy */}
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <Link
                 href="/book"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#065F46] px-6 py-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(6,95,70,0.45)] transition hover:bg-[#064E3B] no-underline"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-6 py-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(0,0,0,0.35)] transition hover:bg-zinc-800 no-underline"
               >
                 <Calendar size={16} />
                 <span>Book Appointment</span>
@@ -160,19 +159,19 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
               <button
                 type="button"
                 onClick={() => setDemoModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-5 py-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs backdrop-blur-xs transition hover:border-[#065F46] hover:text-[#065F46] cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white/95 px-5 py-3.5 text-xs sm:text-sm font-semibold text-[#09090B] shadow-xs backdrop-blur-xs transition hover:border-[#09090B] hover:bg-zinc-50 cursor-pointer"
               >
-                <PlayCircle size={16} className="text-[#065F46]" />
+                <PlayCircle size={16} />
                 <span>Track Queue &amp; Tour</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile App Quick Action Strip (< 1024px) */}
+          {/* Mobile Quick Tiles (< 1024px) */}
           <div className="mobile-app-only mt-7 grid grid-cols-4 gap-2">
             {[
               { href: '/book', label: 'Book Now', icon: Calendar },
-              { href: '/explore', label: 'Services', icon: Scissors },
+              { href: '/explore', label: 'Websites', icon: Scissors },
               { href: '/live-queue', label: 'Live Track', icon: Tv },
               { href: '/contact', label: 'Contact', icon: Phone },
             ].map((tile) => {
@@ -181,21 +180,21 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
                 <Link
                   key={tile.href}
                   href={tile.href}
-                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-3 px-1 text-center shadow-xs no-underline active:scale-95"
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white py-3 px-1 text-center shadow-xs no-underline active:scale-95"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-[#065F46]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#09090B] text-white">
                     <TileIcon size={15} />
                   </div>
-                  <span className="text-[10.5px] font-semibold text-slate-800">{tile.label}</span>
+                  <span className="text-[10.5px] font-bold text-[#09090B]">{tile.label}</span>
                 </Link>
               );
             })}
           </div>
 
-          {/* Subtle Editorial Badge on Lower Right Image Space */}
+          {/* Crisp Monochrome Editorial Badge */}
           <div className="pointer-events-none hidden lg:block absolute bottom-6 right-8">
-            <div className="rounded-full border border-emerald-100/80 bg-white/90 px-4 py-1.5 shadow-sm backdrop-blur-sm">
-              <span className="font-script text-xl text-[#064E3B]">
+            <div className="rounded-full border border-zinc-300 bg-white/95 px-4 py-1.5 shadow-sm backdrop-blur-sm">
+              <span className="font-script text-xl text-[#09090B]">
                 Service Beyond Expectations
               </span>
             </div>
@@ -203,22 +202,22 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
         </div>
       </section>
 
-      {/* Architectural 5-Card Services Showcase */}
-      <section className="bg-[#F8FAFC] py-10 sm:py-14">
+      {/* Dedicated Business Websites Grid */}
+      <section className="bg-[#F3EFE7] py-10 sm:py-14">
         <div className="kashi-container">
           <div className="text-center max-w-xl mx-auto">
             <div className="inline-flex items-center gap-3">
-              <span className="hidden sm:block h-px w-16 bg-gradient-to-r from-transparent to-emerald-500/60" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#065F46]">
+              <span className="hidden sm:block h-px w-16 bg-zinc-400" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600">
                 Our Ecosystem
               </span>
-              <span className="hidden sm:block h-px w-16 bg-gradient-to-l from-transparent to-emerald-500/60" />
+              <span className="hidden sm:block h-px w-16 bg-zinc-400" />
             </div>
-            <h2 className="font-display mt-1.5 text-2xl font-bold text-slate-900 sm:text-4xl m-0">
+            <h2 className="font-display mt-1.5 text-2xl font-bold text-[#09090B] sm:text-4xl m-0">
               Our Services
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 m-0">
-              Five specialized businesses built on reliability, craftsmanship, and transparent service.
+            <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 m-0">
+              Click any card below to launch its dedicated business website, pricing, and live inquiry desk.
             </p>
           </div>
 
@@ -229,28 +228,28 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
                 <Link
                   key={card.id}
                   href={card.href}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.06)] transition duration-200 hover:-translate-y-1 hover:border-emerald-500/60 hover:shadow-[0_18px_36px_-12px_rgba(6,78,59,0.14)] no-underline"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_6px_20px_-8px_rgba(15,12,8,0.08)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.16)] no-underline"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-[#065F46] transition-colors group-hover:bg-[#065F46] group-hover:text-white">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-[#09090B] transition-colors group-hover:border-[#09090B] group-hover:bg-[#09090B] group-hover:text-white">
                         <CardIcon size={20} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 group-hover:text-[#09090B]">
                         {card.tag}
                       </span>
                     </div>
 
-                    <h3 className="font-sans mt-4 text-[16px] font-bold text-slate-900 m-0">
+                    <h3 className="font-sans mt-4 text-[16px] font-bold text-[#09090B] m-0">
                       {card.title}
                     </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500 m-0">
+                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
                       {card.subtitle}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-[#065F46]">
-                    <span>Open Portal</span>
+                  <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold text-[#09090B]">
+                    <span>Visit Website</span>
                     <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
                   </div>
                 </Link>
@@ -260,50 +259,50 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
         </div>
       </section>
 
-      {/* Executive Trust Bar & Emerald Partner Promo Card */}
-      <section className="bg-white border-t border-slate-100 py-9 sm:py-11">
+      {/* Crisp Monochrome Trust Strip + Black & White Partner Banner */}
+      <section className="bg-[#F8F5F0] border-t border-[#E6E0D5] py-9 sm:py-11">
         <div className="kashi-container grid gap-5 lg:grid-cols-12 items-stretch">
-          {/* Left: Clean White-Surface 4-Pillar Trust Bar */}
-          <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-5 items-center">
+          {/* Left: Non-Truncating 4-Pillar Trust Bar */}
+          <div className="lg:col-span-7 rounded-2xl border border-[#E6E0D5] bg-white px-5 py-5 shadow-2xs grid grid-cols-2 sm:grid-cols-4 gap-4 items-center">
             {trustPillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <div key={pillar.title} className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#065F46] shadow-2xs">
-                    <Icon size={18} />
+                <div key={pillar.title} className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-[#09090B]">
+                    <Icon size={17} />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900 m-0">{pillar.title}</p>
-                    <p className="truncate text-[10.5px] text-slate-500 m-0">{pillar.sub}</p>
+                    <p className="text-xs font-bold leading-tight text-[#09090B] m-0">{pillar.title}</p>
+                    <p className="mt-0.5 text-[10.5px] leading-tight text-zinc-600 m-0">{pillar.sub}</p>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          {/* Right: Editorial Emerald Partner Banner */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-2xl bg-[#064E3B] text-white shadow-lg min-h-[132px] flex items-center">
+          {/* Right: Crisp Black & White Studio Promo Card */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-2xl bg-[#09090B] text-white shadow-lg min-h-[132px] flex items-center">
             <img
               src="/images/promo-emerald.jpg"
-              alt="Kashi Service Partner Representative"
-              className="absolute inset-0 h-full w-full object-cover object-right"
+              alt="Kashi Service Business Representative"
+              className="absolute inset-0 h-full w-full object-cover object-right grayscale contrast-110"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-r from-[#064E3B] via-[#064E3B]/92 to-transparent w-4/5"
+              className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/92 to-transparent w-4/5"
             />
             <div className="relative z-10 max-w-[65%] p-5 sm:p-6">
               <h3 className="font-display text-lg font-bold leading-snug text-white m-0">
                 Grow Your Business with Kashi Service
               </h3>
-              <p className="mt-1 text-[11.5px] leading-snug text-emerald-100/90 m-0">
-                Launch your dedicated SaaS portal, appointments &amp; client workflows cleanly.
+              <p className="mt-1 text-[11.5px] leading-snug text-zinc-300 m-0">
+                Launch your dedicated SaaS website, bookings &amp; client workflows.
               </p>
               <Link
                 href="/software"
-                className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-[11.5px] font-bold text-[#064E3B] shadow-xs transition hover:bg-emerald-50 no-underline"
+                className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-[11.5px] font-bold text-[#09090B] shadow-xs transition hover:bg-zinc-200 no-underline"
               >
-                <span>Get Started</span>
+                <span>Open RB Software</span>
                 <ArrowRight size={12} />
               </Link>
             </div>
@@ -316,13 +315,13 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
         open={demoModalOpen}
         onClose={() => setDemoModalOpen(false)}
         title="Kashi Service Live Token Tracker & Quick Tour"
-        subtitle={`${servicesCount} Salon Services • ${packagesCount} Bridal Packages • 5 Signature Portals`}
+        subtitle={`${servicesCount} Salon Services • ${packagesCount} Bridal Packages • 5 Dedicated Websites`}
         maxWidth="max-w-2xl"
       >
         <div className="space-y-4">
-          <div className="rounded-2xl bg-[#064E3B] p-4 text-white">
+          <div className="rounded-2xl bg-[#09090B] p-4 text-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
                 <Tv size={14} /> Instant Booking &amp; Live Queue Check
               </span>
               <Link
@@ -338,19 +337,19 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
                 value={trackInput}
                 onChange={(e) => setTrackInput(e.target.value)}
                 placeholder="Enter Phone or Token (e.g. B-101)"
-                className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-emerald-100/70 outline-none focus:border-white"
+                className="w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-zinc-400 outline-none focus:border-white"
               />
               <button
                 type="submit"
                 disabled={tracking}
-                className="shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#064E3B] border-0 cursor-pointer"
+                className="shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#09090B] border-0 cursor-pointer"
               >
                 {tracking ? '...' : 'Track'}
               </button>
             </form>
             {trackData && (
               <div className="mt-3 rounded-xl bg-white/10 p-2.5 text-xs">
-                <p className="font-bold text-emerald-200 m-0">
+                <p className="font-bold text-white m-0">
                   Now Serving: {trackData.currentServing || 'Next Ready'} • {trackData.matches.length} Match(es)
                 </p>
                 {trackData.matches.slice(0, 3).map((m) => (
@@ -365,34 +364,34 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
 
           <div className="grid gap-2.5 sm:grid-cols-2">
             {[
-              { title: 'Instant Salon Booking', desc: 'Chair token assignment + doorstep home visit scheduling', href: '/book' },
-              { title: 'Jay Gurudev Event Suites', desc: 'Mandap decor, floral arch & turnkey combo packages', href: '/events' },
-              { title: 'KashiPlot Townships', desc: 'VDA-approved residential plots with EMI calculator', href: '/plotting' },
-              { title: 'RB Software & Rent', desc: 'Commercial office leasing + enterprise SaaS & web', href: '/software' },
+              { title: 'Golden Beauty Website', desc: 'Bridal suites, chair token queue & doorstep home visits', href: '/golden-beauty' },
+              { title: 'Jay Gurudev Event Website', desc: 'Aadiyogi stages, royal mandaps & concert audio rigs', href: '/events' },
+              { title: 'KashiPlot Realty Website', desc: 'VDA-approved freehold colonies with EMI calculator', href: '/plotting' },
+              { title: 'Commercial Rent & Software', desc: 'Showrooms, IT floors & custom RB SaaS engineering', href: '/rent' },
             ].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setDemoModalOpen(false)}
-                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-emerald-600 no-underline transition"
+                className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 hover:border-[#09090B] no-underline transition"
               >
-                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#065F46]" />
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#09090B]" />
                 <div>
-                  <p className="text-xs font-bold text-slate-900 m-0">{item.title}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 m-0">{item.desc}</p>
+                  <p className="text-xs font-bold text-[#09090B] m-0">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] text-zinc-600 m-0">{item.desc}</p>
                 </div>
               </Link>
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              <Sparkles size={13} className="text-[#065F46]" /> Need custom assistance?
+          <div className="flex items-center justify-between border-t border-zinc-200 pt-3">
+            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600">
+              <Sparkles size={13} className="text-[#09090B]" /> Need custom assistance?
             </span>
             <Link
               href="/contact"
               onClick={() => setDemoModalOpen(false)}
-              className="rounded-lg bg-[#065F46] px-4 py-2 text-xs font-semibold text-white no-underline hover:bg-[#064E3B]"
+              className="rounded-lg bg-[#09090B] px-4 py-2 text-xs font-semibold text-white no-underline hover:bg-zinc-800"
             >
               Request Callback Desk
             </Link>

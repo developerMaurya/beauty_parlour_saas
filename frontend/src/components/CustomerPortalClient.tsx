@@ -63,7 +63,7 @@ export function CustomerPortalClient() {
 
   return (
     <div className="kashi-container py-6 sm:py-10 pb-24 lg:pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5E7EB] bg-gradient-to-br from-[#14532D] via-[#15803D] to-[#14532D] p-5 sm:p-6 text-white shadow-lg">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5E7EB] bg-gradient-to-br from-[#09090B] via-[#09090B] to-[#09090B] p-5 sm:p-6 text-white shadow-lg">
         <div className="flex items-center gap-3.5">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm">
             <img src="/kashi-logo.png" alt="Kashi" className="h-full w-auto object-contain" />
@@ -71,12 +71,12 @@ export function CustomerPortalClient() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg sm:text-xl font-extrabold text-white">{user?.name || 'VIP Client'}</h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-bold text-[#9c6306]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FAFAFA] px-2.5 py-0.5 text-[11px] font-bold text-[#9c6306]">
                 <UserCheck className="h-3 w-3" /> {dash?.customer?.loyaltyPoints ?? 0} pts
               </span>
             </div>
             <p className="mt-0.5 text-xs text-white/75">
-              Now Serving Token: <strong className="text-[#BBF7D0]">{liveTokenInfo?.currentServing || 'Next Ready'}</strong> • Bookings, Bills &amp; Live Tracking
+              Now Serving Token: <strong className="text-[#E4E4E7]">{liveTokenInfo?.currentServing || 'Next Ready'}</strong> • Bookings, Bills &amp; Live Tracking
             </p>
           </div>
         </div>
@@ -85,11 +85,11 @@ export function CustomerPortalClient() {
             href="/live-queue"
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white no-underline hover:bg-white/20"
           >
-            <Tv className="h-3.5 w-3.5 text-[#BBF7D0]" /> Track Queue
+            <Tv className="h-3.5 w-3.5 text-[#E4E4E7]" /> Track Queue
           </Link>
           <Link
             href="/book"
-            className="rounded-xl bg-[#16A34A] px-4 py-2 text-xs font-extrabold text-white no-underline transition hover:bg-[#15803D]"
+            className="rounded-xl bg-[#18181B] px-4 py-2 text-xs font-extrabold text-white no-underline transition hover:bg-[#09090B]"
           >
             New Booking
           </Link>
@@ -123,7 +123,7 @@ export function CustomerPortalClient() {
               type="button"
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                active ? 'bg-[#15803D] text-white' : 'border border-[#E5E7EB] bg-white text-[#15803D]'
+                active ? 'bg-[#09090B] text-white' : 'border border-[#E5E7EB] bg-white text-[#09090B]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" /> {item.label}
@@ -137,29 +137,29 @@ export function CustomerPortalClient() {
       {tab === 'bookings' && (
         <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2937]">
-            <Calendar className="h-4 w-4 text-[#16A34A]" /> My Appointments &amp; Live Tokens
+            <Calendar className="h-4 w-4 text-[#18181B]" /> My Appointments &amp; Live Tokens
           </h2>
           <div className="mt-4 space-y-3 text-xs">
             {appointments.map((a: any) => (
               <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3.5">
                 <div>
-                  <span className="rounded-md bg-[#15803D] px-2.5 py-0.5 font-extrabold text-white">
+                  <span className="rounded-md bg-[#09090B] px-2.5 py-0.5 font-extrabold text-white">
                     {a.tokenDisplay || a.appointmentNumber}
                   </span>
                   <span className="ml-2 font-semibold text-[#6B7280]">{a.branch?.name || 'Flagship Salon'}</span>
                   <p className="mt-1.5 font-bold text-[#1F2937]">{a.date} • {a.scheduledStartTime} • Stylist: {a.staff?.name || 'Assigned Senior Artist'}</p>
                 </div>
                 <div className="text-right">
-                  <span className="rounded-full border border-[#E5E7EB] bg-white px-3 py-1 font-bold uppercase text-[#15803D]">
+                  <span className="rounded-full border border-[#E5E7EB] bg-white px-3 py-1 font-bold uppercase text-[#09090B]">
                     {(a.queueStatus || a.status || 'CONFIRMED').replace(/_/g, ' ')}
                   </span>
-                  <p className="mt-1 font-extrabold text-[#15803d]">₹{Number(a.totalAmount || 0)}</p>
+                  <p className="mt-1 font-extrabold text-[#09090B]">₹{Number(a.totalAmount || 0)}</p>
                 </div>
               </div>
             ))}
             {appointments.length === 0 && (
               <p className="flex items-center gap-1.5 text-[#6B7280]">
-                <Sparkles className="h-4 w-4 text-[#16A34A]" /> No appointments yet. Book your first luxury session!
+                <Sparkles className="h-4 w-4 text-[#18181B]" /> No appointments yet. Book your first luxury session!
               </p>
             )}
           </div>
@@ -169,17 +169,17 @@ export function CustomerPortalClient() {
       {tab === 'bills' && (
         <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2937]">
-            <Receipt className="h-4 w-4 text-[#16A34A]" /> My Product &amp; Service Invoices
+            <Receipt className="h-4 w-4 text-[#18181B]" /> My Product &amp; Service Invoices
           </h2>
           <div className="mt-4 space-y-3 text-xs">
             {bills.map((b: any) => (
               <div key={b.id} className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3.5">
                 <div>
-                  <strong className="text-[#15803D]">{b.billNumber}</strong> • <span className="uppercase">{b.billType}</span>
+                  <strong className="text-[#09090B]">{b.billNumber}</strong> • <span className="uppercase">{b.billType}</span>
                   <p className="mt-1 text-[#6B7280]">{(b.items || []).map((i: any) => `${i.name} x${i.quantity}`).join(', ') || 'Salon Invoice'}</p>
                 </div>
                 <div className="text-right">
-                  <strong className="text-sm text-[#15803d]">₹{Number(b.paidAmount)}</strong>
+                  <strong className="text-sm text-[#09090B]">₹{Number(b.paidAmount)}</strong>
                   <p className="text-[11px] uppercase text-[#6B7280]">{b.paymentMethod} • {b.paymentStatus}</p>
                 </div>
               </div>
@@ -194,7 +194,7 @@ export function CustomerPortalClient() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2937]">
-                <GraduationCap className="h-4 w-4 text-[#16A34A]" /> Exclusive Skill &amp; Career Training Programs
+                <GraduationCap className="h-4 w-4 text-[#18181B]" /> Exclusive Skill &amp; Career Training Programs
               </h2>
               <p className="mt-0.5 text-xs text-[#6B7280]">
                 Beauty Parlour Academy, Computer Training (CCC, Tally Prime GST, ADCA) &amp; Software Internships
@@ -207,7 +207,7 @@ export function CustomerPortalClient() {
                   type="button"
                   onClick={() => setCourseFilter(trk)}
                   className={`rounded-lg px-3 py-1 text-[11px] font-bold cursor-pointer ${
-                    courseFilter === trk ? 'bg-[#15803D] text-white border-0' : 'border border-[#E5E7EB] bg-[#F8FAFC] text-[#6B7280]'
+                    courseFilter === trk ? 'bg-[#09090B] text-white border-0' : 'border border-[#E5E7EB] bg-[#F8FAFC] text-[#6B7280]'
                   }`}
                 >
                   {trk === 'COMPUTER' ? 'Computer' : trk}
@@ -221,10 +221,10 @@ export function CustomerPortalClient() {
               <div key={c.id} className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#15803D]">
+                    <span className="rounded-md bg-[#F4F4F5] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">
                       {c.vertical}
                     </span>
-                    <span className="mono-num text-sm font-extrabold text-[#15803D]">₹{Number(c.fee).toLocaleString('en-IN')}</span>
+                    <span className="mono-num text-sm font-extrabold text-[#09090B]">₹{Number(c.fee).toLocaleString('en-IN')}</span>
                   </div>
                   <h3 className="mt-2 text-sm font-extrabold text-[#1F2937]">{c.name}</h3>
                   <p className="mt-1 text-xs text-[#6B7280]">{c.duration} Months • {c.totalClasses} Sessions</p>
@@ -232,7 +232,7 @@ export function CustomerPortalClient() {
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {c.skills.map((sk: string) => (
                         <span key={sk} className="inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#1F2937]">
-                          <CheckCircle2 className="h-3 w-3 text-[#16A34A]" /> {sk}
+                          <CheckCircle2 className="h-3 w-3 text-[#18181B]" /> {sk}
                         </span>
                       ))}
                     </div>

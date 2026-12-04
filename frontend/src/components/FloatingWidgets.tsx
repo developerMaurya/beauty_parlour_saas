@@ -105,13 +105,13 @@ export function FloatingWidgets() {
               height: '46px',
               borderRadius: '999px',
               border: '1px solid rgba(255,255,255,0.2)',
-              background: '#15803D',
+              background: '#09090B',
               color: '#ffffff',
               cursor: 'pointer',
               boxShadow: '0 8px 22px rgba(38, 0, 68, 0.32)',
             }}
           >
-            <Bot size={20} color="#16A34A" />
+            <Bot size={20} color="#18181B" />
           </button>
         ) : (
           <div
@@ -126,7 +126,7 @@ export function FloatingWidgets() {
           >
             <div
               style={{
-                background: '#15803D',
+                background: '#09090B',
                 padding: '12px 14px',
                 color: '#ffffff',
                 display: 'flex',
@@ -167,11 +167,11 @@ export function FloatingWidgets() {
             <div style={{ padding: '14px', maxHeight: '360px', overflowY: 'auto', background: '#F8FAFC' }}>
               {quickInquiryMode ? (
                 <form onSubmit={submitQuickInquiry} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <p style={{ margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#15803D' }}>
+                  <p style={{ margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#09090B' }}>
                     Request Instant Callback
                   </p>
                   {inqSent ? (
-                    <div style={{ padding: '10px', borderRadius: '10px', background: '#ecfdf5', color: '#065f46', fontSize: '12px', fontWeight: 700 }}>
+                    <div style={{ padding: '10px', borderRadius: '10px', background: '#F4F4F5', color: '#09090B', fontSize: '12px', fontWeight: 700 }}>
                       Callback saved! Our Kashi team will reach out shortly.
                     </div>
                   ) : (
@@ -196,7 +196,7 @@ export function FloatingWidgets() {
                           padding: '9px',
                           borderRadius: '9px',
                           border: 'none',
-                          background: 'linear-gradient(135deg, #15803D, #831843)',
+                          background: 'linear-gradient(135deg, #09090B, #831843)',
                           color: '#fff',
                           fontWeight: 800,
                           fontSize: '12.5px',
@@ -234,7 +234,7 @@ export function FloatingWidgets() {
                         padding: '8px',
                         borderRadius: '9px',
                         border: 'none',
-                        background: '#15803D',
+                        background: '#09090B',
                         color: '#fff',
                         fontWeight: 700,
                         fontSize: '12px',
@@ -255,7 +255,7 @@ export function FloatingWidgets() {
                         borderRadius: '9px',
                         border: '1px solid #E5E7EB',
                         background: '#fdf4ff',
-                        color: '#15803D',
+                        color: '#09090B',
                         fontWeight: 700,
                         fontSize: '12px',
                         cursor: 'pointer',
@@ -272,7 +272,7 @@ export function FloatingWidgets() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Sparkles size={13} color="#16A34A" /> Choose a business vertical:
+                    <Sparkles size={13} color="#18181B" /> Choose a business vertical:
                   </div>
                   {ASSISTANT_TOPICS.map((item) => (
                     <button
@@ -299,7 +299,7 @@ export function FloatingWidgets() {
                         <strong style={{ color: '#831843', marginRight: '6px' }}>{item.num}.</strong>
                         {item.title}
                       </span>
-                      <span style={{ fontSize: '10px', color: '#16A34A', fontWeight: 800 }}>→</span>
+                      <span style={{ fontSize: '10px', color: '#18181B', fontWeight: 800 }}>→</span>
                     </button>
                   ))}
                 </div>

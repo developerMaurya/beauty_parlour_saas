@@ -16,10 +16,10 @@ export default async function BookPage() {
   return (
     <div className="kashi-container py-10">
       <div className="mx-auto mb-6 max-w-3xl text-center">
-        <p className="text-xs font-bold uppercase tracking-widest text-[#15803D]">
+        <p className="text-xs font-bold uppercase tracking-widest text-zinc-600">
           Instant Online Reservation
         </p>
-        <h1 className="mt-1 font-display text-3xl font-bold text-[#14532D]">
+        <h1 className="mt-1 font-display text-3xl font-bold text-[#09090B]">
           Book Salon Studio or Home Visit
         </h1>
       </div>

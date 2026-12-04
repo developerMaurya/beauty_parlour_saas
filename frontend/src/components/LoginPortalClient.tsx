@@ -82,7 +82,7 @@ export function LoginPortalClient() {
         alignItems: 'center',
         padding: 'clamp(1.25rem, 3vw, 2.5rem) 0',
         background:
-          'radial-gradient(circle at 12% 18%, rgba(201,134,18,0.09), transparent 38%), radial-gradient(circle at 88% 82%, rgba(46,7,82,0.07), transparent 42%), #F8FAFC',
+          'radial-gradient(circle at 12% 18%, rgba(24,24,27,0.09), transparent 38%), radial-gradient(circle at 88% 82%, rgba(9,9,11,0.07), transparent 42%), #F8F5F0',
       }}
     >
       <div className="kashi-container">
@@ -95,14 +95,14 @@ export function LoginPortalClient() {
             background: '#ffffff',
             borderRadius: '22px',
             border: '1px solid #E5E7EB',
-            boxShadow: '0 20px 50px rgba(46, 7, 82, 0.08)',
+            boxShadow: '0 20px 50px rgba(9, 9, 11, 0.08)',
             overflow: 'hidden',
           }}
         >
           {/* Left Customer Showcase */}
           <div
             style={{
-              background: 'linear-gradient(145deg, #14532D 0%, #15803D 62%, #14532D 100%)',
+              background: 'linear-gradient(145deg, #09090B 0%, #09090B 62%, #09090B 100%)',
               color: '#ffffff',
               padding: 'clamp(1.5rem, 3.2vw, 2.5rem)',
               display: 'flex',
@@ -211,7 +211,7 @@ export function LoginPortalClient() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
-                  color: '#BBF7D0',
+                  color: '#E4E4E7',
                   fontWeight: 600,
                 }}
               >
@@ -240,7 +240,7 @@ export function LoginPortalClient() {
                   gridTemplateColumns: '1fr 1fr',
                   gap: '8px',
                   padding: '5px',
-                  background: '#F8FAFC',
+                  background: '#F8F5F0',
                   border: '1px solid #E5E7EB',
                   borderRadius: '14px',
                   marginBottom: '1.35rem',
@@ -257,8 +257,8 @@ export function LoginPortalClient() {
                     borderRadius: '10px',
                     border: mode === 'login' ? '1px solid #E5E7EB' : 'none',
                     background: mode === 'login' ? '#ffffff' : 'transparent',
-                    boxShadow: mode === 'login' ? '0 2px 10px rgba(46, 7, 82, 0.08)' : 'none',
-                    color: mode === 'login' ? '#15803D' : '#6B7280',
+                    boxShadow: mode === 'login' ? '0 2px 10px rgba(9, 9, 11, 0.08)' : 'none',
+                    color: mode === 'login' ? '#09090B' : '#6B7280',
                     fontWeight: mode === 'login' ? 700 : 600,
                     fontSize: '13px',
                     cursor: 'pointer',
@@ -279,8 +279,8 @@ export function LoginPortalClient() {
                     borderRadius: '10px',
                     border: mode === 'register' ? '1px solid #E5E7EB' : 'none',
                     background: mode === 'register' ? '#ffffff' : 'transparent',
-                    boxShadow: mode === 'register' ? '0 2px 10px rgba(46, 7, 82, 0.08)' : 'none',
-                    color: mode === 'register' ? '#15803D' : '#6B7280',
+                    boxShadow: mode === 'register' ? '0 2px 10px rgba(9, 9, 11, 0.08)' : 'none',
+                    color: mode === 'register' ? '#09090B' : '#6B7280',
                     fontWeight: mode === 'register' ? 700 : 600,
                     fontSize: '13px',
                     cursor: 'pointer',
@@ -488,15 +488,15 @@ export function LoginPortalClient() {
                   padding: '10px 13px',
                   borderRadius: '12px',
                   border: '1px dashed #d4b887',
-                  background: '#F0FDF4',
-                  color: '#15803D',
+                  background: '#FAFAFA',
+                  color: '#09090B',
                   fontSize: '12.5px',
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <Sparkles size={14} color="#16A34A" />
+                  <Sparkles size={14} color="#18181B" />
                   Demo VIP Customer: <code>meera.kapoor@example.com</code>
                 </span>
                 <strong>Fill Test →</strong>
@@ -527,7 +527,7 @@ export function LoginPortalClient() {
                 padding: '12.5px 18px',
                 borderRadius: '12px',
                 border: 'none',
-                background: '#15803D',
+                background: '#09090B',
                 color: '#ffffff',
                 fontSize: '14.5px',
                 fontWeight: 700,
@@ -536,7 +536,7 @@ export function LoginPortalClient() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '8px',
-                boxShadow: '0 8px 20px rgba(46, 7, 82, 0.2)',
+                boxShadow: '0 8px 20px rgba(9, 9, 11, 0.2)',
               }}
             >
                 {loading
