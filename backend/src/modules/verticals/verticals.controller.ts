@@ -154,6 +154,61 @@ export class VerticalsController {
     return { success: true };
   }
 
+  // Jay Gurudev Events Media (Photo Gallery, Uploaded Videos & YouTube Showcase)
+  @Public()
+  @Get(['events/media', 'platform/events/media', 'kashi/events/media'])
+  async listEventMedia(@CurrentTenantId() tenantId: string) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const saved: any[] = Array.isArray(extra.eventMedia) ? extra.eventMedia : [];
+    const defaults = [
+      { id: 'def-1', mediaType: 'PHOTO', category: 'Stage Entry', title: 'Aadiyogi Theme Grand Stage', url: '/images/events/aadiyogi_day_stage.jpg', notes: 'Signature Varanasi Stage Concept' },
+      { id: 'def-2', mediaType: 'PHOTO', category: 'Stage Entry', title: 'Nandi & Trishul Sacred Backdrop', url: '/images/events/aadiyogi_nandi_trishul_setup.jpg', notes: 'Illuminated Shiv-Shakti Wedding Altar' },
+      { id: 'def-3', mediaType: 'PHOTO', category: 'Bridal Entry', title: 'Cold Pyro & Royal Bridal Entry', url: '/images/events/bridal_entry_fireworks.jpg', notes: 'Safe Synchronized Spark Entry' },
+      { id: 'def-4', mediaType: 'PHOTO', category: 'Bridal Entry', title: '15-Ft Fresh Floral Arch Tunnel', url: '/images/events/flower_arch_tunnel.jpg', notes: 'Dulhan Walk-In Tunnel Walkway' },
+      { id: 'def-5', mediaType: 'PHOTO', category: 'Stage Entry', title: '40x24 Ft Structural Truss & Rig', url: '/images/events/aadiyogi_stage_dimensions.jpg', notes: 'Large Baraat & Reception Stage' },
+      { id: 'def-6', mediaType: 'PHOTO', category: 'Stage Entry', title: 'Dedicated Production Transport & Crew', url: '/images/events/aadiyogi_safe_transport.jpg', notes: 'On-Time Venue Setup Team' },
+    ];
+    return { success: true, data: saved.length > 0 ? saved : defaults };
+  }
+
+  @Post(['events/media', 'platform/events/media', 'kashi/events/media'])
+  async addEventMedia(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const current = Array.isArray(extra.eventMedia) ? extra.eventMedia : [];
+    const entry = {
+      id: `evm-${Date.now()}`,
+      mediaType: (body.mediaType || 'PHOTO').toUpperCase(),
+      category: body.category || 'Bridal Entry',
+      title: body.title || 'Jay Gurudev Event Showcase',
+      url: body.url || '',
+      notes: body.notes || '',
+      createdAt: new Date().toISOString(),
+    };
+    const nextMedia = [entry, ...current];
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, eventMedia: nextMedia } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { eventMedia: nextMedia } },
+    });
+    return { success: true, data: entry };
+  }
+
+  @Delete(['events/media/:mediaId', 'platform/events/media/:mediaId', 'kashi/events/media/:mediaId'])
+  async deleteEventMedia(@CurrentTenantId() tenantId: string, @Param('mediaId') mediaId: string) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.eventMedia) ? extra.eventMedia : [];
+    const nextMedia = current.filter((m) => m.id !== mediaId);
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, eventMedia: nextMedia } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { eventMedia: nextMedia } },
+    });
+    return { success: true };
+  }
+
   // =========================================================================
   // 2. REAL ESTATE PLOTTING / KASHIPLOT
   // =========================================================================

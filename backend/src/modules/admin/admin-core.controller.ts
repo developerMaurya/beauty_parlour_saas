@@ -175,6 +175,174 @@ export class AdminCoreController {
     return { success: true, data: await this.adminService.createStaffMember(tenantId, body) };
   }
 
+  @Patch('users/:id')
+  async updateUser(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _i, _id: _mi, password: _pw, passwordHash: _ph, ...safe } = body;
+    const updated = await this.prisma.tenantUser.update({
+      where: { id },
+      data: {
+        ...(safe.name !== undefined ? { name: safe.name } : {}),
+        ...(safe.phone !== undefined ? { phone: safe.phone } : {}),
+        ...(safe.email !== undefined ? { email: String(safe.email).toLowerCase() } : {}),
+        ...(safe.role !== undefined ? { role: String(safe.role).toUpperCase() } : {}),
+        ...(safe.userType !== undefined ? { userType: String(safe.userType).toUpperCase() } : {}),
+        ...(safe.targetBusiness !== undefined ? { targetBusiness: String(safe.targetBusiness).toUpperCase() } : {}),
+        ...(safe.status !== undefined ? { status: safe.status } : {}),
+      },
+      select: {
+        id: true, name: true, email: true, phone: true, username: true,
+        role: true, userType: true, targetBusiness: true, status: true, lastLoginAt: true, createdAt: true,
+      },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Delete('users/:id')
+  async deleteUser(@Param('id') id: string) {
+    await this.prisma.tenantUser.delete({ where: { id } });
+    return { success: true };
+  }
+
+  // ── Master Settings (SMS, Credentials, Logo, Color & Auto-Enquiry) ───────
+  @Get('master-settings')
+  async getMasterSettings(@CurrentTenantId() tenantId: string) {
+    const [tenant, settings, website] = await Promise.all([
+      this.prisma.tenant.findUnique({ where: { id: tenantId } }),
+      this.prisma.tenantSettings.findUnique({ where: { tenantId } }),
+      this.prisma.websiteConfig.findUnique({ where: { tenantId } }),
+    ]);
+    const branding = (tenant?.branding || {}) as Record<string, any>;
+    const sms = (settings?.smsWhatsappConfig || {}) as Record<string, any>;
+    const notify = (settings?.notifications || {}) as Record<string, any>;
+    const webExtra = (website?.extra || {}) as Record<string, any>;
+
+    return {
+      success: true,
+      data: {
+        brandName: website?.businessName || settings?.businessName || tenant?.name || 'Kashi Service',
+        tagline: website?.tagline || 'One Platform, Five Dedicated Portals',
+        logoUrl: website?.logoUrl || branding.logoUrl || '/kashi-logo.png',
+        primaryColor: website?.primaryColor || branding.primaryColor || '#09090B',
+        accentColor: webExtra.accentColor || '#F4B400',
+        backgroundColor: webExtra.backgroundColor || '#F8F5F0',
+        contactPhone: website?.contactPhone || tenant?.phone || '+91 98765 43210',
+        whatsappPhone: website?.whatsappPhone || '+91 98765 43210',
+        contactEmail: website?.contactEmail || tenant?.email || 'info@kashi-service.com',
+        openingTime: settings?.openingTime || '09:00',
+        closingTime: settings?.closingTime || '20:30',
+        taxRate: Number(settings?.taxRate ?? 18),
+        smsProvider: sms.smsProvider || 'MSG91',
+        smsApiKey: sms.smsApiKey || '',
+        smsSenderId: sms.smsSenderId || 'KASHIS',
+        whatsappApiUrl: sms.whatsappApiUrl || '',
+        whatsappToken: sms.whatsappToken || '',
+        autoSmsEnabled: sms.autoSmsEnabled !== false,
+        autoWhatsappEnabled: sms.autoWhatsappEnabled !== false,
+        autoEnquiryEnabled: notify.autoEnquiryEnabled !== false,
+        autoAssignCoordinator: notify.autoAssignCoordinator || 'Admin Desk',
+        autoReplyTemplate:
+          notify.autoReplyTemplate ||
+          'Namaste! Thank you for contacting Kashi Service. Our coordinator will reach out within 15 minutes.',
+        instantLeadAlertEmail: notify.instantLeadAlertEmail || tenant?.email || '',
+      },
+    };
+  }
+
+  @Patch('master-settings')
+  async updateMasterSettings(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const existingTenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const existingWebsite = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const existingBranding = (existingTenant?.branding || {}) as Record<string, any>;
+    const existingExtra = (existingWebsite?.extra || {}) as Record<string, any>;
+
+    const smsWhatsappConfig = {
+      smsProvider: body.smsProvider || 'MSG91',
+      smsApiKey: body.smsApiKey || '',
+      smsSenderId: body.smsSenderId || 'KASHIS',
+      whatsappApiUrl: body.whatsappApiUrl || '',
+      whatsappToken: body.whatsappToken || '',
+      autoSmsEnabled: Boolean(body.autoSmsEnabled),
+      autoWhatsappEnabled: Boolean(body.autoWhatsappEnabled),
+    };
+
+    const notifications = {
+      autoEnquiryEnabled: Boolean(body.autoEnquiryEnabled),
+      autoAssignCoordinator: body.autoAssignCoordinator || 'Admin Desk',
+      autoReplyTemplate: body.autoReplyTemplate || '',
+      instantLeadAlertEmail: body.instantLeadAlertEmail || '',
+    };
+
+    await this.prisma.$transaction([
+      this.prisma.tenant.update({
+        where: { id: tenantId },
+        data: {
+          ...(body.brandName ? { name: body.brandName } : {}),
+          ...(body.contactPhone ? { phone: body.contactPhone } : {}),
+          ...(body.contactEmail ? { email: body.contactEmail } : {}),
+          branding: {
+            ...existingBranding,
+            companyName: body.brandName || existingBranding.companyName,
+            logoUrl: body.logoUrl || existingBranding.logoUrl,
+            primaryColor: body.primaryColor || existingBranding.primaryColor,
+          },
+        },
+      }),
+      this.prisma.tenantSettings.upsert({
+        where: { tenantId },
+        update: {
+          businessName: body.brandName || existingTenant?.name || 'Kashi Service',
+          openingTime: body.openingTime || '09:00',
+          closingTime: body.closingTime || '20:30',
+          taxRate: Number(body.taxRate ?? 18),
+          smsWhatsappConfig,
+          notifications,
+        },
+        create: {
+          tenantId,
+          businessName: body.brandName || existingTenant?.name || 'Kashi Service',
+          openingTime: body.openingTime || '09:00',
+          closingTime: body.closingTime || '20:30',
+          taxRate: Number(body.taxRate ?? 18),
+          smsWhatsappConfig,
+          notifications,
+        },
+      }),
+      this.prisma.websiteConfig.upsert({
+        where: { tenantId },
+        update: {
+          businessName: body.brandName || existingWebsite?.businessName || 'Kashi Service',
+          tagline: body.tagline || existingWebsite?.tagline || '',
+          logoUrl: body.logoUrl || existingWebsite?.logoUrl || '/kashi-logo.png',
+          primaryColor: body.primaryColor || '#09090B',
+          contactPhone: body.contactPhone || '',
+          whatsappPhone: body.whatsappPhone || '',
+          contactEmail: body.contactEmail || '',
+          extra: {
+            ...existingExtra,
+            accentColor: body.accentColor || '#F4B400',
+            backgroundColor: body.backgroundColor || '#F8F5F0',
+          },
+        },
+        create: {
+          tenantId,
+          businessName: body.brandName || 'Kashi Service',
+          tagline: body.tagline || '',
+          logoUrl: body.logoUrl || '/kashi-logo.png',
+          primaryColor: body.primaryColor || '#09090B',
+          contactPhone: body.contactPhone || '',
+          whatsappPhone: body.whatsappPhone || '',
+          contactEmail: body.contactEmail || '',
+          extra: {
+            accentColor: body.accentColor || '#F4B400',
+            backgroundColor: body.backgroundColor || '#F8F5F0',
+          },
+        },
+      }),
+    ]);
+
+    return this.getMasterSettings(tenantId);
+  }
+
   // ── Staff HR, Attendance, Leaves, Holidays & Payroll ─────────────────────
   @Get('staff')
   @Post('staff/filter')
@@ -225,18 +393,63 @@ export class AdminCoreController {
   @Post('dashboard/attendance/punch')
   async punchAttendance(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>, @Body() body: Record<string, any>) {
     const staffId = body.staffId || user?.staffId;
-    const today = new Date().toISOString().split('T')[0];
+    const targetDate = body.date || new Date().toISOString().split('T')[0];
     const staff = staffId
       ? await this.prisma.staff.findUnique({ where: { id: staffId } })
       : await this.prisma.staff.findFirst({ where: { tenantId } });
     if (!staff) return { success: false, message: 'Staff record not found' };
 
+    const action = body.action || 'check_in';
+    const existing = await this.prisma.attendance.findUnique({
+      where: { tenantId_staffId_date: { tenantId, staffId: staff.id, date: targetDate } },
+    });
+
+    const now = new Date();
+    let workingHours = existing?.workingHours || 0;
+    if (action === 'check_out' && existing?.checkIn) {
+      workingHours = Math.max(0.1, Number(((now.getTime() - new Date(existing.checkIn).getTime()) / 3600000).toFixed(2)));
+    }
+
     const record = await this.prisma.attendance.upsert({
-      where: { tenantId_staffId_date: { tenantId, staffId: staff.id, date: today } },
-      update: { checkOut: body.action === 'check_out' ? new Date() : undefined, notes: body.notes || '' },
-      create: { tenantId, staffId: staff.id, branchId: staff.branchId, date: today, checkIn: new Date(), status: 'present' },
+      where: { tenantId_staffId_date: { tenantId, staffId: staff.id, date: targetDate } },
+      update: {
+        ...(action === 'check_in' ? { checkIn: existing?.checkIn || now, status: 'present' } : {}),
+        ...(action === 'check_out' ? { checkOut: now, workingHours, status: 'present' } : {}),
+        ...(action === 'mark_absent' ? { status: 'absent' } : {}),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+      },
+      create: {
+        tenantId,
+        staffId: staff.id,
+        branchId: staff.branchId,
+        date: targetDate,
+        checkIn: action === 'mark_absent' ? null : now,
+        status: action === 'mark_absent' ? 'absent' : 'present',
+        notes: body.notes || '',
+      },
     });
     return { success: true, data: record };
+  }
+
+  @Post('leaves')
+  async createLeave(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const staff = body.staffId ? await this.prisma.staff.findUnique({ where: { id: body.staffId } }) : null;
+    if (!staff) return { success: false, message: 'Staff member required' };
+    return {
+      success: true,
+      data: await this.prisma.leave.create({
+        data: {
+          tenantId,
+          staffId: staff.id,
+          branchId: staff.branchId,
+          leaveType: body.leaveType || 'casual',
+          fromDate: new Date(body.fromDate || body.startDate || new Date()),
+          toDate: new Date(body.toDate || body.endDate || body.fromDate || body.startDate || new Date()),
+          reason: body.reason || 'Requested via Admin',
+          status: body.status || 'pending',
+        },
+      }),
+    };
   }
 
   @Get('leaves')
@@ -289,25 +502,66 @@ export class AdminCoreController {
   @Post('salaries')
   async createSalary(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
     const staff = await this.prisma.staff.findUnique({ where: { id: body.staffId } });
+    const base = Number(body.baseSalary ?? staff?.salary ?? 0);
+    const commission = Number(body.commissionAmount || 0);
+    const bonus = Number(body.bonus || 0);
+    const deductions = Number(body.deductions || 0);
+    const advanceDeducted = Number(body.advanceDeducted || 0);
+    const netAmount = Math.max(0, Number(body.netAmount ?? base + commission + bonus - deductions - advanceDeducted));
+    const amountPaid = Number(body.amountPaid ?? netAmount);
+    const balanceRemaining = Math.max(0, netAmount - amountPaid);
+
     const payslip = await this.prisma.payslip.create({
       data: {
         tenantId,
         staffId: body.staffId,
+        branchId: staff?.branchId || null,
         staffName: staff?.name || body.staffName || '',
+        employeeId: staff?.employeeId || '',
+        role: staff?.designation || '',
         month: body.month || new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
         year: Number(body.year || new Date().getFullYear()),
-        baseSalary: Number(body.baseSalary || 0),
-        commissionAmount: Number(body.commissionAmount || 0),
-        bonus: Number(body.bonus || 0),
-        deductions: Number(body.deductions || 0),
-        netAmount: Number(body.netAmount || body.amountPaid || body.baseSalary || 0),
-        amountPaid: Number(body.amountPaid || body.netAmount || 0),
+        baseSalary: base,
+        commissionAmount: commission,
+        bonus,
+        deductions,
+        advanceDeducted,
+        netAmount,
+        totalDue: netAmount,
+        amountPaid,
+        balanceRemaining,
+        paymentStatus: balanceRemaining <= 0 ? 'PAID' : amountPaid > 0 ? 'PARTIAL' : 'PENDING',
         paymentMethod: body.paymentMethod || 'Bank Transfer',
         transactionRef: body.transactionRef || '',
         notes: body.notes || '',
       },
     });
     return { success: true, data: { ...payslip, _id: payslip.id } };
+  }
+
+  @Patch('salaries/:id')
+  async updateSalary(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.payslip.findUnique({ where: { id } });
+    if (!existing) return { success: false, message: 'Payslip not found' };
+    const netAmount = Number(body.netAmount ?? existing.netAmount);
+    const amountPaid = Number(body.amountPaid ?? existing.amountPaid);
+    const balanceRemaining = Math.max(0, netAmount - amountPaid);
+    const updated = await this.prisma.payslip.update({
+      where: { id },
+      data: {
+        amountPaid,
+        balanceRemaining,
+        paymentStatus: body.paymentStatus || (balanceRemaining <= 0 ? 'PAID' : 'PARTIAL'),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+      },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Delete('salaries/:id')
+  async deleteSalary(@Param('id') id: string) {
+    await this.prisma.payslip.delete({ where: { id } });
+    return { success: true };
   }
 
   @Get(['calendar/birthdays', 'calendar/important-dates'])

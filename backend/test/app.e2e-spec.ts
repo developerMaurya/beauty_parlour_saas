@@ -117,6 +117,31 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
       .set('Authorization', `Bearer ${res.body.data.accessToken}`)
       .expect(200);
     expect(ov.body.success).toBe(true);
+
+    const token = res.body.data.accessToken;
+    const masterEndpoints = [
+      '/api/v1/admin/master-settings',
+      '/api/v1/admin/users',
+      '/api/v1/admin/slots',
+      '/api/v1/admin/offers',
+      '/api/v1/admin/coupons',
+      '/api/v1/admin/dashboard/assigned-products',
+      '/api/v1/admin/students',
+      '/api/v1/admin/certificates',
+      '/api/v1/admin/student-attendance',
+      '/api/v1/admin/student-leaves',
+      '/api/v1/admin/attendance',
+      '/api/v1/admin/leaves',
+      '/api/v1/admin/salaries',
+      '/api/v1/events/media',
+    ];
+    for (const ep of masterEndpoints) {
+      const r = await request(app.getHttpServer())
+        .get(ep)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(r.body.success).toBe(true);
+    }
   });
 
   it('POST /api/v1/student/auth/login logs in Tech Intern & Beauty Academy student separately', async () => {

@@ -1,0 +1,1309 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Sparkles,
+  Plus,
+  Trash2,
+  Tag,
+  Package,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  IndianRupee,
+  Award,
+  Calendar,
+  UserCheck,
+  Edit3,
+  BookOpen,
+} from 'lucide-react';
+import { adminService } from '@/services/apiServices';
+import { ModernDataList } from '@/components/shell/ModernDataList';
+import { ModernModal } from '@/components/shell/ModernModal';
+
+/* ============================================================================
+   1. PARLOUR SERVICES & OFFERS/COUPONS CRUD PANEL
+============================================================================ */
+export function AdminServicesOffersPanel({
+  services,
+  offers,
+  coupons,
+  onRefresh,
+  setMsg,
+}: {
+  services: any[];
+  offers: any[];
+  coupons: any[];
+  onRefresh: () => void;
+  setMsg: (m: string) => void;
+}) {
+  const [sub, setSub] = useState<'services' | 'offers' | 'coupons'>('services');
+  const [srvForm, setSrvForm] = useState({ name: '', price: '', durationMinutes: '45', description: '', homeServiceAllowed: true });
+  const [editSrv, setEditSrv] = useState<any | null>(null);
+  const [offerForm, setOfferForm] = useState({ name: '', description: '', discountType: 'percentage', discountValue: '20', minimumAmount: '500' });
+  const [editOffer, setEditOffer] = useState<any | null>(null);
+  const [couponForm, setCouponForm] = useState({ code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500' });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'services', label: `Salon Services (${services.length})`, icon: Sparkles },
+          { id: 'offers', label: `Promotional Offers (${offers.length})`, icon: Tag },
+          { id: 'coupons', label: `Promo Coupons (${coupons.length})`, icon: CheckCircle2 },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = sub === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSub(t.id as any)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
+                active ? 'border-0 bg-[#09090B] text-white' : 'border border-zinc-300 bg-white text-[#09090B]'
+              }`}
+            >
+              <Icon size={14} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {sub === 'services' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.createService({
+                name: srvForm.name,
+                price: Number(srvForm.price || 0),
+                discountPrice: Number(srvForm.price || 0),
+                durationMinutes: Number(srvForm.durationMinutes || 45),
+                description: srvForm.description,
+                homeServiceAllowed: srvForm.homeServiceAllowed,
+              });
+              setSrvForm({ name: '', price: '', durationMinutes: '45', description: '', homeServiceAllowed: true });
+              setMsg('Salon service added!');
+              onRefresh();
+            }}
+            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
+              <Plus size={15} /> Create Parlour Service
+            </h3>
+            <input required placeholder="Service Name *" value={srvForm.name} onChange={(e) => setSrvForm({ ...srvForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <input required type="number" placeholder="Price ₹ *" value={srvForm.price} onChange={(e) => setSrvForm({ ...srvForm, price: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required type="number" placeholder="Minutes" value={srvForm.durationMinutes} onChange={(e) => setSrvForm({ ...srvForm, durationMinutes: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <textarea rows={2} placeholder="Service Description" value={srvForm.description} onChange={(e) => setSrvForm({ ...srvForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <label className="flex items-center gap-2 text-xs font-bold text-[#09090B] cursor-pointer">
+              <input type="checkbox" checked={srvForm.homeServiceAllowed} onChange={(e) => setSrvForm({ ...srvForm, homeServiceAllowed: e.target.checked })} className="accent-[#09090B]" />
+              Allow Home Visit Booking
+            </label>
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+              Save Service
+            </button>
+          </form>
+
+          <div className="lg:col-span-8">
+            <ModernDataList
+              title="Golden Beauty Parlour Services Catalog"
+              rows={services}
+              getRowId={(s) => s.id}
+              searchKeys={(s) => `${s.name} ${s.description || ''}`}
+              columns={[
+                { key: 'name', label: 'Service', sortValue: (s) => s.name, render: (s) => <div><p className="font-bold text-[#09090B] m-0">{s.name}</p><p className="text-[11px] text-zinc-500 m-0">{s.durationMinutes} min {s.homeServiceAllowed ? '• Home Visit OK' : ''}</p></div> },
+                { key: 'price', label: 'Price', align: 'right', render: (s) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(s.discountPrice || s.price).toLocaleString('en-IN')}</span> },
+                {
+                  key: 'act',
+                  label: 'Manage',
+                  align: 'right',
+                  render: (s) => (
+                    <div className="inline-flex gap-1.5">
+                      <button type="button" onClick={() => setEditSrv({ ...s })} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"><Edit3 size={12} /></button>
+                      <button type="button" onClick={async () => { await adminService.deleteService(s.id); setMsg('Service deleted'); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+
+          <ModernModal open={Boolean(editSrv)} onClose={() => setEditSrv(null)} title="Edit Parlour Service">
+            {editSrv && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await adminService.updateService(editSrv.id, {
+                    name: editSrv.name,
+                    price: Number(editSrv.price),
+                    discountPrice: Number(editSrv.discountPrice || editSrv.price),
+                    durationMinutes: Number(editSrv.durationMinutes || 45),
+                    description: editSrv.description || '',
+                  });
+                  setEditSrv(null);
+                  setMsg('Service updated!');
+                  onRefresh();
+                }}
+                className="space-y-3"
+              >
+                <input required value={editSrv.name} onChange={(e) => setEditSrv({ ...editSrv, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input required type="number" value={editSrv.price} onChange={(e) => setEditSrv({ ...editSrv, price: e.target.value, discountPrice: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                  <input required type="number" value={editSrv.durationMinutes} onChange={(e) => setEditSrv({ ...editSrv, durationMinutes: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                </div>
+                <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Update Service</button>
+              </form>
+            )}
+          </ModernModal>
+        </div>
+      )}
+
+      {sub === 'offers' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.createOffer({
+                ...offerForm,
+                discountValue: Number(offerForm.discountValue || 0),
+                minimumAmount: Number(offerForm.minimumAmount || 0),
+              });
+              setOfferForm({ name: '', description: '', discountType: 'percentage', discountValue: '20', minimumAmount: '500' });
+              setMsg('Seasonal Offer created!');
+              onRefresh();
+            }}
+            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
+              <Tag size={15} /> Create Beauty Offer
+            </h3>
+            <input required placeholder="Offer Title (e.g. Bridal 20% Off) *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-3 gap-2">
+              <select value={offerForm.discountType} onChange={(e) => setOfferForm({ ...offerForm, discountType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2 py-2 text-xs">
+                <option value="percentage">% Off</option>
+                <option value="flat">Flat ₹</option>
+              </select>
+              <input required type="number" placeholder="Value" value={offerForm.discountValue} onChange={(e) => setOfferForm({ ...offerForm, discountValue: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input type="number" placeholder="Min ₹" value={offerForm.minimumAmount} onChange={(e) => setOfferForm({ ...offerForm, minimumAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+            </div>
+            <textarea rows={2} placeholder="Offer Terms & Description" value={offerForm.description} onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Offer</button>
+          </form>
+
+          <div className="lg:col-span-8">
+            <ModernDataList
+              title="Active Parlour Offers (CRUD)"
+              rows={offers}
+              getRowId={(o) => o.id}
+              searchKeys={(o) => `${o.name} ${o.description || ''}`}
+              columns={[
+                { key: 'name', label: 'Offer', render: (o) => <div><p className="font-bold text-[#09090B] m-0">{o.name}</p><p className="text-[11px] text-zinc-500 m-0">{o.description}</p></div> },
+                { key: 'val', label: 'Discount', render: (o) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[11px] font-bold text-white">{o.discountType === 'percentage' ? `${o.discountValue}%` : `₹${o.discountValue}`} OFF</span> },
+                {
+                  key: 'act',
+                  label: 'Actions',
+                  align: 'right',
+                  render: (o) => (
+                    <div className="inline-flex gap-1.5">
+                      <button type="button" onClick={() => setEditOffer({ ...o })} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold cursor-pointer"><Edit3 size={12} /></button>
+                      <button type="button" onClick={async () => { await adminService.deleteOffer(o.id); setMsg('Offer deleted'); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+
+          <ModernModal open={Boolean(editOffer)} onClose={() => setEditOffer(null)} title="Update Offer">
+            {editOffer && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await adminService.updateOffer(editOffer.id, {
+                    name: editOffer.name,
+                    description: editOffer.description || '',
+                    discountValue: Number(editOffer.discountValue || 0),
+                    minimumAmount: Number(editOffer.minimumAmount || 0),
+                  });
+                  setEditOffer(null);
+                  setMsg('Offer updated!');
+                  onRefresh();
+                }}
+                className="space-y-3"
+              >
+                <input required value={editOffer.name} onChange={(e) => setEditOffer({ ...editOffer, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="number" value={editOffer.discountValue} onChange={(e) => setEditOffer({ ...editOffer, discountValue: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                  <input type="number" value={editOffer.minimumAmount} onChange={(e) => setEditOffer({ ...editOffer, minimumAmount: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                </div>
+                <textarea rows={2} value={editOffer.description || ''} onChange={(e) => setEditOffer({ ...editOffer, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Offer Changes</button>
+              </form>
+            )}
+          </ModernModal>
+        </div>
+      )}
+
+      {sub === 'coupons' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.createCoupon({
+                ...couponForm,
+                discountValue: Number(couponForm.discountValue || 10),
+                minimumAmount: Number(couponForm.minimumAmount || 0),
+                maximumDiscount: Number(couponForm.maximumDiscount || 500),
+              });
+              setCouponForm({ code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500' });
+              setMsg('Promo Coupon created!');
+              onRefresh();
+            }}
+            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0">Create Promo Coupon</h3>
+            <input required placeholder="Code (e.g. KASHI20) *" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs uppercase font-bold" />
+            <div className="grid grid-cols-2 gap-2">
+              <input required type="number" placeholder="Discount %" value={couponForm.discountValue} onChange={(e) => setCouponForm({ ...couponForm, discountValue: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input type="number" placeholder="Min Order ₹" value={couponForm.minimumAmount} onChange={(e) => setCouponForm({ ...couponForm, minimumAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <input placeholder="Description" value={couponForm.description} onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Coupon</button>
+          </form>
+
+          <div className="lg:col-span-8">
+            <ModernDataList
+              title="Active Promo Coupons"
+              rows={coupons}
+              getRowId={(c) => c.id}
+              searchKeys={(c) => `${c.code} ${c.description || ''}`}
+              columns={[
+                { key: 'code', label: 'Code', render: (c) => <span className="mono-num rounded bg-[#09090B] px-2.5 py-0.5 text-xs font-bold text-white">{c.code}</span> },
+                { key: 'desc', label: 'Details', render: (c) => <span className="text-xs text-zinc-600">{c.discountValue}% OFF • Min ₹{Number(c.minimumAmount || 0)}</span> },
+                { key: 'del', label: 'Delete', align: 'right', render: (c) => <button type="button" onClick={async () => { await adminService.deleteCoupon(c.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button> },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================================
+   2. ASSIGN PRODUCT TO STAFF & USAGE HISAB PANEL
+============================================================================ */
+export function AdminStaffProductAssignPanel({
+  products,
+  staffList,
+  assignedProducts,
+  onRefresh,
+  setMsg,
+}: {
+  products: any[];
+  staffList: any[];
+  assignedProducts: any[];
+  onRefresh: () => void;
+  setMsg: (m: string) => void;
+}) {
+  const [form, setForm] = useState({ staffId: '', productId: '', qty: '1', purpose: 'Bridal Client Kit / Studio Use' });
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-12 mt-4">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await adminService.assignProductToStaff({
+            staffId: form.staffId,
+            productId: form.productId,
+            qty: Number(form.qty || 1),
+            purpose: form.purpose,
+          });
+          setForm({ staffId: '', productId: '', qty: '1', purpose: 'Bridal Client Kit / Studio Use' });
+          setMsg('Product issued to staff & stock deducted automatically!');
+          onRefresh();
+        }}
+        className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+      >
+        <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
+          <Package size={15} /> Issue Product to Parlour Staff (Hisab)
+        </h3>
+        <select required value={form.staffId} onChange={(e) => setForm({ ...form, staffId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
+          <option value="">Select Staff Employee *</option>
+          {staffList.map((st) => (
+            <option key={st.id} value={st.id}>{st.name} ({st.designation || 'Stylist'})</option>
+          ))}
+        </select>
+        <select required value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
+          <option value="">Select Beauty Product *</option>
+          {products.map((p) => (
+            <option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock: {p.stockQuantity})</option>
+          ))}
+        </select>
+        <div className="grid grid-cols-3 gap-2">
+          <input required type="number" min="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" placeholder="Qty" />
+          <input value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="col-span-2 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" placeholder="Purpose" />
+        </div>
+        <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+          Assign Product &amp; Record Hisab
+        </button>
+      </form>
+
+      <div className="lg:col-span-8">
+        <ModernDataList
+          title="Staff Product Issue & Usage Hisab"
+          subtitle="Tracks every product issued to staff employees from inventory"
+          rows={assignedProducts}
+          getRowId={(a) => a.id}
+          searchKeys={(a) => `${a.staffName} ${a.productName} ${a.purpose || ''}`}
+          columns={[
+            { key: 'staff', label: 'Staff & Date', render: (a) => <div><p className="font-bold text-[#09090B] m-0">{a.staffName}</p><p className="text-[11px] text-zinc-500 m-0">{a.date}</p></div> },
+            { key: 'prod', label: 'Product & Valuation', render: (a) => <div><p className="font-bold text-[#09090B] m-0">{a.productName} × {a.qty}</p><p className="text-[11px] text-zinc-500 m-0">{a.purpose}</p></div> },
+            {
+              key: 'ret',
+              label: 'Return / Undo',
+              align: 'right',
+              render: (a) => (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await adminService.deleteAssignedProduct(a.id);
+                    setMsg('Assignment reversed & stock restored!');
+                    onRefresh();
+                  }}
+                  className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                >
+                  Return Stock
+                </button>
+              ),
+            },
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   3. PARLOUR HR: STAFF CHECK-IN/OUT, LEAVES & SALARY HISAB PANEL
+============================================================================ */
+export function AdminParlourHrPanel({
+  staffList,
+  attendance,
+  leaves,
+  salaries,
+  onRefresh,
+  setMsg,
+}: {
+  staffList: any[];
+  attendance: any[];
+  leaves: any[];
+  salaries: any[];
+  onRefresh: () => void;
+  setMsg: (m: string) => void;
+}) {
+  const [sub, setSub] = useState<'attendance' | 'leaves' | 'salaries'>('attendance');
+  const [salaryForm, setSalaryForm] = useState({
+    staffId: '',
+    month: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+    baseSalary: '',
+    commissionAmount: '0',
+    bonus: '0',
+    deductions: '0',
+    advanceDeducted: '0',
+    amountPaid: '',
+    paymentMethod: 'Bank Transfer',
+  });
+  const [leaveForm, setLeaveForm] = useState({ staffId: '', leaveType: 'casual', startDate: new Date().toISOString().split('T')[0], reason: '' });
+
+  function handleSelectStaffForSalary(staffId: string) {
+    const st = staffList.find((x) => x.id === staffId);
+    const base = st ? String(Number(st.salary || 0)) : '';
+    setSalaryForm((prev) => ({ ...prev, staffId, baseSalary: base, amountPaid: base }));
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'attendance', label: `Staff Check-In / Out (${attendance.length})`, icon: Clock },
+          { id: 'leaves', label: `Staff Leaves (${leaves.length})`, icon: Calendar },
+          { id: 'salaries', label: `Salary & Payslip Hisab (${salaries.length})`, icon: IndianRupee },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = sub === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSub(t.id as any)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
+                active ? 'border-0 bg-[#09090B] text-white' : 'border border-zinc-300 bg-white text-[#09090B]'
+              }`}
+            >
+              <Icon size={14} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {sub === 'attendance' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#E6E0D5] bg-white p-5">
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0 mb-3">Quick Daily Employee Check-In / Check-Out</h3>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {staffList.map((st) => (
+                <div key={st.id} className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-[#09090B] m-0">{st.name}</p>
+                    <p className="truncate text-[10.5px] text-zinc-500 m-0">{st.designation} • {st.businessVertical}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={async () => { await adminService.punchStaffAttendance({ staffId: st.id, action: 'check_in' }); setMsg(`${st.name} checked IN`); onRefresh(); }}
+                      className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10px] font-bold text-white cursor-pointer"
+                    >
+                      In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => { await adminService.punchStaffAttendance({ staffId: st.id, action: 'check_out' }); setMsg(`${st.name} checked OUT`); onRefresh(); }}
+                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      Out
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => { await adminService.punchStaffAttendance({ staffId: st.id, action: 'mark_absent' }); setMsg(`${st.name} marked absent`); onRefresh(); }}
+                      className="rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700 cursor-pointer"
+                    >
+                      Abs
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <ModernDataList
+            title="Employee Check-In / Check-Out History"
+            rows={attendance}
+            getRowId={(a) => a.id}
+            searchKeys={(a) => `${a.staff?.name || ''} ${a.date} ${a.status}`}
+            columns={[
+              { key: 'emp', label: 'Employee & Date', render: (a) => <div><p className="font-bold text-[#09090B] m-0">{a.staff?.name || 'Staff'}</p><p className="text-[11px] text-zinc-500 m-0">{a.date}</p></div> },
+              { key: 'in', label: 'In / Out Time', render: (a) => <span className="mono-num text-xs text-[#09090B]">{a.checkIn ? new Date(a.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} → {a.checkOut ? new Date(a.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} ({a.workingHours || 0}h)</span> },
+              { key: 'st', label: 'Status', align: 'right', render: (a) => <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${a.status === 'present' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>{a.status}</span> },
+            ]}
+          />
+        </div>
+      )}
+
+      {sub === 'leaves' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.createLeave(leaveForm);
+              setLeaveForm({ staffId: '', leaveType: 'casual', startDate: new Date().toISOString().split('T')[0], reason: '' });
+              setMsg('Leave request recorded');
+              onRefresh();
+            }}
+            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0">Record Employee Leave</h3>
+            <select required value={leaveForm.staffId} onChange={(e) => setLeaveForm({ ...leaveForm, staffId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              <option value="">Select Employee *</option>
+              {staffList.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <select value={leaveForm.leaveType} onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+                <option value="casual">Casual</option>
+                <option value="sick">Sick</option>
+                <option value="earned">Earned</option>
+              </select>
+              <input type="date" value={leaveForm.startDate} onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <input required placeholder="Reason" value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Submit Leave</button>
+          </form>
+
+          <div className="lg:col-span-8">
+            <ModernDataList
+              title="Staff Leave Requests & Approvals"
+              rows={leaves}
+              getRowId={(l) => l.id}
+              searchKeys={(l) => `${l.staff?.name || ''} ${l.reason || ''} ${l.status}`}
+              columns={[
+                { key: 'emp', label: 'Employee & Reason', render: (l) => <div><p className="font-bold text-[#09090B] m-0">{l.staff?.name} ({l.leaveType})</p><p className="text-[11px] text-zinc-500 m-0">{l.reason}</p></div> },
+                { key: 'st', label: 'Status', render: (l) => <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">{l.status}</span> },
+                {
+                  key: 'act',
+                  label: 'Action',
+                  align: 'right',
+                  render: (l) =>
+                    l.status === 'pending' ? (
+                      <div className="inline-flex gap-1.5">
+                        <button type="button" onClick={async () => { await adminService.approveLeave(l.id); setMsg('Leave approved'); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer">Approve</button>
+                        <button type="button" onClick={async () => { await adminService.rejectLeave(l.id); setMsg('Leave rejected'); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-rose-700 cursor-pointer">Reject</button>
+                      </div>
+                    ) : <CheckCircle2 size={14} className="text-emerald-700" />,
+                },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+
+      {sub === 'salaries' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.createSalary({
+                ...salaryForm,
+                baseSalary: Number(salaryForm.baseSalary || 0),
+                commissionAmount: Number(salaryForm.commissionAmount || 0),
+                bonus: Number(salaryForm.bonus || 0),
+                deductions: Number(salaryForm.deductions || 0),
+                advanceDeducted: Number(salaryForm.advanceDeducted || 0),
+                amountPaid: Number(salaryForm.amountPaid || 0),
+              });
+              setMsg('Employee salary / payslip recorded!');
+              onRefresh();
+            }}
+            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0">Generate Employee Salary &amp; Hisab</h3>
+            <select required value={salaryForm.staffId} onChange={(e) => handleSelectStaffForSalary(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
+              <option value="">Select Employee *</option>
+              {staffList.map((st) => <option key={st.id} value={st.id}>{st.name} (Base ₹{Number(st.salary || 0)})</option>)}
+            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <input placeholder="Month Year" value={salaryForm.month} onChange={(e) => setSalaryForm({ ...salaryForm, month: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required type="number" placeholder="Base Salary ₹" value={salaryForm.baseSalary} onChange={(e) => setSalaryForm({ ...salaryForm, baseSalary: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <input type="number" placeholder="Comm. ₹" value={salaryForm.commissionAmount} onChange={(e) => setSalaryForm({ ...salaryForm, commissionAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input type="number" placeholder="Bonus ₹" value={salaryForm.bonus} onChange={(e) => setSalaryForm({ ...salaryForm, bonus: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input type="number" placeholder="Adv Deduct ₹" value={salaryForm.advanceDeducted} onChange={(e) => setSalaryForm({ ...salaryForm, advanceDeducted: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input required type="number" placeholder="Amount Paid ₹ *" value={salaryForm.amountPaid} onChange={(e) => setSalaryForm({ ...salaryForm, amountPaid: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <select value={salaryForm.paymentMethod} onChange={(e) => setSalaryForm({ ...salaryForm, paymentMethod: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+              </select>
+            </div>
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Salary Payslip</button>
+          </form>
+
+          <div className="lg:col-span-8">
+            <ModernDataList
+              title="Employee Salary Ledger & Payslip History"
+              rows={salaries}
+              getRowId={(s) => s.id}
+              searchKeys={(s) => `${s.staffName} ${s.month} ${s.paymentStatus}`}
+              columns={[
+                { key: 'emp', label: 'Employee & Month', render: (s) => <div><p className="font-bold text-[#09090B] m-0">{s.staffName}</p><p className="text-[11px] text-zinc-500 m-0">{s.month} • {s.paymentMethod}</p></div> },
+                { key: 'net', label: 'Net / Paid', align: 'right', render: (s) => <div><p className="mono-num font-bold text-[#09090B] m-0">Paid ₹{Number(s.amountPaid || 0).toLocaleString('en-IN')} / ₹{Number(s.netAmount || 0).toLocaleString('en-IN')}</p><p className="text-[10.5px] text-rose-600 m-0">{Number(s.balanceRemaining) > 0 ? `Bal ₹${Number(s.balanceRemaining)}` : 'Settled'}</p></div> },
+                {
+                  key: 'act',
+                  label: 'Action',
+                  align: 'right',
+                  render: (s) => (
+                    <div className="inline-flex gap-1.5">
+                      {Number(s.balanceRemaining) > 0 && (
+                        <button type="button" onClick={async () => { await adminService.updateSalary(s.id, { amountPaid: Number(s.netAmount), paymentStatus: 'PAID' }); setMsg('Salary balance settled'); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10px] font-bold text-white cursor-pointer">Settle</button>
+                      )}
+                      <button type="button" onClick={async () => { await adminService.deleteSalary(s.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================================
+   4. APPOINTMENTS, MASTER TIME SLOTS & STAFF ASSIGNMENT PANEL
+============================================================================ */
+export function AdminAppointmentsSlotsPanel({
+  appointments,
+  staffList,
+  services,
+  customers,
+  slotsConfig,
+  onRefresh,
+  setMsg,
+}: {
+  appointments: any[];
+  staffList: any[];
+  services: any[];
+  customers: any[];
+  slotsConfig: any;
+  onRefresh: () => void;
+  setMsg: (m: string) => void;
+}) {
+  const [bookModal, setBookModal] = useState(false);
+  const [slotModal, setSlotModal] = useState(false);
+  const [walkForm, setWalkForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    serviceId: '',
+    staffId: '',
+    date: new Date().toISOString().split('T')[0],
+    scheduledStartTime: '11:00 AM',
+    chairOrStation: 'Station 1',
+    serviceMode: 'IN_STORE',
+  });
+  const [slotForm, setSlotForm] = useState({
+    slotDurationMinutes: slotsConfig?.slotDurationMinutes || 45,
+    openingTime: slotsConfig?.openingTime || '09:00',
+    closingTime: slotsConfig?.closingTime || '20:30',
+    slotsText: Array.isArray(slotsConfig?.slots)
+      ? slotsConfig.slots.join(', ')
+      : '09:30 AM, 10:30 AM, 11:30 AM, 12:30 PM, 02:00 PM, 03:30 PM, 05:00 PM, 06:30 PM',
+  });
+
+  const slotsArray: string[] = Array.isArray(slotsConfig?.slots)
+    ? slotsConfig.slots
+    : ['10:00 AM', '11:00 AM', '12:30 PM', '02:00 PM', '04:00 PM', '05:30 PM'];
+
+  return (
+    <div className="space-y-4">
+      <ModernDataList
+        title="Appointments, Master Slot Timing & Live Tokens"
+        subtitle="Create walk-in bookings with automatic B-1xx tokens, assign staff specialists, and configure master slots"
+        rows={appointments}
+        getRowId={(ap) => ap.id}
+        searchKeys={(ap) => `${ap.tokenDisplay || ''} ${ap.appointmentNumber || ''} ${ap.customer?.name || ''} ${ap.customer?.phone || ''}`}
+        filterOptions={[
+          { value: 'pending', label: 'Pending' },
+          { value: 'confirmed', label: 'Confirmed' },
+          { value: 'checked_in', label: 'Checked In' },
+          { value: 'working', label: 'In Service' },
+          { value: 'completed', label: 'Completed' },
+        ]}
+        getFilterValue={(ap) => ap.status || 'pending'}
+        headerRight={
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setSlotModal(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100">
+              <Clock size={14} /> Master Slot Times
+            </button>
+            <button type="button" onClick={() => setBookModal(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800">
+              <Plus size={14} /> Walk-In / Book Slot
+            </button>
+          </div>
+        }
+        columns={[
+          {
+            key: 'token',
+            label: 'Token & Customer',
+            render: (ap) => (
+              <div>
+                <span className="mono-num rounded-md bg-[#09090B] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                  {ap.tokenDisplay || ap.appointmentNumber}
+                </span>
+                <p className="mt-1 font-bold text-[#09090B] m-0">{ap.customer?.name} ({ap.customer?.phone})</p>
+                <p className="text-[11px] text-zinc-500 m-0">{ap.date} • {ap.scheduledStartTime} • {ap.chairOrStation}</p>
+              </div>
+            ),
+          },
+          {
+            key: 'assign',
+            label: 'Assigned Staff',
+            render: (ap) => (
+              <select
+                value={ap.staffId || ''}
+                onChange={async (e) => {
+                  await adminService.assignAppointmentStaff(ap.id, { staffId: e.target.value });
+                  setMsg(`Assigned staff to ${ap.tokenDisplay || ap.appointmentNumber}`);
+                  onRefresh();
+                }}
+                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#09090B]"
+              >
+                <option value="">-- Assign Stylist --</option>
+                {staffList.filter((s) => s.businessVertical !== 'SOFTWARE').map((st) => (
+                  <option key={st.id} value={st.id}>{st.name}</option>
+                ))}
+              </select>
+            ),
+          },
+          {
+            key: 'actions',
+            label: 'Status & Queue Flow',
+            align: 'right',
+            render: (ap) => (
+              <div className="inline-flex flex-wrap justify-end gap-1">
+                {(['confirm', 'check-in', 'start', 'complete', 'cancel'] as const).map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    onClick={async () => {
+                      await adminService.transitionAppt(ap.id, action);
+                      setMsg(`Appointment ${action} updated`);
+                      onRefresh();
+                    }}
+                    className={`rounded-lg px-2 py-1 text-[10.5px] font-bold capitalize cursor-pointer ${
+                      ap.status === action ? 'bg-[#09090B] text-white border-0' : 'border border-zinc-300 bg-white text-[#09090B] hover:bg-zinc-100'
+                    }`}
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      <ModernModal open={bookModal} onClose={() => setBookModal(false)} title="Create Appointment & Token Booking">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const srv = services.find((s) => s.id === walkForm.serviceId);
+            await adminService.createAppointment({
+              ...walkForm,
+              services: srv ? [{ id: srv.id, name: srv.name, price: Number(srv.discountPrice || srv.price) }] : [],
+              totalAmount: Number(srv?.discountPrice || srv?.price || 0),
+            });
+            setWalkForm({ customerName: '', customerPhone: '', serviceId: '', staffId: '', date: new Date().toISOString().split('T')[0], scheduledStartTime: '11:00 AM', chairOrStation: 'Station 1', serviceMode: 'IN_STORE' });
+            setBookModal(false);
+            setMsg('Appointment booked & live token B-xxx assigned!');
+            onRefresh();
+          }}
+          className="space-y-3"
+        >
+          <div className="grid grid-cols-2 gap-2.5">
+            <input required list="walk-custs" placeholder="Customer Name *" value={walkForm.customerName} onChange={(e) => setWalkForm({ ...walkForm, customerName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input required placeholder="Customer Phone *" value={walkForm.customerPhone} onChange={(e) => setWalkForm({ ...walkForm, customerPhone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <datalist id="walk-custs">{customers.map((c) => <option key={c.id} value={c.name} />)}</datalist>
+          </div>
+          <select value={walkForm.serviceId} onChange={(e) => setWalkForm({ ...walkForm, serviceId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+            <option value="">Select Service (Optional)</option>
+            {services.map((s) => <option key={s.id} value={s.id}>{s.name} — ₹{Number(s.discountPrice || s.price)}</option>)}
+          </select>
+          <div className="grid grid-cols-2 gap-2.5">
+            <select value={walkForm.staffId} onChange={(e) => setWalkForm({ ...walkForm, staffId: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              <option value="">Assign Staff (Optional)</option>
+              {staffList.filter((s) => s.businessVertical !== 'SOFTWARE').map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+            </select>
+            <select value={walkForm.scheduledStartTime} onChange={(e) => setWalkForm({ ...walkForm, scheduledStartTime: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              {slotsArray.map((sl) => <option key={sl} value={sl}>{sl}</option>)}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <input type="date" value={walkForm.date} onChange={(e) => setWalkForm({ ...walkForm, date: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <select value={walkForm.serviceMode} onChange={(e) => setWalkForm({ ...walkForm, serviceMode: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              <option value="IN_STORE">In-Salon Studio</option>
+              <option value="HOME">Home Visit</option>
+            </select>
+          </div>
+          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Confirm &amp; Generate Token</button>
+        </form>
+      </ModernModal>
+
+      <ModernModal open={slotModal} onClose={() => setSlotModal(false)} title="Configure Master Booking Time Slots">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const slots = slotForm.slotsText.split(',').map((s: string) => s.trim()).filter(Boolean);
+            await adminService.updateSlots({
+              slotDurationMinutes: Number(slotForm.slotDurationMinutes || 45),
+              openingTime: slotForm.openingTime,
+              closingTime: slotForm.closingTime,
+              slots,
+            });
+            setSlotModal(false);
+            setMsg('Master Time Slots updated!');
+            onRefresh();
+          }}
+          className="space-y-3"
+        >
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-[10.5px] font-bold block mb-1">Slot Min</label>
+              <input type="number" value={slotForm.slotDurationMinutes} onChange={(e) => setSlotForm({ ...slotForm, slotDurationMinutes: Number(e.target.value) })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label className="text-[10.5px] font-bold block mb-1">Opening</label>
+              <input value={slotForm.openingTime} onChange={(e) => setSlotForm({ ...slotForm, openingTime: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label className="text-[10.5px] font-bold block mb-1">Closing</label>
+              <input value={slotForm.closingTime} onChange={(e) => setSlotForm({ ...slotForm, closingTime: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label className="text-[10.5px] font-bold block mb-1">Comma-Separated Slot Timings</label>
+            <textarea rows={3} value={slotForm.slotsText} onChange={(e) => setSlotForm({ ...slotForm, slotsText: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+          </div>
+          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Master Slots</button>
+        </form>
+      </ModernModal>
+    </div>
+  );
+}
+
+/* ============================================================================
+   5. FULL PARLOUR ACADEMY, STUDENT COURSES, PRACTICALS, PRODUCTS, FEES, CERTS & ATTENDANCE
+============================================================================ */
+export function AdminAcademyFullPanel({
+  students,
+  plans,
+  courses,
+  products,
+  certificates,
+  studentAttendances,
+  studentLeaves,
+  onRefresh,
+  setMsg,
+}: {
+  students: any[];
+  plans: any[];
+  courses: any[];
+  products: any[];
+  certificates: any[];
+  studentAttendances: any[];
+  studentLeaves: any[];
+  onRefresh: () => void;
+  setMsg: (m: string) => void;
+}) {
+  const [sub, setSub] = useState<'students' | 'courses' | 'attendance' | 'certificates'>('students');
+  const [selectedId, setSelectedId] = useState<string>(students[0]?.id || '');
+  const [stuModal, setStuModal] = useState(false);
+  const [planModal, setPlanModal] = useState(false);
+  const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
+  const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6, Bridal Makeup:4' });
+  const [assignPlanId, setAssignPlanId] = useState('');
+  const [assignProductForm, setAssignProductForm] = useState({ productId: '', qty: '1', notes: 'Practical Student Kit' });
+  const [feeForm, setFeeForm] = useState({ amount: '', paymentMethod: 'upi', notes: 'Installment Fee' });
+  const [certForm, setCertForm] = useState({ courseName: '', grade: 'A+' });
+
+  const selectedStudent = students.find((s) => s.id === selectedId) || students[0] || null;
+  const studentQuotas: any[] = Array.isArray(selectedStudent?.serviceQuotas) ? selectedStudent.serviceQuotas : [];
+  const studentLogs: any[] = Array.isArray(selectedStudent?.liveClassLogs) ? selectedStudent.liveClassLogs : [];
+  const studentKit: any[] = Array.isArray(selectedStudent?.assignedProducts) ? selectedStudent.assignedProducts : [];
+  const totalFee = Number(selectedStudent?.totalAmount || 0);
+  const paidFee = Number(selectedStudent?.paidAmount || 0);
+  const balanceFee = Math.max(0, totalFee - paidFee);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'students', label: `Students Practicals, Fees & Kits (${students.length})`, icon: UserCheck },
+          { id: 'courses', label: `Parlour Courses & Quotas (${plans.length + courses.length})`, icon: BookOpen },
+          { id: 'attendance', label: `Student Check-In / Out & Leaves (${studentAttendances.length})`, icon: Clock },
+          { id: 'certificates', label: `Issued Certificates (${certificates.length})`, icon: Award },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = sub === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSub(t.id as any)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
+                active ? 'border-0 bg-[#09090B] text-white' : 'border border-zinc-300 bg-white text-[#09090B]'
+              }`}
+            >
+              <Icon size={14} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {sub === 'students' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Student List & Enroll */}
+          <div className="lg:col-span-5 rounded-2xl border border-[#E6E0D5] bg-white p-4 space-y-3 h-fit">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-[#09090B] m-0">Select Student ({students.length})</h3>
+              <button type="button" onClick={() => setStuModal(true)} className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer">
+                <Plus size={12} /> Enroll Student
+              </button>
+            </div>
+            <div className="max-h-[520px] overflow-y-auto space-y-2 pr-1">
+              {students.map((st) => {
+                const active = selectedStudent?.id === st.id;
+                const bal = Math.max(0, Number(st.totalAmount || 0) - Number(st.paidAmount || 0));
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setSelectedId(st.id)}
+                    className={`w-full text-left rounded-xl border p-3 transition cursor-pointer ${
+                      active ? 'border-[#09090B] bg-[#09090B] text-white' : 'border-zinc-200 bg-[#F8F5F0] text-[#09090B]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold">{st.name}</span>
+                      <span className={`text-[10px] font-bold rounded px-2 py-0.5 ${active ? 'bg-white text-[#09090B]' : 'bg-white text-[#09090B]'}`}>
+                        {st.vertical}
+                      </span>
+                    </div>
+                    <p className={`text-[11px] mt-0.5 m-0 ${active ? 'text-zinc-300' : 'text-zinc-600'}`}>{st.planName || st.course}</p>
+                    <p className={`text-[10.5px] mt-1 m-0 mono-num ${active ? 'text-zinc-200' : 'text-zinc-500'}`}>
+                      Paid ₹{Number(st.paidAmount || 0).toLocaleString('en-IN')} • Bal ₹{bal.toLocaleString('en-IN')}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Selected Student Practical Quotas, Product Kit, Fees & Certificate Console */}
+          <div className="lg:col-span-7 space-y-4">
+            {selectedStudent ? (
+              <>
+                {/* Assign Course Plan */}
+                <div className="rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+                    <div>
+                      <h3 className="text-base font-extrabold text-[#09090B] m-0">{selectedStudent.name}</h3>
+                      <p className="text-xs text-zinc-500 m-0">{selectedStudent.phone} • Course: {selectedStudent.planName || selectedStudent.course}</p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button type="button" onClick={async () => { await adminService.punchStudentAttendance({ studentId: selectedStudent.id, action: 'check_in' }); setMsg(`${selectedStudent.name} checked IN`); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer">Check In</button>
+                      <button type="button" onClick={async () => { await adminService.punchStudentAttendance({ studentId: selectedStudent.id, action: 'check_out' }); setMsg(`${selectedStudent.name} checked OUT`); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer">Check Out</button>
+                    </div>
+                  </div>
+
+                  {/* Assign Parlour Plan / Course */}
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <select value={assignPlanId} onChange={(e) => setAssignPlanId(e.target.value)} className="flex-1 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+                      <option value="">Assign / Change Course Plan (Basic / Advance)...</option>
+                      {plans.map((p) => (
+                        <option key={p.id} value={p.id}>[{p.tier}] {p.name} — ₹{Number(p.price)}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!assignPlanId}
+                      onClick={async () => {
+                        await adminService.assignStudentPlan(selectedStudent.id, { planId: assignPlanId });
+                        setMsg('Course plan & service limits assigned!');
+                        onRefresh();
+                      }}
+                      className="rounded-xl bg-[#09090B] border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-40"
+                    >
+                      Assign Course Plan
+                    </button>
+                  </div>
+
+                  {/* Service Limits + Unlimited Practical Logging */}
+                  <div>
+                    <p className="text-xs font-extrabold text-[#09090B] mb-2">
+                      Course Service Limits &amp; Live Practical Sessions (Supports Extra Over-Limit Practice)
+                    </p>
+                    {studentQuotas.length === 0 ? (
+                      <p className="text-xs text-zinc-500">No service quotas loaded yet — assign a Course Plan above.</p>
+                    ) : (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {studentQuotas.map((q, idx) => (
+                          <div key={idx} className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-bold text-[#09090B] m-0">{q.serviceName}</p>
+                              <p className="text-[10.5px] text-zinc-600 m-0">
+                                Limit: {q.totalLimit} • Used: {q.usedCount} • Left: <strong>{q.remainingLimit}</strong>
+                                {Number(q.extraPracticalCount || 0) > 0 && (
+                                  <span className="ml-1 text-amber-700 font-extrabold">(+{q.extraPracticalCount} Extra)</span>
+                                )}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await adminService.deductStudentService(selectedStudent.id, { serviceName: q.serviceName });
+                                setMsg(`Logged +1 practical for ${q.serviceName}`);
+                                onRefresh();
+                              }}
+                              className={`shrink-0 rounded-lg border-0 px-2.5 py-1.5 text-[10.5px] font-bold cursor-pointer ${
+                                Number(q.remainingLimit) > 0 ? 'bg-[#09090B] text-white' : 'bg-amber-600 text-white'
+                              }`}
+                            >
+                              {Number(q.remainingLimit) > 0 ? '+1 Practical' : '+1 Extra'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {studentLogs.length > 0 && (
+                      <div className="mt-2.5 max-h-24 overflow-y-auto text-[11px] text-zinc-600 space-y-1">
+                        {studentLogs.slice(0, 4).map((l: any) => (
+                          <div key={l.id} className="flex justify-between border-b border-zinc-100 pb-0.5">
+                            <span>{l.serviceName} ({l.isExtraPractical ? 'Extra Over-Limit' : 'Quota'})</span>
+                            <span>{l.trainerName}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Assign Product Kit + Student Fees/Advance */}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4 space-y-2.5">
+                    <h4 className="text-xs font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
+                      <Package size={14} /> Issue Kit Product ({studentKit.length} issued)
+                    </h4>
+                    <select value={assignProductForm.productId} onChange={(e) => setAssignProductForm({ ...assignProductForm, productId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+                      <option value="">Select Product SKU...</option>
+                      {products.map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock {p.stockQuantity})</option>)}
+                    </select>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input type="number" min="1" value={assignProductForm.qty} onChange={(e) => setAssignProductForm({ ...assignProductForm, qty: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" placeholder="Qty" />
+                      <button
+                        type="button"
+                        disabled={!assignProductForm.productId}
+                        onClick={async () => {
+                          await adminService.assignStudentProduct(selectedStudent.id, { productId: assignProductForm.productId, qty: Number(assignProductForm.qty || 1), notes: assignProductForm.notes });
+                          setMsg('Kit product issued to student & stock deducted!');
+                          onRefresh();
+                        }}
+                        className="col-span-2 rounded-xl bg-[#09090B] border-0 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-40"
+                      >
+                        Issue Kit Product
+                      </button>
+                    </div>
+                    {studentKit.length > 0 && (
+                      <div className="max-h-24 overflow-y-auto text-[11px] space-y-1">
+                        {studentKit.slice(0, 4).map((k: any) => (
+                          <div key={k.id} className="flex justify-between text-zinc-600">
+                            <span>{k.productName} × {k.qty}</span>
+                            <span className="font-bold text-[#09090B]">₹{Number(k.totalValue || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Fees / Advance / Balance Due */}
+                  <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4 space-y-2.5">
+                    <h4 className="text-xs font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
+                      <IndianRupee size={14} /> Fees, Advance &amp; Balance Hisab
+                    </h4>
+                    <div className="grid grid-cols-3 gap-1.5 text-center rounded-xl bg-[#F8F5F0] p-2 text-[11px]">
+                      <div><span className="text-zinc-500 block">Total</span><strong>₹{totalFee.toLocaleString('en-IN')}</strong></div>
+                      <div><span className="text-emerald-700 block">Paid/Adv</span><strong className="text-emerald-700">₹{paidFee.toLocaleString('en-IN')}</strong></div>
+                      <div><span className="text-rose-700 block">Balance</span><strong className="text-rose-700">₹{balanceFee.toLocaleString('en-IN')}</strong></div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input type="number" placeholder="Pay ₹" value={feeForm.amount} onChange={(e) => setFeeForm({ ...feeForm, amount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+                      <select value={feeForm.paymentMethod} onChange={(e) => setFeeForm({ ...feeForm, paymentMethod: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2 py-2 text-xs">
+                        <option value="upi">UPI</option>
+                        <option value="cash">Cash</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={!feeForm.amount}
+                        onClick={async () => {
+                          await adminService.recordStudentPayment(selectedStudent.id, { amount: Number(feeForm.amount), paymentMethod: feeForm.paymentMethod, notes: feeForm.notes });
+                          setFeeForm({ ...feeForm, amount: '' });
+                          setMsg('Fee payment receipt recorded!');
+                          onRefresh();
+                        }}
+                        className="rounded-xl bg-[#09090B] border-0 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-40"
+                      >
+                        Collect ₹
+                      </button>
+                    </div>
+
+                    {/* Quick Issue Certificate */}
+                    <div className="border-t border-zinc-100 pt-2 flex gap-2">
+                      <input placeholder="Grade (A+)" value={certForm.grade} onChange={(e) => setCertForm({ ...certForm, grade: e.target.value })} className="w-20 rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-1.5 text-xs" />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminService.issueCertificate(selectedStudent.id, { courseName: certForm.courseName || selectedStudent.course, grade: certForm.grade });
+                          setMsg(`Certificate issued for ${selectedStudent.name}!`);
+                          onRefresh();
+                        }}
+                        className="flex-1 rounded-xl border border-[#09090B] bg-white py-1.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white"
+                      >
+                        Issue Certificate
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-2xl border border-[#E6E0D5] bg-white p-8 text-center text-xs text-zinc-500">
+                Enroll a student to manage quotas, kits, fees, attendance &amp; certificates.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {sub === 'courses' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#E6E0D5] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-[#09090B] m-0">Parlour Course Plans &amp; Per-Service Practical Limits ({plans.length})</h3>
+                <p className="text-xs text-zinc-500 m-0">Create Basic / Advanced / Master Pro courses with included practical session quotas</p>
+              </div>
+              <button type="button" onClick={() => setPlanModal(true)} className="inline-flex items-center gap-1 rounded-xl bg-[#09090B] border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer">
+                <Plus size={14} /> New Course Plan
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {plans.map((pl) => (
+                <div key={pl.id} className="rounded-2xl border border-zinc-200 bg-[#F8F5F0] p-4 text-xs">
+                  <div className="flex items-center justify-between">
+                    <strong className="text-[#09090B]">{pl.name}</strong>
+                    <button type="button" onClick={async () => { await adminService.deleteParlourPlan(pl.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button>
+                  </div>
+                  <p className="mt-0.5 text-[11px] font-bold text-zinc-600">{pl.tier} • {pl.durationMonths} Months • ₹{Number(pl.price).toLocaleString('en-IN')}</p>
+                  <div className="mt-2.5 flex flex-wrap gap-1">
+                    {(Array.isArray(pl.includedServices) ? pl.includedServices : []).map((sv: any, idx: number) => (
+                      <span key={idx} className="rounded-md bg-white border border-zinc-200 px-2 py-0.5 text-[10.5px] font-bold text-[#09090B]">
+                        {sv.serviceName}: {sv.limit}x
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {sub === 'attendance' && (
+        <div className="space-y-4">
+          <ModernDataList
+            title="Student Check-In / Check-Out Attendance Ledger"
+            rows={studentAttendances}
+            getRowId={(a) => a.id}
+            searchKeys={(a) => `${a.student?.name || ''} ${a.date} ${a.status}`}
+            columns={[
+              { key: 'stu', label: 'Student & Date', render: (a) => <div><p className="font-bold text-[#09090B] m-0">{a.student?.name || 'Student'}</p><p className="text-[11px] text-zinc-500 m-0">{a.date} • {a.student?.course}</p></div> },
+              { key: 'tm', label: 'In / Out Time', render: (a) => <span className="mono-num text-xs">{a.checkIn ? new Date(a.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} → {a.checkOut ? new Date(a.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} ({a.hoursAttended || 0}h)</span> },
+              { key: 'st', label: 'Status', align: 'right', render: (a) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">{a.status}</span> },
+            ]}
+          />
+          <ModernDataList
+            title="Student Leave Applications"
+            rows={studentLeaves}
+            getRowId={(l) => l.id}
+            searchKeys={(l) => `${l.student?.name || ''} ${l.reason || ''} ${l.status}`}
+            columns={[
+              { key: 'stu', label: 'Student & Reason', render: (l) => <div><p className="font-bold text-[#09090B] m-0">{l.student?.name} ({l.leaveType})</p><p className="text-[11px] text-zinc-500 m-0">{l.reason}</p></div> },
+              { key: 'st', label: 'Status', render: (l) => <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">{l.status}</span> },
+              {
+                key: 'act',
+                label: 'Approval',
+                align: 'right',
+                render: (l) => l.status === 'pending' ? (
+                  <div className="inline-flex gap-1.5">
+                    <button type="button" onClick={async () => { await adminService.approveStudentLeave(l.id); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10.5px] font-bold text-white cursor-pointer">Approve</button>
+                    <button type="button" onClick={async () => { await adminService.rejectStudentLeave(l.id); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-rose-700 cursor-pointer">Reject</button>
+                  </div>
+                ) : <CheckCircle2 size={14} className="text-emerald-700" />,
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      {sub === 'certificates' && (
+        <ModernDataList
+          title="Issued Parlour Academy Certificates"
+          rows={certificates}
+          getRowId={(c) => c.id}
+          searchKeys={(c) => `${c.certificateNumber} ${c.studentName} ${c.courseName}`}
+          columns={[
+            { key: 'num', label: 'Certificate #', render: (c) => <span className="mono-num rounded bg-[#09090B] px-2 py-0.5 text-xs font-bold text-white">{c.certificateNumber}</span> },
+            { key: 'stu', label: 'Student & Course', render: (c) => <div><p className="font-bold text-[#09090B] m-0">{c.studentName}</p><p className="text-[11px] text-zinc-500 m-0">{c.courseName} • Grade: {c.grade}</p></div> },
+            { key: 'del', label: 'Revoke', align: 'right', render: (c) => <button type="button" onClick={async () => { await adminService.deleteCertificate(c.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button> },
+          ]}
+        />
+      )}
+
+      <ModernModal open={stuModal} onClose={() => setStuModal(false)} title="Enroll Student / Trainee">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await adminService.createStudent({
+              ...stuForm,
+              totalAmount: Number(stuForm.totalAmount || 0),
+              paidAmount: Number(stuForm.paidAmount || 0),
+            });
+            setStuForm({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
+            setStuModal(false);
+            setMsg('Student enrolled!');
+            onRefresh();
+          }}
+          className="space-y-3"
+        >
+          <input required placeholder="Student Name *" value={stuForm.name} onChange={(e) => setStuForm({ ...stuForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Phone *" value={stuForm.phone} onChange={(e) => setStuForm({ ...stuForm, phone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <select value={stuForm.vertical} onChange={(e) => setStuForm({ ...stuForm, vertical: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              <option value="PARLOUR">Beauty Parlour</option>
+              <option value="COMPUTER">Computer Course</option>
+              <option value="SOFTWARE">Software Intern</option>
+            </select>
+          </div>
+          <input required placeholder="Course Name *" value={stuForm.course} onChange={(e) => setStuForm({ ...stuForm, course: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="number" placeholder="Total Fee ₹" value={stuForm.totalAmount} onChange={(e) => setStuForm({ ...stuForm, totalAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input type="number" placeholder="Advance Paid ₹" value={stuForm.paidAmount} onChange={(e) => setStuForm({ ...stuForm, paidAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          </div>
+          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Enrollment</button>
+        </form>
+      </ModernModal>
+
+      <ModernModal open={planModal} onClose={() => setPlanModal(false)} title="Create Parlour Course Plan & Service Limits">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const includedServices = planForm.quotasText
+              .split(',')
+              .map((pair) => {
+                const [serviceName, limit] = pair.split(':').map((x) => x.trim());
+                return serviceName ? { serviceName, limit: Number(limit || 5) } : null;
+              })
+              .filter(Boolean);
+            await adminService.createParlourPlan({
+              name: planForm.name,
+              tier: planForm.tier,
+              price: Number(planForm.price || 0),
+              durationMonths: Number(planForm.durationMonths || 3),
+              includedServices,
+            });
+            setPlanForm({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6' });
+            setPlanModal(false);
+            setMsg('Course Plan created with service limits!');
+            onRefresh();
+          }}
+          className="space-y-3"
+        >
+          <input required placeholder="Course / Plan Title *" value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="grid grid-cols-3 gap-2">
+            <select value={planForm.tier} onChange={(e) => setPlanForm({ ...planForm, tier: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs">
+              <option value="Basic">Basic Course</option>
+              <option value="Advanced">Advanced Course</option>
+              <option value="Master">Master Pro</option>
+            </select>
+            <input type="number" placeholder="Fee ₹" value={planForm.price} onChange={(e) => setPlanForm({ ...planForm, price: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input type="number" placeholder="Months" value={planForm.durationMonths} onChange={(e) => setPlanForm({ ...planForm, durationMonths: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          </div>
+          <input required placeholder="Services:Limit (e.g. Hair Spa:6, Bridal Makeup:4)" value={planForm.quotasText} onChange={(e) => setPlanForm({ ...planForm, quotasText: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Course Plan</button>
+        </form>
+      </ModernModal>
+    </div>
+  );
+}

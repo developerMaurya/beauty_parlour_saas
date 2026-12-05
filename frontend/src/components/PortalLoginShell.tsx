@@ -39,6 +39,7 @@ export interface PortalLoginConfig {
   subtitle: string;
   heroGradient: string;
   allowGoogle?: boolean;
+  autoLoginOnDemoFill?: boolean;
   tabs?: LoginTabOption[];
   singleDemo?: {
     label: string;
@@ -74,12 +75,40 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
     setError('');
   }
 
-  function fillDemoCredentials() {
+  async function fillDemoCredentials() {
     const email = currentTab?.demoEmail || config.singleDemo?.email || '';
     const pwd = currentTab?.demoPassword || config.singleDemo?.password || 'Admin@123';
     setIdentifier(email);
     setPassword(pwd);
     setError('');
+    if (!config.autoLoginOnDemoFill || !email) return;
+
+    setLoading(true);
+    try {
+      const payload = {
+        email: email.trim(),
+        password: pwd,
+        ...(currentTab ? { vertical: currentTab.verticalCode } : {}),
+      };
+      const res = await authService.login(config.portal, payload);
+      if (!res?.data?.accessToken || !res?.data?.user) {
+        throw new Error(res?.message || 'Invalid login credentials');
+      }
+      setSession({
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+        user: res.data.user,
+      });
+      const target =
+        currentTab?.redirectTo ||
+        config.singleDemo?.redirectTo ||
+        resolvePortalHome(res.data.user);
+      router.push(target);
+    } catch (err: any) {
+      setError(err?.message || 'Authentication failed. Check credentials and try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -485,7 +514,9 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                       {demoLabel}: <code style={{ fontWeight: 700 }}>{currentTab?.demoEmail || config.singleDemo?.email}</code>
                     </span>
                   </span>
-                  <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Fill Test →</span>
+                  <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    {config.autoLoginOnDemoFill ? 'Fill & Open Dashboard →' : 'Fill Test →'}
+                  </span>
                 </button>
               )}
 

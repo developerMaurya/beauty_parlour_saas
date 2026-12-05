@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api';
+import { apiRequest, API_BASE_URL, DEFAULT_TENANT_SLUG, getStoredToken } from '@/lib/api';
 import type {
   AppointmentRecord,
   AuthUser,
@@ -87,6 +87,11 @@ export const verticalsService = {
     apiRequest<any>(`/events/productions/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteEventProduction: (id: string) =>
     apiRequest(`/events/productions/${id}`, { method: 'DELETE' }),
+  getEventMedia: () => apiRequest<any[]>('/events/media'),
+  addEventMedia: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/events/media', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteEventMedia: (id: string) =>
+    apiRequest(`/events/media/${id}`, { method: 'DELETE' }),
 
   getColonies: () => apiRequest<ColonyRecord[]>('/plotting/colonies'),
   createColony: (payload: Record<string, unknown>) =>
@@ -144,14 +149,25 @@ export const adminService = {
   getOverview: () => apiRequest('/admin/dashboard/overview'),
   getLiveQueue: () => apiRequest<AppointmentRecord[]>('/admin/dashboard/live-queue'),
   getAppointments: () => apiRequest<AppointmentRecord[]>('/admin/appointments'),
+  createAppointment: (payload: Record<string, unknown>) =>
+    apiRequest<AppointmentRecord>('/admin/appointments', { method: 'POST', body: JSON.stringify(payload) }),
+  assignAppointmentStaff: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<AppointmentRecord>(`/admin/appointments/${id}/assign-staff`, { method: 'PATCH', body: JSON.stringify(payload) }),
   transitionAppt: (id: string, action: 'confirm' | 'check-in' | 'start' | 'complete' | 'cancel') =>
     apiRequest(`/admin/appointments/${id}/${action}`, { method: 'POST', body: JSON.stringify({}) }),
+  getSlots: () => apiRequest<any>('/admin/slots'),
+  updateSlots: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/slots', { method: 'PATCH', body: JSON.stringify(payload) }),
   getCustomers: () => apiRequest<CustomerRecord[]>('/admin/customers'),
+  getCustomerHistory: (id: string) => apiRequest<any>(`/admin/customers/${id}/history`),
   createCustomer: (payload: Record<string, unknown>) =>
     apiRequest<CustomerRecord>('/admin/customers', { method: 'POST', body: JSON.stringify(payload) }),
   getStaff: () => apiRequest<StaffMember[]>('/admin/staff'),
   createStaff: (payload: Record<string, unknown>) =>
     apiRequest<StaffMember>('/admin/staff', { method: 'POST', body: JSON.stringify(payload) }),
+  updateStaff: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<StaffMember>(`/admin/staff/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteStaff: (id: string) => apiRequest(`/admin/staff/${id}`, { method: 'DELETE' }),
   getServices: () => apiRequest<ServiceItem[]>('/admin/services'),
   createService: (payload: Record<string, unknown>) =>
     apiRequest<ServiceItem>('/admin/services', { method: 'POST', body: JSON.stringify(payload) }),
@@ -159,6 +175,21 @@ export const adminService = {
     apiRequest<ServiceItem>(`/admin/services/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteService: (id: string) => apiRequest(`/admin/services/${id}`, { method: 'DELETE' }),
   getPackages: () => apiRequest<PackageItem[]>('/admin/packages'),
+  getOffers: () => apiRequest<any[]>('/admin/offers'),
+  createOffer: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/offers', { method: 'POST', body: JSON.stringify(payload) }),
+  updateOffer: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/offers/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteOffer: (id: string) => apiRequest(`/admin/offers/${id}`, { method: 'DELETE' }),
+  getCoupons: () => apiRequest<any[]>('/admin/coupons'),
+  createCoupon: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/coupons', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteCoupon: (id: string) => apiRequest(`/admin/coupons/${id}`, { method: 'DELETE' }),
+  getAssignedProducts: () => apiRequest<any[]>('/admin/dashboard/assigned-products'),
+  assignProductToStaff: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/dashboard/assign-product', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteAssignedProduct: (id: string) =>
+    apiRequest(`/admin/dashboard/assigned-products/${id}`, { method: 'DELETE' }),
   getProducts: () => apiRequest<ProductRecord[]>('/admin/products'),
   createProduct: (payload: Record<string, unknown>) =>
     apiRequest<ProductRecord>('/admin/products', { method: 'POST', body: JSON.stringify(payload) }),
@@ -181,9 +212,71 @@ export const adminService = {
     apiRequest<StudentRecord[]>(`/admin/students${vertical ? `?vertical=${vertical}` : ''}`),
   createStudent: (payload: Record<string, unknown>) =>
     apiRequest<StudentRecord>('/admin/students', { method: 'POST', body: JSON.stringify(payload) }),
+  assignStudentPlan: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/students/${id}/assign-plan`, { method: 'POST', body: JSON.stringify(payload) }),
+  deductStudentService: (id: string, payload: { serviceName: string; note?: string }) =>
+    apiRequest<any>(`/admin/students/${id}/deduct-service`, { method: 'POST', body: JSON.stringify(payload) }),
+  assignStudentProduct: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/students/${id}/assign-product`, { method: 'POST', body: JSON.stringify(payload) }),
+  getStudentPayments: (id: string) => apiRequest<any[]>(`/admin/students/${id}/payments`),
+  recordStudentPayment: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/students/${id}/payments`, { method: 'POST', body: JSON.stringify(payload) }),
+  getCertificates: () => apiRequest<any[]>('/admin/certificates'),
+  issueCertificate: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/students/${id}/certificates`, { method: 'POST', body: JSON.stringify(payload) }),
+  deleteCertificate: (id: string) => apiRequest(`/admin/certificates/${id}`, { method: 'DELETE' }),
+  getStudentAttendances: (date?: string) =>
+    apiRequest<any[]>(`/admin/student-attendance${date ? `?date=${date}` : ''}`),
+  punchStudentAttendance: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/student-attendance/punch', { method: 'POST', body: JSON.stringify(payload) }),
+  getStudentLeaves: () => apiRequest<any[]>('/admin/student-leaves'),
+  createStudentLeave: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/student-leaves', { method: 'POST', body: JSON.stringify(payload) }),
+  approveStudentLeave: (id: string) => apiRequest(`/admin/student-leaves/${id}/approve`, { method: 'POST', body: JSON.stringify({}) }),
+  rejectStudentLeave: (id: string) => apiRequest(`/admin/student-leaves/${id}/reject`, { method: 'POST', body: JSON.stringify({}) }),
+  getStaffAttendance: (date?: string) => apiRequest<any[]>(`/admin/attendance${date ? `?date=${date}` : ''}`),
+  punchStaffAttendance: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/attendance/check-in', { method: 'POST', body: JSON.stringify(payload) }),
+  getLeaves: () => apiRequest<any[]>('/admin/leaves'),
+  createLeave: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/leaves', { method: 'POST', body: JSON.stringify(payload) }),
+  approveLeave: (id: string) => apiRequest(`/admin/leaves/${id}/approve`, { method: 'POST', body: JSON.stringify({}) }),
+  rejectLeave: (id: string) => apiRequest(`/admin/leaves/${id}/reject`, { method: 'POST', body: JSON.stringify({}) }),
+  getSalaries: () => apiRequest<any[]>('/admin/salaries'),
+  createSalary: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/salaries', { method: 'POST', body: JSON.stringify(payload) }),
+  updateSalary: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/salaries/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteSalary: (id: string) => apiRequest(`/admin/salaries/${id}`, { method: 'DELETE' }),
   getInquiries: () => apiRequest('/admin/inquiries'),
   updateInquiry: (id: string, payload: Record<string, unknown>) =>
     apiRequest(`/admin/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  getUsers: () => apiRequest<any[]>('/admin/users'),
+  createUser: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/users', { method: 'POST', body: JSON.stringify(payload) }),
+  updateUser: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteUser: (id: string) => apiRequest(`/admin/users/${id}`, { method: 'DELETE' }),
+  getMasterSettings: () => apiRequest<any>('/admin/master-settings'),
+  updateMasterSettings: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/master-settings', { method: 'PATCH', body: JSON.stringify(payload) }),
+  uploadMediaFile: async (file: File, folder = 'kashi-media') => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE_URL}/upload`, {
+      method: 'POST',
+      headers: {
+        'x-tenant-slug': DEFAULT_TENANT_SLUG,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json?.message || 'Upload failed');
+    return json;
+  },
 };
 
 export const staffService = {

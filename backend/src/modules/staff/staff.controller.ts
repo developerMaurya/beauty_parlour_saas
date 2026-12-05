@@ -516,21 +516,24 @@ export class StaffController {
 
     const idx = quotas.findIndex((q) => String(q.serviceName).toLowerCase() === String(body.serviceName).toLowerCase());
     if (idx === -1) return { success: false, message: `Service "${body.serviceName}" not assigned to student` };
-    if (Number(quotas[idx].remainingLimit) <= 0) {
-      return { success: false, message: `Service limit reached (0 sessions left for ${body.serviceName})` };
-    }
+
+    const curUsed = Number(quotas[idx].usedCount || 0);
+    const totalLimit = Number(quotas[idx].totalLimit || 1);
+    const isExtra = Number(quotas[idx].remainingLimit || 0) <= 0;
 
     quotas[idx] = {
       ...quotas[idx],
-      usedCount: Number(quotas[idx].usedCount || 0) + 1,
+      usedCount: curUsed + 1,
       remainingLimit: Math.max(0, Number(quotas[idx].remainingLimit || 0) - 1),
+      extraPracticalCount: Number(quotas[idx].extraPracticalCount || 0) + (isExtra ? 1 : 0),
     };
 
     const nextLog = {
       id: `LOG-${Date.now().toString().slice(-5)}`,
       serviceName: quotas[idx].serviceName,
       trainerName: user?.name || 'Parlour Trainer',
-      note: body.note || 'Practical training session completed',
+      note: body.note || (isExtra ? 'Extra over-limit practical completed' : 'Practical training session completed'),
+      isExtraPractical: isExtra,
       remainingAfter: quotas[idx].remainingLimit,
       loggedAt: new Date().toISOString(),
     };

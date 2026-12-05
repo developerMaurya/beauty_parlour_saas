@@ -11,6 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default async function EventsPage() {
-  const catalog = await ssrFetch<EventCatalogRecord[]>('/events/catalog', []);
-  return <EventsWebsiteClient catalog={catalog} />;
+  const [catalog, media] = await Promise.all([
+    ssrFetch<EventCatalogRecord[]>('/events/catalog', []),
+    ssrFetch<any[]>('/events/media', []),
+  ]);
+  return <EventsWebsiteClient catalog={catalog} eventMedia={media} />;
 }

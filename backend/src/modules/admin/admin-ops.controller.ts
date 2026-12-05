@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
 import { AdminService } from './admin.service';
 
@@ -45,6 +46,24 @@ export class AdminOpsController {
     return { success: true, data: await this.prisma.customer.update({ where: { id }, data: body }) };
   }
 
+  @Get('customers/:id/history')
+  async getCustomerHistory(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const [customer, appointments, bills] = await Promise.all([
+      this.prisma.customer.findUnique({ where: { id } }),
+      this.prisma.appointment.findMany({
+        where: { tenantId, customerId: id },
+        include: { staff: true, branch: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.bill.findMany({
+        where: { tenantId, customerId: id },
+        include: { items: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    return { success: true, data: { customer, appointments, bills } };
+  }
+
   @Delete('customers/:id')
   async deleteCustomer(@Param('id') id: string) {
     await this.prisma.customer.delete({ where: { id } });
@@ -77,6 +96,325 @@ export class AdminOpsController {
   async deleteStudent(@Param('id') id: string) {
     await this.prisma.student.delete({ where: { id } });
     return { success: true };
+  }
+
+  // Admin: Student Course/Plan Assignment, Unlimited Practical Tracking, Products, Fees, Certificates, Check-In/Out
+  @Post('students/:id/assign-plan')
+  async assignStudentPlan(
+    @Param('id') id: string,
+    @Body() body: { planId?: string; planName?: string; totalAmount?: number; services?: Array<{ serviceName: string; totalLimit: number }> },
+  ) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+
+    let planName = body.planName || '';
+    let planFee = body.totalAmount;
+    let serviceItems: Array<{ serviceName: string; totalLimit: number }> = Array.isArray(body.services) ? body.services : [];
+
+    if (body.planId) {
+      const plan = await this.prisma.parlourPlan.findUnique({ where: { id: body.planId } });
+      if (plan) {
+        planName = plan.name;
+        if (planFee === undefined) planFee = Number(plan.price || 0);
+        const planServices = Array.isArray(plan.includedServices) ? (plan.includedServices as any[]) : [];
+        if (serviceItems.length === 0 && planServices.length > 0) {
+          serviceItems = planServices.map((s: any) => ({
+            serviceName: s.serviceName || s.name || String(s),
+            totalLimit: Number(s.limit ?? s.totalLimit ?? 5),
+          }));
+        }
+      }
+    }
+
+    const quotas = serviceItems.map((s) => ({
+      serviceName: s.serviceName,
+      totalLimit: Number(s.totalLimit || 1),
+      usedCount: 0,
+      remainingLimit: Number(s.totalLimit || 1),
+      extraPracticalCount: 0,
+    }));
+
+    const updated = await this.prisma.student.update({
+      where: { id },
+      data: {
+        planId: body.planId || null,
+        planName,
+        course: planName || student.course,
+        ...(planFee !== undefined ? { totalAmount: Number(planFee), tuitionFee: Number(planFee) } : {}),
+        serviceQuotas: quotas,
+        enrolledPlanDetails: { planName, assignedAt: new Date().toISOString(), totalServices: quotas.length },
+      },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Post('students/:id/deduct-service')
+  async deductStudentService(
+    @CurrentUser() user: Record<string, any>,
+    @Param('id') id: string,
+    @Body() body: { serviceName: string; note?: string },
+  ) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const quotas = Array.isArray(student.serviceQuotas) ? [...(student.serviceQuotas as any[])] : [];
+    const logs = Array.isArray(student.liveClassLogs) ? [...(student.liveClassLogs as any[])] : [];
+
+    let idx = quotas.findIndex((q) => String(q.serviceName).toLowerCase() === String(body.serviceName).toLowerCase());
+    if (idx === -1) {
+      quotas.push({ serviceName: body.serviceName, totalLimit: 0, usedCount: 0, remainingLimit: 0, extraPracticalCount: 0 });
+      idx = quotas.length - 1;
+    }
+
+    const curUsed = Number(quotas[idx].usedCount || 0);
+    const isExtra = Number(quotas[idx].remainingLimit || 0) <= 0;
+    quotas[idx] = {
+      ...quotas[idx],
+      usedCount: curUsed + 1,
+      remainingLimit: Math.max(0, Number(quotas[idx].remainingLimit || 0) - 1),
+      extraPracticalCount: Number(quotas[idx].extraPracticalCount || 0) + (isExtra ? 1 : 0),
+    };
+
+    const nextLog = {
+      id: `LOG-${Date.now().toString().slice(-5)}`,
+      serviceName: quotas[idx].serviceName,
+      trainerName: user?.name || 'Admin / Trainer',
+      note: body.note || (isExtra ? 'Extra over-limit practical completed' : 'Practical training session completed'),
+      isExtraPractical: isExtra,
+      remainingAfter: quotas[idx].remainingLimit,
+      loggedAt: new Date().toISOString(),
+    };
+
+    const updated = await this.prisma.student.update({
+      where: { id },
+      data: { serviceQuotas: quotas, liveClassLogs: [nextLog, ...logs].slice(0, 80) },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Post('students/:id/assign-product')
+  async assignProductToStudent(
+    @Param('id') id: string,
+    @Body() body: { productId?: string; productName: string; qty?: number; unitCost?: number; notes?: string },
+  ) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const qty = Math.max(1, Number(body.qty || 1));
+    let productName = body.productName;
+    let unitCost = Number(body.unitCost || 0);
+
+    if (body.productId) {
+      const prod = await this.prisma.product.findUnique({ where: { id: body.productId } });
+      if (prod) {
+        productName = prod.name;
+        if (!unitCost) unitCost = Number(prod.sellingPrice || prod.costPrice || 0);
+        await this.prisma.product.update({
+          where: { id: prod.id },
+          data: { stockQuantity: Math.max(0, prod.stockQuantity - qty) },
+        });
+      }
+    }
+
+    const existing = Array.isArray(student.assignedProducts) ? [...(student.assignedProducts as any[])] : [];
+    const entry = {
+      id: `SPRD-${Date.now().toString().slice(-5)}`,
+      productId: body.productId || null,
+      productName,
+      qty,
+      unitCost,
+      totalValue: unitCost * qty,
+      notes: body.notes || 'Training Kit Issue',
+      assignedAt: new Date().toISOString(),
+    };
+
+    const updated = await this.prisma.student.update({
+      where: { id },
+      data: { assignedProducts: [entry, ...existing] },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Get('students/:id/payments')
+  async getStudentPayments(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const payments = await this.prisma.studentPayment.findMany({
+      where: { tenantId, studentId: id },
+      orderBy: { paymentDate: 'desc' },
+    });
+    return { success: true, data: payments };
+  }
+
+  @Post('students/:id/payments')
+  async recordStudentPayment(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const amt = Math.max(0, Number(body.amount || 0));
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const payment = await tx.studentPayment.create({
+        data: {
+          tenantId,
+          studentId: student.id,
+          branchId: student.branchId,
+          invoiceNumber: `FEE-${Date.now().toString().slice(-6)}`,
+          courseName: student.course || '',
+          planName: student.planName || '',
+          amount: amt,
+          finalAmount: amt,
+          paymentMethod: body.paymentMethod || 'upi',
+          paymentStatus: 'paid',
+          notes: body.notes || 'Fee / Advance Installment',
+        },
+      });
+      const nextPaid = Number(student.paidAmount || 0) + amt;
+      const updatedStudent = await tx.student.update({
+        where: { id: student.id },
+        data: { paidAmount: nextPaid, paidFee: nextPaid },
+      });
+      return { payment, student: updatedStudent };
+    });
+    return { success: true, data: result };
+  }
+
+  @Get('certificates')
+  async getAllCertificates(@CurrentTenantId() tenantId: string) {
+    const list = await this.prisma.studentCertificate.findMany({
+      where: { tenantId },
+      orderBy: { issueDate: 'desc' },
+    });
+    return { success: true, data: list };
+  }
+
+  @Post('students/:id/certificates')
+  async issueCertificate(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const cert = await this.prisma.studentCertificate.create({
+      data: {
+        tenantId,
+        studentId: student.id,
+        certificateNumber: body.certificateNumber || `CERT-${Date.now().toString().slice(-6)}`,
+        courseName: body.courseName || student.course || 'Beauty Parlour Pro Certification',
+        planName: student.planName || '',
+        studentName: student.name,
+        grade: body.grade || 'A+',
+        status: 'issued',
+        completionDate: new Date(body.completionDate || new Date()),
+      },
+    });
+    return { success: true, data: cert };
+  }
+
+  @Delete('certificates/:id')
+  async deleteCertificate(@Param('id') id: string) {
+    await this.prisma.studentCertificate.delete({ where: { id } });
+    return { success: true };
+  }
+
+  @Get('student-attendance')
+  async getStudentAttendances(@CurrentTenantId() tenantId: string, @Query('date') date?: string) {
+    const list = await this.prisma.studentAttendance.findMany({
+      where: { tenantId, ...(date ? { date } : {}) },
+      include: { student: { select: { id: true, name: true, course: true, studentId: true } } },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: 150,
+    });
+    return { success: true, data: list };
+  }
+
+  @Post('student-attendance/punch')
+  async punchStudentAttendance(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const student = await this.prisma.student.findUnique({ where: { id: body.studentId } });
+    if (!student) return { success: false, message: 'Student not found' };
+    const branch = student.branchId
+      ? { id: student.branchId }
+      : await this.prisma.branch.findFirst({ where: { tenantId } });
+    const targetDate = body.date || new Date().toISOString().split('T')[0];
+    const action = body.action || 'check_in';
+    const existing = await this.prisma.studentAttendance.findFirst({
+      where: { tenantId, studentId: student.id, date: targetDate },
+    });
+
+    const now = new Date();
+    if (existing) {
+      let hoursAttended = existing.hoursAttended || 0;
+      if (action === 'check_out' && existing.checkIn) {
+        hoursAttended = Math.max(0.1, Number(((now.getTime() - new Date(existing.checkIn).getTime()) / 3600000).toFixed(2)));
+      }
+      const updated = await this.prisma.studentAttendance.update({
+        where: { id: existing.id },
+        data: {
+          ...(action === 'check_in' ? { checkIn: existing.checkIn || now, status: 'present' } : {}),
+          ...(action === 'check_out' ? { checkOut: now, hoursAttended, status: 'present' } : {}),
+          ...(action === 'mark_absent' ? { status: 'absent' } : {}),
+          ...(body.notes !== undefined ? { notes: body.notes } : {}),
+        },
+      });
+      return { success: true, data: updated };
+    }
+
+    const created = await this.prisma.studentAttendance.create({
+      data: {
+        tenantId,
+        studentId: student.id,
+        branchId: branch?.id || '',
+        date: targetDate,
+        checkIn: action === 'mark_absent' ? null : now,
+        status: action === 'mark_absent' ? 'absent' : 'present',
+        notes: body.notes || '',
+      },
+    });
+    return { success: true, data: created };
+  }
+
+  @Get('student-leaves')
+  async getStudentLeaves(@CurrentTenantId() tenantId: string) {
+    const list = await this.prisma.studentLeave.findMany({
+      where: { tenantId },
+      include: { student: { select: { id: true, name: true, course: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return { success: true, data: list };
+  }
+
+  @Post('student-leaves')
+  async createStudentLeave(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const student = await this.prisma.student.findUnique({ where: { id: body.studentId } });
+    if (!student) return { success: false, message: 'Student not found' };
+    return {
+      success: true,
+      data: await this.prisma.studentLeave.create({
+        data: {
+          tenantId,
+          studentId: student.id,
+          branchId: student.branchId,
+          leaveType: body.leaveType || 'personal',
+          fromDate: new Date(body.fromDate || new Date()),
+          toDate: new Date(body.toDate || body.fromDate || new Date()),
+          reason: body.reason || 'Requested via Admin',
+        },
+      }),
+    };
+  }
+
+  @Post('student-leaves/:id/approve')
+  async approveStudentLeave(@Param('id') id: string, @CurrentUser() user: Record<string, any>) {
+    return {
+      success: true,
+      data: await this.prisma.studentLeave.update({
+        where: { id },
+        data: { status: 'approved', reviewedBy: String(user?.sub || ''), adminResponse: 'Approved by Admin' },
+      }),
+    };
+  }
+
+  @Post('student-leaves/:id/reject')
+  async rejectStudentLeave(@Param('id') id: string, @CurrentUser() user: Record<string, any>) {
+    return {
+      success: true,
+      data: await this.prisma.studentLeave.update({
+        where: { id },
+        data: { status: 'rejected', reviewedBy: String(user?.sub || ''), adminResponse: 'Rejected by Admin' },
+      }),
+    };
   }
 
   @Get('student-plans')
@@ -413,6 +751,112 @@ export class AdminOpsController {
     return { success: true, data: await this.adminService.transitionAppointment(tenantId, id, 'cancelled', 'SKIPPED') };
   }
 
+  @Patch('appointments/:id/assign-staff')
+  async assignStaffToAppt(@Param('id') id: string, @Body() body: { staffId?: string; chairOrStation?: string; scheduledStartTime?: string }) {
+    const updated = await this.prisma.appointment.update({
+      where: { id },
+      data: {
+        ...(body.staffId !== undefined ? { staffId: body.staffId || null } : {}),
+        ...(body.chairOrStation ? { chairOrStation: body.chairOrStation } : {}),
+        ...(body.scheduledStartTime ? { scheduledStartTime: body.scheduledStartTime } : {}),
+      },
+      include: { customer: true, staff: true, branch: true },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Post('appointments')
+  async createWalkInAppt(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const date = body.date || new Date().toISOString().split('T')[0];
+    const [branch, existingCount] = await Promise.all([
+      body.branchId
+        ? this.prisma.branch.findUnique({ where: { id: body.branchId } })
+        : this.prisma.branch.findFirst({ where: { tenantId } }),
+      this.prisma.appointment.count({ where: { tenantId, date } }),
+    ]);
+    let customer = body.customerId ? await this.prisma.customer.findUnique({ where: { id: body.customerId } }) : null;
+    if (!customer && body.customerPhone) {
+      customer = await this.prisma.customer.findFirst({ where: { tenantId, phone: body.customerPhone } });
+    }
+    if (!customer) {
+      customer = await this.adminService.createCustomerQuick(tenantId, {
+        name: body.customerName || 'Walk-in Guest',
+        phone: body.customerPhone || '0000000000',
+        email: body.customerEmail || '',
+      });
+    }
+    const tokenNumber = 101 + existingCount;
+    const tokenDisplay = `B-${tokenNumber}`;
+    const startTime = body.scheduledStartTime || '11:00';
+    const created = await this.prisma.appointment.create({
+      data: {
+        tenantId,
+        appointmentNumber: `APT-${Date.now().toString().slice(-6)}`,
+        customerId: customer.id,
+        branchId: branch?.id || '',
+        staffId: body.staffId || null,
+        serviceMode: body.serviceMode || 'IN_STORE',
+        servicesJson: Array.isArray(body.services) ? body.services : [],
+        date,
+        scheduledStartTime: startTime,
+        scheduledEndTime: body.scheduledEndTime || startTime,
+        durationMinutes: Number(body.durationMinutes || 45),
+        tokenNumber,
+        tokenDisplay,
+        chairOrStation: body.chairOrStation || 'Station 1',
+        queueStatus: 'WAITING',
+        status: 'confirmed',
+        totalAmount: Number(body.totalAmount || 0),
+        subtotal: Number(body.totalAmount || 0),
+        notes: body.notes || '',
+      },
+      include: { customer: true, staff: true, branch: true },
+    });
+    return { success: true, data: { ...created, _id: created.id } };
+  }
+
+  @Get('slots')
+  async getSlotsMaster(@CurrentTenantId() tenantId: string) {
+    const settings = await this.prisma.tenantSettings.findUnique({ where: { tenantId } });
+    const notify = (settings?.notifications || {}) as Record<string, any>;
+    const slotConfig = notify.slotConfig || {
+      slotDurationMinutes: 45,
+      openingTime: settings?.openingTime || '09:00',
+      closingTime: settings?.closingTime || '20:30',
+      slots: ['09:30 AM', '10:30 AM', '11:30 AM', '12:30 PM', '02:00 PM', '03:30 PM', '05:00 PM', '06:30 PM', '07:30 PM'],
+      stations: ['Station 1', 'Station 2', 'Station 3', 'Bridal Suite 1'],
+    };
+    return { success: true, data: slotConfig };
+  }
+
+  @Patch('slots')
+  async saveSlotsMaster(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const settings = await this.prisma.tenantSettings.findUnique({ where: { tenantId } });
+    const notify = (settings?.notifications || {}) as Record<string, any>;
+    const slotConfig = {
+      slotDurationMinutes: Number(body.slotDurationMinutes || 45),
+      openingTime: body.openingTime || '09:00',
+      closingTime: body.closingTime || '20:30',
+      slots: Array.isArray(body.slots) ? body.slots : [],
+      stations: Array.isArray(body.stations) ? body.stations : ['Station 1', 'Station 2', 'Bridal Suite 1'],
+    };
+    await this.prisma.tenantSettings.upsert({
+      where: { tenantId },
+      update: {
+        openingTime: slotConfig.openingTime,
+        closingTime: slotConfig.closingTime,
+        notifications: { ...notify, slotConfig },
+      },
+      create: {
+        tenantId,
+        openingTime: slotConfig.openingTime,
+        closingTime: slotConfig.closingTime,
+        notifications: { ...notify, slotConfig },
+      },
+    });
+    return { success: true, data: slotConfig };
+  }
+
   // ── Inquiries ────────────────────────────────────────────────────────────
   @Get('inquiries')
   @Post('inquiries/filter')
@@ -516,21 +960,57 @@ export class AdminOpsController {
 
   @Post('dashboard/assign-product')
   async assignProduct(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      data: await this.prisma.productAssignment.create({
-        data: {
-          tenantId,
-          staffId: body.staffId || null,
-          staffName: body.staffName || 'Stylist',
-          productId: body.productId || '',
-          productName: body.productName || 'Product',
-          qty: Number(body.qty || 1),
-          date: body.date || new Date().toISOString().split('T')[0],
-          purpose: body.purpose || 'Salon Client Service',
-        },
-      }),
-    };
+    const qty = Math.max(1, Number(body.qty || 1));
+    let productName = body.productName || 'Product';
+    let staffName = body.staffName || 'Stylist';
+
+    if (body.staffId) {
+      const st = await this.prisma.staff.findUnique({ where: { id: body.staffId } });
+      if (st) staffName = st.name;
+    }
+
+    let unitCost = Number(body.unitCost || 0);
+    if (body.productId) {
+      const prod = await this.prisma.product.findUnique({ where: { id: body.productId } });
+      if (prod) {
+        productName = prod.name;
+        if (!unitCost) unitCost = Number(prod.sellingPrice || prod.costPrice || 0);
+        await this.prisma.product.update({
+          where: { id: prod.id },
+          data: { stockQuantity: Math.max(0, prod.stockQuantity - qty) },
+        });
+      }
+    }
+
+    const created = await this.prisma.productAssignment.create({
+      data: {
+        tenantId,
+        staffId: body.staffId || null,
+        staffName,
+        productId: body.productId || '',
+        productName,
+        qty,
+        date: body.date || new Date().toISOString().split('T')[0],
+        purpose: `${body.purpose || 'Salon Client Service'} • Val ₹${unitCost * qty}`,
+      },
+    });
+    return { success: true, data: created };
+  }
+
+  @Delete('dashboard/assigned-products/:id')
+  async deleteAssignedProduct(@Param('id') id: string) {
+    const existing = await this.prisma.productAssignment.findUnique({ where: { id } });
+    if (existing?.productId) {
+      const prod = await this.prisma.product.findUnique({ where: { id: existing.productId } });
+      if (prod) {
+        await this.prisma.product.update({
+          where: { id: prod.id },
+          data: { stockQuantity: prod.stockQuantity + Number(existing.qty || 0) },
+        });
+      }
+    }
+    await this.prisma.productAssignment.delete({ where: { id } });
+    return { success: true };
   }
 
   @Get('utilities/electricity')

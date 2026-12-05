@@ -17,6 +17,7 @@ export default function AdminLoginPage() {
           'Manage Golden Beauty Parlour, Jay Gurudev Events, Real Estate Plotting, Office Rent, and RB Software from one unified executive workspace.',
         heroGradient: 'linear-gradient(135deg, #09090B 0%, #09090B 62%, #09090B 100%)',
         allowGoogle: true,
+        autoLoginOnDemoFill: true,
         singleDemo: {
           label: 'Seeded Owner Admin',
           email: 'admin@blossomsalon.com',

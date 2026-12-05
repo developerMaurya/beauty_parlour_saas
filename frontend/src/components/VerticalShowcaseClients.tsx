@@ -54,10 +54,12 @@ const EVENT_GALLERY = [
   },
 ];
 
-export function EventsWebsiteClient({ catalog }: { catalog: EventCatalogRecord[] }) {
+export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: EventCatalogRecord[]; eventMedia?: any[] }) {
   const [target, setTarget] = useState<RequestTarget | null>(null);
   const packages = catalog.filter((i) => i.itemType === 'PACKAGE');
   const services = catalog.filter((i) => i.itemType !== 'PACKAGE');
+  const livePhotos = eventMedia.filter((m) => m.mediaType === 'PHOTO');
+  const galleryToShow = livePhotos.length > 0 ? livePhotos.map((m) => ({ src: m.url, title: m.title, tag: m.category })) : EVENT_GALLERY;
 
   return (
     <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14 text-[#09090B]">
@@ -154,7 +156,7 @@ export function EventsWebsiteClient({ catalog }: { catalog: EventCatalogRecord[]
           </div>
         </div>
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {EVENT_GALLERY.map((photo) => (
+          {galleryToShow.map((photo) => (
             <div
               key={photo.src}
               className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs transition hover:border-[#09090B]"
