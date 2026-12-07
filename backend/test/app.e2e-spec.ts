@@ -204,6 +204,21 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
       .delete(`/api/v1/admin/other-companies/${createdComp.id}`)
       .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
       .expect(200);
+
+    // Verify Vertical HR filters (SOFTWARE attendance, leaves, salaries) & software/services endpoint
+    for (const vep of [
+      '/api/v1/admin/attendance?vertical=SOFTWARE',
+      '/api/v1/admin/leaves?vertical=SOFTWARE',
+      '/api/v1/admin/salaries?vertical=SOFTWARE',
+      '/api/v1/software/services',
+      '/api/v1/software/projects',
+    ]) {
+      const r = await request(app.getHttpServer())
+        .get(vep)
+        .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+        .expect(200);
+      expect(r.body.success).toBe(true);
+    }
   });
 
   it('POST /api/v1/student/auth/login logs in Tech Intern & Beauty Academy student separately', async () => {

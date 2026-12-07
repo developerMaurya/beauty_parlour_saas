@@ -526,12 +526,22 @@ export class AdminCoreController {
   }
 
   @Get('attendance')
-  async getAttendance(@CurrentTenantId() tenantId: string, @Query('date') date?: string) {
+  async getAttendance(
+    @CurrentTenantId() tenantId: string,
+    @Query('date') date?: string,
+    @Query('vertical') vertical?: string,
+  ) {
     const list = await this.prisma.attendance.findMany({
-      where: { tenantId, ...(date ? { date } : {}) },
-      include: { staff: { select: { id: true, name: true, designation: true, employeeId: true } } },
+      where: {
+        tenantId,
+        ...(date ? { date } : {}),
+        ...(vertical ? { staff: { businessVertical: vertical.toUpperCase() } } : {}),
+      },
+      include: {
+        staff: { select: { id: true, name: true, designation: true, employeeId: true, businessVertical: true } },
+      },
       orderBy: { date: 'desc' },
-      take: 100,
+      take: 150,
     });
     return { success: true, data: list.map((a) => ({ ...a, _id: a.id })) };
   }
@@ -600,10 +610,15 @@ export class AdminCoreController {
   }
 
   @Get('leaves')
-  async getLeaves(@CurrentTenantId() tenantId: string) {
+  async getLeaves(@CurrentTenantId() tenantId: string, @Query('vertical') vertical?: string) {
     const list = await this.prisma.leave.findMany({
-      where: { tenantId },
-      include: { staff: { select: { id: true, name: true, designation: true } } },
+      where: {
+        tenantId,
+        ...(vertical ? { staff: { businessVertical: vertical.toUpperCase() } } : {}),
+      },
+      include: {
+        staff: { select: { id: true, name: true, designation: true, businessVertical: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return { success: true, data: list.map((l) => ({ ...l, _id: l.id })) };
@@ -637,10 +652,15 @@ export class AdminCoreController {
   }
 
   @Get('salaries')
-  async getSalaries(@CurrentTenantId() tenantId: string) {
+  async getSalaries(@CurrentTenantId() tenantId: string, @Query('vertical') vertical?: string) {
     const list = await this.prisma.payslip.findMany({
-      where: { tenantId },
-      include: { staff: { select: { id: true, name: true, designation: true } } },
+      where: {
+        tenantId,
+        ...(vertical ? { staff: { businessVertical: vertical.toUpperCase() } } : {}),
+      },
+      include: {
+        staff: { select: { id: true, name: true, designation: true, businessVertical: true } },
+      },
       orderBy: { paidDate: 'desc' },
     });
     return { success: true, data: list.map((p) => ({ ...p, _id: p.id })) };

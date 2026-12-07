@@ -523,6 +523,21 @@ export class VerticalsController {
     };
   }
 
+  @Patch(['software/services/:id', 'platform/software/services/:id', 'kashi/software/services/:id'])
+  async updateSoftwareService(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _id, _id: _mi, tenantId: _t, ...safe } = body;
+    return {
+      success: true,
+      data: await this.prisma.softwareService.update({ where: { id }, data: safe }),
+    };
+  }
+
+  @Delete(['software/services/:id', 'platform/software/services/:id', 'kashi/software/services/:id'])
+  async deleteSoftwareService(@Param('id') id: string) {
+    await this.prisma.softwareService.delete({ where: { id } });
+    return { success: true };
+  }
+
   @Public()
   @Get(['software/projects', 'platform/software/projects', 'kashi/software/projects'])
   async listSoftwareProjects(@CurrentTenantId() tenantId: string) {
@@ -560,8 +575,10 @@ export class VerticalsController {
   }
 
   @Put(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])
+  @Patch(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])
   async updateSoftwareProject(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.softwareProject.update({ where: { id }, data: body }) };
+    const { id: _id, _id: _mi, category: _c, ...safe } = body;
+    return { success: true, data: await this.prisma.softwareProject.update({ where: { id }, data: safe }) };
   }
 
   @Delete(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])

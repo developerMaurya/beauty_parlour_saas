@@ -155,9 +155,18 @@ export const verticalsService = {
     apiRequest(`/rent/leases/${id}/electricity/${entryId}`, { method: 'PATCH', body: JSON.stringify({ paymentStatus }) }),
 
   getSoftwareOverview: () => apiRequest('/software/overview'),
+  getSoftwareServices: () => apiRequest<any[]>('/software/services'),
+  createSoftwareService: (payload: Record<string, unknown>) =>
+    apiRequest('/software/services', { method: 'POST', body: JSON.stringify(payload) }),
+  updateSoftwareService: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/software/services/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteSoftwareService: (id: string) =>
+    apiRequest(`/software/services/${id}`, { method: 'DELETE' }),
   getSoftwareProjects: () => apiRequest<SoftwareProjectRecord[]>('/software/projects'),
   createSoftwareProject: (payload: Record<string, unknown>) =>
     apiRequest('/software/projects', { method: 'POST', body: JSON.stringify(payload) }),
+  updateSoftwareProject: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/software/projects/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteSoftwareProject: (id: string) =>
     apiRequest(`/software/projects/${id}`, { method: 'DELETE' }),
   getSoftwareInquiries: () => apiRequest<any[]>('/software/inquiries'),

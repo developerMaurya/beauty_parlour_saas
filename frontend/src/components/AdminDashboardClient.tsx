@@ -41,6 +41,7 @@ import {
   Eye,
   Building,
   Globe,
+  IndianRupee,
 } from 'lucide-react';
 import { adminService, verticalsService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
@@ -50,7 +51,8 @@ import { ModernModal } from '@/components/shell/ModernModal';
 import { AdminEventsPanel, type EventsSubTab } from '@/components/admin/AdminEventsPanel';
 import { AdminPlottingPanel } from '@/components/admin/AdminPlottingPanel';
 import { AdminRentMeterPanel } from '@/components/admin/AdminRentMeterPanel';
-import { AdminSoftwareCoursesPanel } from '@/components/admin/AdminSoftwareCoursesPanel';
+import { AdminSoftwareCoursesPanel, type SoftwareSubTab } from '@/components/admin/AdminSoftwareCoursesPanel';
+import { AdminVerticalHrPanel, type VerticalHrSubTab } from '@/components/admin/AdminVerticalHrPanel';
 import {
   AdminMasterUsersPanel,
   AdminMasterSettingsPanel,
@@ -83,6 +85,7 @@ type AdminTab =
   | 'events-history'
   | 'events-gallery'
   | 'events-videos'
+  | 'events-hr'
   | 'appointments'
   | 'customers'
   | 'services'
@@ -91,8 +94,17 @@ type AdminTab =
   | 'students'
   | 'parlour-hr'
   | 'plotting'
+  | 'plotting-hr'
   | 'rent'
-  | 'software';
+  | 'rent-hr'
+  | 'software'
+  | 'software-projects'
+  | 'software-services'
+  | 'software-team'
+  | 'software-attendance'
+  | 'software-leaves'
+  | 'software-salary'
+  | 'software-courses';
 
 export function AdminDashboardClient() {
   const router = useRouter();
@@ -128,6 +140,7 @@ export function AdminDashboardClient() {
   const [floors, setFloors] = useState<any[]>([]);
   const [leases, setLeases] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
+  const [softwareServices, setSoftwareServices] = useState<any[]>([]);
   const [softwareInquiries, setSoftwareInquiries] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
   const [parlourPlans, setParlourPlans] = useState<any[]>([]);
@@ -198,6 +211,7 @@ export function AdminDashboardClient() {
         adminService.getLeaves(),
         adminService.getSalaries(),
         adminService.getOtherCompanies(),
+        verticalsService.getSoftwareServices(),
       ]);
 
       const val = (idx: number) =>
@@ -238,6 +252,7 @@ export function AdminDashboardClient() {
       setLeaves(Array.isArray(val(31)) ? val(31) : []);
       setSalaries(Array.isArray(val(32)) ? val(32) : []);
       setOtherCompanies(Array.isArray(val(33)) ? val(33) : []);
+      setSoftwareServices(Array.isArray(val(34)) ? val(34) : []);
     } catch {
       // handled gracefully
     }
@@ -267,6 +282,7 @@ export function AdminDashboardClient() {
         { key: 'events-history' as AdminTab, label: 'Event History', icon: History },
         { key: 'events-gallery' as AdminTab, label: 'Photo Gallery', icon: ImageIcon },
         { key: 'events-videos' as AdminTab, label: 'Upload & YouTube Video', icon: Youtube },
+        { key: 'events-hr' as AdminTab, label: 'Crew, Attendance & Salary', icon: Clock },
       ],
     },
     {
@@ -283,19 +299,33 @@ export function AdminDashboardClient() {
       ],
     },
     {
+      id: 'software',
+      title: 'RB Software & Tech',
+      items: [
+        { key: 'software-projects' as AdminTab, label: 'Projects & Builds', icon: Code2 },
+        { key: 'software-services' as AdminTab, label: 'Software Services', icon: Server },
+        { key: 'software-team' as AdminTab, label: 'Users & Employees', icon: Users },
+        { key: 'software-attendance' as AdminTab, label: 'Check-In / Out & Attendance', icon: Clock },
+        { key: 'software-leaves' as AdminTab, label: 'Leaves Management', icon: Calendar },
+        { key: 'software-salary' as AdminTab, label: 'Salary & Payroll', icon: IndianRupee },
+        { key: 'software-courses' as AdminTab, label: 'Courses & Tech Leads', icon: GraduationCap },
+      ],
+    },
+    {
       id: 'plotting',
       title: 'Plotting & Lands',
-      items: [{ key: 'plotting' as AdminTab, label: 'Colonies, Plots & EMI', icon: MapPin }],
+      items: [
+        { key: 'plotting' as AdminTab, label: 'Colonies, Plots & EMI', icon: MapPin },
+        { key: 'plotting-hr' as AdminTab, label: 'Agents, Attendance & Salary', icon: Users },
+      ],
     },
     {
       id: 'rent',
       title: 'Office Rent & Bijli',
-      items: [{ key: 'rent' as AdminTab, label: 'Floors, Leases & Meter', icon: Building2 }],
-    },
-    {
-      id: 'software',
-      title: 'RB Software & Courses',
-      items: [{ key: 'software' as AdminTab, label: 'Projects, Inquiries & LMS', icon: Code2 }],
+      items: [
+        { key: 'rent' as AdminTab, label: 'Floors, Leases & Meter', icon: Building2 },
+        { key: 'rent-hr' as AdminTab, label: 'Team, Attendance & Salary', icon: Users },
+      ],
     },
   ];
 
@@ -304,8 +334,20 @@ export function AdminDashboardClient() {
   const sidebarMuted = darkSidebar ? '#A1A1AA' : '#52525B';
   const sidebarBorder = darkSidebar ? 'rgba(255,255,255,0.12)' : '#E6E0D5';
 
-  const isEventsTab = tab.startsWith('events-');
+  const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
   const activeEventSubTab: EventsSubTab = isEventsTab ? (tab.replace('events-', '') as EventsSubTab) : 'plans';
+  const isSoftwareOpsTab = ['software', 'software-projects', 'software-services', 'software-courses'].includes(tab);
+  const isSoftwareHrTab = ['software-team', 'software-attendance', 'software-leaves', 'software-salary'].includes(tab);
+  const activeSoftwareSubTab: SoftwareSubTab =
+    tab === 'software-services' ? 'services' : tab === 'software-courses' ? 'courses' : 'projects';
+  const activeSoftwareHrSubTab: VerticalHrSubTab =
+    tab === 'software-attendance'
+      ? 'attendance'
+      : tab === 'software-leaves'
+        ? 'leaves'
+        : tab === 'software-salary'
+          ? 'salaries'
+          : 'team';
 
   const verticalsSummary = [
     {
@@ -341,7 +383,7 @@ export function AdminDashboardClient() {
       sub: 'Monthly Sub-Meter Electricity',
     },
     {
-      tabKey: 'software' as AdminTab,
+      tabKey: 'software-projects' as AdminTab,
       name: 'RB Software & Training',
       type: 'SaaS & Computer Courses',
       icon: Code2,
@@ -564,10 +606,18 @@ export function AdminDashboardClient() {
                         : tab === 'make-website'
                           ? 'Master Folder — Make Website (Home, About, Services, Registration, Contact)'
                           : tab === 'parlour-hr'
-                        ? 'Golden Beauty — Staff Check-In, Leaves & Salary Hisab'
-                        : tab.startsWith('events-')
-                          ? `Jay Gurudev Events — ${tab.replace('events-', '')}`
-                          : `${tab} Management`}
+                            ? 'Golden Beauty — Staff Check-In, Leaves & Salary Hisab'
+                            : tab === 'events-hr'
+                              ? 'Jay Gurudev Events — Crew Check-In, Leaves & Salary'
+                              : tab === 'plotting-hr'
+                                ? 'Plotting & Lands — Agents, Attendance & Salary'
+                                : tab === 'rent-hr'
+                                  ? 'Office Rent & Bijli — Team, Attendance & Salary'
+                                  : isSoftwareHrTab || isSoftwareOpsTab
+                                    ? `RB Software — ${tab.replace('software-', '').replace('software', 'Projects & Services')}`
+                                    : isEventsTab
+                                      ? `Jay Gurudev Events — ${tab.replace('events-', '')}`
+                                      : `${tab} Management`}
               </h1>
             </div>
           </div>
@@ -1141,10 +1191,38 @@ export function AdminDashboardClient() {
             />
           )}
 
+          {tab === 'events-hr' && (
+            <AdminVerticalHrPanel
+              vertical="EVENTS"
+              verticalLabel="Jay Gurudev Events"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+
           {tab === 'plotting' && (
             <AdminPlottingPanel
               colonies={colonies}
               plotBookings={plotBookings}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+
+          {tab === 'plotting-hr' && (
+            <AdminVerticalHrPanel
+              vertical="PLOTTING"
+              verticalLabel="Plotting & Lands"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1159,11 +1237,56 @@ export function AdminDashboardClient() {
             />
           )}
 
-          {tab === 'software' && (
+          {tab === 'rent-hr' && (
+            <AdminVerticalHrPanel
+              vertical="RENT"
+              verticalLabel="Office Rent & Bijli"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+
+          {isSoftwareOpsTab && (
             <AdminSoftwareCoursesPanel
               projects={projects}
+              softwareServices={softwareServices}
               softwareInquiries={softwareInquiries}
               courses={courses}
+              initialSubTab={activeSoftwareSubTab}
+              onSubTabChange={(sub) =>
+                setTab(sub === 'services' ? 'software-services' : sub === 'courses' ? 'software-courses' : 'software-projects')
+              }
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+
+          {isSoftwareHrTab && (
+            <AdminVerticalHrPanel
+              vertical="SOFTWARE"
+              verticalLabel="RB Software & Tech"
+              initialSubTab={activeSoftwareHrSubTab}
+              onSubTabChange={(sub) =>
+                setTab(
+                  sub === 'attendance'
+                    ? 'software-attendance'
+                    : sub === 'leaves'
+                      ? 'software-leaves'
+                      : sub === 'salaries'
+                        ? 'software-salary'
+                        : 'software-team',
+                )
+              }
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
             />

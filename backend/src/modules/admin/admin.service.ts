@@ -78,23 +78,29 @@ export class AdminService {
 
     const passwordHash = await bcrypt.hash(body.password || 'Staff@123', 10);
     const email = (body.email || `staff.${Date.now()}@kashi.local`).toLowerCase().trim();
+    const vertical = (body.businessVertical || body.targetBusiness || 'BEAUTY').toUpperCase();
 
     return this.prisma.$transaction(async (tx) => {
-      const user = await tx.tenantUser.create({
-        data: {
-          tenantId,
-          name: body.name,
-          email,
-          phone: body.phone || '',
-          username: body.username || email.split('@')[0],
-          passwordHash,
-          role: 'STAFF',
-          userType: 'STAFF',
-          targetBusiness: (body.targetBusiness || body.businessVertical || 'PARLOUR').toUpperCase(),
-          branchId: branch.id,
-          status: 'active',
-        },
-      });
+      let user = await tx.tenantUser.findFirst({ where: { tenantId, email } });
+      if (!user) {
+        const baseUsername = (body.username || email.split('@')[0]).replace(/[^a-z0-9._-]/gi, '');
+        const existingUsername = await tx.tenantUser.findFirst({ where: { tenantId, username: baseUsername } });
+        user = await tx.tenantUser.create({
+          data: {
+            tenantId,
+            name: body.name,
+            email,
+            phone: body.phone || '',
+            username: existingUsername ? `${baseUsername}.${Date.now().toString().slice(-4)}` : baseUsername,
+            passwordHash,
+            role: 'STAFF',
+            userType: 'STAFF',
+            targetBusiness: vertical,
+            branchId: branch.id,
+            status: 'active',
+          },
+        });
+      }
 
       const staff = await tx.staff.create({
         data: {
@@ -111,7 +117,7 @@ export class AdminService {
           commissionRate: Number(body.commissionRate || 0),
           photo: body.photo || '',
           employeeId: body.employeeId || `EMP-${Date.now().toString().slice(-4)}`,
-          businessVertical: (body.businessVertical || 'BEAUTY').toUpperCase(),
+          businessVertical: vertical,
           verticalRole: body.verticalRole || 'STAFF',
           status: 'active',
         },
