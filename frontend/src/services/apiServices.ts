@@ -105,6 +105,7 @@ export const verticalsService = {
     apiRequest<EventBookingRecord>('/events/book', { method: 'POST', body: JSON.stringify(payload) }),
   updateEventBooking: (id: string, payload: Record<string, unknown>) =>
     apiRequest<EventBookingRecord>(`/events/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteEventBooking: (id: string) => apiRequest(`/events/bookings/${id}`, { method: 'DELETE' }),
   getEventProductions: () => apiRequest<any[]>('/events/productions'),
   createEventProduction: (payload: Record<string, unknown>) =>
     apiRequest<any>('/events/productions', { method: 'POST', body: JSON.stringify(payload) }),
@@ -131,8 +132,28 @@ export const verticalsService = {
   deletePlot: (id: string) => apiRequest(`/plotting/plots/${id}`, { method: 'DELETE' }),
   bookPlot: (plotId: string, payload: Record<string, unknown>) =>
     apiRequest(`/plotting/plots/${plotId}/book`, { method: 'POST', body: JSON.stringify(payload) }),
+  updatePlotBooking: (id: string, payload: Record<string, unknown>) =>
+    apiRequest(`/plotting/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deletePlotBooking: (id: string) => apiRequest(`/plotting/bookings/${id}`, { method: 'DELETE' }),
   getPlotBookings: () => apiRequest<any[]>('/plotting/bookings'),
 
+  getRentConfig: () => apiRequest<any>('/rent/config'),
+  updateRentConfig: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/rent/config', { method: 'PATCH', body: JSON.stringify(payload) }),
+  saveHouseOwner: (payload: Record<string, unknown>, id?: string) =>
+    apiRequest<any[]>(id ? `/rent/owners/${id}` : '/rent/owners', {
+      method: id ? 'PATCH' : 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteHouseOwner: (id: string) => apiRequest<any[]>(`/rent/owners/${id}`, { method: 'DELETE' }),
+  getRentApplications: () => apiRequest<any[]>('/rent/applications'),
+  applyOnlineRent: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/public/rent/apply', { method: 'POST', body: JSON.stringify(payload) }),
+  approveRentApplication: (id: string, payload?: Record<string, unknown>) =>
+    apiRequest<any>(`/rent/applications/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
   getRentalFloors: () => apiRequest<RentalFloorRecord[]>('/rent/floors'),
   createRentalFloor: (payload: Record<string, unknown>) =>
     apiRequest<any>('/rent/floors', { method: 'POST', body: JSON.stringify(payload) }),
@@ -291,6 +312,30 @@ export const adminService = {
   updateUser: (id: string, payload: Record<string, unknown>) =>
     apiRequest<any>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteUser: (id: string) => apiRequest(`/admin/users/${id}`, { method: 'DELETE' }),
+  getBranches: () => apiRequest<any[]>('/admin/branches'),
+  createBranch: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/branches', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteBranch: (id: string) => apiRequest(`/admin/branches/${id}`, { method: 'DELETE' }),
+  getDepartments: () => apiRequest<any[]>('/admin/departments'),
+  createDepartment: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/departments', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteDepartment: (id: string) => apiRequest(`/admin/departments/${id}`, { method: 'DELETE' }),
+  getDesignations: () => apiRequest<any[]>('/admin/designations'),
+  createDesignation: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/designations', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteDesignation: (id: string) => apiRequest(`/admin/designations/${id}`, { method: 'DELETE' }),
+  getSkills: () => apiRequest<any[]>('/admin/skills'),
+  createSkill: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/skills', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteSkill: (id: string) => apiRequest(`/admin/skills/${id}`, { method: 'DELETE' }),
+  getRoles: () => apiRequest<any[]>('/admin/roles'),
+  createRole: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/roles', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteRole: (id: string) => apiRequest(`/admin/roles/${id}`, { method: 'DELETE' }),
+  getHolidays: () => apiRequest<any[]>('/admin/holidays'),
+  createHoliday: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/holidays', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteHoliday: (id: string) => apiRequest(`/admin/holidays/${id}`, { method: 'DELETE' }),
   getMasterSettings: () => apiRequest<any>('/admin/master-settings'),
   updateMasterSettings: (payload: Record<string, unknown>) =>
     apiRequest<any>('/admin/master-settings', { method: 'PATCH', body: JSON.stringify(payload) }),

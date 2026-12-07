@@ -81,6 +81,12 @@ export class AdminCoreController {
     return { success: true, data: await this.prisma.department.create({ data: { tenantId, name: body.name, description: body.description || '' } }) };
   }
 
+  @Delete('departments/:id')
+  async deleteDepartment(@Param('id') id: string) {
+    await this.prisma.department.delete({ where: { id } });
+    return { success: true };
+  }
+
   @Get('designations')
   @Post('designations/filter')
   async getDesignations(@CurrentTenantId() tenantId: string) {
@@ -93,6 +99,12 @@ export class AdminCoreController {
     return { success: true, data: await this.prisma.designation.create({ data: { tenantId, name: body.name, description: body.description || '' } }) };
   }
 
+  @Delete('designations/:id')
+  async deleteDesignation(@Param('id') id: string) {
+    await this.prisma.designation.delete({ where: { id } });
+    return { success: true };
+  }
+
   @Get('skills')
   @Post('skills/filter')
   async getSkills(@CurrentTenantId() tenantId: string) {
@@ -102,6 +114,12 @@ export class AdminCoreController {
   @Post('skills')
   async createSkill(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
     return { success: true, data: await this.prisma.skill.create({ data: { tenantId, name: body.name, category: body.category || 'General' } }) };
+  }
+
+  @Delete('skills/:id')
+  async deleteSkill(@Param('id') id: string) {
+    await this.prisma.skill.delete({ where: { id } });
+    return { success: true };
   }
 
   @Get(['permissions', 'permissions/grouped'])
@@ -174,29 +192,12 @@ export class AdminCoreController {
 
   @Post('users')
   async createUser(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.adminService.createStaffMember(tenantId, body) };
+    return { success: true, data: await this.adminService.createTenantUser(tenantId, body) };
   }
 
   @Patch('users/:id')
   async updateUser(@Param('id') id: string, @Body() body: Record<string, any>) {
-    const { id: _i, _id: _mi, password: _pw, passwordHash: _ph, ...safe } = body;
-    const updated = await this.prisma.tenantUser.update({
-      where: { id },
-      data: {
-        ...(safe.name !== undefined ? { name: safe.name } : {}),
-        ...(safe.phone !== undefined ? { phone: safe.phone } : {}),
-        ...(safe.email !== undefined ? { email: String(safe.email).toLowerCase() } : {}),
-        ...(safe.role !== undefined ? { role: String(safe.role).toUpperCase() } : {}),
-        ...(safe.userType !== undefined ? { userType: String(safe.userType).toUpperCase() } : {}),
-        ...(safe.targetBusiness !== undefined ? { targetBusiness: String(safe.targetBusiness).toUpperCase() } : {}),
-        ...(safe.status !== undefined ? { status: safe.status } : {}),
-      },
-      select: {
-        id: true, name: true, email: true, phone: true, username: true,
-        role: true, userType: true, targetBusiness: true, status: true, lastLoginAt: true, createdAt: true,
-      },
-    });
-    return { success: true, data: { ...updated, _id: updated.id } };
+    return { success: true, data: await this.adminService.updateTenantUser(id, body) };
   }
 
   @Delete('users/:id')
@@ -648,7 +649,29 @@ export class AdminCoreController {
 
   @Get('holidays')
   async getHolidays(@CurrentTenantId() tenantId: string) {
-    return { success: true, data: await this.prisma.holiday.findMany({ where: { tenantId } }) };
+    return { success: true, data: await this.prisma.holiday.findMany({ where: { tenantId }, orderBy: { date: 'asc' } }) };
+  }
+
+  @Post('holidays')
+  async createHoliday(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    return {
+      success: true,
+      data: await this.prisma.holiday.create({
+        data: {
+          tenantId,
+          branchId: body.branchId || null,
+          name: body.name,
+          date: body.date || new Date().toISOString().split('T')[0],
+          description: body.description || '',
+        },
+      }),
+    };
+  }
+
+  @Delete('holidays/:id')
+  async deleteHoliday(@Param('id') id: string) {
+    await this.prisma.holiday.delete({ where: { id } });
+    return { success: true };
   }
 
   @Get('salaries')

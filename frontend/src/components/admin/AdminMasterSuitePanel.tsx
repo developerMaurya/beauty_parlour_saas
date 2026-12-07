@@ -67,9 +67,10 @@ export function AdminMasterUsersPanel({ users, onRefresh, setMsg }: UsersPanelPr
       role: editUser.role,
       targetBusiness: editUser.targetBusiness,
       status: editUser.status,
+      ...(editUser.newPassword ? { password: editUser.newPassword } : {}),
     });
     setEditUser(null);
-    setMsg('User details updated!');
+    setMsg('User details & access updated!');
     onRefresh();
   }
 
@@ -233,6 +234,13 @@ export function AdminMasterUsersPanel({ users, onRefresh, setMsg }: UsersPanelPr
                 <option value="inactive">inactive</option>
               </select>
             </div>
+            <input
+              type="password"
+              placeholder="New Password (Optional - leave blank to keep unchanged)"
+              value={editUser.newPassword || ''}
+              onChange={(e) => setEditUser({ ...editUser, newPassword: e.target.value })}
+              className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs"
+            />
             <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
               Save User Changes
             </button>

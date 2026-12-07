@@ -205,13 +205,19 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
       .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
       .expect(200);
 
-    // Verify Vertical HR filters (SOFTWARE attendance, leaves, salaries) & software/services endpoint
+    // Verify Vertical HR filters & Plotting + Office Rent + Bijli Config endpoints
     for (const vep of [
       '/api/v1/admin/attendance?vertical=SOFTWARE',
       '/api/v1/admin/leaves?vertical=SOFTWARE',
       '/api/v1/admin/salaries?vertical=SOFTWARE',
       '/api/v1/software/services',
       '/api/v1/software/projects',
+      '/api/v1/plotting/colonies',
+      '/api/v1/plotting/bookings',
+      '/api/v1/rent/config',
+      '/api/v1/rent/floors',
+      '/api/v1/rent/leases',
+      '/api/v1/rent/applications',
     ]) {
       const r = await request(app.getHttpServer())
         .get(vep)

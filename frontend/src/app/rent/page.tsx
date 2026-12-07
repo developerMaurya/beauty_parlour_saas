@@ -11,6 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default async function RentPage() {
-  const floors = await ssrFetch<RentalFloorRecord[]>('/rent/floors', []);
-  return <RentWebsiteClient floors={floors} />;
+  const [floors, rentConfig] = await Promise.all([
+    ssrFetch<RentalFloorRecord[]>('/rent/floors', []),
+    ssrFetch<any>('/rent/config', { defaultRatePerUnit: 10, defaultFixedCharge: 250, houseOwners: [] }),
+  ]);
+  return <RentWebsiteClient floors={floors} rentConfig={rentConfig} />;
 }

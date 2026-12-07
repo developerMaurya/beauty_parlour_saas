@@ -96,6 +96,7 @@ export function AdminEventsPanel({
     notes: 'Bridal Entry + Stage Entry Setup',
   });
   const [planForm, setPlanForm] = useState({
+    id: '',
     itemType: 'PACKAGE',
     name: '',
     categoryName: 'Bridal Entry & Stage Entry',
@@ -103,6 +104,7 @@ export function AdminEventsPanel({
     discount: '0',
     setupTime: '4-6 Hours',
     crewSize: '6 Crew Members',
+    imageUrl: '',
     description: '',
   });
   const [prodForm, setProdForm] = useState({
@@ -174,13 +176,27 @@ export function AdminEventsPanel({
     e.preventDefault();
     const rate = Number(planForm.rate || 0);
     const discount = Number(planForm.discount || 0);
-    await verticalsService.createEventCatalogItem({
-      ...planForm,
+    const payload = {
+      itemType: planForm.itemType,
+      name: planForm.name,
+      categoryName: planForm.categoryName,
       rate,
       discount,
       finalPrice: Math.max(0, rate - discount),
-    });
+      setupTime: planForm.setupTime,
+      crewSize: planForm.crewSize,
+      imageUrl: planForm.imageUrl,
+      description: planForm.description,
+    };
+    if (planForm.id) {
+      await verticalsService.updateEventCatalogItem(planForm.id, payload);
+      setMsg(`Updated "${planForm.name}"!`);
+    } else {
+      await verticalsService.createEventCatalogItem(payload);
+      setMsg('Jay Gurudev Bridal / Stage Entry item saved!');
+    }
     setPlanForm({
+      id: '',
       itemType: subTab === 'plans' ? 'PACKAGE' : 'EVENT',
       name: '',
       categoryName: 'Bridal Entry & Stage Entry',
@@ -188,9 +204,9 @@ export function AdminEventsPanel({
       discount: '0',
       setupTime: '4-6 Hours',
       crewSize: '6 Crew Members',
+      imageUrl: '',
       description: '',
     });
-    setMsg('Jay Gurudev Bridal / Stage Entry item saved!');
     onRefresh();
   }
 
@@ -305,26 +321,65 @@ export function AdminEventsPanel({
       {/* 1. PLANS TAB: Bridal Entry & Stage Entry Combo Plans */}
       {subTab === 'plans' && (
         <div className="grid gap-4 lg:grid-cols-12">
-          <form onSubmit={handleCreatePlanOrService} className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit">
+          <form onSubmit={handleCreatePlanOrService} className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit">
             <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
-              <Plus size={15} /> Create Bridal / Stage Entry Plan
+              <Plus size={15} /> {planForm.id ? `Edit: ${planForm.name}` : 'Create Bridal / Stage Plan or Service'}
             </h3>
-            <select value={planForm.categoryName} onChange={(e) => setPlanForm({ ...planForm, categoryName: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
-              <option value="Bridal Entry Plan">Bridal Entry Plan (Dulhan Walk-In)</option>
-              <option value="Stage Entry Plan">Stage Entry Plan (Varmala / Royal)</option>
-              <option value="Bridal & Stage Combo">Bridal + Stage Complete Combo</option>
-              <option value="Aadiyogi Theme Stage">Aadiyogi Theme Stage</option>
-            </select>
-            <input required placeholder="Plan Title (e.g. Royal Cold Pyro Bridal Entry)" value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={planForm.itemType} onChange={(e) => setPlanForm({ ...planForm, itemType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs font-semibold">
+                <option value="PACKAGE">Combo Plan (PACKAGE)</option>
+                <option value="EVENT">Stage Service (EVENT)</option>
+              </select>
+              <select value={planForm.categoryName} onChange={(e) => setPlanForm({ ...planForm, categoryName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs font-semibold">
+                <option value="Bridal Entry Plan">Bridal Entry Plan</option>
+                <option value="Stage Entry Plan">Stage Entry Plan</option>
+                <option value="Bridal & Stage Combo">Bridal + Stage Combo</option>
+                <option value="Aadiyogi Theme Stage">Aadiyogi Theme Stage</option>
+              </select>
+            </div>
+            <input required placeholder="Plan / Service Title (e.g. Royal Cold Pyro Bridal Entry)" value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <div className="grid grid-cols-2 gap-2">
               <input required type="number" placeholder="Price ₹ *" value={planForm.rate} onChange={(e) => setPlanForm({ ...planForm, rate: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input type="number" placeholder="Discount ₹" value={planForm.discount} onChange={(e) => setPlanForm({ ...planForm, discount: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
             <input placeholder="Crew Size (e.g. 8 Crew + Smoke FX)" value={planForm.crewSize} onChange={(e) => setPlanForm({ ...planForm, crewSize: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-[11px] font-bold text-[#09090B] cursor-pointer shrink-0">
+                <Upload size={11} /> {uploadingMedia ? '...' : 'Cloud Img'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setUploadingMedia(true);
+                    try {
+                      const res = await adminService.uploadMediaFile(f, 'jay-gurudev-plans');
+                      if (res?.url) setPlanForm((p) => ({ ...p, imageUrl: res.url }));
+                    } finally {
+                      setUploadingMedia(false);
+                    }
+                  }}
+                />
+              </label>
+              <input placeholder="Photo URL (Optional)" value={planForm.imageUrl} onChange={(e) => setPlanForm({ ...planForm, imageUrl: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+            </div>
             <textarea rows={2} placeholder="What is included in bridal/stage entry..." value={planForm.description} onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
-              Save Event Plan
-            </button>
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+                {planForm.id ? 'Update Plan' : 'Save Event Plan'}
+              </button>
+              {planForm.id && (
+                <button
+                  type="button"
+                  onClick={() => setPlanForm({ id: '', itemType: 'PACKAGE', name: '', categoryName: 'Bridal Entry & Stage Entry', rate: '', discount: '0', setupTime: '4-6 Hours', crewSize: '6 Crew Members', imageUrl: '', description: '' })}
+                  className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="lg:col-span-8">
@@ -361,20 +416,42 @@ export function AdminEventsPanel({
                 },
                 {
                   key: 'del',
-                  label: 'Remove',
+                  label: 'Actions',
                   align: 'right',
                   render: (ev) => (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await verticalsService.deleteEventCatalogItem(ev.id);
-                        setMsg('Plan removed');
-                        onRefresh();
-                      }}
-                      className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPlanForm({
+                            id: ev.id,
+                            itemType: ev.itemType || 'PACKAGE',
+                            name: ev.name || '',
+                            categoryName: ev.categoryName || 'Bridal Entry & Stage Entry',
+                            rate: String(Number(ev.rate || ev.finalPrice || 0)),
+                            discount: String(Number(ev.discount || 0)),
+                            setupTime: ev.setupTime || '4-6 Hours',
+                            crewSize: ev.crewSize || '6 Crew Members',
+                            imageUrl: ev.imageUrl || '',
+                            description: ev.description || '',
+                          })
+                        }
+                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await verticalsService.deleteEventCatalogItem(ev.id);
+                          setMsg('Plan removed');
+                          onRefresh();
+                        }}
+                        className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   ),
                 },
               ]}
@@ -520,22 +597,36 @@ export function AdminEventsPanel({
                   key: 'act',
                   label: 'Action',
                   align: 'right',
-                  render: (eb) =>
-                    Number(eb.balanceAmount) > 0 ? (
+                  render: (eb) => (
+                    <div className="inline-flex items-center gap-1.5">
+                      {Number(eb.balanceAmount) > 0 ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await verticalsService.updateEventBooking(eb.id, { advancePaid: Number(eb.totalAmount), status: 'SETTLED' });
+                            setMsg(`Marked ${eb.bookingNumber} settled`);
+                            onRefresh();
+                          }}
+                          className="rounded-lg border-0 bg-[#09090B] px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                        >
+                          Mark Settled
+                        </button>
+                      ) : (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">SETTLED</span>
+                      )}
                       <button
                         type="button"
                         onClick={async () => {
-                          await verticalsService.updateEventBooking(eb.id, { advancePaid: Number(eb.totalAmount), status: 'SETTLED' });
-                          setMsg(`Marked ${eb.bookingNumber} settled`);
+                          await verticalsService.deleteEventBooking(eb.id);
+                          setMsg(`Cancelled booking ${eb.bookingNumber}`);
                           onRefresh();
                         }}
-                        className="rounded-lg border-0 bg-[#09090B] px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                        className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
                       >
-                        Mark Settled
+                        <Trash2 size={13} />
                       </button>
-                    ) : (
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">SETTLED</span>
-                    ),
+                    </div>
+                  ),
                 },
               ]}
             />

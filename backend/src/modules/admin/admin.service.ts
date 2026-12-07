@@ -127,6 +127,103 @@ export class AdminService {
     });
   }
 
+  async createTenantUser(tenantId: string, body: Record<string, any>) {
+    const roleUpper = String(body.role || 'STAFF').toUpperCase();
+    if (roleUpper === 'STAFF') {
+      return this.createStaffMember(tenantId, body);
+    }
+    if (roleUpper === 'STUDENT') {
+      return this.createStudentRecord(tenantId, {
+        ...body,
+        vertical: body.targetBusiness || body.businessVertical || 'PARLOUR',
+      });
+    }
+
+    const branch = body.branchId
+      ? await this.prisma.branch.findUnique({ where: { id: body.branchId } })
+      : (await this.prisma.branch.findFirst({ where: { tenantId, isDefault: true } })) ||
+        (await this.prisma.branch.findFirst({ where: { tenantId } }));
+
+    const email = (body.email || `admin.${Date.now()}@kashi.local`).toLowerCase().trim();
+    const passwordHash = await bcrypt.hash(body.password || 'Admin@123', 10);
+    const targetBusiness = (body.targetBusiness || body.businessVertical || 'ALL').toUpperCase();
+
+    const baseUsername = (body.username || email.split('@')[0]).replace(/[^a-z0-9._-]/gi, '') || 'user';
+    const existingUsername = await this.prisma.tenantUser.findFirst({ where: { tenantId, username: baseUsername } });
+
+    const created = await this.prisma.tenantUser.create({
+      data: {
+        tenantId,
+        name: body.name || 'Portal Admin',
+        email,
+        phone: body.phone || '',
+        username: existingUsername ? `${baseUsername}.${Date.now().toString().slice(-4)}` : baseUsername,
+        passwordHash,
+        role: roleUpper === 'ADMIN' ? 'TENANT_ADMIN' : roleUpper,
+        userType: 'ADMIN',
+        targetBusiness,
+        permissions: Array.isArray(body.permissions) ? body.permissions : ['*'],
+        branchId: branch?.id || null,
+        status: 'active',
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        username: true,
+        role: true,
+        userType: true,
+        targetBusiness: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+    return { ...created, _id: created.id };
+  }
+
+  async updateTenantUser(id: string, body: Record<string, any>) {
+    const data: Record<string, any> = {
+      ...(body.name !== undefined ? { name: body.name } : {}),
+      ...(body.phone !== undefined ? { phone: body.phone } : {}),
+      ...(body.email !== undefined ? { email: String(body.email).toLowerCase().trim() } : {}),
+      ...(body.role !== undefined
+        ? {
+            role: String(body.role).toUpperCase(),
+            userType: ['ADMIN', 'TENANT_ADMIN', 'OWNER', 'MANAGER', 'BRANCH_MANAGER'].includes(String(body.role).toUpperCase())
+              ? 'ADMIN'
+              : String(body.role).toUpperCase() === 'STUDENT'
+                ? 'STUDENT'
+                : 'STAFF',
+          }
+        : {}),
+      ...(body.targetBusiness !== undefined ? { targetBusiness: String(body.targetBusiness).toUpperCase() } : {}),
+      ...(body.status !== undefined ? { status: body.status } : {}),
+    };
+    if (body.password && String(body.password).trim().length >= 4) {
+      data.passwordHash = await bcrypt.hash(String(body.password).trim(), 10);
+    }
+
+    const updated = await this.prisma.tenantUser.update({
+      where: { id },
+      data,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        username: true,
+        role: true,
+        userType: true,
+        targetBusiness: true,
+        status: true,
+        lastLoginAt: true,
+        createdAt: true,
+      },
+    });
+    return { ...updated, _id: updated.id };
+  }
+
   async createStudentRecord(tenantId: string, body: Record<string, any>) {
     const email = (body.email || `student.${Date.now()}@academy.local`).toLowerCase().trim();
     const passwordHash = await bcrypt.hash(body.password || 'Student@123', 10);

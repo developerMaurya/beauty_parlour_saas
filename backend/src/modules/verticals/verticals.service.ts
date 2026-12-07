@@ -170,6 +170,20 @@ export class VerticalsService {
   }
 
   // ── 2. REAL ESTATE PLOTTING / KASHIPLOT ──────────────────────────────────
+  async syncColonyCounts(tenantId: string, colonyId: string) {
+    if (!colonyId) return;
+    const plots = await this.prisma.plot.findMany({ where: { tenantId, colonyId } });
+    const totalPlots = plots.length;
+    const availablePlots = plots.filter((p) => p.status === 'AVAILABLE').length;
+    const bookedPlots = plots.filter((p) => p.status === 'BOOKED').length;
+    const soldPlots = plots.filter((p) => p.status === 'SOLD').length;
+    await this.prisma.colony.update({
+      where: { id: colonyId },
+      data: { totalPlots, availablePlots, bookedPlots, soldPlots },
+    });
+    await this.cache.del(`plotting:colonies:${tenantId}`);
+  }
+
   async listColoniesWithPlots(tenantId: string) {
     const cacheKey = `plotting:colonies:${tenantId}`;
     const cached = await this.cache.get<any[]>(cacheKey);
@@ -191,9 +205,10 @@ export class VerticalsService {
 
     const totalPrice = Number(body.totalPrice ?? plot.price);
     const tokenPaid = Number(body.tokenPaid ?? plot.tokenAmount);
+    const nextStatus = String(body.status || 'BOOKED').toUpperCase();
 
-    return this.prisma.$transaction(async (tx) => {
-      const booking = await tx.plotBooking.create({
+    const booking = await this.prisma.$transaction(async (tx) => {
+      const createdBooking = await tx.plotBooking.create({
         data: {
           tenantId,
           plotId: plot.id,
@@ -205,21 +220,156 @@ export class VerticalsService {
           tokenPaid,
           balanceAmount: Math.max(0, totalPrice - tokenPaid),
           emiMonths: Number(body.emiMonths || 0),
-          status: body.status || 'BOOKED',
+          status: nextStatus,
         },
       });
 
       await tx.plot.update({
         where: { id: plot.id },
-        data: { status: body.status || 'BOOKED', buyerName: body.buyerName },
+        data: { status: nextStatus, buyerName: body.buyerName },
       });
 
-      await this.cache.del(`plotting:colonies:${tenantId}`);
-      return booking;
+      return createdBooking;
     });
+
+    await this.syncColonyCounts(tenantId, plot.colonyId);
+    return booking;
   }
 
-  // ── 3. OFFICE & COMMERCIAL RENT + ELECTRICITY METER ──────────────────────
+  async updatePlotBooking(id: string, body: Record<string, any>) {
+    const existing = await this.prisma.plotBooking.findUnique({ where: { id }, include: { plot: true } });
+    if (!existing) throw new NotFoundException('Plot booking not found');
+
+    const totalPrice = Number(body.totalPrice ?? existing.totalPrice);
+    const tokenPaid = Number(body.tokenPaid ?? existing.tokenPaid);
+    const balanceAmount = Math.max(0, totalPrice - tokenPaid);
+    const nextStatus = String(body.status || existing.status).toUpperCase();
+
+    const updated = await this.prisma.plotBooking.update({
+      where: { id },
+      data: {
+        ...(body.buyerName !== undefined ? { buyerName: body.buyerName } : {}),
+        ...(body.buyerPhone !== undefined ? { buyerPhone: body.buyerPhone } : {}),
+        ...(body.agentName !== undefined ? { agentName: body.agentName } : {}),
+        tokenPaid,
+        balanceAmount,
+        ...(body.emiMonths !== undefined ? { emiMonths: Number(body.emiMonths) } : {}),
+        status: nextStatus,
+      },
+    });
+
+    await this.prisma.plot.update({
+      where: { id: existing.plotId },
+      data: {
+        status: nextStatus,
+        ...(body.buyerName !== undefined ? { buyerName: body.buyerName } : {}),
+      },
+    });
+    if (existing.plot?.colonyId) {
+      await this.syncColonyCounts(existing.tenantId, existing.plot.colonyId);
+    }
+    return updated;
+  }
+
+  async deletePlotBooking(id: string) {
+    const existing = await this.prisma.plotBooking.findUnique({ where: { id }, include: { plot: true } });
+    if (!existing) return { deleted: true };
+    await this.prisma.plotBooking.delete({ where: { id } });
+    await this.prisma.plot.update({
+      where: { id: existing.plotId },
+      data: { status: 'AVAILABLE', buyerName: '' },
+    });
+    if (existing.plot?.colonyId) {
+      await this.syncColonyCounts(existing.tenantId, existing.plot.colonyId);
+    }
+    return { deleted: true };
+  }
+
+  // ── 3. OFFICE & COMMERCIAL RENT + HOUSE OWNERS + ELECTRICITY METER ──────
+  async getRentConfig(tenantId: string) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const rentConfig = (extra.rentConfig || {}) as Record<string, any>;
+    return {
+      defaultRatePerUnit: Number(rentConfig.defaultRatePerUnit ?? 10),
+      defaultFixedCharge: Number(rentConfig.defaultFixedCharge ?? 250),
+      buildingLandmark: rentConfig.buildingLandmark || '',
+      roadDirection: rentConfig.roadDirection || '',
+      houseOwners: Array.isArray(rentConfig.houseOwners) ? rentConfig.houseOwners : [],
+    };
+  }
+
+  async updateRentConfig(tenantId: string, body: Record<string, any>) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const prevRent = (extra.rentConfig || {}) as Record<string, any>;
+
+    const nextRate =
+      body.defaultRatePerUnit !== undefined
+        ? Number(body.defaultRatePerUnit)
+        : Number(prevRent.defaultRatePerUnit ?? 10);
+
+    const nextRentConfig = {
+      ...prevRent,
+      defaultRatePerUnit: nextRate,
+      ...(body.defaultFixedCharge !== undefined ? { defaultFixedCharge: Number(body.defaultFixedCharge) } : {}),
+      ...(body.buildingLandmark !== undefined ? { buildingLandmark: body.buildingLandmark } : {}),
+      ...(body.roadDirection !== undefined ? { roadDirection: body.roadDirection } : {}),
+      ...(body.houseOwners !== undefined ? { houseOwners: body.houseOwners } : {}),
+    };
+
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, rentConfig: nextRentConfig } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { rentConfig: nextRentConfig } },
+    });
+
+    if (body.applyToAllLeases && body.defaultRatePerUnit !== undefined) {
+      await this.prisma.rentalLease.updateMany({
+        where: { tenantId },
+        data: { meterUnitRate: nextRate },
+      });
+    }
+
+    return nextRentConfig;
+  }
+
+  async saveHouseOwner(tenantId: string, body: Record<string, any>, ownerId?: string) {
+    const current = await this.getRentConfig(tenantId);
+    const list: any[] = Array.isArray(current.houseOwners) ? [...current.houseOwners] : [];
+
+    if (ownerId) {
+      const idx = list.findIndex((o) => o.id === ownerId);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...body, id: ownerId, updatedAt: new Date().toISOString() };
+      }
+    } else {
+      list.unshift({
+        id: `OWN-${Date.now().toString().slice(-6)}`,
+        ownerName: body.ownerName || 'Property Owner',
+        phone: body.phone || '',
+        email: body.email || '',
+        buildingName: body.buildingName || '',
+        address: body.address || '',
+        landmark: body.landmark || '',
+        roadDirection: body.roadDirection || '',
+        pincode: body.pincode || '',
+        notes: body.notes || '',
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    await this.updateRentConfig(tenantId, { houseOwners: list });
+    return list;
+  }
+
+  async deleteHouseOwner(tenantId: string, ownerId: string) {
+    const current = await this.getRentConfig(tenantId);
+    const nextList = (current.houseOwners || []).filter((o: any) => o.id !== ownerId);
+    await this.updateRentConfig(tenantId, { houseOwners: nextList });
+    return nextList;
+  }
+
   async recordRentalElectricityReading(
     id: string,
     body: {

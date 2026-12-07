@@ -19,6 +19,8 @@ import {
   Camera,
 } from 'lucide-react';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
+import { ModernModal } from '@/components/shell/ModernModal';
+import { verticalsService } from '@/services/apiServices';
 import type { ColonyRecord, EventCatalogRecord, RentalFloorRecord } from '@/types';
 
 const EVENT_GALLERY = [
@@ -510,8 +512,42 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
   );
 }
 
-export function RentWebsiteClient({ floors }: { floors: RentalFloorRecord[] }) {
+export function RentWebsiteClient({
+  floors,
+  rentConfig,
+}: {
+  floors: RentalFloorRecord[];
+  rentConfig?: { defaultRatePerUnit?: number; defaultFixedCharge?: number; houseOwners?: any[] };
+}) {
   const [target, setTarget] = useState<RequestTarget | null>(null);
+  const [applyHall, setApplyHall] = useState<{ floorName: string; hall: any } | null>(null);
+  const [applyForm, setApplyForm] = useState({ name: '', phone: '', email: '', moveInDate: '', businessPurpose: '' });
+  const [applySuccess, setApplySuccess] = useState<string | null>(null);
+  const [applyLoading, setApplyLoading] = useState(false);
+
+  const unitRate = Number(rentConfig?.defaultRatePerUnit ?? 10);
+
+  async function handleOnlineApplySubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!applyHall) return;
+    setApplyLoading(true);
+    try {
+      const res = await verticalsService.applyOnlineRent({
+        hallId: applyHall.hall.id,
+        floorName: applyHall.floorName,
+        officeName: applyHall.hall.title,
+        name: applyForm.name.trim(),
+        phone: applyForm.phone.trim(),
+        email: applyForm.email.trim(),
+        moveInDate: applyForm.moveInDate,
+        businessPurpose: applyForm.businessPurpose.trim(),
+      });
+      setApplySuccess(res?.data?.inquiryNumber || 'SUBMITTED');
+      setApplyForm({ name: '', phone: '', email: '', moveInDate: '', businessPurpose: '' });
+    } finally {
+      setApplyLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14 text-[#09090B]">
@@ -550,12 +586,12 @@ export function RentWebsiteClient({ floors }: { floors: RentalFloorRecord[] }) {
 
       <section className="border-b border-zinc-200 bg-zinc-50 py-5">
         <div className="kashi-container grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[
-            { label: 'Digital Bijli Meter', sub: 'Exact unit billing record' },
-            { label: '24x7 DG Power Backup', sub: 'Uninterrupted IT uptime' },
-            { label: 'Direct Lease Agreement', sub: 'Zero brokerage commission' },
-            { label: 'Dedicated Parking', sub: '2W & 4W customer bays' },
-          ].map((feat) => (
+            {[
+              { label: 'Digital Bijli Meter', sub: `₹${unitRate}/Unit live billing rate` },
+              { label: '24x7 DG Power Backup', sub: 'Uninterrupted IT uptime' },
+              { label: 'Direct Lease Agreement', sub: 'Apply online • Zero brokerage' },
+              { label: 'Landmark & Parking', sub: 'Highway access + 2W/4W bays' },
+            ].map((feat) => (
             <div key={feat.label} className="rounded-xl border border-zinc-200 bg-white p-3.5">
               <p className="text-xs font-bold text-[#09090B] m-0">{feat.label}</p>
               <p className="mt-0.5 text-[11px] text-zinc-600 m-0">{feat.sub}</p>
@@ -595,7 +631,17 @@ export function RentWebsiteClient({ floors }: { floors: RentalFloorRecord[] }) {
                         </span>
                       </div>
                       <h3 className="mt-2 text-base font-extrabold text-[#09090B]">{hall.title}</h3>
-                      <p className="mt-1 text-xs text-zinc-600">{hall.locationSpecs}</p>
+                      <p className="mt-1 text-xs text-zinc-600">{hall.locationSpecs || 'Main Commercial Road'}</p>
+                      {(hall as any).landmark && (
+                        <p className="mt-0.5 text-[11px] font-semibold text-zinc-600">
+                          Landmark: {(hall as any).landmark}
+                        </p>
+                      )}
+                      {(hall as any).contactPerson && (
+                        <p className="mt-0.5 text-[11px] font-semibold text-[#09090B]">
+                          Owner / Desk: {(hall as any).contactPerson}
+                        </p>
+                      )}
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {(hall.amenities || []).map((am) => (
                           <span key={am} className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-[#09090B]">
@@ -611,22 +657,18 @@ export function RentWebsiteClient({ floors }: { floors: RentalFloorRecord[] }) {
                           <Zap className="h-3 w-3 text-[#09090B]" /> Deposit: ₹{Number(hall.securityDeposit).toLocaleString('en-IN')}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTarget({
-                            serviceType: 'rent',
-                            title: hall.title,
-                            subtitle: `${floor.name} • ${hall.totalCarpetSqFt} Sq.Ft`,
-                            priceLabel: `₹${Number(hall.monthlyRent).toLocaleString('en-IN')}/month (Deposit ₹${Number(hall.securityDeposit).toLocaleString('en-IN')})`,
-                            details: `${hall.locationSpecs || 'Prime commercial property'} • Transparent digital bijli sub-meter billing per kWh unit.`,
-                            specs: hall.amenities,
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
-                      >
-                        Get Details &amp; Visit <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setApplySuccess(null);
+                            setApplyHall({ floorName: floor.name, hall });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
+                        >
+                          Rent This Office Online <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -635,6 +677,35 @@ export function RentWebsiteClient({ floors }: { floors: RentalFloorRecord[] }) {
           ))}
         </div>
       </section>
+
+      <ModernModal
+        open={Boolean(applyHall)}
+        onClose={() => setApplyHall(null)}
+        title={`Online Office Rent Application`}
+        subtitle={applyHall ? `${applyHall.hall.title} • ${applyHall.floorName} • ₹${Number(applyHall.hall.monthlyRent).toLocaleString('en-IN')}/mo (Bijli ₹${unitRate}/unit)` : ''}
+        maxWidth="max-w-md"
+      >
+        {applySuccess ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 space-y-2">
+            <div className="font-extrabold flex items-center gap-1.5"><CheckCircle2 size={15} /> Application Submitted ({applySuccess})!</div>
+            <p className="m-0">Admin will review your request and activate your Floor Lease &amp; Bijli Meter account shortly.</p>
+            <button type="button" onClick={() => setApplyHall(null)} className="rounded-lg bg-[#09090B] border-0 px-4 py-1.5 text-xs font-bold text-white cursor-pointer">Done</button>
+          </div>
+        ) : (
+          <form onSubmit={handleOnlineApplySubmit} className="space-y-3">
+            <input required placeholder="Your Full Name / Company Name *" value={applyForm.name} onChange={(e) => setApplyForm({ ...applyForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <input required placeholder="Mobile Number *" value={applyForm.phone} onChange={(e) => setApplyForm({ ...applyForm, phone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input type="email" placeholder="Email (Optional)" value={applyForm.email} onChange={(e) => setApplyForm({ ...applyForm, email: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <input type="date" placeholder="Preferred Move-In Date" value={applyForm.moveInDate} onChange={(e) => setApplyForm({ ...applyForm, moveInDate: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs" />
+            <textarea rows={2} placeholder="Business type & office requirement..." value={applyForm.businessPurpose} onChange={(e) => setApplyForm({ ...applyForm, businessPurpose: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs" />
+            <button type="submit" disabled={applyLoading} className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+              {applyLoading ? 'Submitting...' : 'Submit Online Rent Application'}
+            </button>
+          </form>
+        )}
+      </ModernModal>
 
       <ServiceRequestModal target={target} onClose={() => setTarget(null)} />
     </div>

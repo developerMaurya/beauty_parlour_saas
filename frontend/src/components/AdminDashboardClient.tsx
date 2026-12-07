@@ -59,6 +59,7 @@ import {
 } from '@/components/admin/AdminMasterSuitePanel';
 import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
 import { AdminMakeWebsitePanel } from '@/components/admin/AdminMakeWebsitePanel';
+import { AdminMasterEntriesPanel } from '@/components/admin/AdminMasterEntriesPanel';
 import {
   AdminProductsPosPanel,
   AdminStaffInquiriesPanel,
@@ -74,6 +75,7 @@ import {
 type AdminTab =
   | 'overview'
   | 'users'
+  | 'master-entries'
   | 'settings'
   | 'other-companies'
   | 'make-website'
@@ -265,6 +267,7 @@ export function AdminDashboardClient() {
       items: [
         { key: 'overview' as AdminTab, label: 'Master Dashboard', icon: LayoutDashboard },
         { key: 'users' as AdminTab, label: 'User Details & Roles', icon: UserCog },
+        { key: 'master-entries' as AdminTab, label: 'Master Entries (Branches/Depts/Roles)', icon: ShieldCheck },
         { key: 'settings' as AdminTab, label: 'Master Settings (SMS/Logo)', icon: Settings },
         { key: 'other-companies' as AdminTab, label: 'Other Companies (Dynamic)', icon: Building },
         { key: 'make-website' as AdminTab, label: 'Make Website (Company Builder)', icon: Globe },
@@ -599,7 +602,9 @@ export function AdminDashboardClient() {
                   ? 'Master Dashboard — Common Hub & Services'
                   : tab === 'users'
                     ? 'Master Folder — User Details & Credentials'
-                    : tab === 'settings'
+                    : tab === 'master-entries'
+                      ? 'Master Folder — Branches, Departments, Designations, Skills & Holidays'
+                      : tab === 'settings'
                       ? 'Master Folder — SMS, Color, Logo & Auto-Enquiry'
                       : tab === 'other-companies'
                         ? 'Master Folder — Other Companies & Dynamic Services'
@@ -932,6 +937,10 @@ export function AdminDashboardClient() {
               onRefresh={loadAll}
               setMsg={setMsg}
             />
+          )}
+
+          {tab === 'master-entries' && (
+            <AdminMasterEntriesPanel setMsg={setMsg} />
           )}
 
           {tab === 'settings' && (
