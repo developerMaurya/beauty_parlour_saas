@@ -218,6 +218,14 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
       '/api/v1/rent/floors',
       '/api/v1/rent/leases',
       '/api/v1/rent/applications',
+      '/api/v1/admin/branches',
+      '/api/v1/admin/departments',
+      '/api/v1/admin/designations',
+      '/api/v1/admin/skills',
+      '/api/v1/admin/roles',
+      '/api/v1/admin/holidays',
+      '/api/v1/events/bookings',
+      '/api/v1/events/productions',
     ]) {
       const r = await request(app.getHttpServer())
         .get(vep)

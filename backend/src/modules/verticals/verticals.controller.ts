@@ -154,12 +154,6 @@ export class VerticalsController {
     return { success: true, data: { ...updated, _id: updated.id } };
   }
 
-  @Delete(['events/bookings/:id', 'platform/events/bookings/:id', 'kashi/events/bookings/:id'])
-  async deleteEventBooking(@Param('id') id: string) {
-    await this.prisma.eventBooking.delete({ where: { id } });
-    return { success: true };
-  }
-
   @Delete(['events/productions/:id', 'platform/events/productions/:id', 'kashi/events/productions/:id'])
   async deleteEventProduction(@Param('id') id: string) {
     await this.prisma.eventProduction.delete({ where: { id } });
