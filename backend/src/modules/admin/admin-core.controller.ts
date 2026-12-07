@@ -3,6 +3,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
+import { AppCacheService } from '../../common/cache/cache.service';
 import { AdminService } from './admin.service';
 
 @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER', 'RECEPTIONIST', 'STAFF')
@@ -11,6 +12,7 @@ export class AdminCoreController {
   constructor(
     private readonly adminService: AdminService,
     private readonly prisma: PrismaService,
+    private readonly cache: AppCacheService,
   ) {}
 
   // ── Dashboards & Live Queue ──────────────────────────────────────────────
@@ -341,6 +343,151 @@ export class AdminCoreController {
     ]);
 
     return this.getMasterSettings(tenantId);
+  }
+
+  @Get('other-companies')
+  async getOtherCompanies(@CurrentTenantId() tenantId: string) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.otherCompanies) ? extra.otherCompanies : [];
+    return { success: true, data: list };
+  }
+
+  @Post('other-companies')
+  async createOtherCompany(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.otherCompanies) ? extra.otherCompanies : [];
+    const baseName = String(body.companyName || 'partner-company').trim();
+    const rawSlugInput = String(body.slug || body.endpointPath || baseName).replace(/^\/?company\//i, '').trim();
+    const baseSlug = rawSlugInput.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'company';
+    const slug = current.some((c) => c.slug === baseSlug) ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug;
+
+    const record = {
+      id: `comp-${Date.now()}`,
+      slug,
+      endpointPath: `/company/${slug}`,
+      apiEndpoint: `/api/v1/public/other-companies/${slug}`,
+      companyName: baseName,
+      category: body.category || 'General Service',
+      description: body.description || '',
+      address: body.address || '',
+      pincode: body.pincode || '',
+      state: body.state || '',
+      permanentLocation: body.permanentLocation || '',
+      roadAndVillage: body.roadAndVillage || '',
+      landmark: body.landmark || '',
+      redirectUrl: body.redirectUrl || '',
+      whatsappNumber: body.whatsappNumber || '',
+      contactPhone: body.contactPhone || body.whatsappNumber || '',
+      contactEmail: body.contactEmail || '',
+      officeHours: body.officeHours || '09:00 AM - 08:00 PM',
+      mapEmbedUrl: body.mapEmbedUrl || '',
+      websiteTitle: body.websiteTitle || baseName,
+      heroTagline: body.heroTagline || body.category || 'Official Service Portal',
+      heroHeading: body.heroHeading || baseName,
+      heroSubheading: body.heroSubheading || body.description || '',
+      heroImage: body.heroImage || (Array.isArray(body.photos) ? body.photos[0] || '' : ''),
+      aboutTitle: body.aboutTitle || `About ${baseName}`,
+      aboutDescription: body.aboutDescription || body.description || '',
+      aboutImage: body.aboutImage || (Array.isArray(body.photos) ? body.photos[1] || body.photos[0] || '' : ''),
+      aboutHighlights: Array.isArray(body.aboutHighlights) ? body.aboutHighlights : [],
+      registrationEnabled: body.registrationEnabled !== false,
+      registrationTabLabel: body.registrationTabLabel || 'Registration',
+      registrationTitle: body.registrationTitle || `${baseName} Registration & Service Application`,
+      registrationDescription: body.registrationDescription || 'Submit your details below for quick verification and service activation.',
+      photos: Array.isArray(body.photos) ? body.photos : [],
+      servicesOffered: Array.isArray(body.servicesOffered) ? body.servicesOffered : [],
+      showInDefaultServices: body.showInDefaultServices !== false,
+      isActive: body.isActive !== false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const nextList = [record, ...current];
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, otherCompanies: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { otherCompanies: nextList } },
+    });
+    await this.cache.del(`public:website:${tenantId}`);
+    return { success: true, data: record };
+  }
+
+  @Patch('other-companies/:id')
+  async updateOtherCompany(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.otherCompanies) ? extra.otherCompanies : [];
+    let updatedRecord: any = null;
+    const nextList = current.map((c) => {
+      if (c.id !== id) return c;
+      const nextSlug =
+        body.slug !== undefined
+          ? String(body.slug).replace(/^\/?company\//i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || c.slug
+          : c.slug;
+      updatedRecord = {
+        ...c,
+        slug: nextSlug,
+        endpointPath: `/company/${nextSlug}`,
+        apiEndpoint: `/api/v1/public/other-companies/${nextSlug}`,
+        ...(body.companyName !== undefined ? { companyName: body.companyName } : {}),
+        ...(body.category !== undefined ? { category: body.category } : {}),
+        ...(body.description !== undefined ? { description: body.description } : {}),
+        ...(body.address !== undefined ? { address: body.address } : {}),
+        ...(body.pincode !== undefined ? { pincode: body.pincode } : {}),
+        ...(body.state !== undefined ? { state: body.state } : {}),
+        ...(body.permanentLocation !== undefined ? { permanentLocation: body.permanentLocation } : {}),
+        ...(body.roadAndVillage !== undefined ? { roadAndVillage: body.roadAndVillage } : {}),
+        ...(body.landmark !== undefined ? { landmark: body.landmark } : {}),
+        ...(body.redirectUrl !== undefined ? { redirectUrl: body.redirectUrl } : {}),
+        ...(body.whatsappNumber !== undefined ? { whatsappNumber: body.whatsappNumber } : {}),
+        ...(body.contactPhone !== undefined ? { contactPhone: body.contactPhone } : {}),
+        ...(body.contactEmail !== undefined ? { contactEmail: body.contactEmail } : {}),
+        ...(body.officeHours !== undefined ? { officeHours: body.officeHours } : {}),
+        ...(body.mapEmbedUrl !== undefined ? { mapEmbedUrl: body.mapEmbedUrl } : {}),
+        ...(body.websiteTitle !== undefined ? { websiteTitle: body.websiteTitle } : {}),
+        ...(body.heroTagline !== undefined ? { heroTagline: body.heroTagline } : {}),
+        ...(body.heroHeading !== undefined ? { heroHeading: body.heroHeading } : {}),
+        ...(body.heroSubheading !== undefined ? { heroSubheading: body.heroSubheading } : {}),
+        ...(body.heroImage !== undefined ? { heroImage: body.heroImage } : {}),
+        ...(body.aboutTitle !== undefined ? { aboutTitle: body.aboutTitle } : {}),
+        ...(body.aboutDescription !== undefined ? { aboutDescription: body.aboutDescription } : {}),
+        ...(body.aboutImage !== undefined ? { aboutImage: body.aboutImage } : {}),
+        ...(body.aboutHighlights !== undefined ? { aboutHighlights: Array.isArray(body.aboutHighlights) ? body.aboutHighlights : [] } : {}),
+        ...(body.registrationEnabled !== undefined ? { registrationEnabled: Boolean(body.registrationEnabled) } : {}),
+        ...(body.registrationTabLabel !== undefined ? { registrationTabLabel: body.registrationTabLabel } : {}),
+        ...(body.registrationTitle !== undefined ? { registrationTitle: body.registrationTitle } : {}),
+        ...(body.registrationDescription !== undefined ? { registrationDescription: body.registrationDescription } : {}),
+        ...(body.photos !== undefined ? { photos: Array.isArray(body.photos) ? body.photos : [] } : {}),
+        ...(body.servicesOffered !== undefined ? { servicesOffered: Array.isArray(body.servicesOffered) ? body.servicesOffered : [] } : {}),
+        ...(body.showInDefaultServices !== undefined ? { showInDefaultServices: Boolean(body.showInDefaultServices) } : {}),
+        ...(body.isActive !== undefined ? { isActive: Boolean(body.isActive) } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+      return updatedRecord;
+    });
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, otherCompanies: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { otherCompanies: nextList } },
+    });
+    await this.cache.del(`public:website:${tenantId}`);
+    return { success: true, data: updatedRecord };
+  }
+
+  @Delete('other-companies/:id')
+  async deleteOtherCompany(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.otherCompanies) ? extra.otherCompanies : [];
+    const nextList = current.filter((c) => c.id !== id);
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, otherCompanies: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { otherCompanies: nextList } },
+    });
+    await this.cache.del(`public:website:${tenantId}`);
+    return { success: true };
   }
 
   // ── Staff HR, Attendance, Leaves, Holidays & Payroll ─────────────────────

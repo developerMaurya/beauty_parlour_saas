@@ -39,8 +39,26 @@ export const authService = {
       { method: 'POST', body: JSON.stringify({ credential }) },
     ),
 
+  unifiedLogin: (payload: {
+    email?: string;
+    username?: string;
+    phone?: string;
+    identifier?: string;
+    password: string;
+  }) =>
+    apiRequest<{ accessToken: string; refreshToken?: string; user: AuthUser }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  registerAdmin: (payload: { name: string; phone?: string; email: string; password: string }) =>
+    apiRequest<{ accessToken: string; refreshToken?: string; user: AuthUser }>('/admin/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   registerCustomer: (payload: { name: string; phone: string; email?: string; password: string }) =>
-    apiRequest<{ accessToken: string; user: AuthUser }>('/customer/auth/register', {
+    apiRequest<{ accessToken: string; refreshToken?: string; user: AuthUser }>('/customer/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -65,6 +83,13 @@ export const publicService = {
     apiRequest('/public/inquiry', { method: 'POST', body: JSON.stringify(payload) }),
   validateCoupon: (code: string, amount: number) =>
     apiRequest('/public/coupons/validate', { method: 'POST', body: JSON.stringify({ code, amount }) }),
+  getOtherCompanies: () => apiRequest<any[]>('/public/other-companies'),
+  getOtherCompanyBySlug: (slug: string) => apiRequest<any>(`/public/other-companies/${slug}`),
+  registerForCompany: (slug: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/public/other-companies/${slug}/register`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const verticalsService = {
@@ -260,6 +285,29 @@ export const adminService = {
   getMasterSettings: () => apiRequest<any>('/admin/master-settings'),
   updateMasterSettings: (payload: Record<string, unknown>) =>
     apiRequest<any>('/admin/master-settings', { method: 'PATCH', body: JSON.stringify(payload) }),
+  getOtherCompanies: () => apiRequest<any[]>('/admin/other-companies'),
+  createOtherCompany: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/other-companies', { method: 'POST', body: JSON.stringify(payload) }),
+  updateOtherCompany: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/other-companies/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteOtherCompany: (id: string) =>
+    apiRequest(`/admin/other-companies/${id}`, { method: 'DELETE' }),
+  uploadMultipleMediaFiles: async (files: FileList | File[]) => {
+    const formData = new FormData();
+    Array.from(files).forEach((f) => formData.append('files', f));
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE_URL}/upload/images`, {
+      method: 'POST',
+      headers: {
+        'x-tenant-slug': DEFAULT_TENANT_SLUG,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json?.message || 'Multi-upload failed');
+    return json;
+  },
   uploadMediaFile: async (file: File, folder = 'kashi-media') => {
     const formData = new FormData();
     formData.append('file', file);

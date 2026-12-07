@@ -51,9 +51,13 @@ export class PlatformController {
       return { success: false, message: 'No active tenant found in PostgreSQL database.' };
     }
 
-    const adminUser = await this.prisma.tenantUser.findFirst({
-      where: { tenantId: tenant.id, role: { in: ['ADMIN', 'TENANT_ADMIN', 'OWNER'] } },
-    });
+    const adminUser =
+      (await this.prisma.tenantUser.findFirst({
+        where: { tenantId: tenant.id, email: 'admin@gmail.com' },
+      })) ||
+      (await this.prisma.tenantUser.findFirst({
+        where: { tenantId: tenant.id, role: { in: ['ADMIN', 'TENANT_ADMIN', 'OWNER'] } },
+      }));
 
     return {
       success: true,
@@ -71,7 +75,7 @@ export class PlatformController {
         credentials: {
           admin: {
             tenantSlug: tenant.slug,
-            email: adminUser?.email || 'admin@blossomsalon.com',
+            email: adminUser?.email || 'admin@gmail.com',
           },
           staff: {
             tenantSlug: tenant.slug,

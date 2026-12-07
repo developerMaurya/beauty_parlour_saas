@@ -277,6 +277,54 @@ export interface SoftwareProjectRecord {
   status: string;
 }
 
+export interface OtherCompanyServiceItem {
+  id: string;
+  name: string;
+  price?: string;
+  description?: string;
+  image?: string;
+}
+
+export interface OtherCompanyRecord {
+  id: string;
+  slug: string;
+  companyName: string;
+  category: string;
+  description?: string;
+  address?: string;
+  pincode?: string;
+  state?: string;
+  permanentLocation?: string;
+  roadAndVillage?: string;
+  landmark?: string;
+  redirectUrl?: string;
+  whatsappNumber?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  officeHours?: string;
+  mapEmbedUrl?: string;
+  websiteTitle?: string;
+  heroTagline?: string;
+  heroHeading?: string;
+  heroSubheading?: string;
+  heroImage?: string;
+  aboutTitle?: string;
+  aboutDescription?: string;
+  aboutImage?: string;
+  aboutHighlights?: string[];
+  registrationEnabled?: boolean;
+  registrationTabLabel?: string;
+  registrationTitle?: string;
+  registrationDescription?: string;
+  endpointPath?: string;
+  apiEndpoint?: string;
+  photos?: string[];
+  servicesOffered?: OtherCompanyServiceItem[];
+  showInDefaultServices?: boolean;
+  isActive?: boolean;
+  createdAt?: string;
+}
+
 export interface PlatformWebsiteData {
   tenant?: {
     id: string;
@@ -298,6 +346,7 @@ export interface PlatformWebsiteData {
     address?: string;
     faqs?: Array<{ q: string; a: string }>;
   };
+  otherCompanies?: OtherCompanyRecord[];
   branches?: BranchItem[];
   categories?: Array<{ id: string; name: string; slug: string; icon?: string }>;
   services?: ServiceItem[];

@@ -5,7 +5,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { AuthService } from './auth.service';
-import { ChangePasswordDto, CustomerRegisterDto, GoogleLoginDto, LoginDto, RefreshTokenDto } from './dto/auth.dto';
+import { AdminRegisterDto, ChangePasswordDto, CustomerRegisterDto, GoogleLoginDto, LoginDto, RefreshTokenDto } from './dto/auth.dto';
 import { PrismaService } from '../../database/prisma.service';
 import * as bcrypt from 'bcrypt';
 
@@ -24,6 +24,23 @@ export class AuthController {
       sameSite: this.config.get<'lax' | 'strict' | 'none'>('cookie.sameSite') || 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
+  }
+
+  // ── Unified Auto-Detect Login (Admin / Staff / Student / Customer / SA) ─
+  @Public()
+  @Post('auth/login')
+  async unifiedLogin(
+    @CurrentTenantId() tenantId: string | null,
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const data = await this.authService.unifiedLogin(tenantId, dto, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+    this.setRefreshCookie(res, 'tenant_refresh_token', data.refreshToken);
+    return { success: true, message: 'Signed in successfully', data };
   }
 
   // ── SuperAdmin Auth ──────────────────────────────────────────────────────
@@ -58,6 +75,22 @@ export class AuthController {
   }
 
   // ── Tenant Admin Auth ────────────────────────────────────────────────────
+  @Public()
+  @Post('admin/auth/register')
+  async adminRegister(
+    @CurrentTenantId() tenantId: string | null,
+    @Body() dto: AdminRegisterDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const data = await this.authService.tenantAdminRegister(tenantId, dto, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+    this.setRefreshCookie(res, 'tenant_refresh_token', data.refreshToken);
+    return { success: true, message: 'Admin account created successfully', data };
+  }
+
   @Public()
   @Post('admin/auth/login')
   async adminLogin(

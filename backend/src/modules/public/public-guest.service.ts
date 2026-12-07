@@ -77,6 +77,11 @@ export class PublicGuestService {
     });
     if (!t) throw new NotFoundException('Business not found');
 
+    const webExtra = (t.websiteConfig?.extra || {}) as Record<string, any>;
+    const otherCompanies = (Array.isArray(webExtra.otherCompanies) ? webExtra.otherCompanies : []).filter(
+      (c: any) => c?.isActive !== false,
+    );
+
     const bundle = {
       ...((t.websiteConfig as unknown as Record<string, unknown>) || {}),
       tenant: {
@@ -88,6 +93,7 @@ export class PublicGuestService {
       },
       website: t.websiteConfig,
       settings: t.tenantSettings,
+      otherCompanies,
       branches: t.branches.map((b) => ({ ...b, _id: b.id })),
       services: t.services.map((s) => ({ ...s, _id: s.id })),
       packages: t.packages.map((p) => ({ ...p, _id: p.id })),

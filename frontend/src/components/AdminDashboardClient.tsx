@@ -39,6 +39,8 @@ import {
   ShieldCheck,
   Clock,
   Eye,
+  Building,
+  Globe,
 } from 'lucide-react';
 import { adminService, verticalsService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
@@ -53,6 +55,8 @@ import {
   AdminMasterUsersPanel,
   AdminMasterSettingsPanel,
 } from '@/components/admin/AdminMasterSuitePanel';
+import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
+import { AdminMakeWebsitePanel } from '@/components/admin/AdminMakeWebsitePanel';
 import {
   AdminProductsPosPanel,
   AdminStaffInquiriesPanel,
@@ -69,6 +73,8 @@ type AdminTab =
   | 'overview'
   | 'users'
   | 'settings'
+  | 'other-companies'
+  | 'make-website'
   | 'team'
   | 'events-plans'
   | 'events-services'
@@ -138,6 +144,8 @@ export function AdminDashboardClient() {
   const [staffAttendance, setStaffAttendance] = useState<any[]>([]);
   const [leaves, setLeaves] = useState<any[]>([]);
   const [salaries, setSalaries] = useState<any[]>([]);
+  const [otherCompanies, setOtherCompanies] = useState<any[]>([]);
+  const [selectedWebsiteCompanyId, setSelectedWebsiteCompanyId] = useState<string | undefined>(undefined);
   const [msg, setMsg] = useState('');
 
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '' });
@@ -189,6 +197,7 @@ export function AdminDashboardClient() {
         adminService.getStaffAttendance(),
         adminService.getLeaves(),
         adminService.getSalaries(),
+        adminService.getOtherCompanies(),
       ]);
 
       const val = (idx: number) =>
@@ -228,6 +237,7 @@ export function AdminDashboardClient() {
       setStaffAttendance(Array.isArray(val(30)) ? val(30) : []);
       setLeaves(Array.isArray(val(31)) ? val(31) : []);
       setSalaries(Array.isArray(val(32)) ? val(32) : []);
+      setOtherCompanies(Array.isArray(val(33)) ? val(33) : []);
     } catch {
       // handled gracefully
     }
@@ -241,6 +251,8 @@ export function AdminDashboardClient() {
         { key: 'overview' as AdminTab, label: 'Master Dashboard', icon: LayoutDashboard },
         { key: 'users' as AdminTab, label: 'User Details & Roles', icon: UserCog },
         { key: 'settings' as AdminTab, label: 'Master Settings (SMS/Logo)', icon: Settings },
+        { key: 'other-companies' as AdminTab, label: 'Other Companies (Dynamic)', icon: Building },
+        { key: 'make-website' as AdminTab, label: 'Make Website (Company Builder)', icon: Globe },
         { key: 'team' as AdminTab, label: 'Staff & Auto-Enquiries', icon: Users },
       ],
     },
@@ -335,6 +347,14 @@ export function AdminDashboardClient() {
       icon: Code2,
       metric: `${projects.length} Builds • ${courses.length} Courses`,
       sub: `${softwareInquiries.length} Software Inquiries`,
+    },
+    {
+      tabKey: 'other-companies' as AdminTab,
+      name: 'Other Companies (Dynamic)',
+      type: 'Partner Services & Websites',
+      icon: Building,
+      metric: `${otherCompanies.length} Published Companies`,
+      sub: 'Auto-synced to Homepage Services',
     },
   ];
 
@@ -539,7 +559,11 @@ export function AdminDashboardClient() {
                     ? 'Master Folder — User Details & Credentials'
                     : tab === 'settings'
                       ? 'Master Folder — SMS, Color, Logo & Auto-Enquiry'
-                      : tab === 'parlour-hr'
+                      : tab === 'other-companies'
+                        ? 'Master Folder — Other Companies & Dynamic Services'
+                        : tab === 'make-website'
+                          ? 'Master Folder — Make Website (Home, About, Services, Registration, Contact)'
+                          : tab === 'parlour-hr'
                         ? 'Golden Beauty — Staff Check-In, Leaves & Salary Hisab'
                         : tab.startsWith('events-')
                           ? `Jay Gurudev Events — ${tab.replace('events-', '')}`
@@ -598,9 +622,34 @@ export function AdminDashboardClient() {
             </div>
           )}
 
-          {/* MASTER DASHBOARD OVERVIEW */}
+              {/* MASTER DASHBOARD OVERVIEW */}
           {tab === 'overview' && (
             <>
+              <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#52525B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Authenticated Owner Session • {user?.role || 'TENANT_ADMIN'}
+                  </div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#09090B', marginTop: '2px' }}>
+                    {user?.name || 'Master Admin'} ({user?.email || 'admin@gmail.com'})
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#52525B', marginTop: '2px' }}>
+                    Branches: <strong>{overview?.stats?.branchesCount ?? 1}</strong> • Customers: <strong>{customers.length}</strong> • Parlour SKUs: <strong>{products.length}</strong> • Academy Students: <strong>{students.length}</strong> • Staff: <strong>{staffList.length}</strong>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  <button type="button" onClick={() => setTab('appointments')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                    Appointments ({appointments.length})
+                  </button>
+                  <button type="button" onClick={() => setTab('bills')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                    POS Invoices ({bills.length})
+                  </button>
+                  <button type="button" onClick={() => setTab('other-companies')} style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: '#09090B', color: '#ffffff', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}>
+                    + Dynamic Company ({otherCompanies.length})
+                  </button>
+                </div>
+              </div>
+
               <div className="admin-kpi-grid">
                 {[
                   { label: 'Total Portal Users', value: usersList.length || overview?.stats?.staffCount || 0 },
@@ -695,6 +744,135 @@ export function AdminDashboardClient() {
                   })}
                 </div>
               </div>
+
+              {/* Complete Live Operational Details Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1rem' }}>
+                {/* Recent Appointments & Queue */}
+                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
+                      Recent Appointments &amp; Tokens ({appointments.length})
+                    </h3>
+                    <button type="button" onClick={() => setTab('appointments')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
+                      Manage All →
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    {appointments.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '12px', color: '#52525B' }}>No appointments recorded yet.</p>
+                    ) : (
+                      appointments.slice(0, 5).map((ap: any) => (
+                        <div key={ap.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, color: '#09090B' }}>
+                              {ap.tokenDisplay || ap.appointmentNumber} • {ap.customer?.name || ap.customerName || 'Walk-in Client'}
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#52525B' }}>
+                              {ap.date} {ap.scheduledStartTime || ''} • Staff: {ap.staff?.name || 'Auto'}
+                            </div>
+                          </div>
+                          <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#09090B', color: '#ffffff', textTransform: 'uppercase' }}>
+                            {ap.status}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Inquiries & Software Leads */}
+                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
+                      Live Auto-Enquiries ({inquiries.length + softwareInquiries.length})
+                    </h3>
+                    <button type="button" onClick={() => setTab('team')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
+                      Open Desk →
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    {inquiries.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '12px', color: '#52525B' }}>No pending enquiries.</p>
+                    ) : (
+                      inquiries.slice(0, 5).map((inq: any) => (
+                        <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, color: '#09090B' }}>
+                              {inq.customerName} ({inq.customerPhone})
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#52525B' }}>
+                              {inq.serviceType?.toUpperCase()} • {inq.serviceName}
+                            </div>
+                          </div>
+                          <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#ffffff', border: '1px solid #D4D4D8', color: '#09090B', textTransform: 'uppercase' }}>
+                            {inq.status || 'new'}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Registered Users & Credentials Snapshot */}
+                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
+                      Portal User Directory ({usersList.length})
+                    </h3>
+                    <button type="button" onClick={() => setTab('users')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
+                      All Users →
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    {usersList.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '12px', color: '#52525B' }}>Loading portal accounts...</p>
+                    ) : (
+                      usersList.slice(0, 5).map((u: any) => (
+                        <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, color: '#09090B' }}>{u.name}</div>
+                            <div style={{ fontSize: '11px', color: '#52525B' }}>{u.email} • {u.phone || 'N/A'}</div>
+                          </div>
+                          <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#09090B', color: '#ffffff' }}>
+                            {u.role || u.userType}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Recent POS Bills & Low-Stock Inventory */}
+                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
+                      Recent Invoices ({bills.length}) &amp; Low Stock
+                    </h3>
+                    <button type="button" onClick={() => setTab('bills')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
+                      Billing Ledger →
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    {bills.slice(0, 4).map((b: any) => (
+                      <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
+                        <div>
+                          <div style={{ fontWeight: 800, color: '#09090B' }}>{b.billNumber} • {b.customerName}</div>
+                          <div style={{ fontSize: '11px', color: '#52525B' }}>{b.billType} • {b.paymentMethod}</div>
+                        </div>
+                        <span style={{ fontSize: '12px', fontWeight: 900, color: '#047857' }}>
+                          ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    ))}
+                    {(overview?.lowStockProducts || []).slice(0, 2).map((p: any) => (
+                      <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: '10px', background: '#FEF2F2', border: '1px solid #FECACA', fontSize: '11.5px', color: '#991B1B' }}>
+                        <strong>Low Stock: {p.name}</strong>
+                        <span style={{ fontWeight: 800 }}>{p.stockQuantity} left</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </>
           )}
 
@@ -709,6 +887,27 @@ export function AdminDashboardClient() {
           {tab === 'settings' && (
             <AdminMasterSettingsPanel
               initialSettings={masterSettings}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+
+          {tab === 'other-companies' && (
+            <AdminOtherCompaniesPanel
+              companies={otherCompanies}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+              onMakeWebsite={(companyId) => {
+                setSelectedWebsiteCompanyId(companyId);
+                setTab('make-website');
+              }}
+            />
+          )}
+
+          {tab === 'make-website' && (
+            <AdminMakeWebsitePanel
+              companies={otherCompanies}
+              initialCompanyId={selectedWebsiteCompanyId}
               onRefresh={loadAll}
               setMsg={setMsg}
             />

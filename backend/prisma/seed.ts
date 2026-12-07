@@ -208,7 +208,48 @@ async function main() {
     },
   });
 
-  // 6. Admin User
+  // 6. Admin Users (Primary Seeded DB Admins)
+  const gmailAdminHash = await bcrypt.hash('admin@123', 10);
+  const existingGmailAdmin = await prisma.tenantUser.findFirst({
+    where: { tenantId: tenant.id, email: 'admin@gmail.com' },
+  });
+  if (existingGmailAdmin) {
+    await prisma.tenantUser.update({
+      where: { id: existingGmailAdmin.id },
+      data: {
+        passwordHash: gmailAdminHash,
+        userType: 'ADMIN',
+        role: 'TENANT_ADMIN',
+        targetBusiness: 'ALL',
+        customRoleId: ownerRole.id,
+        permissions: ['*'],
+        branchId: flagshipBranch.id,
+        status: 'active',
+        isBlocked: false,
+        failedLoginAttempts: 0,
+        lockUntil: null,
+      },
+    });
+  } else {
+    await prisma.tenantUser.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Master Admin (Kashi Service)',
+        email: 'admin@gmail.com',
+        username: 'admin.kashi',
+        phone: '9876543211',
+        passwordHash: gmailAdminHash,
+        targetBusiness: 'ALL',
+        userType: 'ADMIN',
+        role: 'TENANT_ADMIN',
+        customRoleId: ownerRole.id,
+        permissions: ['*'],
+        branchId: flagshipBranch.id,
+        status: 'active',
+      },
+    });
+  }
+
   await ensureFirst(
     () => prisma.tenantUser.findFirst({ where: { tenantId: tenant.id, email: 'admin@blossomsalon.com' } }),
     () =>
@@ -1579,7 +1620,7 @@ async function main() {
   console.log('✅ Seed completed successfully!');
   console.log('   Tenant Slug      : blossom-salon');
   console.log('   SuperAdmin Login : superadmin@kashiservice.in');
-  console.log('   Admin Login      : admin@blossomsalon.com');
+  console.log('   Admin Login      : admin@gmail.com / admin@123 (also admin@blossomsalon.com)');
   console.log('   Parlour Staff    : priya@blossomsalon.com');
   console.log('   Software Staff   : aman@rbsoftware.in');
   console.log('   Parlour Student  : neha.student@goldenbeauty.in');

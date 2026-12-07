@@ -31,6 +31,22 @@ export class LoginDto {
   vertical?: string;
 }
 
+export class AdminRegisterDto {
+  @IsString()
+  name!: string;
+
+  @IsString()
+  email!: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsString()
+  @MinLength(4)
+  password!: string;
+}
+
 export class CustomerRegisterDto {
   @IsString()
   name!: string;

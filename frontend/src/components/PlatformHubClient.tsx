@@ -18,16 +18,25 @@ import {
   Phone,
   Sparkles,
   CheckCircle2,
+  Building,
+  MapPin,
 } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
+import type { OtherCompanyRecord } from '@/types';
 
 interface PlatformHubProps {
   servicesCount: number;
   packagesCount: number;
+  otherCompanies?: OtherCompanyRecord[];
 }
 
-export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubProps) {
+export function PlatformHubClient({
+  servicesCount,
+  packagesCount,
+  otherCompanies = [],
+}: PlatformHubProps) {
+  const [serviceTab, setServiceTab] = useState<'default' | 'other'>('default');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [trackInput, setTrackInput] = useState('');
   const [trackData, setTrackData] = useState<{ matches: any[]; currentServing: string | null } | null>(null);
@@ -202,10 +211,10 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
         </div>
       </section>
 
-      {/* Dedicated Business Websites Grid */}
+      {/* Dedicated Business Websites Grid with "Default Services" + "Other Company" Tabs */}
       <section className="bg-[#F3EFE7] py-10 sm:py-14">
         <div className="kashi-container">
-          <div className="text-center max-w-xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto">
             <div className="inline-flex items-center gap-3">
               <span className="hidden sm:block h-px w-16 bg-zinc-400" />
               <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600">
@@ -219,43 +228,151 @@ export function PlatformHubClient({ servicesCount, packagesCount }: PlatformHubP
             <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 m-0">
               Click any card below to launch its dedicated business website, pricing, and live inquiry desk.
             </p>
+
+            {/* Interactive Tab Switcher: Default Services vs Other Company */}
+            <div className="mt-5 inline-flex rounded-xl border border-[#E6E0D5] bg-white p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setServiceTab('default')}
+                className={`rounded-lg px-4 py-2 text-xs font-bold border-0 cursor-pointer transition ${
+                  serviceTab === 'default'
+                    ? 'bg-[#09090B] text-white'
+                    : 'bg-transparent text-zinc-600 hover:text-[#09090B]'
+                }`}
+              >
+                Default Services ({serviceCards.length + otherCompanies.filter((c) => c.showInDefaultServices !== false).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setServiceTab('other')}
+                className={`rounded-lg px-4 py-2 text-xs font-bold border-0 cursor-pointer transition ${
+                  serviceTab === 'other'
+                    ? 'bg-[#09090B] text-white'
+                    : 'bg-transparent text-zinc-600 hover:text-[#09090B]'
+                }`}
+              >
+                Other Company ({otherCompanies.length})
+              </button>
+            </div>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {serviceCards.map((card) => {
-              const CardIcon = card.icon;
-              return (
-                <Link
-                  key={card.id}
-                  href={card.href}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_6px_20px_-8px_rgba(15,12,8,0.08)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.16)] no-underline"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-[#09090B] transition-colors group-hover:border-[#09090B] group-hover:bg-[#09090B] group-hover:text-white">
-                        <CardIcon size={20} />
+          {serviceTab === 'default' ? (
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {serviceCards.map((card) => {
+                const CardIcon = card.icon;
+                return (
+                  <Link
+                    key={card.id}
+                    href={card.href}
+                    className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_6px_20px_-8px_rgba(15,12,8,0.08)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.16)] no-underline"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-[#09090B] transition-colors group-hover:border-[#09090B] group-hover:bg-[#09090B] group-hover:text-white">
+                          <CardIcon size={20} />
+                        </div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 group-hover:text-[#09090B]">
+                          {card.tag}
+                        </span>
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 group-hover:text-[#09090B]">
-                        {card.tag}
-                      </span>
+
+                      <h3 className="font-sans mt-4 text-[16px] font-bold text-[#09090B] m-0">
+                        {card.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
+                        {card.subtitle}
+                      </p>
                     </div>
 
-                    <h3 className="font-sans mt-4 text-[16px] font-bold text-[#09090B] m-0">
-                      {card.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
-                      {card.subtitle}
-                    </p>
-                  </div>
+                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold text-[#09090B]">
+                      <span>Visit Website</span>
+                      <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                );
+              })}
 
-                  <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold text-[#09090B]">
-                    <span>Visit Website</span>
-                    <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+              {/* Future Admin-Added Companies Marked for Default Services Appear Dynamically Here */}
+              {otherCompanies
+                .filter((c) => c.showInDefaultServices !== false)
+                .map((comp) => (
+                  <Link
+                    key={comp.id}
+                    href={`/company/${comp.slug}`}
+                    className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_6px_20px_-8px_rgba(15,12,8,0.08)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.16)] no-underline"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        {comp.photos?.[0] ? (
+                          <img src={comp.photos[0]} alt={comp.companyName} className="h-11 w-11 rounded-xl object-cover border border-zinc-200" />
+                        ) : (
+                          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-[#09090B] group-hover:bg-[#09090B] group-hover:text-white transition-colors">
+                            <Building size={20} />
+                          </div>
+                        )}
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 truncate max-w-[110px]">
+                          {comp.category}
+                        </span>
+                      </div>
+
+                      <h3 className="font-sans mt-4 text-[16px] font-bold text-[#09090B] m-0">
+                        {comp.companyName}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0 line-clamp-3">
+                        {comp.description || `${comp.category} in ${comp.permanentLocation || comp.state || 'Varanasi'}`}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold text-[#09090B]">
+                      <span>Visit Website</span>
+                      <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                ))}
+            </div>
+          ) : (
+            <div className="mt-8">
+              {otherCompanies.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
+                  <Building size={28} className="mx-auto text-zinc-400 mb-2" />
+                  <p className="text-sm font-bold text-[#09090B] m-0">No Partner Companies Published Yet</p>
+                  <p className="mt-1 text-xs text-zinc-600 m-0">
+                    Admin can add new partner companies with photos, WhatsApp, and services under Master Folder → Other Companies.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {otherCompanies.map((comp) => (
+                    <Link
+                      key={comp.id}
+                      href={`/company/${comp.slug}`}
+                      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E0D5] bg-white shadow-xs transition hover:-translate-y-1 hover:border-[#09090B] no-underline"
+                    >
+                      {comp.photos?.[0] && (
+                        <img src={comp.photos[0]} alt={comp.companyName} className="h-40 w-full object-cover" />
+                      )}
+                      <div className="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                          <span className="rounded-full bg-[#F3EFE7] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">
+                            {comp.category}
+                          </span>
+                          <h3 className="mt-2.5 text-base font-extrabold text-[#09090B] m-0">{comp.companyName}</h3>
+                          <p className="mt-1 text-xs text-zinc-600 line-clamp-2 m-0">{comp.description}</p>
+                          <p className="mt-2 text-[11px] text-zinc-500 flex items-center gap-1 m-0">
+                            <MapPin size={11} /> {comp.roadAndVillage || comp.address}, {comp.state}
+                          </p>
+                        </div>
+                        <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs font-bold text-[#09090B]">
+                          <span>Open Details &amp; Photos</span>
+                          <ArrowRight size={14} />
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

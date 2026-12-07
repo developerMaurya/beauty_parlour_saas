@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { GoogleLogin } from '@react-oauth/google';
 import { X, Lock, Mail, User, Phone, ArrowRight, Sparkles } from 'lucide-react';
 import { authService } from '@/services/apiServices';
+import { resolvePortalHome } from '@/lib/auth';
 
 interface Props {
   open: boolean;
@@ -15,14 +16,40 @@ interface Props {
 export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [accountType, setAccountType] = useState<'customer' | 'admin'>('customer');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [identifier, setIdentifier] = useState('admin@gmail.com');
+  const [password, setPassword] = useState('admin@123');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (!open) return null;
+
+  async function quickAdminLogin() {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await authService.login('admin', {
+        email: 'admin@gmail.com',
+        password: 'admin@123',
+      });
+      if (!res?.data?.accessToken || !res?.data?.user) {
+        throw new Error('Invalid admin credentials');
+      }
+      onAuthenticated({
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+        user: res.data.user,
+      });
+      onClose();
+      router.push('/admin');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to sign in as Admin.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,12 +57,13 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
     setLoading(true);
     try {
       if (mode === 'login') {
-        const payload = identifier.includes('@')
-          ? { email: identifier.trim(), password }
-          : { phone: identifier.trim(), identifier: identifier.trim(), password };
-        const res = await authService.login('customer', payload);
+        const trimmed = identifier.trim();
+        const payload = trimmed.includes('@')
+          ? { email: trimmed, password }
+          : { phone: trimmed, identifier: trimmed, username: trimmed, password };
+        const res = await authService.unifiedLogin(payload);
         if (!res?.data?.accessToken || !res?.data?.user) {
-          throw new Error('Invalid customer credentials');
+          throw new Error('Invalid login credentials');
         }
         onAuthenticated({
           accessToken: res.data.accessToken,
@@ -43,23 +71,32 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           user: res.data.user,
         });
         onClose();
-        router.push('/customer');
+        router.push(resolvePortalHome(res.data.user));
       } else {
-        const res = await authService.registerCustomer({
-          name: name.trim(),
-          phone: phone.trim(),
-          email: identifier.trim() || undefined,
-          password,
-        });
+        const res =
+          accountType === 'admin'
+            ? await authService.registerAdmin({
+                name: name.trim(),
+                phone: phone.trim(),
+                email: identifier.trim(),
+                password,
+              })
+            : await authService.registerCustomer({
+                name: name.trim(),
+                phone: phone.trim(),
+                email: identifier.trim() || undefined,
+                password,
+              });
         if (!res?.data?.accessToken || !res?.data?.user) {
           throw new Error('Registration failed');
         }
         onAuthenticated({
           accessToken: res.data.accessToken,
+          refreshToken: res.data.refreshToken,
           user: res.data.user,
         });
         onClose();
-        router.push('/customer');
+        router.push(resolvePortalHome(res.data.user));
       }
     } catch (err: any) {
       setError(err?.message || 'Unable to sign in. Please check details.');
@@ -97,7 +134,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
       >
         <div
           style={{
-            background: 'linear-gradient(135deg, #09090B 0%, #831843 65%, #18181B 100%)',
+            background: '#09090B',
             padding: '18px 20px',
             color: '#ffffff',
             display: 'flex',
@@ -106,11 +143,11 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           }}
         >
           <div>
-            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#E4E4E7', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-              Kashi Customer Account
+            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#D4D4D8', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+              Kashi Unified Portal
             </span>
             <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 800 }}>
-              {mode === 'login' ? 'Sign In to My Bookings' : 'Create Customer Account'}
+              {mode === 'login' ? 'Sign In (Admin / Client)' : 'Create New Account'}
             </h3>
           </div>
           <button
@@ -124,7 +161,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
 
         <div style={{ padding: '20px' }}>
           {/* Mode Tabs */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', padding: '4px', background: '#f8f5fa', borderRadius: '10px', marginBottom: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', padding: '4px', background: '#F8F5F0', borderRadius: '10px', marginBottom: '16px' }}>
             {(['login', 'register'] as const).map((m) => (
               <button
                 key={m}
@@ -132,6 +169,13 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 onClick={() => {
                   setMode(m);
                   setError('');
+                  if (m === 'register') {
+                    setIdentifier('');
+                    setPassword('');
+                  } else {
+                    setIdentifier('admin@gmail.com');
+                    setPassword('admin@123');
+                  }
                 }}
                 style={{
                   padding: '8px',
@@ -145,7 +189,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                   boxShadow: mode === m ? '0 1px 4px rgba(0,0,0,0.06)' : 'none',
                 }}
               >
-                {m === 'login' ? 'Customer Sign In' : 'New Registration'}
+                {m === 'login' ? 'Sign In' : 'Create Account'}
               </button>
             ))}
           </div>
@@ -153,6 +197,27 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
             {mode === 'register' && (
               <>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  {(['customer', 'admin'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setAccountType(t)}
+                      style={{
+                        padding: '7px',
+                        borderRadius: '8px',
+                        border: accountType === t ? '1px solid #09090B' : '1px solid #e2e8f0',
+                        background: accountType === t ? '#09090B' : '#f8fafc',
+                        color: accountType === t ? '#ffffff' : '#475569',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t === 'customer' ? 'Customer Account' : 'Admin Account'}
+                    </button>
+                  ))}
+                </div>
                 <div style={{ position: 'relative' }}>
                   <User size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
                   <input
@@ -166,7 +231,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 <div style={{ position: 'relative' }}>
                   <Phone size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
                   <input
-                    required
+                    required={accountType === 'customer'}
                     placeholder="Mobile Number"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -179,8 +244,8 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
             <div style={{ position: 'relative' }}>
               <Mail size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
               <input
-                required={mode === 'login'}
-                placeholder={mode === 'login' ? 'Email or Mobile Number' : 'Email (Optional)'}
+                required={mode === 'login' || accountType === 'admin'}
+                placeholder={mode === 'login' ? 'Email or Mobile Number' : accountType === 'admin' ? 'Email Address (Required)' : 'Email (Optional)'}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
@@ -200,31 +265,53 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
             </div>
 
             {mode === 'login' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentifier('meera.kapoor@example.com');
-                  setPassword('Admin@123');
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '8px 11px',
-                  borderRadius: '9px',
-                  border: '1px dashed #d8b4fe',
-                  background: '#faf5ff',
-                  color: '#09090B',
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Sparkles size={13} color="#18181B" /> Use Demo VIP Customer
-                </span>
-                <strong>Auto-Fill →</strong>
-              </button>
+              <div style={{ display: 'grid', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={quickAdminLogin}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 11px',
+                    borderRadius: '9px',
+                    border: '1px dashed #09090B',
+                    background: '#F8F5F0',
+                    color: '#09090B',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <Sparkles size={13} color="#09090B" /> Admin: admin@gmail.com / admin@123
+                  </span>
+                  <strong>Open Admin →</strong>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIdentifier('meera.kapoor@example.com');
+                    setPassword('Admin@123');
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '7px 11px',
+                    borderRadius: '9px',
+                    border: '1px dashed #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>Customer Demo: meera.kapoor@example.com</span>
+                  <strong>Fill →</strong>
+                </button>
+              </div>
             )}
 
             {error && (
@@ -240,7 +327,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 padding: '11px',
                 borderRadius: '10px',
                 border: 'none',
-                background: 'linear-gradient(135deg, #09090B 0%, #831843 100%)',
+                background: '#09090B',
                 color: '#ffffff',
                 fontWeight: 700,
                 fontSize: '13.5px',
@@ -251,7 +338,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 gap: '6px',
               }}
             >
-              {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+              {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : `Create ${accountType === 'admin' ? 'Admin' : 'Customer'} Account`}
               <ArrowRight size={15} />
             </button>
           </form>

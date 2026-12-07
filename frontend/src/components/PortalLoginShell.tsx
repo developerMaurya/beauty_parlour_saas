@@ -12,7 +12,9 @@ import {
   EyeOff,
   Lock,
   Mail,
+  Phone,
   Sparkles,
+  User,
 } from 'lucide-react';
 import { authService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
@@ -39,6 +41,8 @@ export interface PortalLoginConfig {
   subtitle: string;
   heroGradient: string;
   allowGoogle?: boolean;
+  allowRegister?: boolean;
+  prefillCredentials?: boolean;
   autoLoginOnDemoFill?: boolean;
   tabs?: LoginTabOption[];
   singleDemo?: {
@@ -63,7 +67,15 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
   const [identifier, setIdentifier] = useState(
     currentTab?.demoEmail || config.singleDemo?.email || '',
   );
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState(
+    config.prefillCredentials
+      ? currentTab?.demoPassword || config.singleDemo?.password || ''
+      : '',
+  );
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regRole, setRegRole] = useState<'admin' | 'customer'>('admin');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -71,8 +83,24 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
   function switchTab(tab: LoginTabOption) {
     setActiveTabId(tab.id);
     setIdentifier(tab.demoEmail);
-    setPassword('');
+    setPassword(config.prefillCredentials ? tab.demoPassword || '' : '');
     setError('');
+  }
+
+  function switchAuthMode(nextMode: 'login' | 'register') {
+    setAuthMode(nextMode);
+    setError('');
+    if (nextMode === 'register') {
+      setIdentifier('');
+      setPassword('');
+    } else {
+      setIdentifier(currentTab?.demoEmail || config.singleDemo?.email || '');
+      setPassword(
+        config.prefillCredentials
+          ? currentTab?.demoPassword || config.singleDemo?.password || ''
+          : '',
+      );
+    }
   }
 
   async function fillDemoCredentials() {
@@ -116,6 +144,36 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
     setError('');
     setLoading(true);
     try {
+      if (authMode === 'register' && config.allowRegister) {
+        if (!regName.trim() || !identifier.trim() || !password) {
+          throw new Error('Full Name, Email and Password are required');
+        }
+        const res =
+          regRole === 'customer'
+            ? await authService.registerCustomer({
+                name: regName.trim(),
+                phone: regPhone.trim() || `9${Date.now().toString().slice(-9)}`,
+                email: identifier.trim(),
+                password,
+              })
+            : await authService.registerAdmin({
+                name: regName.trim(),
+                phone: regPhone.trim(),
+                email: identifier.trim(),
+                password,
+              });
+        if (!res?.data?.accessToken || !res?.data?.user) {
+          throw new Error(res?.message || 'Account creation failed');
+        }
+        setSession({
+          accessToken: res.data.accessToken,
+          refreshToken: res.data.refreshToken,
+          user: res.data.user,
+        });
+        router.push(resolvePortalHome(res.data.user));
+        return;
+      }
+
       const trimmed = identifier.trim();
       const payload = {
         ...(trimmed.includes('@')
@@ -337,12 +395,64 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   letterSpacing: '-0.015em',
                 }}
               >
-                Sign In to Your Account
+                {authMode === 'register' ? 'Create New Account' : 'Sign In to Your Account'}
               </h2>
               <p style={{ margin: 0, fontSize: '0.84rem', color: '#6B7280' }}>
-                Enter your registered email or mobile number and password.
+                {authMode === 'register'
+                  ? 'Register a new account and open your workspace dashboard immediately.'
+                  : 'Enter your registered email or mobile number and password.'}
               </p>
             </div>
+
+            {config.allowRegister && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '8px',
+                  padding: '5px',
+                  background: '#F8F5F0',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '14px',
+                  marginBottom: '1.15rem',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => switchAuthMode('login')}
+                  style={{
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: authMode === 'login' ? '1px solid #E5E7EB' : 'none',
+                    background: authMode === 'login' ? '#ffffff' : 'transparent',
+                    boxShadow: authMode === 'login' ? '0 2px 10px rgba(9, 9, 11, 0.08)' : 'none',
+                    color: authMode === 'login' ? '#09090B' : '#6B7280',
+                    fontWeight: authMode === 'login' ? 700 : 600,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchAuthMode('register')}
+                  style={{
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: authMode === 'register' ? '1px solid #E5E7EB' : 'none',
+                    background: authMode === 'register' ? '#ffffff' : 'transparent',
+                    boxShadow: authMode === 'register' ? '0 2px 10px rgba(9, 9, 11, 0.08)' : 'none',
+                    color: authMode === 'register' ? '#09090B' : '#6B7280',
+                    fontWeight: authMode === 'register' ? 700 : 600,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Create Account
+                </button>
+              </div>
+            )}
 
             {hasTabs && config.tabs && (
               <div
@@ -385,6 +495,112 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
             )}
 
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
+              {authMode === 'register' && config.allowRegister && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    {(['admin', 'customer'] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setRegRole(r)}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: '10px',
+                          border: regRole === r ? '1px solid #09090B' : '1px solid #cbd5e1',
+                          background: regRole === r ? '#09090B' : '#f8fafc',
+                          color: regRole === r ? '#ffffff' : '#334155',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {r === 'admin' ? 'Admin Account' : 'Customer Account'}
+                      </button>
+                    ))}
+                  </div>
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        color: '#334155',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Full Name
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <User
+                        size={16}
+                        style={{
+                          position: 'absolute',
+                          left: '13px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: '#94a3b8',
+                        }}
+                      />
+                      <input
+                        required
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        placeholder="e.g. Rajesh Verma"
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px 11px 40px',
+                          borderRadius: '12px',
+                          border: '1px solid #cbd5e1',
+                          background: '#f8fafc',
+                          fontSize: '14px',
+                          color: '#0f172a',
+                          outline: 'none',
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        color: '#334155',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Mobile Number
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <Phone
+                        size={16}
+                        style={{
+                          position: 'absolute',
+                          left: '13px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: '#94a3b8',
+                        }}
+                      />
+                      <input
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        placeholder="10-digit mobile number"
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px 11px 40px',
+                          borderRadius: '12px',
+                          border: '1px solid #cbd5e1',
+                          background: '#f8fafc',
+                          fontSize: '14px',
+                          color: '#0f172a',
+                          outline: 'none',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
               <div>
                 <label
                   style={{
@@ -395,7 +611,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                     marginBottom: '6px',
                   }}
                 >
-                  Email, Username or Phone
+                  {authMode === 'register' ? 'Email Address' : 'Email, Username or Phone'}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <Mail
@@ -488,7 +704,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                 </div>
               </div>
 
-              {demoLabel && (
+              {authMode === 'login' && demoLabel && (
                 <button
                   type="button"
                   onClick={fillDemoCredentials}
@@ -512,6 +728,12 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                     <Sparkles size={14} color="#18181B" />
                     <span>
                       {demoLabel}: <code style={{ fontWeight: 700 }}>{currentTab?.demoEmail || config.singleDemo?.email}</code>
+                      {(currentTab?.demoPassword || config.singleDemo?.password) && (
+                        <>
+                          {' '}
+                          • Password: <code style={{ fontWeight: 700 }}>{currentTab?.demoPassword || config.singleDemo?.password}</code>
+                        </>
+                      )}
                     </span>
                   </span>
                   <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -556,7 +778,13 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                   boxShadow: '0 8px 20px rgba(9, 9, 11, 0.2)',
                 }}
               >
-                {loading ? 'Signing in...' : 'Sign In Securely'}
+                {loading
+                  ? authMode === 'register'
+                    ? 'Creating Account...'
+                    : 'Signing in...'
+                  : authMode === 'register'
+                    ? `Create ${regRole === 'admin' ? 'Admin' : 'Customer'} Account`
+                    : 'Sign In Securely'}
                 <ArrowRight size={16} />
               </button>
             </form>

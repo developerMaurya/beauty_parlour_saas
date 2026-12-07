@@ -57,7 +57,7 @@ export class AdminService {
         customersCount,
         servicesCount,
         appointmentsToday,
-        totalRevenue: billsAgg._sum.paidAmount || 0,
+        totalRevenue: Number(billsAgg._sum.paidAmount || 0),
         billsCount: billsAgg._count,
       },
       lowStockProducts,

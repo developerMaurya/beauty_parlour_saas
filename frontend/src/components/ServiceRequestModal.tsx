@@ -5,7 +5,7 @@ import { X, CheckCircle2, Send, Sparkles } from 'lucide-react';
 import { publicService, verticalsService } from '@/services/apiServices';
 
 export interface RequestTarget {
-  serviceType: 'parlour' | 'events' | 'plotting' | 'rent' | 'software';
+  serviceType: 'parlour' | 'events' | 'plotting' | 'rent' | 'software' | (string & {});
   title: string;
   subtitle?: string;
   priceLabel?: string;

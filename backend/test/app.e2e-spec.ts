@@ -121,6 +121,8 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
     const token = res.body.data.accessToken;
     const masterEndpoints = [
       '/api/v1/admin/master-settings',
+      '/api/v1/admin/other-companies',
+      '/api/v1/public/other-companies',
       '/api/v1/admin/users',
       '/api/v1/admin/slots',
       '/api/v1/admin/offers',
@@ -142,6 +144,66 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
         .expect(200);
       expect(r.body.success).toBe(true);
     }
+
+    // Verify seeded admin@gmail.com / admin@123 DB credentials & overview access
+    const gmailLogin = await request(app.getHttpServer())
+      .post('/api/v1/admin/auth/login')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ email: 'admin@gmail.com', password: 'admin@123' })
+      .expect(201);
+    expect(gmailLogin.body.success).toBe(true);
+    expect(gmailLogin.body.data.user.email).toBe('admin@gmail.com');
+    const gmailOv = await request(app.getHttpServer())
+      .get('/api/v1/admin/dashboard/overview')
+      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+      .expect(200);
+    expect(gmailOv.body.data?.stats).toBeTruthy();
+
+    // Verify unified login (/api/v1/auth/login) and admin registration (/api/v1/admin/auth/register)
+    const unifiedRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ email: 'admin@gmail.com', password: 'admin@123' })
+      .expect(201);
+    expect(unifiedRes.body.data.accessToken).toBeTruthy();
+    expect(unifiedRes.body.data.user.userType).toBe('ADMIN');
+
+    const regEmail = `newadmin.${Date.now()}@gmail.com`;
+    const regRes = await request(app.getHttpServer())
+      .post('/api/v1/admin/auth/register')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ name: 'New Test Admin', phone: `98${Date.now().toString().slice(-8)}`, email: regEmail, password: 'Password@123' })
+      .expect(201);
+    expect(regRes.body.success).toBe(true);
+    expect(regRes.body.data.accessToken).toBeTruthy();
+    expect(regRes.body.data.user.email).toBe(regEmail.toLowerCase());
+
+    // Verify Make Website company creation + custom registration endpoint + cleanup
+    const compRes = await request(app.getHttpServer())
+      .post('/api/v1/admin/other-companies')
+      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+      .send({
+        companyName: 'Test Electric Company E2E',
+        category: 'Electric & Utility',
+        registrationEnabled: true,
+        registrationTabLabel: 'Electric Registration',
+        aboutTitle: 'About Test Electric',
+        servicesOffered: [{ id: 's1', name: 'New Connection', price: '999', description: 'Meter setup', image: 'https://example.com/meter.jpg' }],
+      })
+      .expect(201);
+    const createdComp = compRes.body.data;
+    expect(createdComp?.slug).toBeTruthy();
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/public/other-companies/${createdComp.slug}/register`)
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ name: 'Ramesh Test', phone: '9876540000', registrationType: 'Electric Registration' })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/other-companies/${createdComp.id}`)
+      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+      .expect(200);
   });
 
   it('POST /api/v1/student/auth/login logs in Tech Intern & Beauty Academy student separately', async () => {

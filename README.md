@@ -28,6 +28,8 @@ Multi-vertical white-label enterprise SaaS platform built with **Next.js 15** (F
 | Endpoint | Purpose |
 | :--- | :--- |
 | `GET/PATCH /api/v1/admin/master-settings` | SMS/WhatsApp API credentials, Brand Name, Logo Upload (`/upload`), Theme Colors, Auto-Enquiry rules & Tax % |
+| `GET/POST/PATCH/DELETE /api/v1/admin/other-companies` | Dynamic Partner Companies (`Company Name, Category, Address, Pincode, State, Road/Village, Landmark, Redirect URL, WhatsApp, Multiple Cloud Photos, Services Offered`) rendered dynamically in Homepage Default Services, "Other Company" tab & `/company/[slug]` |
+| `GET /api/v1/public/other-companies` & `/:slug` | Public listing & dynamic dedicated website endpoint for Admin-published partner companies |
 | `GET/POST/PATCH/DELETE /api/v1/admin/users` | Master User Directory across Admin, Manager, Staff, Student & Customer roles |
 | `GET/POST/PATCH/DELETE /api/v1/admin/offers` | Parlour Offers CRUD & Promo Coupons (`/admin/coupons`) |
 | `GET/PATCH /api/v1/admin/slots` | Master Salon Time Slots & Chairs/Stations configuration |

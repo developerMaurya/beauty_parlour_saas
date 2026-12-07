@@ -171,6 +171,62 @@ export class PublicGuestController {
   }
 
   @Public()
+  @Get('public/other-companies')
+  async getOtherCompanies(@CurrentTenantId() tenantId: string) {
+    const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (website?.extra || {}) as Record<string, any>;
+    const list = (Array.isArray(extra.otherCompanies) ? extra.otherCompanies : []).filter(
+      (c: any) => c?.isActive !== false,
+    );
+    return { success: true, data: list };
+  }
+
+  @Public()
+  @Get('public/other-companies/:slug')
+  async getOtherCompanyBySlug(@CurrentTenantId() tenantId: string, @Param('slug') slug: string) {
+    const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (website?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.otherCompanies) ? extra.otherCompanies : [];
+    const found = list.find((c) => (c.slug === slug || c.id === slug) && c?.isActive !== false) || null;
+    return { success: true, data: found };
+  }
+
+  @Public()
+  @Post('public/other-companies/:slug/register')
+  async registerForOtherCompany(
+    @CurrentTenantId() tenantId: string,
+    @Param('slug') slug: string,
+    @Body() body: Record<string, string>,
+  ) {
+    const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (website?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.otherCompanies) ? extra.otherCompanies : [];
+    const comp = list.find((c) => c.slug === slug || c.id === slug);
+
+    const inquiry = await this.prisma.inquiry.create({
+      data: {
+        tenantId,
+        inquiryNumber: `REG-${Date.now().toString().slice(-6)}`,
+        customerName: body.name || body.customerName || 'Applicant',
+        customerPhone: body.phone || body.customerPhone || '',
+        customerEmail: body.email || body.customerEmail || '',
+        serviceType: comp?.category || body.serviceType || 'other-company',
+        serviceName: `${comp?.companyName || slug} — ${body.registrationType || body.serviceName || 'Website Registration'}`,
+        notes: [
+          body.referenceNo ? `Ref/Meter No: ${body.referenceNo}` : '',
+          body.address ? `Address: ${body.address}` : '',
+          body.notes || body.message || '',
+        ]
+          .filter(Boolean)
+          .join(' | '),
+        source: `COMPANY_WEBSITE:${slug}`,
+        status: 'NEW',
+      },
+    });
+    return { success: true, message: 'Registration submitted successfully', data: inquiry };
+  }
+
+  @Public()
   @Get('public/testimonials')
   async getTestimonials(@CurrentTenantId() tenantId: string) {
     const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });

@@ -10,7 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
-import { CustomerRegisterDto, GoogleLoginDto, LoginDto } from './dto/auth.dto';
+import { AdminRegisterDto, CustomerRegisterDto, GoogleLoginDto, LoginDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -224,6 +224,152 @@ export class AuthService {
           }
         : null,
     };
+  }
+
+  async tenantAdminRegister(tenantId: string | null, dto: AdminRegisterDto, meta: { ip?: string; userAgent?: string }) {
+    const email = (dto.email || '').trim().toLowerCase();
+    const name = (dto.name || '').trim();
+    const phone = (dto.phone || '').trim();
+    if (!name || !email || !dto.password) {
+      throw new UnauthorizedException('Name, email, and password are required');
+    }
+
+    const tenant = tenantId
+      ? await this.prisma.tenant.findUnique({ where: { id: tenantId } })
+      : await this.prisma.tenant.findFirst({ where: { status: { in: ['active', 'trial'] } }, orderBy: { createdAt: 'asc' } });
+    if (!tenant) {
+      throw new NotFoundException('Active tenant workspace not found');
+    }
+
+    const existing = await this.prisma.tenantUser.findFirst({
+      where: {
+        tenantId: tenant.id,
+        OR: [{ email }, ...(phone ? [{ phone }] : [])],
+      },
+    });
+    if (existing) {
+      throw new ConflictException('Account already exists with this email or mobile number. Please Sign In.');
+    }
+
+    const branch =
+      (await this.prisma.branch.findFirst({ where: { tenantId: tenant.id, isDefault: true } })) ||
+      (await this.prisma.branch.findFirst({ where: { tenantId: tenant.id } }));
+    const ownerRole = await this.prisma.role.findFirst({
+      where: { tenantId: tenant.id, code: { in: ['TENANT_ADMIN', 'OWNER', 'ADMIN'] } },
+    });
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const usernameBase = email.split('@')[0].replace(/[^a-z0-9._-]/gi, '') || 'admin';
+    const username = `${usernameBase}.${Date.now().toString().slice(-4)}`;
+
+    const user = await this.prisma.tenantUser.create({
+      data: {
+        tenantId: tenant.id,
+        name,
+        email,
+        username,
+        phone,
+        passwordHash,
+        targetBusiness: 'ALL',
+        userType: 'ADMIN',
+        role: 'TENANT_ADMIN',
+        customRoleId: ownerRole?.id || null,
+        permissions: ['*'],
+        branchId: branch?.id || null,
+        status: 'active',
+      },
+      include: { tenant: true, customRole: true },
+    });
+
+    const sessionId = crypto.randomUUID();
+    const permissions = Array.from(
+      new Set([...(user.permissions || []), ...(user.customRole?.permissions || [])]),
+    );
+    const payload = {
+      _id: user.id,
+      sub: user.id,
+      role: user.role,
+      userType: user.userType,
+      targetBusiness: user.targetBusiness,
+      tenantId: user.tenantId,
+      branchId: user.branchId,
+      permissions,
+    };
+
+    const accessToken = this.signAccessToken(payload, sessionId);
+    const refreshToken = this.signRefreshToken(payload, sessionId);
+
+    await this.persistSession({
+      userId: user.id,
+      userModel: 'TenantUser',
+      userRole: user.role,
+      sessionId,
+      refreshToken,
+      ipAddress: meta.ip,
+      userAgent: meta.userAgent,
+    });
+
+    const { passwordHash: _ph, ...safeUser } = user;
+    return {
+      accessToken,
+      refreshToken,
+      user: { ...safeUser, _id: user.id, permissions },
+      tenant: {
+        id: tenant.id,
+        name: tenant.name,
+        slug: tenant.slug,
+        branding: tenant.branding,
+        permissions: tenant.permissions,
+      },
+    };
+  }
+
+  async unifiedLogin(tenantId: string | null, dto: LoginDto, meta: { ip?: string; userAgent?: string }) {
+    const identifier = (dto.identifier || dto.email || dto.username || dto.phone || '').trim();
+    if (!identifier || !dto.password) {
+      throw new UnauthorizedException('Email/mobile and password are required');
+    }
+
+    const norm = identifier.toLowerCase();
+    const tenantUser = await this.prisma.tenantUser.findFirst({
+      where: {
+        ...(tenantId ? { tenantId } : {}),
+        OR: [{ email: norm }, { phone: identifier }, { username: norm }],
+      },
+    });
+
+    if (tenantUser) {
+      const ut = String(tenantUser.userType || '').toUpperCase();
+      const role = String(tenantUser.role || '').toUpperCase();
+      if (ut === 'ADMIN' || ['ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(role)) {
+        return this.tenantAdminLogin(tenantUser.tenantId, dto, meta);
+      }
+      if (ut === 'STAFF' || role === 'STAFF') {
+        return this.staffLogin(tenantUser.tenantId, { ...dto, vertical: undefined }, meta);
+      }
+      if (ut === 'STUDENT' || role === 'STUDENT') {
+        return this.studentLogin(tenantUser.tenantId, { ...dto, vertical: undefined }, meta);
+      }
+    }
+
+    const customer = await this.prisma.customer.findFirst({
+      where: {
+        ...(tenantId ? { tenantId } : {}),
+        OR: [{ phone: identifier }, { email: norm }],
+      },
+    });
+    if (customer) {
+      return this.customerLogin(customer.tenantId, dto, meta);
+    }
+
+    const superAdmin = await this.prisma.superAdmin.findFirst({
+      where: { OR: [{ email: norm }, { username: norm }] },
+    });
+    if (superAdmin) {
+      return this.superAdminLogin(dto, meta);
+    }
+
+    throw new UnauthorizedException('Invalid email/mobile or password');
   }
 
   async staffLogin(tenantId: string | null, dto: LoginDto, meta: { ip?: string; userAgent?: string }) {

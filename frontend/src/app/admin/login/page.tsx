@@ -17,15 +17,18 @@ export default function AdminLoginPage() {
           'Manage Golden Beauty Parlour, Jay Gurudev Events, Real Estate Plotting, Office Rent, and RB Software from one unified executive workspace.',
         heroGradient: 'linear-gradient(135deg, #09090B 0%, #09090B 62%, #09090B 100%)',
         allowGoogle: true,
+        allowRegister: true,
+        prefillCredentials: true,
         autoLoginOnDemoFill: true,
         singleDemo: {
-          label: 'Seeded Owner Admin',
-          email: 'admin@blossomsalon.com',
+          label: 'Seeded Owner Admin (DB Autofill)',
+          email: 'admin@gmail.com',
+          password: 'admin@123',
           redirectTo: '/admin',
           highlights: [
-            'Full access across all 5 Kashi business verticals',
-            'Staff, student & appointment CRUD with RBAC control',
-            'Live billing, invoices, payroll & branch analytics',
+            'Autofilled seeded DB admin: admin@gmail.com / admin@123',
+            'Full access across all 5 Kashi verticals + Dynamic Companies',
+            'Staff, student, parlour POS, inventory, bills & analytics',
           ],
         },
       }}
