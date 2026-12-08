@@ -437,18 +437,22 @@ export function AdminDashboardClient() {
     },
   ];
 
-  const sidebarBg = darkTheme ? '#09090D' : '#FFFFFF';
-  const sidebarText = darkTheme ? '#F4F4F5' : '#09090B';
-  const sidebarMuted = darkTheme ? '#A1A1AA' : '#52525B';
-  const sidebarBorder = darkTheme ? '#272732' : '#E6E0D5';
-  const shellBg = darkTheme ? '#0D0D11' : '#F8F7F4';
-  const headerBg = darkTheme ? '#111117' : '#FFFFFF';
-  const headerBorder = darkTheme ? '#272732' : '#E6E0D5';
-  const cardBg = darkTheme ? '#16161D' : '#FFFFFF';
-  const cardAltBg = darkTheme ? '#1E1E26' : '#F8F5F0';
-  const cardBorder = darkTheme ? '#272732' : '#E6E0D5';
-  const textPrimary = darkTheme ? '#F4F4F5' : '#09090B';
-  const textSecondary = darkTheme ? '#A1A1AA' : '#52525B';
+  const sidebarBg = darkTheme
+    ? '#0B1120'
+    : 'linear-gradient(180deg, #1E293B 0%, #0F172A 100%)';
+  const sidebarText = '#F1F5F9';
+  const sidebarMuted = '#94A3B8';
+  const sidebarBorder = 'rgba(255, 255, 255, 0.1)';
+  const shellBg = darkTheme ? '#0F172A' : '#F4F7FB';
+  const headerBg = darkTheme ? '#162033' : '#FFFFFF';
+  const headerBorder = darkTheme ? '#334155' : '#E2E8F0';
+  const cardBg = darkTheme ? '#1E293B' : '#FFFFFF';
+  const cardAltBg = darkTheme ? '#263348' : '#F8FAFC';
+  const cardBorder = darkTheme ? '#334155' : '#E2E8F0';
+  const textPrimary = darkTheme ? '#F1F5F9' : '#1E293B';
+  const textSecondary = darkTheme ? '#94A3B8' : '#64748B';
+  const accentBtnBg = darkTheme ? '#6366F1' : '#4F46E5';
+  const accentBtnText = '#FFFFFF';
 
   const isParlourTab = ['appointments', 'customers', 'services', 'products', 'bills', 'students', 'parlour-hr'].includes(tab);
   const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
@@ -736,7 +740,7 @@ export function AdminDashboardClient() {
 
   return (
     <div
-      className={`flex min-h-screen lg:h-screen lg:overflow-hidden transition-colors ${darkTheme ? 'kashi-admin-dark' : ''}`}
+      className={`kashi-admin-shell flex min-h-screen lg:h-screen lg:overflow-hidden transition-colors ${darkTheme ? 'kashi-admin-dark' : ''}`}
       style={{ background: shellBg, color: textPrimary }}
     >
       {drawerOpen && (
@@ -774,15 +778,15 @@ export function AdminDashboardClient() {
                 <img src={masterSettings?.logoUrl || '/kashi-logo.png'} alt="Kashi" style={{ height: '26px', width: 'auto', objectFit: 'contain' }} />
               </div>
               <div>
-                <div style={{ fontSize: '13.5px', fontWeight: 900 }}>{masterSettings?.brandName || 'Kashi Service'}</div>
-                <div style={{ fontSize: '10px', color: sidebarMuted, fontWeight: 800 }}>MASTER ADMIN FOLDER</div>
+                <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#F8FAFC' }}>{masterSettings?.brandName || 'Kashi Service'}</div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 600, letterSpacing: '0.04em' }}>MASTER ADMIN PANEL</div>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
               className="show-on-tablet-down-inline"
-              style={{ background: darkTheme ? 'rgba(255,255,255,0.12)' : '#F3EFE7', border: 'none', borderRadius: '8px', padding: '5px', color: sidebarText, cursor: 'pointer' }}
+              style={{ background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: '8px', padding: '5px', color: '#F1F5F9', cursor: 'pointer' }}
             >
               <X size={16} />
             </button>
@@ -806,7 +810,7 @@ export function AdminDashboardClient() {
                   carbooking: true,
                 })
               }
-              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'transparent', color: sidebarMuted, fontSize: '10.5px', fontWeight: 700, cursor: 'pointer' }}
+              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'rgba(255,255,255,0.04)', color: sidebarMuted, fontSize: '10.5px', fontWeight: 500, cursor: 'pointer' }}
             >
               Expand All
             </button>
@@ -827,7 +831,7 @@ export function AdminDashboardClient() {
                   carbooking: false,
                 })
               }
-              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'transparent', color: sidebarMuted, fontSize: '10.5px', fontWeight: 700, cursor: 'pointer' }}
+              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'rgba(255,255,255,0.04)', color: sidebarMuted, fontSize: '10.5px', fontWeight: 500, cursor: 'pointer' }}
             >
               Collapse All
             </button>
@@ -849,18 +853,18 @@ export function AdminDashboardClient() {
                     justifyContent: 'space-between',
                     padding: '8px 10px',
                     borderRadius: '9px',
-                    border: 'none',
-                    background: darkTheme ? 'rgba(255,255,255,0.08)' : '#F3EFE7',
-                    color: sidebarText,
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    background: 'rgba(255,255,255,0.07)',
+                    color: '#F1F5F9',
                     fontSize: '12px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     cursor: 'pointer',
                   }}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                    <Folder size={13} /> {sec.title}
+                    <Folder size={13} color="#818CF8" /> {sec.title}
                   </span>
-                  {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                  {isOpen ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
                 </button>
                 {isOpen && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '4px 0 4px 8px' }}>
@@ -882,18 +886,10 @@ export function AdminDashboardClient() {
                             padding: '7.5px 10px',
                             borderRadius: '8px',
                             border: 'none',
-                            background: active
-                              ? darkTheme
-                                ? '#ffffff'
-                                : '#09090B'
-                              : 'transparent',
-                            color: active
-                              ? darkTheme
-                                ? '#09090B'
-                                : '#ffffff'
-                              : sidebarMuted,
+                            background: active ? '#4F46E5' : 'transparent',
+                            color: active ? '#FFFFFF' : '#CBD5E1',
                             fontSize: '11.5px',
-                            fontWeight: active ? 800 : 600,
+                            fontWeight: active ? 600 : 500,
                             cursor: 'pointer',
                             textAlign: 'left',
                           }}
@@ -912,8 +908,8 @@ export function AdminDashboardClient() {
 
         <div className="shrink-0 mt-2" style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: '12.5px', fontWeight: 800 }}>{user?.name || 'Master Admin'}</div>
-            <div style={{ fontSize: '10.5px', color: sidebarMuted, fontWeight: 700 }}>All Folders Active</div>
+            <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#F1F5F9' }}>{user?.name || 'Master Admin'}</div>
+            <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 500 }}>All Folders Active</div>
           </div>
           <button
             type="button"
@@ -962,7 +958,7 @@ export function AdminDashboardClient() {
               <Menu size={18} />
             </button>
             <div>
-              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 2vw, 1.25rem)', fontWeight: 900, color: darkTheme ? '#FAFAFA' : '#09090B', textTransform: 'capitalize' }}>
+              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 1.8vw, 1.2rem)', fontWeight: 600, color: textPrimary, textTransform: 'capitalize' }}>
                 {tab === 'overview'
                   ? 'Master Dashboard — Common Hub & Services'
                   : tab === 'users'
@@ -1002,10 +998,10 @@ export function AdminDashboardClient() {
                 padding: '6.5px 11px',
                 borderRadius: '9px',
                 border: `1px solid ${headerBorder}`,
-                background: darkTheme ? '#18181B' : '#F8F7F4',
-                color: darkTheme ? '#FAFAFA' : '#09090B',
+                background: cardAltBg,
+                color: textPrimary,
                 fontSize: '11.5px',
-                fontWeight: 700,
+                fontWeight: 500,
                 cursor: 'pointer',
               }}
             >
@@ -1020,10 +1016,10 @@ export function AdminDashboardClient() {
                 padding: '6.5px 11px',
                 borderRadius: '9px',
                 border: `1px solid ${headerBorder}`,
-                background: darkTheme ? '#18181B' : '#F8F7F4',
-                color: darkTheme ? '#FAFAFA' : '#09090B',
+                background: cardAltBg,
+                color: textPrimary,
                 fontSize: '11.5px',
-                fontWeight: 700,
+                fontWeight: 500,
                 cursor: 'pointer',
               }}
             >
@@ -1038,10 +1034,10 @@ export function AdminDashboardClient() {
                 padding: '6.5px 11px',
                 borderRadius: '9px',
                 border: `1px solid ${headerBorder}`,
-                background: darkTheme ? '#18181B' : '#F8F7F4',
-                color: darkTheme ? '#FAFAFA' : '#09090B',
+                background: cardAltBg,
+                color: textPrimary,
                 fontSize: '11.5px',
-                fontWeight: 700,
+                fontWeight: 500,
               }}
             >
               Live Hub <ExternalLink size={12} />
@@ -1049,23 +1045,23 @@ export function AdminDashboardClient() {
             <button
               type="button"
               onClick={() => setDarkTheme((p) => !p)}
-              title={darkTheme ? 'Switch to Crisp White Workspace' : 'Switch to Dark Workspace'}
+              title={darkTheme ? 'Switch to Soft Light Workspace' : 'Switch to Dark Workspace'}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '6.5px 11px',
+                padding: '6.5px 12px',
                 borderRadius: '9px',
                 border: `1px solid ${headerBorder}`,
-                background: darkTheme ? '#ffffff' : '#09090B',
-                color: darkTheme ? '#09090B' : '#ffffff',
+                background: darkTheme ? '#334155' : '#EEF2FF',
+                color: darkTheme ? '#F8FAFC' : '#3730A3',
                 fontSize: '11.5px',
-                fontWeight: 800,
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
               {darkTheme ? <Sun size={14} /> : <Moon size={14} />}
-              <span className="hidden sm:inline">{darkTheme ? 'White Theme' : 'Dark Theme'}</span>
+              <span className="hidden sm:inline">{darkTheme ? 'Light Mode' : 'Dark Mode'}</span>
             </button>
             <button
               type="button"
@@ -1076,14 +1072,14 @@ export function AdminDashboardClient() {
                 padding: '7px 10px',
                 borderRadius: '9px',
                 border: `1px solid ${headerBorder}`,
-                background: darkTheme ? '#18181B' : '#F8F5F0',
-                color: darkTheme ? '#FAFAFA' : '#09090B',
+                background: cardAltBg,
+                color: textPrimary,
                 cursor: 'pointer',
               }}
             >
               <Bell size={16} />
               {inquiries.length > 0 && (
-                <span style={{ position: 'absolute', top: '-4px', right: '-4px', background: '#09090B', color: '#fff', borderRadius: '999px', fontSize: '9px', fontWeight: 800, padding: '1px 5px' }}>
+                <span style={{ position: 'absolute', top: '-4px', right: '-4px', background: '#4F46E5', color: '#fff', borderRadius: '999px', fontSize: '9px', fontWeight: 600, padding: '1px 5px' }}>
                   {inquiries.length}
                 </span>
               )}
@@ -1131,10 +1127,10 @@ export function AdminDashboardClient() {
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                 <div>
-                  <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: textSecondary }}>
+                  <span style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#4F46E5' }}>
                     Dedicated Vertical Sub-Dashboard
                   </span>
-                  <h2 style={{ margin: '2px 0 0', fontSize: '1.1rem', fontWeight: 900, color: textPrimary }}>
+                  <h2 style={{ margin: '2px 0 0', fontSize: '1.08rem', fontWeight: 600, color: textPrimary }}>
                     {activeVerticalDashboard.name}
                   </h2>
                   <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: textSecondary }}>
@@ -1153,8 +1149,8 @@ export function AdminDashboardClient() {
                         textAlign: 'center',
                       }}
                     >
-                      <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
-                      <span className="mono-num" style={{ fontSize: '13px', fontWeight: 900, color: textPrimary }}>{k.value}</span>
+                      <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 600, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
+                      <span className="mono-num" style={{ fontSize: '13px', fontWeight: 600, color: textPrimary }}>{k.value}</span>
                     </div>
                   ))}
                   <a
@@ -1163,12 +1159,12 @@ export function AdminDashboardClient() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 no-underline"
                     style={{
-                      background: darkTheme ? '#F4F4F5' : '#09090B',
-                      color: darkTheme ? '#09090B' : '#FFFFFF',
+                      background: accentBtnBg,
+                      color: accentBtnText,
                       borderRadius: '10px',
                       padding: '8px 12px',
                       fontSize: '11.5px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                     }}
                   >
                     Live Page <ExternalLink size={12} />
@@ -1188,10 +1184,10 @@ export function AdminDashboardClient() {
                         padding: '6px 12px',
                         borderRadius: '9px',
                         border: isActiveSub ? 'none' : `1px solid ${cardBorder}`,
-                        background: isActiveSub ? (darkTheme ? '#F4F4F5' : '#09090B') : cardAltBg,
-                        color: isActiveSub ? (darkTheme ? '#09090B' : '#FFFFFF') : textPrimary,
+                        background: isActiveSub ? accentBtnBg : cardAltBg,
+                        color: isActiveSub ? accentBtnText : textPrimary,
                         fontSize: '11.5px',
-                        fontWeight: isActiveSub ? 800 : 600,
+                        fontWeight: isActiveSub ? 600 : 500,
                         whiteSpace: 'nowrap',
                         cursor: 'pointer',
                       }}
@@ -1209,10 +1205,10 @@ export function AdminDashboardClient() {
             <>
               <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                 <div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#4F46E5', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     Master Executive Hub • {user?.role || 'TENANT_ADMIN'}
                   </div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: textPrimary, marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: textPrimary, marginTop: '2px' }}>
                     {user?.name || 'Master Admin'} ({user?.email || 'admin@gmail.com'})
                   </div>
                   <div style={{ fontSize: '12px', color: textSecondary, marginTop: '2px' }}>
@@ -1220,13 +1216,13 @@ export function AdminDashboardClient() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button type="button" onClick={() => setTab('appointments')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setTab('appointments')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 500, cursor: 'pointer' }}>
                     Parlour Desk ({appointments.length})
                   </button>
-                  <button type="button" onClick={() => setTab('bills')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setTab('bills')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 500, cursor: 'pointer' }}>
                     Invoices ({bills.length})
                   </button>
-                  <button type="button" onClick={() => setTab('other-companies')} style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: darkTheme ? '#F4F4F5' : '#09090B', color: darkTheme ? '#09090B' : '#FFFFFF', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setTab('other-companies')} style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: accentBtnBg, color: accentBtnText, fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}>
                     + Dynamic Company ({otherCompanies.length})
                   </button>
                 </div>
@@ -1240,22 +1236,24 @@ export function AdminDashboardClient() {
                   { label: 'Combined Platform Revenue', value: `₹${Number(overview?.stats?.totalRevenue || 0).toLocaleString('en-IN')}` },
                 ].map((k) => (
                   <div key={k.label} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '14px', padding: '16px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
-                    <div style={{ marginTop: '4px', fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: 900, color: textPrimary }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
+                    <div style={{ marginTop: '4px', fontSize: 'clamp(1.2rem, 2.2vw, 1.5rem)', fontWeight: 600, color: textPrimary }}>
                       {k.value}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div style={{ background: darkTheme ? '#1A1A24' : '#09090B', border: darkTheme ? `1px solid ${cardBorder}` : 'none', color: '#ffffff', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ background: darkTheme ? 'linear-gradient(135deg, #1E293B 0%, #27324B 100%)' : 'linear-gradient(135deg, #EEF2FF 0%, #ECFEFF 100%)', border: `1px solid ${darkTheme ? '#3B4866' : '#C7D2FE'}`, color: textPrimary, borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <ShieldCheck size={22} />
+                  <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: accentBtnBg, color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <ShieldCheck size={20} />
+                  </div>
                   <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 900 }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 600, color: textPrimary }}>
                       Master Settings &amp; Shared Platform APIs Active
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#D4D4D8' }}>
+                    <div style={{ fontSize: '11.5px', color: textSecondary }}>
                       SMS Provider: {masterSettings?.smsProvider || 'MSG91'} • Auto-Enquiry: {masterSettings?.autoEnquiryEnabled !== false ? 'ENABLED' : 'OFF'} • Brand: {masterSettings?.brandName || 'Kashi Service'}
                     </div>
                   </div>
@@ -1264,14 +1262,14 @@ export function AdminDashboardClient() {
                   <button
                     type="button"
                     onClick={() => setTab('users')}
-                    style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.25)', background: 'transparent', color: '#ffffff', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                    style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardBg, color: textPrimary, fontSize: '11.5px', fontWeight: 500, cursor: 'pointer' }}
                   >
                     User Details ({usersList.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setTab('settings')}
-                    style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: '#ffffff', color: '#09090B', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}
+                    style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: accentBtnBg, color: accentBtnText, fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
                   >
                     Open Master Settings
                   </button>
@@ -1280,10 +1278,10 @@ export function AdminDashboardClient() {
 
               <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.35rem' }}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: cardAltBg, border: `1px solid ${cardBorder}`, color: textPrimary, textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: '10.5px', fontWeight: 600, padding: '3px 10px', borderRadius: '999px', background: darkTheme ? '#263348' : '#EEF2FF', color: darkTheme ? '#C7D2FE' : '#4338CA', textTransform: 'uppercase' }}>
                     Select Any Division To Open Its Dedicated Dashboard
                   </span>
-                  <h2 style={{ margin: '6px 0 0', fontSize: '1.25rem', fontWeight: 900, color: textPrimary }}>
+                  <h2 style={{ margin: '6px 0 0', fontSize: '1.15rem', fontWeight: 600, color: textPrimary }}>
                     All Business Vertical Dashboards &amp; Live Metrics
                   </h2>
                 </div>
@@ -1310,15 +1308,15 @@ export function AdminDashboardClient() {
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: darkTheme ? '#2E2E3C' : '#09090B', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Icon size={19} />
+                          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: darkTheme ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF', color: darkTheme ? '#A5B4FC' : '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Icon size={18} />
                           </div>
-                          <ArrowRight size={16} color={textPrimary} />
+                          <ArrowRight size={15} color={textSecondary} />
                         </div>
                         <div>
-                          <div style={{ fontSize: '11px', fontWeight: 700, color: textSecondary }}>{v.type}</div>
-                          <div style={{ fontSize: '15px', fontWeight: 900, color: textPrimary }}>{v.name}</div>
-                          <div style={{ fontSize: '12px', fontWeight: 700, color: textPrimary, marginTop: '4px' }}>{v.metric}</div>
+                          <div style={{ fontSize: '11px', fontWeight: 500, color: textSecondary }}>{v.type}</div>
+                          <div style={{ fontSize: '14.5px', fontWeight: 600, color: textPrimary }}>{v.name}</div>
+                          <div style={{ fontSize: '12px', fontWeight: 500, color: textPrimary, marginTop: '4px' }}>{v.metric}</div>
                           <div style={{ fontSize: '11px', color: textSecondary }}>{v.sub}</div>
                         </div>
                       </button>
@@ -1331,10 +1329,10 @@ export function AdminDashboardClient() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1rem' }}>
                 <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.15rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: textPrimary }}>
+                    <h3 style={{ margin: 0, fontSize: '13.5px', fontWeight: 600, color: textPrimary }}>
                       Incoming Enquiries ({inquiries.length + softwareInquiries.length})
                     </h3>
-                    <button type="button" onClick={() => setTab('team')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: textPrimary, cursor: 'pointer', textDecoration: 'underline' }}>
+                    <button type="button" onClick={() => setTab('team')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 600, color: '#4F46E5', cursor: 'pointer' }}>
                       Open Desk →
                     </button>
                   </div>
@@ -1345,14 +1343,14 @@ export function AdminDashboardClient() {
                       inquiries.slice(0, 5).map((inq: any) => (
                         <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: cardAltBg, border: `1px solid ${cardBorder}`, fontSize: '12px' }}>
                           <div>
-                            <div style={{ fontWeight: 800, color: textPrimary }}>
+                            <div style={{ fontWeight: 600, color: textPrimary }}>
                               {inq.customerName} ({inq.customerPhone})
                             </div>
                             <div style={{ fontSize: '11px', color: textSecondary }}>
                               {inq.serviceType?.toUpperCase()} • {inq.serviceName}
                             </div>
                           </div>
-                          <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, color: textPrimary, textTransform: 'uppercase' }}>
+                          <span style={{ fontSize: '10.5px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, color: textPrimary, textTransform: 'uppercase' }}>
                             {inq.status || 'new'}
                           </span>
                         </div>
@@ -1363,10 +1361,10 @@ export function AdminDashboardClient() {
 
                 <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.15rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: textPrimary }}>
+                    <h3 style={{ margin: 0, fontSize: '13.5px', fontWeight: 600, color: textPrimary }}>
                       Recent Invoices ({bills.length}) &amp; Stock Alerts
                     </h3>
-                    <button type="button" onClick={() => setTab('bills')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: textPrimary, cursor: 'pointer', textDecoration: 'underline' }}>
+                    <button type="button" onClick={() => setTab('bills')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 600, color: '#4F46E5', cursor: 'pointer' }}>
                       Billing Ledger →
                     </button>
                   </div>
@@ -1374,10 +1372,10 @@ export function AdminDashboardClient() {
                     {bills.slice(0, 4).map((b: any) => (
                       <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: cardAltBg, border: `1px solid ${cardBorder}`, fontSize: '12px' }}>
                         <div>
-                          <div style={{ fontWeight: 800, color: textPrimary }}>{b.billNumber} • {b.customerName}</div>
+                          <div style={{ fontWeight: 600, color: textPrimary }}>{b.billNumber} • {b.customerName}</div>
                           <div style={{ fontSize: '11px', color: textSecondary }}>{b.billType} • {b.paymentMethod}</div>
                         </div>
-                        <span style={{ fontSize: '12px', fontWeight: 900, color: darkTheme ? '#34D399' : '#047857' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: darkTheme ? '#34D399' : '#059669' }}>
                           ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}
                         </span>
                       </div>
@@ -1385,7 +1383,7 @@ export function AdminDashboardClient() {
                     {(overview?.lowStockProducts || []).slice(0, 2).map((p: any) => (
                       <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: '10px', background: darkTheme ? 'rgba(239, 68, 68, 0.16)' : '#FEF2F2', border: `1px solid ${darkTheme ? 'rgba(239, 68, 68, 0.35)' : '#FECACA'}`, fontSize: '11.5px', color: darkTheme ? '#FCA5A5' : '#991B1B' }}>
                         <strong>Low Stock: {p.name}</strong>
-                        <span style={{ fontWeight: 800 }}>{p.stockQuantity} left</span>
+                        <span style={{ fontWeight: 600 }}>{p.stockQuantity} left</span>
                       </div>
                     ))}
                   </div>
