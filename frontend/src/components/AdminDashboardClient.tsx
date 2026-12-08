@@ -47,6 +47,7 @@ import {
   Camera,
   Car,
   TrendingUp,
+  ExternalLink,
 } from 'lucide-react';
 import {
   AdminElectronicsPanel,
@@ -151,7 +152,7 @@ export function AdminDashboardClient() {
   const { user, ready, logout } = useAuth();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [darkSidebar, setDarkSidebar] = useState(true);
+  const [darkTheme, setDarkTheme] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -210,14 +211,21 @@ export function AdminDashboardClient() {
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [customerHistoryModal, setCustomerHistoryModal] = useState<any | null>(null);
 
+  const isAdminSession =
+    Boolean(user) &&
+    (String(user?.userType || '').toUpperCase() === 'ADMIN' ||
+      ['TENANT_ADMIN', 'ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(
+        String(user?.role || '').toUpperCase(),
+      ));
+
   useEffect(() => {
     if (!ready) return;
-    if (!user) {
-      router.push('/admin/login');
+    if (!user || !isAdminSession) {
+      router.replace('/admin/login');
       return;
     }
     loadAll();
-  }, [ready, user, router]);
+  }, [ready, user, isAdminSession, router]);
 
   async function loadAll() {
     try {
@@ -258,6 +266,15 @@ export function AdminDashboardClient() {
         adminService.getOtherCompanies(),
         verticalsService.getSoftwareServices(),
       ]);
+
+      if (results[0].status === 'rejected') {
+        const errMsg = String(results[0].reason?.message || '');
+        if (errMsg.includes('401') || errMsg.includes('403') || errMsg.toLowerCase().includes('unauthorized') || errMsg.toLowerCase().includes('forbidden')) {
+          logout();
+          router.replace('/admin/login');
+          return;
+        }
+      }
 
       const val = (idx: number) =>
         results[idx].status === 'fulfilled' ? (results[idx] as PromiseFulfilledResult<any>).value?.data : null;
@@ -420,15 +437,186 @@ export function AdminDashboardClient() {
     },
   ];
 
-  const sidebarBg = darkSidebar ? '#09090B' : '#FFFFFF';
-  const sidebarText = darkSidebar ? '#FAFAFA' : '#09090B';
-  const sidebarMuted = darkSidebar ? '#A1A1AA' : '#52525B';
-  const sidebarBorder = darkSidebar ? 'rgba(255,255,255,0.12)' : '#E6E0D5';
+  const sidebarBg = darkTheme ? '#09090D' : '#FFFFFF';
+  const sidebarText = darkTheme ? '#F4F4F5' : '#09090B';
+  const sidebarMuted = darkTheme ? '#A1A1AA' : '#52525B';
+  const sidebarBorder = darkTheme ? '#272732' : '#E6E0D5';
+  const shellBg = darkTheme ? '#0D0D11' : '#F8F7F4';
+  const headerBg = darkTheme ? '#111117' : '#FFFFFF';
+  const headerBorder = darkTheme ? '#272732' : '#E6E0D5';
+  const cardBg = darkTheme ? '#16161D' : '#FFFFFF';
+  const cardAltBg = darkTheme ? '#1E1E26' : '#F8F5F0';
+  const cardBorder = darkTheme ? '#272732' : '#E6E0D5';
+  const textPrimary = darkTheme ? '#F4F4F5' : '#09090B';
+  const textSecondary = darkTheme ? '#A1A1AA' : '#52525B';
 
+  const isParlourTab = ['appointments', 'customers', 'services', 'products', 'bills', 'students', 'parlour-hr'].includes(tab);
   const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
-  const activeEventSubTab: EventsSubTab = isEventsTab ? (tab.replace('events-', '') as EventsSubTab) : 'plans';
   const isSoftwareOpsTab = ['software', 'software-projects', 'software-services', 'software-courses'].includes(tab);
   const isSoftwareHrTab = ['software-team', 'software-attendance', 'software-leaves', 'software-salary'].includes(tab);
+  const isPlottingTab = ['plotting', 'plotting-hr'].includes(tab);
+  const isRentTab = ['rent', 'rent-hr'].includes(tab);
+  const isElectronicsTab = tab.startsWith('electronics');
+  const isConstructionTab = tab.startsWith('construction');
+  const isVideographyTab = tab.startsWith('videography');
+  const isCarBookingTab = tab.startsWith('car-booking');
+
+  type VerticalDashboardHeader = {
+    name: string;
+    subtitle: string;
+    publicHref: string;
+    kpis: Array<{ label: string; value: string | number }>;
+    tabs: Array<{ key: AdminTab; label: string }>;
+  };
+
+  const activeVerticalDashboard: VerticalDashboardHeader | null = isParlourTab
+    ? {
+        name: 'Golden Beauty Parlour & Academy Dashboard',
+        subtitle: 'Salon Appointments, Sub-Services CRUD, POS Billing & Beauty Academy',
+        publicHref: '/golden-beauty',
+        kpis: [
+          { label: 'Appointments', value: appointments.length },
+          { label: 'Services & Categories', value: services.length },
+          { label: 'CRM Customers', value: customers.length },
+          { label: 'Academy Students', value: students.filter((s: any) => s.vertical !== 'COMPUTER').length },
+        ],
+        tabs: [
+          { key: 'appointments', label: 'Queue & Tokens' },
+          { key: 'services', label: 'Services & Offers' },
+          { key: 'customers', label: 'Customers CRM' },
+          { key: 'products', label: 'POS & Stock' },
+          { key: 'bills', label: 'Invoices' },
+          { key: 'students', label: 'Beauty Academy' },
+          { key: 'parlour-hr', label: 'Staff & Payroll' },
+        ],
+      }
+    : isEventsTab || tab === 'events-hr'
+      ? {
+          name: 'Jay Gurudev Events & Decor Dashboard',
+          subtitle: 'Stage Sets, Bridal/Groom Entries, Gallery, Videos & Crew Payroll',
+          publicHref: '/events',
+          kpis: [
+            { label: 'Event Bookings', value: eventBookings.length },
+            { label: 'Catalog Packages', value: eventCatalog.length },
+            { label: 'Media Gallery Items', value: eventMedia.length },
+          ],
+          tabs: [
+            { key: 'events-plans', label: 'Bookings & Plans' },
+            { key: 'events-services', label: 'Event Catalog' },
+            { key: 'events-customers', label: 'Clients' },
+            { key: 'events-gallery', label: 'Photo Gallery' },
+            { key: 'events-videos', label: 'YouTube Videos' },
+            { key: 'events-hr', label: 'Crew HR' },
+          ],
+        }
+      : isPlottingTab
+        ? {
+            name: 'KashiPlot Real Estate Dashboard',
+            subtitle: 'Approved Townships, Plot Dimensions, Media Tours & Registry Ledger',
+            publicHref: '/plotting',
+            kpis: [
+              { label: 'Approved Colonies', value: colonies.length },
+              { label: 'Available Plots', value: colonies.reduce((s: number, c: any) => s + Number(c.availablePlots || 0), 0) },
+              { label: 'Plot Bookings', value: plotBookings.length },
+            ],
+            tabs: [
+              { key: 'plotting', label: 'Colonies, Plots & Media' },
+              { key: 'plotting-hr', label: 'Field Agents & Payroll' },
+            ],
+          }
+        : isRentTab
+          ? {
+              name: 'Commercial Rent & Bijli Meter Dashboard',
+              subtitle: 'Floors, Carpet Dimensions, Unit Availability, Leases & Electricity Logs',
+              publicHref: '/rent',
+              kpis: [
+                { label: 'Building Floors', value: floors.length },
+                { label: 'Available Suites', value: floors.flatMap((f: any) => f.halls || []).filter((h: any) => h.status === 'AVAILABLE_FOR_LEASE').length },
+                { label: 'Active Leases', value: leases.length },
+              ],
+              tabs: [
+                { key: 'rent', label: 'Floors, Units & Bijli' },
+                { key: 'rent-hr', label: 'Property Team & HR' },
+              ],
+            }
+          : isSoftwareOpsTab || isSoftwareHrTab
+            ? {
+                name: 'RB Software & Computer Institute Dashboard',
+                subtitle: 'SaaS Builds with Live Redirects, Tech Services, Cohorts & Engineering HR',
+                publicHref: '/software',
+                kpis: [
+                  { label: 'Live Software Builds', value: projects.length },
+                  { label: 'Tech Services', value: softwareServices.length },
+                  { label: 'Client Leads', value: softwareInquiries.length },
+                  { label: 'Courses', value: courses.length },
+                ],
+                tabs: [
+                  { key: 'software-projects', label: 'Live Projects & URLs' },
+                  { key: 'software-services', label: 'Dev Services' },
+                  { key: 'software-courses', label: 'Courses & Interns' },
+                  { key: 'software-team', label: 'Tech Team' },
+                  { key: 'software-attendance', label: 'Attendance' },
+                  { key: 'software-salary', label: 'Salary' },
+                ],
+              }
+            : isElectronicsTab
+              ? {
+                  name: 'Electronics, Appliances & Solar Dashboard',
+                  subtitle: 'Split AC, Coolers, Fridge, LED TV, Inverters, POS & PM Subsidy Solar',
+                  publicHref: '/electronics',
+                  kpis: [{ label: 'Workspace', value: 'Shop & Online Store' }],
+                  tabs: [
+                    { key: 'electronics-products', label: 'Appliances & Stock' },
+                    { key: 'electronics-orders', label: 'POS & Orders' },
+                    { key: 'electronics-repairs', label: 'Repair Cards' },
+                    { key: 'electronics-solar', label: 'Solar Subsidy' },
+                    { key: 'electronics-suppliers', label: 'Suppliers' },
+                    { key: 'electronics-hr', label: 'Technicians HR' },
+                  ],
+                }
+              : isConstructionTab
+                ? {
+                    name: 'Building Construction Consultancy Dashboard',
+                    subtitle: 'Site Progress, Cement/Steel Market Benchmark Rates & Engineers HR',
+                    publicHref: '/construction',
+                    kpis: [{ label: 'Workspace', value: 'BOQ & Supervision' }],
+                    tabs: [
+                      { key: 'construction-projects', label: 'Projects & BOQ' },
+                      { key: 'construction-rates', label: 'Material Rates' },
+                      { key: 'construction-visits', label: 'Site Visits' },
+                      { key: 'construction-contractors', label: 'Contractors' },
+                      { key: 'construction-hr', label: 'Engineers HR' },
+                    ],
+                  }
+                : isVideographyTab
+                  ? {
+                      name: '4K Videography, Photo & Drone Dashboard',
+                      subtitle: 'Wedding Dates Calendar, Cinema Packages & Camera Equipment Ledger',
+                      publicHref: '/videography',
+                      kpis: [{ label: 'Workspace', value: 'Cinema & Drone' }],
+                      tabs: [
+                        { key: 'videography-bookings', label: 'Shoot Calendar' },
+                        { key: 'videography-packages', label: 'Cinema Packages' },
+                        { key: 'videography-equipment', label: 'Camera Gear' },
+                        { key: 'videography-hr', label: 'Camera Crew HR' },
+                      ],
+                    }
+                  : isCarBookingTab
+                    ? {
+                        name: 'Car Booking & Baraat Fleet Dashboard',
+                        subtitle: 'Dulha Luxury Cars, Baraat SUV Convoys, Categories & Drivers Payroll',
+                        publicHref: '/car-booking',
+                        kpis: [{ label: 'Workspace', value: 'Convoy & Chauffeur' }],
+                        tabs: [
+                          { key: 'car-booking-bookings', label: 'Convoy Bookings' },
+                          { key: 'car-booking-vehicles', label: 'Fleet Vehicles' },
+                          { key: 'car-booking-categories', label: 'Vehicle Types' },
+                          { key: 'car-booking-hr', label: 'Drivers Payroll' },
+                        ],
+                      }
+                    : null;
+
+  const activeEventSubTab: EventsSubTab = isEventsTab ? (tab.replace('events-', '') as EventsSubTab) : 'plans';
   const activeSoftwareSubTab: SoftwareSubTab =
     tab === 'software-services' ? 'services' : tab === 'software-courses' ? 'courses' : 'projects';
   const activeSoftwareHrSubTab: VerticalHrSubTab =
@@ -531,8 +719,26 @@ export function AdminDashboardClient() {
     },
   ];
 
+  if (!ready || !isAdminSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F7F4] text-[#09090B] p-6">
+        <div className="rounded-2xl border border-[#E6E0D5] bg-white px-6 py-5 text-center shadow-sm">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
+            Kashi Admin Command Center
+          </div>
+          <div className="mt-1 text-sm font-bold text-[#09090B]">
+            {!ready ? 'Restoring session...' : 'Redirecting to Admin Sign In...'}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div style={{ minHeight: '100vh', background: '#F8F5F0', color: '#09090B', display: 'flex' }}>
+    <div
+      className={`flex min-h-screen lg:h-screen lg:overflow-hidden transition-colors ${darkTheme ? 'kashi-admin-dark' : ''}`}
+      style={{ background: shellBg, color: textPrimary }}
+    >
       {drawerOpen && (
         <div
           onClick={() => setDrawerOpen(false)}
@@ -540,22 +746,18 @@ export function AdminDashboardClient() {
         />
       )}
 
-      {/* Foldered Left Menu Sidebar */}
+      {/* Foldered Left Menu Sidebar — fixed independent scroller */}
       <aside
-        className={`portal-sidebar-drawer ${drawerOpen ? 'drawer-open' : ''}`}
+        className={`portal-sidebar-drawer lg:h-screen lg:overflow-hidden flex flex-col justify-between shrink-0 ${drawerOpen ? 'drawer-open' : ''}`}
         style={{
           width: '286px',
-          flexShrink: 0,
           background: sidebarBg,
           color: sidebarText,
           borderRight: `1px solid ${sidebarBorder}`,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
           padding: '1rem 0.85rem',
         }}
       >
-        <div style={{ overflowY: 'auto' }}>
+        <div className="shrink-0">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px 12px', borderBottom: `1px solid ${sidebarBorder}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div
@@ -580,7 +782,7 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setDrawerOpen(false)}
               className="show-on-tablet-down-inline"
-              style={{ background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: '8px', padding: '5px', color: sidebarText, cursor: 'pointer' }}
+              style={{ background: darkTheme ? 'rgba(255,255,255,0.12)' : '#F3EFE7', border: 'none', borderRadius: '8px', padding: '5px', color: sidebarText, cursor: 'pointer' }}
             >
               <X size={16} />
             </button>
@@ -589,98 +791,126 @@ export function AdminDashboardClient() {
           <div style={{ display: 'flex', gap: '6px', padding: '10px 4px' }}>
             <button
               type="button"
-              onClick={() => setOpenSections({ master: true, events: true, parlour: true, plotting: true, rent: true, software: true })}
+              onClick={() =>
+                setOpenSections({
+                  master: true,
+                  accounts: true,
+                  events: true,
+                  parlour: true,
+                  plotting: true,
+                  rent: true,
+                  software: true,
+                  electronics: true,
+                  construction: true,
+                  videography: true,
+                  carbooking: true,
+                })
+              }
               style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'transparent', color: sidebarMuted, fontSize: '10.5px', fontWeight: 700, cursor: 'pointer' }}
             >
-              Expand Folders
+              Expand All
             </button>
             <button
               type="button"
-              onClick={() => setOpenSections({ master: true, events: false, parlour: false, plotting: false, rent: false, software: false })}
+              onClick={() =>
+                setOpenSections({
+                  master: true,
+                  accounts: false,
+                  events: false,
+                  parlour: false,
+                  plotting: false,
+                  rent: false,
+                  software: false,
+                  electronics: false,
+                  construction: false,
+                  videography: false,
+                  carbooking: false,
+                })
+              }
               style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'transparent', color: sidebarMuted, fontSize: '10.5px', fontWeight: 700, cursor: 'pointer' }}
             >
-              Reset Folders
+              Collapse All
             </button>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {sidebarSections.map((sec) => {
-              const isOpen = openSections[sec.id];
-              return (
-                <div key={sec.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: '9px',
-                      border: 'none',
-                      background: darkSidebar ? 'rgba(255,255,255,0.08)' : '#F3EFE7',
-                      color: sidebarText,
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                      <Folder size={13} /> {sec.title}
-                    </span>
-                    {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                  </button>
-                  {isOpen && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '4px 0 4px 8px' }}>
-                      {sec.items.map((item) => {
-                        const Icon = item.icon;
-                        const active = tab === item.key;
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={() => {
-                              setTab(item.key);
-                              setDrawerOpen(false);
-                            }}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '9px',
-                              padding: '7.5px 10px',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: active
-                                ? darkSidebar
-                                  ? '#ffffff'
-                                  : '#09090B'
-                                : 'transparent',
-                              color: active
-                                ? darkSidebar
-                                  ? '#09090B'
-                                  : '#ffffff'
-                                : sidebarMuted,
-                              fontSize: '11.5px',
-                              fontWeight: active ? 800 : 600,
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                            }}
-                          >
-                            <Icon size={14} />
-                            <span>{item.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
           </div>
         </div>
 
-        <div style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {sidebarSections.map((sec) => {
+            const isOpen = openSections[sec.id];
+            return (
+              <div key={sec.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 10px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    background: darkTheme ? 'rgba(255,255,255,0.08)' : '#F3EFE7',
+                    color: sidebarText,
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                    <Folder size={13} /> {sec.title}
+                  </span>
+                  {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </button>
+                {isOpen && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '4px 0 4px 8px' }}>
+                    {sec.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = tab === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => {
+                            setTab(item.key);
+                            setDrawerOpen(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            padding: '7.5px 10px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: active
+                              ? darkTheme
+                                ? '#ffffff'
+                                : '#09090B'
+                              : 'transparent',
+                            color: active
+                              ? darkTheme
+                                ? '#09090B'
+                                : '#ffffff'
+                              : sidebarMuted,
+                            fontSize: '11.5px',
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <Icon size={14} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="shrink-0 mt-2" style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '12.5px', fontWeight: 800 }}>{user?.name || 'Master Admin'}</div>
             <div style={{ fontSize: '10.5px', color: sidebarMuted, fontWeight: 700 }}>All Folders Active</div>
@@ -699,12 +929,12 @@ export function AdminDashboardClient() {
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="portal-main-content admin-outlet-shell" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      {/* Main Content — separate workspace scroller */}
+      <div className="portal-main-content admin-outlet-shell flex-1 min-w-0 flex flex-col lg:h-screen lg:overflow-y-auto">
         <header
           style={{
-            background: '#ffffff',
-            borderBottom: '1px solid #E6E0D5',
+            background: headerBg,
+            borderBottom: `1px solid ${headerBorder}`,
             padding: '0.75rem clamp(1rem, 2.5vw, 1.5rem)',
             display: 'flex',
             alignItems: 'center',
@@ -720,12 +950,19 @@ export function AdminDashboardClient() {
               type="button"
               onClick={() => setDrawerOpen(true)}
               className="show-on-tablet-down-inline"
-              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', cursor: 'pointer' }}
+              style={{
+                padding: '7px 10px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#18181B' : '#F8F5F0',
+                color: darkTheme ? '#FAFAFA' : '#09090B',
+                cursor: 'pointer',
+              }}
             >
               <Menu size={18} />
             </button>
             <div>
-              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 2vw, 1.25rem)', fontWeight: 900, color: '#09090B', textTransform: 'capitalize' }}>
+              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 2vw, 1.25rem)', fontWeight: 900, color: darkTheme ? '#FAFAFA' : '#09090B', textTransform: 'capitalize' }}>
                 {tab === 'overview'
                   ? 'Master Dashboard — Common Hub & Services'
                   : tab === 'users'
@@ -758,17 +995,91 @@ export function AdminDashboardClient() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
             <button
               type="button"
-              onClick={() => setDarkSidebar((p) => !p)}
-              title="Toggle Sidebar Mode"
-              style={{ padding: '7px 10px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', cursor: 'pointer' }}
+              onClick={() => setTab('settings')}
+              title="Open Master Settings & Env Vault"
+              className="desktop-web-only"
+              style={{
+                padding: '6.5px 11px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#18181B' : '#F8F7F4',
+                color: darkTheme ? '#FAFAFA' : '#09090B',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
             >
-              {darkSidebar ? <Sun size={16} /> : <Moon size={16} />}
+              Env Vault
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('accounts-pnl')}
+              title="Open 9-Vertical Profit & Loss Ledger"
+              className="desktop-web-only"
+              style={{
+                padding: '6.5px 11px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#18181B' : '#F8F7F4',
+                color: darkTheme ? '#FAFAFA' : '#09090B',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              9-Vertical P&amp;L
+            </button>
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="desktop-web-only inline-flex items-center gap-1 no-underline"
+              style={{
+                padding: '6.5px 11px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#18181B' : '#F8F7F4',
+                color: darkTheme ? '#FAFAFA' : '#09090B',
+                fontSize: '11.5px',
+                fontWeight: 700,
+              }}
+            >
+              Live Hub <ExternalLink size={12} />
+            </a>
+            <button
+              type="button"
+              onClick={() => setDarkTheme((p) => !p)}
+              title={darkTheme ? 'Switch to Crisp White Workspace' : 'Switch to Dark Workspace'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6.5px 11px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#ffffff' : '#09090B',
+                color: darkTheme ? '#09090B' : '#ffffff',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              {darkTheme ? <Sun size={14} /> : <Moon size={14} />}
+              <span className="hidden sm:inline">{darkTheme ? 'White Theme' : 'Dark Theme'}</span>
             </button>
             <button
               type="button"
               onClick={() => setBellOpen((p) => !p)}
               title="Pending Inquiries"
-              style={{ position: 'relative', padding: '7px 10px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', cursor: 'pointer' }}
+              style={{
+                position: 'relative',
+                padding: '7px 10px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#18181B' : '#F8F5F0',
+                color: darkTheme ? '#FAFAFA' : '#09090B',
+                cursor: 'pointer',
+              }}
             >
               <Bell size={16} />
               {inquiries.length > 0 && (
@@ -779,15 +1090,15 @@ export function AdminDashboardClient() {
             </button>
 
             {bellOpen && (
-              <div style={{ position: 'absolute', right: 0, top: '44px', width: '280px', background: '#fff', border: '1px solid #E6E0D5', borderRadius: '14px', boxShadow: '0 16px 40px rgba(0,0,0,0.16)', padding: '12px', zIndex: 50 }}>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#09090B', marginBottom: '8px' }}>
+              <div style={{ position: 'absolute', right: 0, top: '44px', width: '280px', background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '14px', boxShadow: '0 16px 40px rgba(0,0,0,0.28)', padding: '12px', zIndex: 50 }}>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: textPrimary, marginBottom: '8px' }}>
                   Incoming Enquiries ({inquiries.length})
                 </div>
                 {inquiries.length === 0 ? (
-                  <p style={{ fontSize: '11.5px', color: '#52525B', margin: 0 }}>No pending customer inquiries.</p>
+                  <p style={{ fontSize: '11.5px', color: textSecondary, margin: 0 }}>No pending customer inquiries.</p>
                 ) : (
                   inquiries.slice(0, 4).map((inq: any) => (
-                    <div key={inq.id} style={{ padding: '7px', borderBottom: '1px solid #F3EFE7', fontSize: '11.5px' }}>
+                    <div key={inq.id} style={{ padding: '7px', borderBottom: `1px solid ${cardBorder}`, fontSize: '11.5px', color: textPrimary }}>
                       <strong>{inq.customerName}</strong> • {inq.serviceName}
                     </div>
                   ))
@@ -797,37 +1108,125 @@ export function AdminDashboardClient() {
           </div>
         </header>
 
-        <div style={{ maxWidth: '1400px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div style={{ maxWidth: '1400px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem', color: textPrimary }}>
           {msg && (
-            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#09090B', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ padding: '10px 14px', borderRadius: '10px', background: darkTheme ? '#272734' : '#09090B', border: darkTheme ? '1px solid #3F3F52' : 'none', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
               <span>{msg}</span>
               <button type="button" onClick={() => setMsg('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>✕</button>
+            </div>
+          )}
+
+          {/* DEDICATED VERTICAL MINI-DASHBOARD COMMAND HEADER */}
+          {activeVerticalDashboard && (
+            <div
+              style={{
+                background: cardBg,
+                border: `1px solid ${cardBorder}`,
+                borderRadius: '16px',
+                padding: '14px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <div>
+                  <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: textSecondary }}>
+                    Dedicated Vertical Sub-Dashboard
+                  </span>
+                  <h2 style={{ margin: '2px 0 0', fontSize: '1.1rem', fontWeight: 900, color: textPrimary }}>
+                    {activeVerticalDashboard.name}
+                  </h2>
+                  <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: textSecondary }}>
+                    {activeVerticalDashboard.subtitle}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                  {activeVerticalDashboard.kpis.map((k) => (
+                    <div
+                      key={k.label}
+                      style={{
+                        background: cardAltBg,
+                        border: `1px solid ${cardBorder}`,
+                        borderRadius: '10px',
+                        padding: '6px 11px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
+                      <span className="mono-num" style={{ fontSize: '13px', fontWeight: 900, color: textPrimary }}>{k.value}</span>
+                    </div>
+                  ))}
+                  <a
+                    href={activeVerticalDashboard.publicHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 no-underline"
+                    style={{
+                      background: darkTheme ? '#F4F4F5' : '#09090B',
+                      color: darkTheme ? '#09090B' : '#FFFFFF',
+                      borderRadius: '10px',
+                      padding: '8px 12px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    Live Page <ExternalLink size={12} />
+                  </a>
+                </div>
+              </div>
+
+              <div className="app-scroll-pills" style={{ borderTop: `1px solid ${cardBorder}`, paddingTop: '10px' }}>
+                {activeVerticalDashboard.tabs.map((vt) => {
+                  const isActiveSub = tab === vt.key;
+                  return (
+                    <button
+                      key={vt.key}
+                      type="button"
+                      onClick={() => setTab(vt.key)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '9px',
+                        border: isActiveSub ? 'none' : `1px solid ${cardBorder}`,
+                        background: isActiveSub ? (darkTheme ? '#F4F4F5' : '#09090B') : cardAltBg,
+                        color: isActiveSub ? (darkTheme ? '#09090B' : '#FFFFFF') : textPrimary,
+                        fontSize: '11.5px',
+                        fontWeight: isActiveSub ? 800 : 600,
+                        whiteSpace: 'nowrap',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {vt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
               {/* MASTER DASHBOARD OVERVIEW */}
           {tab === 'overview' && (
             <>
-              <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                 <div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#52525B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Authenticated Owner Session • {user?.role || 'TENANT_ADMIN'}
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Master Executive Hub • {user?.role || 'TENANT_ADMIN'}
                   </div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#09090B', marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 900, color: textPrimary, marginTop: '2px' }}>
                     {user?.name || 'Master Admin'} ({user?.email || 'admin@gmail.com'})
                   </div>
-                  <div style={{ fontSize: '12px', color: '#52525B', marginTop: '2px' }}>
-                    Branches: <strong>{overview?.stats?.branchesCount ?? 1}</strong> • Customers: <strong>{customers.length}</strong> • Parlour SKUs: <strong>{products.length}</strong> • Academy Students: <strong>{students.length}</strong> • Staff: <strong>{staffList.length}</strong>
+                  <div style={{ fontSize: '12px', color: textSecondary, marginTop: '2px' }}>
+                    Branches: <strong>{overview?.stats?.branchesCount ?? 1}</strong> • Customers: <strong>{customers.length}</strong> • Products: <strong>{products.length}</strong> • Academy: <strong>{students.length}</strong> • Staff: <strong>{staffList.length}</strong>
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button type="button" onClick={() => setTab('appointments')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
-                    Appointments ({appointments.length})
+                  <button type="button" onClick={() => setTab('appointments')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                    Parlour Desk ({appointments.length})
                   </button>
-                  <button type="button" onClick={() => setTab('bills')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #E6E0D5', background: '#F8F5F0', color: '#09090B', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
-                    POS Invoices ({bills.length})
+                  <button type="button" onClick={() => setTab('bills')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                    Invoices ({bills.length})
                   </button>
-                  <button type="button" onClick={() => setTab('other-companies')} style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: '#09090B', color: '#ffffff', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setTab('other-companies')} style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: darkTheme ? '#F4F4F5' : '#09090B', color: darkTheme ? '#09090B' : '#FFFFFF', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}>
                     + Dynamic Company ({otherCompanies.length})
                   </button>
                 </div>
@@ -840,16 +1239,16 @@ export function AdminDashboardClient() {
                   { label: 'Pending Auto-Enquiries', value: inquiries.length + softwareInquiries.length },
                   { label: 'Combined Platform Revenue', value: `₹${Number(overview?.stats?.totalRevenue || 0).toLocaleString('en-IN')}` },
                 ].map((k) => (
-                  <div key={k.label} style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '14px', padding: '16px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#52525B', textTransform: 'uppercase' }}>{k.label}</span>
-                    <div style={{ marginTop: '4px', fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: 900, color: '#09090B' }}>
+                  <div key={k.label} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '14px', padding: '16px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
+                    <div style={{ marginTop: '4px', fontSize: 'clamp(1.25rem, 2.5vw, 1.65rem)', fontWeight: 900, color: textPrimary }}>
                       {k.value}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div style={{ background: '#09090B', color: '#ffffff', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ background: darkTheme ? '#1A1A24' : '#09090B', border: darkTheme ? `1px solid ${cardBorder}` : 'none', color: '#ffffff', borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <ShieldCheck size={22} />
                   <div>
@@ -879,13 +1278,13 @@ export function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.35rem' }}>
+              <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.35rem' }}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#F3EFE7', color: '#09090B', textTransform: 'uppercase' }}>
-                    Connected Business Folders
+                  <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: cardAltBg, border: `1px solid ${cardBorder}`, color: textPrimary, textTransform: 'uppercase' }}>
+                    Select Any Division To Open Its Dedicated Dashboard
                   </span>
-                  <h2 style={{ margin: '6px 0 0', fontSize: '1.25rem', fontWeight: 900, color: '#09090B' }}>
-                    All Vertical Dashboards &amp; Live Metrics
+                  <h2 style={{ margin: '6px 0 0', fontSize: '1.25rem', fontWeight: 900, color: textPrimary }}>
+                    All Business Vertical Dashboards &amp; Live Metrics
                   </h2>
                 </div>
 
@@ -899,8 +1298,8 @@ export function AdminDashboardClient() {
                         onClick={() => setTab(v.tabKey)}
                         style={{
                           textAlign: 'left',
-                          background: '#F8F5F0',
-                          border: '1px solid #E6E0D5',
+                          background: cardAltBg,
+                          border: `1px solid ${cardBorder}`,
                           borderRadius: '14px',
                           padding: '1.15rem',
                           cursor: 'pointer',
@@ -911,16 +1310,16 @@ export function AdminDashboardClient() {
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#09090B', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: darkTheme ? '#2E2E3C' : '#09090B', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <Icon size={19} />
                           </div>
-                          <ArrowRight size={16} color="#09090B" />
+                          <ArrowRight size={16} color={textPrimary} />
                         </div>
                         <div>
-                          <div style={{ fontSize: '11px', fontWeight: 700, color: '#52525B' }}>{v.type}</div>
-                          <div style={{ fontSize: '15px', fontWeight: 900, color: '#09090B' }}>{v.name}</div>
-                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#18181B', marginTop: '4px' }}>{v.metric}</div>
-                          <div style={{ fontSize: '11px', color: '#52525B' }}>{v.sub}</div>
+                          <div style={{ fontSize: '11px', fontWeight: 700, color: textSecondary }}>{v.type}</div>
+                          <div style={{ fontSize: '15px', fontWeight: 900, color: textPrimary }}>{v.name}</div>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: textPrimary, marginTop: '4px' }}>{v.metric}</div>
+                          <div style={{ fontSize: '11px', color: textSecondary }}>{v.sub}</div>
                         </div>
                       </button>
                     );
@@ -928,66 +1327,32 @@ export function AdminDashboardClient() {
                 </div>
               </div>
 
-              {/* Complete Live Operational Details Grid */}
+              {/* Essential Cross-Company Action Feed (Enquiries & Recent POS Bills) */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1rem' }}>
-                {/* Recent Appointments & Queue */}
-                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
+                <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.15rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
-                      Recent Appointments &amp; Tokens ({appointments.length})
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: textPrimary }}>
+                      Incoming Enquiries ({inquiries.length + softwareInquiries.length})
                     </h3>
-                    <button type="button" onClick={() => setTab('appointments')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
-                      Manage All →
-                    </button>
-                  </div>
-                  <div style={{ display: 'grid', gap: '8px' }}>
-                    {appointments.length === 0 ? (
-                      <p style={{ margin: 0, fontSize: '12px', color: '#52525B' }}>No appointments recorded yet.</p>
-                    ) : (
-                      appointments.slice(0, 5).map((ap: any) => (
-                        <div key={ap.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
-                          <div>
-                            <div style={{ fontWeight: 800, color: '#09090B' }}>
-                              {ap.tokenDisplay || ap.appointmentNumber} • {ap.customer?.name || ap.customerName || 'Walk-in Client'}
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#52525B' }}>
-                              {ap.date} {ap.scheduledStartTime || ''} • Staff: {ap.staff?.name || 'Auto'}
-                            </div>
-                          </div>
-                          <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#09090B', color: '#ffffff', textTransform: 'uppercase' }}>
-                            {ap.status}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Live Inquiries & Software Leads */}
-                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
-                      Live Auto-Enquiries ({inquiries.length + softwareInquiries.length})
-                    </h3>
-                    <button type="button" onClick={() => setTab('team')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
+                    <button type="button" onClick={() => setTab('team')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: textPrimary, cursor: 'pointer', textDecoration: 'underline' }}>
                       Open Desk →
                     </button>
                   </div>
                   <div style={{ display: 'grid', gap: '8px' }}>
                     {inquiries.length === 0 ? (
-                      <p style={{ margin: 0, fontSize: '12px', color: '#52525B' }}>No pending enquiries.</p>
+                      <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No pending enquiries.</p>
                     ) : (
                       inquiries.slice(0, 5).map((inq: any) => (
-                        <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
+                        <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: cardAltBg, border: `1px solid ${cardBorder}`, fontSize: '12px' }}>
                           <div>
-                            <div style={{ fontWeight: 800, color: '#09090B' }}>
+                            <div style={{ fontWeight: 800, color: textPrimary }}>
                               {inq.customerName} ({inq.customerPhone})
                             </div>
-                            <div style={{ fontSize: '11px', color: '#52525B' }}>
+                            <div style={{ fontSize: '11px', color: textSecondary }}>
                               {inq.serviceType?.toUpperCase()} • {inq.serviceName}
                             </div>
                           </div>
-                          <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#ffffff', border: '1px solid #D4D4D8', color: '#09090B', textTransform: 'uppercase' }}>
+                          <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, color: textPrimary, textTransform: 'uppercase' }}>
                             {inq.status || 'new'}
                           </span>
                         </div>
@@ -996,59 +1361,29 @@ export function AdminDashboardClient() {
                   </div>
                 </div>
 
-                {/* Registered Users & Credentials Snapshot */}
-                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
+                <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.15rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
-                      Portal User Directory ({usersList.length})
+                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: textPrimary }}>
+                      Recent Invoices ({bills.length}) &amp; Stock Alerts
                     </h3>
-                    <button type="button" onClick={() => setTab('users')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
-                      All Users →
-                    </button>
-                  </div>
-                  <div style={{ display: 'grid', gap: '8px' }}>
-                    {usersList.length === 0 ? (
-                      <p style={{ margin: 0, fontSize: '12px', color: '#52525B' }}>Loading portal accounts...</p>
-                    ) : (
-                      usersList.slice(0, 5).map((u: any) => (
-                        <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
-                          <div>
-                            <div style={{ fontWeight: 800, color: '#09090B' }}>{u.name}</div>
-                            <div style={{ fontSize: '11px', color: '#52525B' }}>{u.email} • {u.phone || 'N/A'}</div>
-                          </div>
-                          <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#09090B', color: '#ffffff' }}>
-                            {u.role || u.userType}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Recent POS Bills & Low-Stock Inventory */}
-                <div style={{ background: '#ffffff', border: '1px solid #E6E0D5', borderRadius: '16px', padding: '1.15rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 900, color: '#09090B' }}>
-                      Recent Invoices ({bills.length}) &amp; Low Stock
-                    </h3>
-                    <button type="button" onClick={() => setTab('bills')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: '#09090B', cursor: 'pointer', textDecoration: 'underline' }}>
+                    <button type="button" onClick={() => setTab('bills')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 800, color: textPrimary, cursor: 'pointer', textDecoration: 'underline' }}>
                       Billing Ledger →
                     </button>
                   </div>
                   <div style={{ display: 'grid', gap: '8px' }}>
                     {bills.slice(0, 4).map((b: any) => (
-                      <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: '#F8F5F0', border: '1px solid #E6E0D5', fontSize: '12px' }}>
+                      <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: cardAltBg, border: `1px solid ${cardBorder}`, fontSize: '12px' }}>
                         <div>
-                          <div style={{ fontWeight: 800, color: '#09090B' }}>{b.billNumber} • {b.customerName}</div>
-                          <div style={{ fontSize: '11px', color: '#52525B' }}>{b.billType} • {b.paymentMethod}</div>
+                          <div style={{ fontWeight: 800, color: textPrimary }}>{b.billNumber} • {b.customerName}</div>
+                          <div style={{ fontSize: '11px', color: textSecondary }}>{b.billType} • {b.paymentMethod}</div>
                         </div>
-                        <span style={{ fontSize: '12px', fontWeight: 900, color: '#047857' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 900, color: darkTheme ? '#34D399' : '#047857' }}>
                           ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}
                         </span>
                       </div>
                     ))}
                     {(overview?.lowStockProducts || []).slice(0, 2).map((p: any) => (
-                      <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: '10px', background: '#FEF2F2', border: '1px solid #FECACA', fontSize: '11.5px', color: '#991B1B' }}>
+                      <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: '10px', background: darkTheme ? 'rgba(239, 68, 68, 0.16)' : '#FEF2F2', border: `1px solid ${darkTheme ? 'rgba(239, 68, 68, 0.35)' : '#FECACA'}`, fontSize: '11.5px', color: darkTheme ? '#FCA5A5' : '#991B1B' }}>
                         <strong>Low Stock: {p.name}</strong>
                         <span style={{ fontWeight: 800 }}>{p.stockQuantity} left</span>
                       </div>

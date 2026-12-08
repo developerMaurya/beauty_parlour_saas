@@ -12,7 +12,7 @@ const ASSISTANT_TOPICS = [
     badge: 'Open Now',
     route: '/golden-beauty',
     summary:
-      'Bridal HD & Airbrush Makeup, Keratin Hair Spa, 24K Gold Facials, Ear Locking, Doorstep Home Services & Certified Academy.',
+      'Bridal HD & Airbrush Makeup, Keratin Hair Spa, 24K Gold Facials & Certified Academy at Nai Bazzar, Sarnath, Varanasi.',
   },
   {
     num: '2',
@@ -20,7 +20,7 @@ const ASSISTANT_TOPICS = [
     badge: 'Wedding Special',
     route: '/events',
     summary:
-      'Aadiyogi Theme Stage, 15-Ft Royal Flower Arch Tunnel, Dry Ice Fog & Cold Pyro Entry. Helpline: +91 76519 72973.',
+      'Aadiyogi Theme Stage, 15-Ft Flower Arch Tunnel, Dry Ice Fog & Cold Pyro Entry. Call/WhatsApp: +91 76519 72973.',
   },
   {
     num: '3',
@@ -36,15 +36,47 @@ const ASSISTANT_TOPICS = [
     badge: 'Sub-Meter Ready',
     route: '/rent',
     summary:
-      'Flagship highway showrooms, fiber-ready IT office suites & digital sub-meter electricity billing.',
+      'Showrooms, commercial office suites, house rentals & digital sub-meter electricity billing.',
   },
   {
     num: '5',
-    title: 'RB Software & Tech Hub',
+    title: 'RB Software & Computer Institute',
     badge: 'Next.js • NestJS',
     route: '/software',
     summary:
-      'Custom multi-tenant SaaS apps, cloud backends & 6-month industrial project internships.',
+      'Custom multi-tenant SaaS apps, cloud backends & 6-month industrial training / computer courses.',
+  },
+  {
+    num: '6',
+    title: 'Electronics, Electrical & Solar',
+    badge: 'PM Subsidy Solar',
+    route: '/electronics',
+    summary:
+      'Split ACs, Inverters, Batteries, Appliance Repair Job Cards & 3kW–10kW Rooftop Solar Kits.',
+  },
+  {
+    num: '7',
+    title: 'Building Construction Consultancy',
+    badge: 'BOQ & Site Visit',
+    route: '/construction',
+    summary:
+      '2D/3D Vastu floor plans, cement/steel rate comparison, BOQ calculator & site supervision.',
+  },
+  {
+    num: '8',
+    title: 'Photography, Drone & 4K Video',
+    badge: 'Wedding Cinema',
+    route: '/videography',
+    summary:
+      'Candid wedding photography, drone films, multi-function schedules & Canvera albums.',
+  },
+  {
+    num: '9',
+    title: 'Car Booking & Baraat Fleet',
+    badge: 'Royal Fleet',
+    route: '/car-booking',
+    summary:
+      'Dulha luxury cars, coordinated Baraat SUVs & commercial pickup carriers with conflict checking.',
   },
 ];
 

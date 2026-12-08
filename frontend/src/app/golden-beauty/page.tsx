@@ -17,7 +17,8 @@ export default async function GoldenBeautyPage() {
       services={site?.services || []}
       packages={site?.packages || []}
       offers={site?.offers || []}
-      courses={(site?.courses || []).filter((c) => c.vertical === 'PARLOUR')}
+      courses={(site?.courses || []).filter((c) => c.vertical === 'PARLOUR' || !c.vertical)}
+      media={[]}
     />
   );
 }

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { verticalsOpsService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { parseSafeNumber } from '@/lib/format';
 
 const inputCls =
   'w-full rounded-xl border border-[#D4CFC5] bg-[#FAF8F5] px-3 py-2 text-xs text-[#09090B] focus:border-[#09090B] focus:bg-white focus:outline-none';
@@ -383,7 +384,7 @@ export function AdminElectronicsPanel({
           <input required placeholder="Owner Name" value={newSolar.customerName} onChange={(e) => setNewSolar({ ...newSolar, customerName: e.target.value })} className={inputCls} />
           <input required placeholder="Phone" value={newSolar.customerPhone} onChange={(e) => setNewSolar({ ...newSolar, customerPhone: e.target.value })} className={inputCls} />
           <input required placeholder="Site Address" value={newSolar.address} onChange={(e) => setNewSolar({ ...newSolar, address: e.target.value })} className={inputCls} />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input type="number" placeholder="kW" value={newSolar.capacityKw} onChange={(e) => setNewSolar({ ...newSolar, capacityKw: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Quote ₹" value={newSolar.quotedAmount} onChange={(e) => setNewSolar({ ...newSolar, quotedAmount: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Subsidy ₹" value={newSolar.subsidyAmount} onChange={(e) => setNewSolar({ ...newSolar, subsidyAmount: e.target.value })} className={inputCls} />
@@ -441,16 +442,20 @@ export function AdminConstructionPanel({
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
 
   async function load() {
-    const [p, r, v, c] = await Promise.all([
-      verticalsOpsService.getConstructionProjects({ search }),
-      verticalsOpsService.getMaterialRates({ search }),
-      verticalsOpsService.getSiteVisits({ search }),
-      verticalsOpsService.getContractors({ search }),
-    ]);
-    setProjects(p.data || []);
-    setRates(r.data || []);
-    setVisits(v.data || []);
-    setContractors(c.data || []);
+    try {
+      const [p, r, v, c] = await Promise.all([
+        verticalsOpsService.getConstructionProjects({ search }),
+        verticalsOpsService.getMaterialRates({ search }),
+        verticalsOpsService.getSiteVisits({ search }),
+        verticalsOpsService.getContractors({ search }),
+      ]);
+      setProjects(p.data || []);
+      setRates(r.data || []);
+      setVisits(v.data || []);
+      setContractors(c.data || []);
+    } catch (e: any) {
+      setMsg(e?.message || 'Unable to load construction data');
+    }
   }
 
   useEffect(() => { load(); }, [search]);
@@ -488,7 +493,7 @@ export function AdminConstructionPanel({
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
               <div>
                 <div className="font-extrabold text-[#09090B] text-sm">{p.projectCode} • {p.projectName}</div>
-                <div className="text-zinc-500 mt-0.5">{p.siteLocation} • {p.builtUpAreaSqFt} SqFt • Paid ₹{Number(p.paidAmount).toLocaleString('en-IN')} / ₹{Number(p.quotedAmount).toLocaleString('en-IN')}</div>
+                <div className="text-zinc-500 mt-0.5">{p.siteLocation} • {parseSafeNumber(p.builtUpAreaSqFt).toLocaleString('en-IN')} SqFt • Paid ₹{parseSafeNumber(p.paidAmount).toLocaleString('en-IN')} / ₹{parseSafeNumber(p.quotedAmount).toLocaleString('en-IN')}</div>
               </div>
               <div className="flex items-center gap-2">
                 <select value={p.currentStage} onChange={async (e) => { await verticalsOpsService.updateConstructionProject(p.id, { currentStage: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
@@ -505,7 +510,7 @@ export function AdminConstructionPanel({
         <div className={`${cardCls} divide-y divide-zinc-100`}>
           {rates.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <span><strong className="text-sm text-[#09090B]">{r.materialName}</strong> ({r.unit}) — Market ₹{r.marketRate} → <strong>Our ₹{r.ourRate}</strong></span>
+              <span><strong className="text-sm text-[#09090B]">{r.materialName}</strong> ({r.unit}) — Market ₹{parseSafeNumber(r.marketRate).toLocaleString('en-IN')} → <strong>Our ₹{parseSafeNumber(r.ourRate).toLocaleString('en-IN')}</strong></span>
               <button type="button" onClick={() => { verticalsOpsService.deleteMaterialRate(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
             </div>
           ))}
@@ -645,14 +650,18 @@ export function AdminVideographyPanel({
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
 
   async function load() {
-    const [p, b, eq] = await Promise.all([
-      verticalsOpsService.getPhotographyPackages({ search }),
-      verticalsOpsService.getPhotographyBookings({ search }),
-      verticalsOpsService.getCameraEquipment({ search }),
-    ]);
-    setPackages(p.data || []);
-    setBookings(b.data || []);
-    setEquipment(eq.data || []);
+    try {
+      const [p, b, eq] = await Promise.all([
+        verticalsOpsService.getPhotographyPackages({ search }),
+        verticalsOpsService.getPhotographyBookings({ search }),
+        verticalsOpsService.getCameraEquipment({ search }),
+      ]);
+      setPackages(p.data || []);
+      setBookings(b.data || []);
+      setEquipment(eq.data || []);
+    } catch (e: any) {
+      setMsg(e?.message || 'Unable to load videography data');
+    }
   }
 
   useEffect(() => { load(); }, [search]);
@@ -816,14 +825,18 @@ export function AdminCarBookingPanel({
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
 
   async function load() {
-    const [c, v, b] = await Promise.all([
-      verticalsOpsService.getVehicleCategories(),
-      verticalsOpsService.getVehicles({ search }),
-      verticalsOpsService.getVehicleBookings({ search }),
-    ]);
-    setCategories(c.data || []);
-    setVehicles(v.data || []);
-    setBookings(b.data || []);
+    try {
+      const [c, v, b] = await Promise.all([
+        verticalsOpsService.getVehicleCategories(),
+        verticalsOpsService.getVehicles({ search }),
+        verticalsOpsService.getVehicleBookings({ search }),
+      ]);
+      setCategories(c.data || []);
+      setVehicles(v.data || []);
+      setBookings(b.data || []);
+    } catch (e: any) {
+      setMsg(e?.message || 'Unable to load fleet data');
+    }
   }
 
   useEffect(() => { load(); }, [search]);
@@ -990,12 +1003,16 @@ export function AdminAccountsPnlPanel({ setMsg }: { setMsg: (m: string) => void 
   const [newExp, setNewExp] = useState({ vertical: 'PARLOUR', title: '', amount: '', paidTo: '', category: 'operational' });
 
   async function load() {
-    const [pnlRes, expRes] = await Promise.all([
-      verticalsOpsService.getCrossVerticalPnl(),
-      verticalsOpsService.getVerticalExpenses({ vertical: filterVert, search }),
-    ]);
-    setPnl(pnlRes.data || { verticals: [], totals: {} });
-    setExpenses(expRes.data || []);
+    try {
+      const [pnlRes, expRes] = await Promise.all([
+        verticalsOpsService.getCrossVerticalPnl(),
+        verticalsOpsService.getVerticalExpenses({ vertical: filterVert, search }),
+      ]);
+      setPnl(pnlRes.data || { verticals: [], totals: {} });
+      setExpenses(expRes.data || []);
+    } catch (e: any) {
+      setMsg(e?.message || 'Unable to load P&L ledger');
+    }
   }
 
   useEffect(() => { load(); }, [filterVert, search]);

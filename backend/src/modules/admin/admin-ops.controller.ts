@@ -493,11 +493,32 @@ export class AdminOpsController {
     return { success: true, ...res, data: res.items };
   }
 
+  private async resolveServiceCategory(tenantId: string, categoryId?: string, categoryName?: string) {
+    if (categoryId) {
+      const existing = await this.prisma.serviceCategory.findUnique({ where: { id: categoryId } });
+      if (existing) return existing;
+    }
+    const cleanName = String(categoryName || '').trim();
+    if (cleanName) {
+      const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'general';
+      const bySlug = await this.prisma.serviceCategory.findFirst({ where: { tenantId, slug } });
+      if (bySlug) return bySlug;
+      return this.prisma.serviceCategory.create({
+        data: {
+          tenantId,
+          name: cleanName,
+          slug,
+          icon: 'Sparkles',
+          description: `${cleanName} studio treatments`,
+        },
+      });
+    }
+    return this.prisma.serviceCategory.findFirst({ where: { tenantId } });
+  }
+
   @Post('services')
   async createService(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    const cat = body.categoryId
-      ? await this.prisma.serviceCategory.findUnique({ where: { id: body.categoryId } })
-      : await this.prisma.serviceCategory.findFirst({ where: { tenantId } });
+    const cat = await this.resolveServiceCategory(tenantId, body.categoryId, body.categoryName);
     const s = await this.prisma.service.create({
       data: {
         tenantId,
@@ -507,15 +528,33 @@ export class AdminOpsController {
         price: Number(body.price || 0),
         discountPrice: Number(body.discountPrice || 0),
         durationMinutes: Number(body.durationMinutes || 30),
+        homeServiceAllowed: body.homeServiceAllowed !== undefined ? Boolean(body.homeServiceAllowed) : true,
         imageUrl: body.imageUrl || '',
       },
+      include: { category: true },
     });
     return { success: true, data: { ...s, _id: s.id } };
   }
 
   @Patch('services/:id')
-  async updateService(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.service.update({ where: { id }, data: body }) };
+  async updateService(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const { categoryName, ...rest } = body;
+    let resolvedCategoryId = rest.categoryId;
+    if (categoryName && !resolvedCategoryId) {
+      const cat = await this.resolveServiceCategory(tenantId, undefined, categoryName);
+      if (cat) resolvedCategoryId = cat.id;
+    }
+    return {
+      success: true,
+      data: await this.prisma.service.update({
+        where: { id },
+        data: {
+          ...rest,
+          ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
+        },
+        include: { category: true },
+      }),
+    };
   }
 
   @Delete('services/:id')

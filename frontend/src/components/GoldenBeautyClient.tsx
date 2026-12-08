@@ -3,82 +3,165 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Sparkles,
-  Search,
-  Clock,
-  Home,
-  Gift,
+  ArrowRight,
   Calendar,
+  Clock,
+  Crown,
+  Gift,
+  GraduationCap,
+  Home,
   MapPin,
   Phone,
-  Crown,
-  Tv,
   Scissors,
+  Search,
   ShieldCheck,
+  Sparkles,
+  Tv,
 } from 'lucide-react';
 import type { OfferItem, PackageItem, ServiceItem } from '@/types';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
+import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaGalleryShowcase';
+import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
+import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 
 interface Props {
   services: ServiceItem[];
   packages: PackageItem[];
   offers: OfferItem[];
   courses: Array<{ id: string; name: string; duration: number; durationUnit?: string; fee: number; description?: string }>;
+  media?: MediaGalleryItem[];
 }
 
-export function GoldenBeautyClient({ services, packages, offers }: Props) {
-  const [activeTab, setActiveTab] = useState<'ALL' | 'HOME'>('ALL');
+const DEFAULT_PARLOUR_MEDIA: MediaGalleryItem[] = [
+  {
+    id: 'gb-1',
+    mediaType: 'PHOTO',
+    category: 'Bridal & Makeup Suite',
+    title: 'Golden Beauty Signature Bridal Studio',
+    url: '/images/verticals/parlour-studio.jpg',
+    notes: 'Golden Beauty Flagship Salon — Nai Bazzar, Sarnath',
+  },
+  {
+    id: 'gb-2',
+    mediaType: 'PHOTO',
+    category: 'Makeup & Hair Couture',
+    title: 'Royal HD Makeup & Hair Styling Station',
+    url: '/images/promo-presenter.jpg',
+    notes: 'Hair Cutting, Massage, Pedicure & Nail Art Lounge',
+  },
+  {
+    id: 'gb-3',
+    mediaType: 'YOUTUBE',
+    category: 'Kashi Service Blogs',
+    title: 'Golden Beauty Studio & Bridal Tutorials',
+    url: KASHI_HQ.socials.youtube,
+    notes: 'Watch Official Kashi Service Blogs Channel',
+  },
+];
+
+export function GoldenBeautyClient({ services, packages, offers, courses, media = [] }: Props) {
+  const [activeTab, setActiveTab] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [requestTarget, setRequestTarget] = useState<RequestTarget | null>(null);
 
+  const dbCategories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const s of services) {
+      const cat = s.category?.name;
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        list.push(cat);
+      }
+    }
+    return list;
+  }, [services]);
+
   const filtered = useMemo(() => {
     return services.filter((s) => {
-      const matchMode = activeTab === 'ALL' || Boolean(s.homeServiceAllowed);
+      const matchMode =
+        activeTab === 'ALL'
+          ? true
+          : activeTab === 'HOME'
+            ? Boolean(s.homeServiceAllowed)
+            : s.category?.name === activeTab;
       const q = search.trim().toLowerCase();
       const matchSearch =
-        !q || s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q);
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        (s.description || '').toLowerCase().includes(q) ||
+        (s.category?.name || '').toLowerCase().includes(q);
       return matchMode && matchSearch;
     });
   }, [services, activeTab, search]);
 
-  return (
-    <div className="bg-[#F8F5F0] text-[#09090B]">
-      {/* Dedicated Salon Website Hero */}
-      <section className="border-b border-zinc-200 bg-white">
-        <div className="kashi-container py-8 sm:py-12">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-[11px] font-bold text-[#09090B]">
-                <Crown size={13} /> Golden Beauty Studio &amp; Bridal Lounge
-              </span>
-              <h1 className="font-display mt-3 text-3xl font-bold tracking-tight text-[#09090B] sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
-                Bridal Couture, Hair Studio &amp; Home Makeover
-              </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 sm:text-[15px]">
-                Studio appointments with live chair token display or verified doorstep bridal specialists across Varanasi.
-              </p>
-            </div>
+  const galleryItems = media.length > 0 ? media : DEFAULT_PARLOUR_MEDIA;
 
-            <div className="flex flex-wrap gap-2.5 shrink-0">
+  const theme = VERTICAL_THEMES['golden-beauty'];
+
+  return (
+    <div className="min-h-screen text-[#09090B] pb-20 lg:pb-12" style={{ background: theme.canvasBgHex }}>
+      {/* Futuristic Rose-Champagne Editorial Split Hero */}
+      <section className="relative overflow-hidden text-white" style={{ background: theme.heroGradient }}>
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
+        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-6">
+            <span className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-rose-200">
+              <Crown size={13} className="text-amber-300" /> Golden Beauty Parlour &amp; Academy
+            </span>
+            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.95rem] lg:leading-[1.08] m-0">
+              Bridal Couture, Hair Studio &amp; Accredited Beauty Academy
+            </h1>
+            <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-rose-100/85 sm:text-[15.5px] m-0">
+              Flagship bridal artistry, keratin hair treatments, sterilized skincare rituals, and hands-on beauty academy courses at <strong className="text-white">{KASHI_HQ.shortAddress}</strong>.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="/book"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-5 py-3 text-sm font-bold text-white no-underline hover:bg-zinc-800 transition"
+                className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-xs sm:text-sm font-bold text-white no-underline shadow-lg transition hover:opacity-90"
+                style={{ background: theme.accentHex }}
               >
-                <Calendar size={15} /> Book Slot
+                <Calendar size={15} /> Book Salon Slot <ArrowRight size={14} />
               </Link>
               <Link
-                href="/live-queue"
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-bold text-[#09090B] no-underline hover:border-[#09090B]"
+                href="/golden-beauty/academy"
+                className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-xs sm:text-sm font-bold text-white no-underline hover:bg-white/20"
               >
-                <Tv size={15} /> Live Queue
+                <GraduationCap size={15} /> Beauty Academy Courses
               </Link>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {theme.menuItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#09090B] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]">
+              <img
+                src="/images/verticals/parlour-studio.jpg"
+                alt="Golden Beauty Parlour Studio"
+                className="h-[260px] sm:h-[360px] lg:h-[410px] w-full object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-5 text-white">
+                <p className="text-xs font-bold tracking-wide text-zinc-200 m-0">
+                  {KASHI_HQ.shortAddress} • Call / WhatsApp {KASHI_HQ.phoneDisplay}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Salon Highlights Strip */}
-      <section className="border-b border-zinc-200 bg-zinc-50 py-5">
+      <section className="border-b border-[#E6E0D5] bg-[#FAF8F5] py-5">
         <div className="kashi-container grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
             { icon: Crown, label: 'HD & Airbrush Bridal', sub: 'Signature wedding transformations' },
@@ -88,8 +171,8 @@ export function GoldenBeautyClient({ services, packages, offers }: Props) {
           ].map((h) => {
             const Icon = h.icon;
             return (
-              <div key={h.label} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#09090B] text-white">
+              <div key={h.label} className="flex items-center gap-3 rounded-2xl border border-[#E6E0D5] bg-white p-3.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#09090B] text-white">
                   <Icon size={16} />
                 </div>
                 <div>
@@ -102,12 +185,12 @@ export function GoldenBeautyClient({ services, packages, offers }: Props) {
         </div>
       </section>
 
-      {/* Services Filter + Rate Card */}
-      <section className="kashi-container py-7 sm:py-10">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Services Menu */}
+      <section className="kashi-container py-8 sm:py-12">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Signature Menu</span>
-            <h2 className="text-lg font-extrabold text-[#09090B] sm:text-2xl m-0">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-500">Signature Menu</span>
+            <h2 className="font-display text-2xl font-bold text-[#09090B] sm:text-3xl m-0">
               Salon &amp; Home Treatments
             </h2>
           </div>
@@ -118,130 +201,179 @@ export function GoldenBeautyClient({ services, packages, offers }: Props) {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search bridal, hair, facial..."
-                className="w-full sm:w-56 rounded-xl border border-zinc-300 bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#09090B] outline-none focus:border-[#09090B]"
+                placeholder="Search bridal, U-cut, massage, nail, lens..."
+                className="w-full sm:w-64 rounded-xl border border-[#D4CFC5] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#09090B] outline-none focus:border-[#09090B]"
               />
             </div>
-            {(['ALL', 'HOME'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setActiveTab(t)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                  activeTab === t
-                    ? 'border border-[#09090B] bg-[#09090B] text-white'
-                    : 'border border-zinc-300 bg-white text-[#09090B]'
-                }`}
-              >
-                {t === 'ALL' ? 'All Services' : 'Doorstep Home'}
-              </button>
-            ))}
           </div>
+        </div>
+
+        {/* Category & Sub-Service Pills (Driven directly from Admin DB Categories) */}
+        <div className="mb-6 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('ALL')}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+              activeTab === 'ALL'
+                ? 'border-0 text-white shadow-xs'
+                : 'border border-[#D4CFC5] bg-white text-[#09090B] hover:border-[#09090B]'
+            }`}
+            style={activeTab === 'ALL' ? { background: theme.accentHex } : undefined}
+          >
+            All Services ({services.length})
+          </button>
+          {dbCategories.map((catName) => (
+            <button
+              key={catName}
+              type="button"
+              onClick={() => setActiveTab(catName)}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                activeTab === catName
+                  ? 'border-0 text-white shadow-xs'
+                  : 'border border-[#D4CFC5] bg-white text-[#09090B] hover:border-[#09090B]'
+              }`}
+              style={activeTab === catName ? { background: theme.accentHex } : undefined}
+            >
+              {catName}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setActiveTab('HOME')}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+              activeTab === 'HOME'
+                ? 'border-0 text-white shadow-xs'
+                : 'border border-[#D4CFC5] bg-white text-[#09090B] hover:border-[#09090B]'
+            }`}
+            style={activeTab === 'HOME' ? { background: theme.accentHex } : undefined}
+          >
+            Doorstep Home Visit
+          </button>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((srv) => (
-            <div
-              key={srv.id}
-              className="kashi-card flex flex-col justify-between p-4 sm:p-5 transition hover:border-[#09090B]"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                  <span className="text-zinc-500 uppercase tracking-wide">{srv.category?.name || 'Beauty Studio'}</span>
-                  {srv.homeServiceAllowed && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[#09090B]">
-                      <Home size={11} /> Home Visit
-                    </span>
-                  )}
-                </div>
-                <h3 className="mt-2 text-base font-extrabold text-[#09090B]">{srv.name}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-600">
-                  {srv.description || 'Luxury studio ritual crafted by senior cosmetologists.'}
-                </p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
+          {filtered.map((srv) => {
+            const saleNum = parseSafeNumber(srv.discountPrice);
+            const mrpNum = parseSafeNumber(srv.price);
+            const primaryPrice = formatOptionalPrice(srv.discountPrice, srv.price);
+            const showStrike = saleNum > 0 && mrpNum > saleNum;
+            const modalPriceLabel = primaryPrice ? `${primaryPrice} (${srv.durationMinutes} min)` : `${srv.durationMinutes} min session`;
+
+            return (
+              <div
+                key={srv.id}
+                className="flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.12)]"
+              >
                 <div>
-                  <span className="mono-num text-lg font-extrabold text-[#09090B]">
-                    ₹{Number(srv.discountPrice || srv.price)}
-                  </span>
-                  {Number(srv.price) > Number(srv.discountPrice) && Number(srv.discountPrice) > 0 && (
-                    <span className="mono-num ml-1.5 text-xs text-zinc-400 line-through">
-                      ₹{Number(srv.price)}
-                    </span>
-                  )}
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                    <span className="text-zinc-500 uppercase tracking-wide">{srv.category?.name || 'Beauty Studio'}</span>
+                    {srv.homeServiceAllowed && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F5F0] px-2.5 py-0.5 text-[#09090B]">
+                        <Home size={11} /> Home Visit
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{srv.name}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
+                    {srv.description || 'Luxury studio ritual crafted by senior cosmetologists.'}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500">
-                    <Clock size={13} /> {srv.durationMinutes}m
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRequestTarget({
-                        serviceType: 'parlour',
-                        title: srv.name,
-                        subtitle: srv.category?.name || 'Beauty Studio Service',
-                        priceLabel: `₹${Number(srv.discountPrice || srv.price)} (${srv.durationMinutes} min)`,
-                        details: srv.description || 'Luxury studio ritual crafted by senior cosmetologists.',
-                        specs: srv.homeServiceAllowed ? ['In-Salon Studio', 'Doorstep Home Visit Available'] : ['In-Salon Studio'],
-                      })
-                    }
-                    className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
-                  >
-                    Details
-                  </button>
-                  <Link
-                    href="/book"
-                    className="rounded-lg bg-[#09090B] px-3 py-1.5 text-[11.5px] font-bold text-white no-underline hover:bg-zinc-800"
-                  >
-                    Book
-                  </Link>
+                <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5">
+                  <div>
+                    {primaryPrice ? (
+                      <>
+                        <span className="mono-num text-lg font-black text-[#09090B]">{primaryPrice}</span>
+                        {showStrike && (
+                          <span className="mono-num ml-1.5 text-xs text-zinc-400 line-through">
+                            ₹{Math.round(mrpNum).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-xs font-bold text-zinc-500">Custom Consultation</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500">
+                      <Clock size={13} /> {srv.durationMinutes}m
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRequestTarget({
+                          serviceType: 'parlour',
+                          title: srv.name,
+                          subtitle: srv.category?.name || 'Beauty Studio Service',
+                          priceLabel: modalPriceLabel,
+                          details: srv.description || 'Luxury studio ritual crafted by senior cosmetologists.',
+                          specs: srv.homeServiceAllowed ? ['In-Salon Studio', 'Doorstep Home Visit Available'] : ['In-Salon Studio'],
+                        })
+                      }
+                      className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#F8F5F0]"
+                    >
+                      Details
+                    </button>
+                    <Link
+                      href="/book"
+                      className="rounded-lg bg-[#09090B] px-3 py-1.5 text-[11.5px] font-bold text-white no-underline hover:bg-zinc-800"
+                    >
+                      Book
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Bridal Packages & Offers */}
-        <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div className="kashi-card p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold text-[#09090B]">
-              <Sparkles size={17} /> Bridal &amp; Glam Packages
+        <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl border border-[#E6E0D5] bg-white p-6">
+            <h3 className="font-display mb-4 flex items-center gap-2 text-xl font-bold text-[#09090B] m-0">
+              <Sparkles size={18} /> Bridal &amp; Glam Packages
             </h3>
-            <div className="space-y-2.5">
-              {packages.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3"
-                >
-                  <div>
-                    <div className="text-sm font-bold text-[#09090B]">{pkg.name}</div>
-                    <div className="text-xs text-zinc-600">{pkg.description}</div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="mono-num text-sm font-extrabold text-[#09090B]">₹{Number(pkg.price)}</div>
-                    {Number(pkg.originalPrice) > Number(pkg.price) && (
-                      <div className="mono-num text-[11px] text-zinc-400 line-through">
-                        ₹{Number(pkg.originalPrice)}
+            <div className="space-y-3">
+              {packages.map((pkg) => {
+                const pPrice = formatOptionalPrice(pkg.price);
+                const origNum = parseSafeNumber(pkg.originalPrice);
+                const curNum = parseSafeNumber(pkg.price);
+                return (
+                  <div
+                    key={pkg.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5"
+                  >
+                    <div>
+                      <div className="text-sm font-bold text-[#09090B]">{pkg.name}</div>
+                      <div className="text-xs text-zinc-600">{pkg.description}</div>
+                    </div>
+                    {pPrice && (
+                      <div className="shrink-0 text-right">
+                        <div className="mono-num text-sm font-black text-[#09090B]">{pPrice}</div>
+                        {origNum > curNum && curNum > 0 && (
+                          <div className="mono-num text-[11px] text-zinc-400 line-through">
+                            ₹{Math.round(origNum).toLocaleString('en-IN')}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
+              {packages.length === 0 && (
+                <p className="text-xs text-zinc-500">Custom bridal family packages tailored on consultation.</p>
+              )}
             </div>
           </div>
 
-          <div className="kashi-card p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold text-[#09090B]">
-              <Gift size={17} /> Seasonal Beauty Offers &amp; Consultations
+          <div className="rounded-3xl border border-[#E6E0D5] bg-white p-6">
+            <h3 className="font-display mb-4 flex items-center gap-2 text-xl font-bold text-[#09090B] m-0">
+              <Gift size={18} /> Seasonal Offers &amp; Academy Courses
             </h3>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {offers.map((offer) => (
-                <div key={offer.id} className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                <div key={offer.id} className="rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5">
                   <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[#09090B]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Gift size={14} /> {offer.name}
-                    </span>
+                    <span>{offer.name}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -252,47 +384,50 @@ export function GoldenBeautyClient({ services, packages, offers }: Props) {
                           details: offer.description,
                         })
                       }
-                      className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] border border-zinc-300 cursor-pointer hover:bg-[#09090B] hover:text-white transition"
+                      className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] border border-[#D4CFC5] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
                     >
-                      Claim / Request
+                      Claim Offer
                     </button>
                   </div>
                   <div className="mt-1 text-xs text-zinc-600">{offer.description}</div>
                 </div>
               ))}
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-                <p className="text-xs font-bold text-[#09090B]">
-                  Interested in Bridal Trial or Parlour Skill Training?
-                </p>
-                <p className="mt-1 text-xs text-zinc-600">
-                  Request a free bridal consultation or sign in to Customer Portal to view beauty courses.
-                </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRequestTarget({
-                      serviceType: 'parlour',
-                      title: 'Bridal Consultation & Custom Package',
-                      subtitle: 'Golden Beauty Studio',
-                      details: 'Get custom pricing for wedding family group makeovers, pre-bridal rituals & home makeup teams.',
-                    })
-                  }
-                  className="mt-3 rounded-xl bg-[#09090B] border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
-                >
-                  Request Custom Quote
-                </button>
-              </div>
+
+              {courses.map((crs) => {
+                const cFee = formatOptionalPrice(crs.fee);
+                return (
+                  <div key={crs.id} className="flex items-center justify-between rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5 text-xs">
+                    <div>
+                      <div className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
+                        <GraduationCap size={14} /> {crs.name}
+                      </div>
+                      <div className="text-zinc-500 mt-0.5">{crs.duration} {crs.durationUnit || 'months'} Academy Certification</div>
+                    </div>
+                    {cFee && <strong className="mono-num text-sm text-[#09090B]">{cFee}</strong>}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
+      </section>
 
-        <div className="kashi-card mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs sm:text-sm text-[#09090B]">
-          <span className="inline-flex items-center gap-2 font-medium">
-            <MapPin size={15} /> Naibazar Sathwa Road, Varanasi
+      {/* Cloud Gallery & Playable YouTube Video Showcase */}
+      <MediaGalleryShowcase
+        title="Bridal Studio Lookbook & Kashi Service Blogs"
+        subtitle="Real transformations, cloud-hosted lookbooks, and videos playable inline or on YouTube."
+        items={galleryItems}
+      />
+
+      {/* Official Single Head Office Strip */}
+      <section className="kashi-container mt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-white px-6 py-4 text-xs sm:text-sm text-[#09090B]">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <MapPin size={15} /> Head Office: {KASHI_HQ.fullAddress}
           </span>
-          <span className="inline-flex items-center gap-2 font-bold">
-            <Phone size={15} /> +91 98765 43210
-          </span>
+          <a href={KASHI_HQ.telHref} className="inline-flex items-center gap-2 font-black text-[#09090B] no-underline">
+            <Phone size={15} /> {KASHI_HQ.phoneDisplay}
+          </a>
         </div>
       </section>
 

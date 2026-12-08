@@ -133,7 +133,7 @@ export function AdminCredentialsVaultPanel({ setMsg }: { setMsg: (m: string) => 
             <label className={labelCls}>CLOUDFLARE_API_TOKEN</label>
             <input type="password" value={form.cloudflareApiToken || ''} onChange={(e) => setForm({ ...form, cloudflareApiToken: e.target.value })} placeholder="Enter new Cloudflare token or keep masked" className={inputCls} />
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label className={labelCls}>CLOUDINARY_NAME</label>
               <input value={form.cloudinaryCloudName || ''} onChange={(e) => setForm({ ...form, cloudinaryCloudName: e.target.value })} className={inputCls} />
@@ -161,7 +161,7 @@ export function AdminCredentialsVaultPanel({ setMsg }: { setMsg: (m: string) => 
               </span>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className={labelCls}>GOOGLE_CLIENT_ID</label>
               <input value={form.googleClientId || ''} onChange={(e) => setForm({ ...form, googleClientId: e.target.value })} placeholder="xxxx.apps.googleusercontent.com" className={inputCls} />
@@ -200,7 +200,7 @@ export function AdminCredentialsVaultPanel({ setMsg }: { setMsg: (m: string) => 
             <label className={labelCls}>RAZORPAY_KEY_ID</label>
             <input value={form.razorpayKeyId || ''} onChange={(e) => setForm({ ...form, razorpayKeyId: e.target.value })} placeholder="rzp_live_... or rzp_test_..." className={inputCls} />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className={labelCls}>RAZORPAY_KEY_SECRET</label>
               <input type="password" value={form.razorpayKeySecret || ''} onChange={(e) => setForm({ ...form, razorpayKeySecret: e.target.value })} className={inputCls} />
@@ -217,7 +217,7 @@ export function AdminCredentialsVaultPanel({ setMsg }: { setMsg: (m: string) => 
           <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#09090B] m-0 border-b border-zinc-100 pb-2.5">
             <Mail size={16} /> SMTP Mail, MSG91 SMS, WhatsApp &amp; Redis
           </h3>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label className={labelCls}>SMTP_HOST</label>
               <input value={form.smtpHost || ''} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} placeholder="smtp.gmail.com" className={inputCls} />
@@ -239,7 +239,7 @@ export function AdminCredentialsVaultPanel({ setMsg }: { setMsg: (m: string) => 
               <input type="password" value={form.smtpPass || ''} onChange={(e) => setForm({ ...form, smtpPass: e.target.value })} className={inputCls} />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
             <div>
               <label className={labelCls}>MSG91_AUTH_KEY</label>
               <input type="password" value={form.msg91AuthKey || ''} onChange={(e) => setForm({ ...form, msg91AuthKey: e.target.value })} className={inputCls} />

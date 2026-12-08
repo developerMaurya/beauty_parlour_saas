@@ -90,6 +90,13 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.accessToken).toBeTruthy();
 
+    const ref = await request(app.getHttpServer())
+      .post('/api/v1/admin/auth/refresh')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ refreshToken: res.body.data.refreshToken })
+      .expect(201);
+    expect(ref.body.data.accessToken).toBeTruthy();
+
     const ov = await request(app.getHttpServer())
       .get('/api/v1/admin/dashboard/overview')
       .set('Authorization', `Bearer ${res.body.data.accessToken}`)

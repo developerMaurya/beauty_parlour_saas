@@ -20,12 +20,12 @@ export default function AboutPage() {
             Varanasi&apos;s Multi-Vertical Service &amp; Technology House
           </h1>
           <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-[#6B7280] sm:text-base">
-            Founded with a vision to deliver transparent pricing, certified skill education, and seamless digital convenience across every household and business milestone in Varanasi &amp; Mumbai.
+            Founded in Nai Bazzar, Sarnath, Varanasi with a vision to deliver transparent pricing, certified skill education, and seamless digital convenience across every household and business vertical.
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Active Verticals', value: '5+', icon: Building2 },
+              { label: 'Active Verticals', value: '9+', icon: Building2 },
               { label: 'Certified Courses', value: '8+', icon: Award },
               { label: 'Happy Clients & Buyers', value: '2,500+', icon: Users },
               { label: 'Cloud Architecture', value: '99.9%', icon: ShieldCheck },
@@ -65,19 +65,14 @@ export default function AboutPage() {
 
           <div className="kashi-card flex flex-col justify-between p-6">
             <div>
-              <h2 className="text-lg font-extrabold text-[#1F2937]">Our Flagship Centers</h2>
+              <h2 className="text-lg font-extrabold text-[#1F2937]">Our Official Head Office</h2>
               <div className="mt-4 space-y-4 text-sm text-[#6B7280]">
                 <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] p-4">
                   <p className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
-                    <MapPin className="h-4 w-4 text-[#18181B]" /> Varanasi Head Office &amp; Studio
+                    <MapPin className="h-4 w-4 text-[#18181B]" /> Kashi Service Head Office (Only Branch)
                   </p>
-                  <p className="mt-1 text-xs">Lanka Main Highway &amp; Ring Road Phase 2, Harhua, Varanasi, UP — 221005</p>
-                </div>
-                <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] p-4">
-                  <p className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
-                    <MapPin className="h-4 w-4 text-[#18181B]" /> Mumbai Boutique Lounge
-                  </p>
-                  <p className="mt-1 text-xs">Bandra West Bridal &amp; Consultation Studio, Mumbai, Maharashtra — 400050</p>
+                  <p className="mt-1 text-xs">Nai Bazzar, Sarnath, Varanasi, Uttar Pradesh — 221007</p>
+                  <p className="mt-1 text-xs font-bold text-[#09090B]">Direct Desk: +91 76519 72973 • info@kashiservice.in</p>
                 </div>
               </div>
             </div>

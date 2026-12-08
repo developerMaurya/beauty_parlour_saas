@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Code2, Monitor, Server, Trash2, Edit3 } from 'lucide-react';
+import { Code2, Monitor, Server, Trash2, Edit3, ExternalLink } from 'lucide-react';
 import { adminService, verticalsService, verticalsOpsService } from '@/services/apiServices';
 
 export type SoftwareSubTab = 'projects' | 'services' | 'courses';
@@ -59,6 +59,7 @@ export function AdminSoftwareCoursesPanel({
     categoryName: 'Enterprise SaaS',
     clientIndustry: '',
     price: '95000',
+    redirectUrl: '',
     description: '',
   });
 
@@ -87,6 +88,7 @@ export function AdminSoftwareCoursesPanel({
         categoryName: projForm.categoryName,
         clientIndustry: projForm.clientIndustry,
         price: Number(projForm.price || 0),
+        redirectUrl: projForm.redirectUrl.trim(),
         description: projForm.description,
       });
       setMsg('Software project updated!');
@@ -96,11 +98,12 @@ export function AdminSoftwareCoursesPanel({
         categoryName: projForm.categoryName,
         clientIndustry: projForm.clientIndustry,
         price: Number(projForm.price || 0),
+        redirectUrl: projForm.redirectUrl.trim(),
         description: projForm.description,
       });
       setMsg('Software project published!');
     }
-    setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', description: '' });
+    setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', description: '' });
     onRefresh();
   }
 
@@ -177,13 +180,14 @@ export function AdminSoftwareCoursesPanel({
               <input type="number" placeholder="Price ₹" value={projForm.price} onChange={(e) => setProjForm({ ...projForm, price: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
             <input placeholder="Category (Enterprise SaaS / ERP)" value={projForm.categoryName} onChange={(e) => setProjForm({ ...projForm, categoryName: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input type="url" placeholder="Live Project Redirect URL (https://...)" value={projForm.redirectUrl} onChange={(e) => setProjForm({ ...projForm, redirectUrl: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <textarea rows={3} placeholder="Short description..." value={projForm.description} onChange={(e) => setProjForm({ ...projForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <div className="flex gap-2">
               <button type="submit" className="flex-1 rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
                 {projForm.id ? 'Update Project' : 'Save Project'}
               </button>
               {projForm.id && (
-                <button type="button" onClick={() => setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', description: '' })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer">Cancel</button>
+                <button type="button" onClick={() => setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', description: '' })} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer">Cancel</button>
               )}
             </div>
           </form>
@@ -194,7 +198,14 @@ export function AdminSoftwareCoursesPanel({
               <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 text-xs">
                 <div>
                   <strong className="text-[#09090B]">{p.name}</strong> • <span className="mono-num font-bold text-emerald-700">₹{Number(p.price || 0).toLocaleString('en-IN')}</span>
-                  <div className="text-[11px] text-zinc-600">{p.categoryName} {p.clientIndustry ? `• ${p.clientIndustry}` : ''}</div>
+                  <div className="text-[11px] text-zinc-600">
+                    {p.categoryName} {p.clientIndustry ? `• ${p.clientIndustry}` : ''}
+                    {p.redirectUrl && (
+                      <a href={p.redirectUrl} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center gap-0.5 font-bold text-indigo-700 underline">
+                        Open Live Site <ExternalLink size={10} />
+                      </a>
+                    )}
+                  </div>
                   {p.description && <div className="text-[11px] text-zinc-500 mt-0.5">{p.description}</div>}
                 </div>
                 <div className="inline-flex shrink-0 gap-1.5">
@@ -207,6 +218,7 @@ export function AdminSoftwareCoursesPanel({
                         categoryName: p.categoryName || 'Enterprise SaaS',
                         clientIndustry: p.clientIndustry || '',
                         price: String(Number(p.price || 0)),
+                        redirectUrl: p.redirectUrl || '',
                         description: p.description || '',
                       })
                     }

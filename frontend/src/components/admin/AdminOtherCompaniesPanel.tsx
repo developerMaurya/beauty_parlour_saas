@@ -253,7 +253,7 @@ export function AdminOtherCompaniesPanel({ companies, onRefresh, setMsg, onMakeW
               <label className="mb-1 block text-[11px] font-bold text-[#09090B]">Road &amp; Village *</label>
               <input
                 required
-                placeholder="e.g. Naibazar Sathwa Road, Harhua"
+                placeholder="e.g. Nai Bazzar, Sarnath, Varanasi"
                 value={form.roadAndVillage}
                 onChange={(e) => setForm({ ...form, roadAndVillage: e.target.value })}
                 className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
@@ -333,7 +333,7 @@ export function AdminOtherCompaniesPanel({ companies, onRefresh, setMsg, onMakeW
                 </button>
               </div>
               {form.photos.length > 0 && (
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {form.photos.map((url, idx) => (
                     <div key={`${url}-${idx}`} className="relative h-16 overflow-hidden rounded-lg border border-zinc-300 bg-white">
                       <img src={url} alt={`Photo ${idx + 1}`} className="h-full w-full object-cover" />
@@ -357,7 +357,7 @@ export function AdminOtherCompaniesPanel({ companies, onRefresh, setMsg, onMakeW
               <span className="text-xs font-extrabold text-[#09090B] block">
                 Company Services Catalog ({form.servicesOffered.length} added)
               </span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
                   placeholder="Service Name *"
                   value={svcDraft.name}

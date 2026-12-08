@@ -260,14 +260,14 @@ interface SettingsPanelProps {
 export function AdminMasterSettingsPanel({ initialSettings, onRefresh, setMsg }: SettingsPanelProps) {
   const [form, setForm] = useState<any>({
     brandName: 'Kashi Service',
-    tagline: 'One Platform, Five Dedicated Portals',
+    tagline: 'Four Dedicated Portals — Public, Customer, Student & Admin',
     logoUrl: '/kashi-logo.png',
     primaryColor: '#09090B',
     accentColor: '#F4B400',
     backgroundColor: '#F8F5F0',
-    contactPhone: '+91 98765 43210',
-    whatsappPhone: '+91 98765 43210',
-    contactEmail: 'info@kashi-service.com',
+    contactPhone: '+91 76519 72973',
+    whatsappPhone: '+91 76519 72973',
+    contactEmail: 'info@kashiservice.in',
     openingTime: '09:00',
     closingTime: '20:30',
     taxRate: 18,
@@ -382,7 +382,7 @@ export function AdminMasterSettingsPanel({ initialSettings, onRefresh, setMsg }:
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-zinc-700">Primary Color</label>
               <div className="flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-2 py-1.5">
@@ -406,7 +406,7 @@ export function AdminMasterSettingsPanel({ initialSettings, onRefresh, setMsg }:
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-zinc-700">Support Phone</label>
               <input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />

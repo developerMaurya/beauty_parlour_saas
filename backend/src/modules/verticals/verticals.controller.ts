@@ -291,6 +291,7 @@ export class VerticalsController {
         depthFt: Number(body.depthFt || 0),
         facing: body.facing || 'East',
         landmark: body.landmark || '',
+        familyZone: body.familyZone || '',
         amenities: body.amenities || [],
         images: body.images || [],
         tokenAmount: Number(body.tokenAmount || 51000),
@@ -547,6 +548,7 @@ export class VerticalsController {
           contactPerson: body.contactPerson || '',
           contactPhone: body.contactPhone || '',
           photos: body.photos || [],
+          status: body.status || 'AVAILABLE_FOR_LEASE',
         },
       }),
     };
@@ -640,6 +642,39 @@ export class VerticalsController {
   // =========================================================================
   // 4. RB SOFTWARE HUB, PROJECTS, INQUIRIES & INTERNSHIPS
   // =========================================================================
+  @Public()
+  @Get(['software/overview', 'platform/software/overview', 'kashi/software/overview'])
+  async getSoftwareOverview(@CurrentTenantId() tenantId: string) {
+    const [categories, services, projects, internships] = await Promise.all([
+      this.prisma.softwareCategory.findMany({ where: { tenantId } }),
+      this.prisma.softwareService.findMany({ where: { tenantId } }),
+      this.prisma.softwareProject.findMany({
+        where: { tenantId },
+        include: { category: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.internshipProgram.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } }),
+    ]);
+    return {
+      success: true,
+      data: {
+        categories,
+        services,
+        projects: projects.map((p) => ({
+          ...p,
+          price: Number(p.price || 0),
+          discount: Number(p.discount || 0),
+          amcFee: Number(p.amcFee || 0),
+        })),
+        internships: internships.map((i) => ({
+          ...i,
+          feeOrStipend: Number(i.feeOrStipend || 0),
+          fee: Number(i.feeOrStipend || 0),
+        })),
+      },
+    };
+  }
+
   @Public()
   @Get(['software/categories', 'platform/software/categories', 'kashi/software/categories'])
   async listSoftwareCategories(@CurrentTenantId() tenantId: string) {

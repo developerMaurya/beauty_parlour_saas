@@ -697,23 +697,21 @@ export class AuthService {
     }
 
     const sessionId = String(decoded.sessionId || crypto.randomUUID());
-    const newAccessToken = this.signAccessToken(
-      {
-        _id: decoded._id || decoded.sub,
-        sub: decoded.sub || decoded._id,
-        role: decoded.role,
-        userType: decoded.userType,
-        targetBusiness: decoded.targetBusiness,
-        tenantId: decoded.tenantId,
-        branchId: decoded.branchId,
-        staffId: decoded.staffId,
-        studentId: decoded.studentId,
-        customerId: decoded.customerId,
-        permissions: decoded.permissions || [],
-      },
-      sessionId,
-    );
-    const newRefreshToken = this.signRefreshToken(decoded, sessionId);
+    const cleanPayload = {
+      _id: decoded._id || decoded.sub,
+      sub: decoded.sub || decoded._id,
+      role: decoded.role,
+      userType: decoded.userType,
+      targetBusiness: decoded.targetBusiness,
+      tenantId: decoded.tenantId,
+      branchId: decoded.branchId,
+      staffId: decoded.staffId,
+      studentId: decoded.studentId,
+      customerId: decoded.customerId,
+      permissions: decoded.permissions || [],
+    };
+    const newAccessToken = this.signAccessToken(cleanPayload, sessionId);
+    const newRefreshToken = this.signRefreshToken(cleanPayload, sessionId);
 
     if (decoded.sessionId) {
       await this.prisma.session.updateMany({

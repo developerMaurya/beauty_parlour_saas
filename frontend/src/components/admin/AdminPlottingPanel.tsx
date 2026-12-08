@@ -37,6 +37,9 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
     facing: 'East',
     landmark: '',
     tokenAmount: '51000',
+    imagesText: '/images/verticals/plotting-colony.jpg',
+    videoUrl: '',
+    mapUrl: '',
   });
   const [bookModalPlot, setBookModalPlot] = useState<any>(null);
   const [buyerForm, setBuyerForm] = useState({
@@ -71,6 +74,15 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
     e.preventDefault();
     const front = Number(plotForm.frontFt || 0);
     const depth = Number(plotForm.depthFt || 0);
+    const images = plotForm.imagesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const familyZone = JSON.stringify({
+      videoUrl: plotForm.videoUrl.trim(),
+      mapUrl: plotForm.mapUrl.trim(),
+      registryStatus: 'Immediate Freehold Registry + Dakhil-Kharij',
+    });
     await verticalsService.createPlot({
       ...plotForm,
       colonyId: plotForm.colonyId || colonies[0]?.id,
@@ -81,6 +93,8 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
       dimensions: front && depth ? `${front} Ft × ${depth} Ft` : '',
       price: Number(plotForm.price || 0),
       tokenAmount: Number(plotForm.tokenAmount || 51000),
+      images,
+      familyZone,
     });
     setPlotForm({
       colonyId: colonies[0]?.id || '',
@@ -94,6 +108,9 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
       facing: 'East',
       landmark: '',
       tokenAmount: '51000',
+      imagesText: '/images/verticals/plotting-colony.jpg',
+      videoUrl: '',
+      mapUrl: '',
     });
     setMsg('Plot created & colony availability updated!');
     onRefresh();
@@ -174,7 +191,7 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
               </h3>
               <input required placeholder="Colony / Township Name *" value={colonyForm.name} onChange={(e) => setColonyForm({ ...colonyForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input required placeholder="Location / Highway *" value={colonyForm.location} onChange={(e) => setColonyForm({ ...colonyForm, location: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input type="number" placeholder="Price / SqYd ₹" value={colonyForm.pricePerSqYd} onChange={(e) => setColonyForm({ ...colonyForm, pricePerSqYd: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
                 <input placeholder="Approved By (VDA)" value={colonyForm.approvedBy} onChange={(e) => setColonyForm({ ...colonyForm, approvedBy: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
                 <input placeholder="RERA Reg No." value={colonyForm.reraRegistration} onChange={(e) => setColonyForm({ ...colonyForm, reraRegistration: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
@@ -192,13 +209,13 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
                 </select>
                 <input required placeholder="Plot No (e.g. B-104) *" value={plotForm.number} onChange={(e) => setPlotForm({ ...plotForm, number: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <input required type="number" placeholder="Area SqFt" value={plotForm.sizeSqFt} onChange={(e) => setPlotForm({ ...plotForm, sizeSqFt: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
                 <input placeholder="Front Ft" value={plotForm.frontFt} onChange={(e) => setPlotForm({ ...plotForm, frontFt: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
                 <input placeholder="Depth Ft" value={plotForm.depthFt} onChange={(e) => setPlotForm({ ...plotForm, depthFt: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
                 <input placeholder="Biswa" value={plotForm.biswa} onChange={(e) => setPlotForm({ ...plotForm, biswa: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input required type="number" placeholder="Total Price ₹ *" value={plotForm.price} onChange={(e) => setPlotForm({ ...plotForm, price: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
                 <input type="number" placeholder="Token ₹" value={plotForm.tokenAmount} onChange={(e) => setPlotForm({ ...plotForm, tokenAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
                 <input placeholder="Road (30 Ft)" value={plotForm.roadWidth} onChange={(e) => setPlotForm({ ...plotForm, roadWidth: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
@@ -212,6 +229,11 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
                   <option value="North-East Corner">North-East Corner</option>
                 </select>
                 <input placeholder="Nearby Landmark (Optional)" value={plotForm.landmark} onChange={(e) => setPlotForm({ ...plotForm, landmark: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              </div>
+              <input placeholder="Gallery Image URLs (comma-separated)" value={plotForm.imagesText} onChange={(e) => setPlotForm({ ...plotForm, imagesText: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="url" placeholder="YouTube Walkthrough Video URL" value={plotForm.videoUrl} onChange={(e) => setPlotForm({ ...plotForm, videoUrl: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                <input type="url" placeholder="Google Maps Pin Link" value={plotForm.mapUrl} onChange={(e) => setPlotForm({ ...plotForm, mapUrl: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               </div>
               <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Plot</button>
             </form>

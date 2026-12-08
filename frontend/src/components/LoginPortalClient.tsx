@@ -185,7 +185,7 @@ export function LoginPortalClient() {
                 {[
                   'Track live salon appointments & home visit bookings',
                   'Download GST bills, packages & VIP loyalty credits',
-                  'Instant rebooking across Varanasi & Mumbai branches',
+                  'Instant booking confirmation at Nai Bazzar, Sarnath, Varanasi',
                 ].map((item) => (
                   <div
                     key={item}
@@ -610,38 +610,41 @@ export function LoginPortalClient() {
               </button>
             </form>
 
-            <div
-              style={{
-                marginTop: '1.25rem',
-                paddingTop: '1.1rem',
-                borderTop: '1px solid #f1f5f9',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.6rem',
-              }}
-            >
-              <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-                Or continue quickly with Google
-              </span>
-              <GoogleLogin
-                onSuccess={async (cred) => {
-                  if (!cred.credential) return;
-                  try {
-                    const res = await authService.googleLogin('customer', cred.credential);
-                    setSession({
-                      accessToken: res.data.accessToken,
-                      refreshToken: res.data.refreshToken,
-                      user: res.data.user,
-                    });
-                    router.push('/customer');
-                  } catch (err: any) {
-                    setError(err?.message || 'Google login failed');
-                  }
-                }}
-                onError={() => setError('Google login cancelled')}
-              />
-            </div>
+            {Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) &&
+              process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID !== 'placeholder-google-client-id' && (
+                <div
+                  style={{
+                    marginTop: '1.25rem',
+                    paddingTop: '1.1rem',
+                    borderTop: '1px solid #f1f5f9',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                  }}
+                >
+                  <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                    Or continue quickly with Google
+                  </span>
+                  <GoogleLogin
+                    onSuccess={async (cred) => {
+                      if (!cred.credential) return;
+                      try {
+                        const res = await authService.googleLogin('customer', cred.credential);
+                        setSession({
+                          accessToken: res.data.accessToken,
+                          refreshToken: res.data.refreshToken,
+                          user: res.data.user,
+                        });
+                        router.push('/customer');
+                      } catch (err: any) {
+                        setError(err?.message || 'Google login failed');
+                      }
+                    }}
+                    onError={() => setError('Google login cancelled')}
+                  />
+                </div>
+              )}
           </div>
         </div>
       </div>

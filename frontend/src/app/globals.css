@@ -236,6 +236,27 @@
   }
 }
 
+/* Futuristic Editorial Surfaces & Architectural Grid Overlays */
+.kashi-mesh-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.kashi-mesh-light {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.kashi-glass-dark {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -244,4 +265,125 @@
 ::-webkit-scrollbar-thumb {
   background: rgba(9, 9, 11, 0.22);
   border-radius: 999px;
+}
+
+/* ============================================================================
+   ADMIN WORKSPACE — DARK MODE SURFACE & CONTRAST HARMONY
+============================================================================ */
+.kashi-admin-dark {
+  --kashi-canvas: #0d0d11;
+  --kashi-cream: #18181f;
+  --kashi-surface: #15151b;
+  --kashi-ink: #f4f4f5;
+  --kashi-muted: #a1a1aa;
+  --kashi-border: #272732;
+  background-color: #0d0d11 !important;
+  color: #f4f4f5 !important;
+}
+
+.kashi-admin-dark .kashi-card,
+.kashi-admin-dark .bg-white {
+  background-color: #16161d !important;
+  border-color: #272732 !important;
+  color: #f4f4f5 !important;
+}
+
+.kashi-admin-dark .bg-\[\#F8F5F0\],
+.kashi-admin-dark .bg-\[\#FAF8F5\],
+.kashi-admin-dark .bg-\[\#F8FAFC\],
+.kashi-admin-dark .bg-\[\#F8FAFC\]\/70,
+.kashi-admin-dark .bg-\[\#F8F7F4\],
+.kashi-admin-dark .bg-\[\#F3EFE7\],
+.kashi-admin-dark .bg-\[\#F4F4F5\],
+.kashi-admin-dark .bg-zinc-50,
+.kashi-admin-dark .bg-zinc-100,
+.kashi-admin-dark .bg-slate-50 {
+  background-color: #1d1d26 !important;
+  border-color: #2d2d3a !important;
+}
+
+.kashi-admin-dark .text-\[\#09090B\],
+.kashi-admin-dark .text-\[\#1F2937\],
+.kashi-admin-dark .text-\[\#18181B\],
+.kashi-admin-dark .text-zinc-900,
+.kashi-admin-dark .text-zinc-800,
+.kashi-admin-dark .text-zinc-700,
+.kashi-admin-dark .text-slate-900 {
+  color: #f4f4f5 !important;
+}
+
+.kashi-admin-dark .text-zinc-600,
+.kashi-admin-dark .text-zinc-500,
+.kashi-admin-dark .text-zinc-400,
+.kashi-admin-dark .text-\[\#6B7280\],
+.kashi-admin-dark .text-\[\#52525B\] {
+  color: #a1a1aa !important;
+}
+
+.kashi-admin-dark .text-emerald-700,
+.kashi-admin-dark .text-emerald-800 {
+  color: #34d399 !important;
+}
+
+.kashi-admin-dark .text-rose-600,
+.kashi-admin-dark .text-rose-700 {
+  color: #fb7185 !important;
+}
+
+.kashi-admin-dark .text-indigo-700,
+.kashi-admin-dark .text-indigo-800 {
+  color: #818cf8 !important;
+}
+
+.kashi-admin-dark .bg-emerald-100,
+.kashi-admin-dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.32) !important;
+}
+
+.kashi-admin-dark .bg-amber-100,
+.kashi-admin-dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  color: #fcd34d !important;
+  border-color: rgba(245, 158, 11, 0.32) !important;
+}
+
+.kashi-admin-dark .border-\[\#E6E0D5\],
+.kashi-admin-dark .border-\[\#E5E7EB\],
+.kashi-admin-dark .border-\[\#D4CFC5\],
+.kashi-admin-dark .border-zinc-300,
+.kashi-admin-dark .border-zinc-200,
+.kashi-admin-dark .border-zinc-100 {
+  border-color: #2c2c38 !important;
+}
+
+.kashi-admin-dark input:not([type="checkbox"]):not([type="radio"]),
+.kashi-admin-dark select,
+.kashi-admin-dark textarea {
+  background-color: #111117 !important;
+  border-color: #3a3a48 !important;
+  color: #f4f4f5 !important;
+}
+
+.kashi-admin-dark input::placeholder,
+.kashi-admin-dark textarea::placeholder {
+  color: #71717a !important;
+}
+
+.kashi-admin-dark table thead tr,
+.kashi-admin-dark table th {
+  background-color: #1b1b24 !important;
+  color: #a1a1aa !important;
+}
+
+.kashi-admin-dark table tbody tr:hover {
+  background-color: #20202b !important;
+}
+
+.kashi-admin-dark .bg-\[\#09090B\].text-white,
+.kashi-admin-dark button.bg-\[\#09090B\] {
+  background-color: #3f3f4e !important;
+  color: #ffffff !important;
+  border: 1px solid #525266 !important;
 }

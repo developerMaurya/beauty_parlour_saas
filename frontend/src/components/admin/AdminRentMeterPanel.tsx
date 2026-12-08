@@ -57,9 +57,12 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
     floorId: '',
     ownerId: '',
     title: '',
+    lengthFt: '40',
+    widthFt: '30',
     totalCarpetSqFt: '1200',
     monthlyRent: '35000',
     securityDeposit: '70000',
+    status: 'AVAILABLE_FOR_LEASE',
     locationSpecs: 'East Facing • Main Road',
     landmark: '',
     contactPerson: '',
@@ -193,12 +196,17 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
 
   async function handleCreateHall(e: React.FormEvent) {
     e.preventDefault();
+    const len = Number(hallForm.lengthFt || 0);
+    const wid = Number(hallForm.widthFt || 0);
     await verticalsService.createRentalHall({
       floorId: hallForm.floorId || floors[0]?.id,
       title: hallForm.title,
-      totalCarpetSqFt: Number(hallForm.totalCarpetSqFt || 0),
+      lengthFt: len,
+      widthFt: wid,
+      totalCarpetSqFt: Number(hallForm.totalCarpetSqFt || (len * wid) || 0),
       monthlyRent: Number(hallForm.monthlyRent || 0),
       securityDeposit: Number(hallForm.securityDeposit || 0),
+      status: hallForm.status,
       locationSpecs: hallForm.locationSpecs,
       landmark: hallForm.landmark,
       contactPerson: hallForm.contactPerson,
@@ -209,9 +217,12 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
     setHallForm({
       ...hallForm,
       title: '',
+      lengthFt: '40',
+      widthFt: '30',
       totalCarpetSqFt: '1200',
       monthlyRent: '35000',
       securityDeposit: '70000',
+      status: 'AVAILABLE_FOR_LEASE',
     });
     setMsg('Office / Commercial Unit published on selected Floor!');
     onRefresh();
@@ -459,14 +470,20 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
                 </select>
                 <input required placeholder="Office / Suite Name * (e.g. Suite 201)" value={hallForm.title} onChange={(e) => setHallForm({ ...hallForm, title: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               </div>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <input type="number" placeholder="Area SqFt" value={hallForm.totalCarpetSqFt} onChange={(e) => setHallForm({ ...hallForm, totalCarpetSqFt: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <div className="grid gap-2 sm:grid-cols-6">
+                <input type="number" placeholder="Length Ft" value={hallForm.lengthFt} onChange={(e) => setHallForm({ ...hallForm, lengthFt: e.target.value, totalCarpetSqFt: String(Number(e.target.value || 0) * Number(hallForm.widthFt || 0) || hallForm.totalCarpetSqFt) })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                <input type="number" placeholder="Width Ft" value={hallForm.widthFt} onChange={(e) => setHallForm({ ...hallForm, widthFt: e.target.value, totalCarpetSqFt: String(Number(hallForm.lengthFt || 0) * Number(e.target.value || 0) || hallForm.totalCarpetSqFt) })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                <input type="number" placeholder="Carpet SqFt" value={hallForm.totalCarpetSqFt} onChange={(e) => setHallForm({ ...hallForm, totalCarpetSqFt: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
                 <input required type="number" placeholder="Monthly Rent ₹ *" value={hallForm.monthlyRent} onChange={(e) => setHallForm({ ...hallForm, monthlyRent: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
                 <input type="number" placeholder="Security Deposit ₹" value={hallForm.securityDeposit} onChange={(e) => setHallForm({ ...hallForm, securityDeposit: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                <select value={hallForm.status} onChange={(e) => setHallForm({ ...hallForm, status: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold">
+                  <option value="AVAILABLE_FOR_LEASE">AVAILABLE</option>
+                  <option value="OCCUPIED">OCCUPIED</option>
+                </select>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <input required placeholder="Road ka Disha & Address (e.g. North-East Facing, Main 60ft Road)" value={hallForm.locationSpecs} onChange={(e) => setHallForm({ ...hallForm, locationSpecs: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-                <input required placeholder="Nearby Landmark (e.g. Near Harhua Chauraha)" value={hallForm.landmark} onChange={(e) => setHallForm({ ...hallForm, landmark: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                <input required placeholder="Nearby Landmark (e.g. Near Nai Bazzar, Sarnath)" value={hallForm.landmark} onChange={(e) => setHallForm({ ...hallForm, landmark: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 <input placeholder="House Owner Name" value={hallForm.contactPerson} onChange={(e) => setHallForm({ ...hallForm, contactPerson: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
@@ -501,9 +518,9 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
                     {h.landmark && <div className="text-zinc-600 flex items-center gap-1"><MapPin size={11} /> Landmark: {h.landmark}</div>}
                     {h.contactPerson && <div className="text-zinc-700 font-semibold">Owner: {h.contactPerson} ({h.contactPhone})</div>}
                     <div className="mono-num font-black text-[#09090B] pt-1">
-                      ₹{Number(h.monthlyRent || 0).toLocaleString('en-IN')}/mo • {h.totalCarpetSqFt} SqFt
+                      ₹{Number(h.monthlyRent || 0).toLocaleString('en-IN')}/mo • {h.lengthFt && h.widthFt ? `${h.lengthFt}×${h.widthFt} Ft (${h.totalCarpetSqFt} SqFt)` : `${h.totalCarpetSqFt} SqFt`}
                     </div>
-                    <div className="pt-2 flex gap-2">
+                    <div className="pt-2 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -523,6 +540,18 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
                         className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
                       >
                         Give on Rent →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const nextStatus = h.status === 'AVAILABLE_FOR_LEASE' ? 'OCCUPIED' : 'AVAILABLE_FOR_LEASE';
+                          await verticalsService.updateRentalHall(h.id, { status: nextStatus });
+                          setMsg(`Suite marked ${nextStatus === 'AVAILABLE_FOR_LEASE' ? 'AVAILABLE' : 'OCCUPIED'}`);
+                          onRefresh();
+                        }}
+                        className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        {h.status === 'AVAILABLE_FOR_LEASE' ? 'Mark Occupied' : 'Mark Available'}
                       </button>
                       <button type="button" onClick={async () => { await verticalsService.deleteRentalHall(h.id); onRefresh(); }} className="ml-auto border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={13} /></button>
                     </div>

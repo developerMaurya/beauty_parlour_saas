@@ -78,7 +78,17 @@ async function main() {
   // 3. Default Primary Tenant: Golden Beauty Parlour & Kashi Service Ecosystem
   const tenant = await prisma.tenant.upsert({
     where: { slug: 'blossom-salon' },
-    update: { status: 'active' },
+    update: {
+      status: 'active',
+      phone: '+91 76519 72973',
+      address: {
+        street: 'Nai Bazzar, Sarnath',
+        city: 'Varanasi',
+        state: 'Uttar Pradesh',
+        country: 'India',
+        pincode: '221007',
+      },
+    },
     create: {
       name: 'Kashi Service Ecosystem — Golden Beauty Parlour',
       slug: 'blossom-salon',
@@ -86,14 +96,14 @@ async function main() {
       businessType: 'multi_vertical',
       theme: 'rose_gold_glamour',
       ownerName: 'Rambabu Maurya',
-      email: 'admin@kashiservice.in',
-      phone: '+91 9876543210',
+      email: 'info@kashiservice.in',
+      phone: '+91 76519 72973',
       address: {
-        street: 'Lanka Chauraha, Main Flagship Complex',
+        street: 'Nai Bazzar, Sarnath',
         city: 'Varanasi',
         state: 'Uttar Pradesh',
         country: 'India',
-        pincode: '221005',
+        pincode: '221007',
       },
       status: 'active',
       paymentStatus: 'paid',
@@ -119,11 +129,11 @@ async function main() {
       prisma.branch.create({
         data: {
           tenantId: tenant.id,
-          name: 'Main Flagship Sanctuary - Bandra West',
+          name: 'Kashi Service Head Office — Nai Bazzar, Sarnath',
           code: 'BR-MAIN',
-          phone: '+91 9876543210',
-          email: 'bandra@goldenbeauty.in',
-          address: { city: 'Mumbai', line1: 'Linking Road, Bandra West' },
+          phone: '+91 76519 72973',
+          email: 'info@kashiservice.in',
+          address: { city: 'Varanasi', line1: 'Nai Bazzar, Sarnath, Varanasi - 221007' },
           isDefault: true,
           isMain: true,
           openingTime: '09:00',
@@ -922,29 +932,49 @@ async function main() {
     customers.push(cust);
   }
 
-  // 10. Beauty Parlour Service Categories, Services, Packages, Offers, Coupons
+  // 10. Beauty Parlour Service Categories, Sub-Services, Packages, Offers, Coupons
   const catBridal = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'bridal-makeup' } },
-    update: {},
-    create: { tenantId: tenant.id, name: 'Bridal & Luxury Makeup', slug: 'bridal-makeup', icon: 'Crown', sortOrder: 1 },
+    update: { name: 'Makeup Studio', sortOrder: 1 },
+    create: { tenantId: tenant.id, name: 'Makeup Studio', slug: 'bridal-makeup', icon: 'Crown', sortOrder: 1 },
   });
   const catHair = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'hair-studio' } },
-    update: {},
-    create: { tenantId: tenant.id, name: 'Hair Cut, Keratin & Colour', slug: 'hair-studio', icon: 'Scissors', sortOrder: 2 },
+    update: { name: 'Hair Cutting & Styling', sortOrder: 2 },
+    create: { tenantId: tenant.id, name: 'Hair Cutting & Styling', slug: 'hair-studio', icon: 'Scissors', sortOrder: 2 },
   });
   const catSkin = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'skin-facial' } },
-    update: {},
-    create: { tenantId: tenant.id, name: 'HydraFacial & Skin Rituals', slug: 'skin-facial', icon: 'Sparkles', sortOrder: 3 },
+    update: { name: 'Skin, Massage & Pedicure', sortOrder: 3 },
+    create: { tenantId: tenant.id, name: 'Skin, Massage & Pedicure', slug: 'skin-facial', icon: 'Sparkles', sortOrder: 3 },
+  });
+  const catNailsLens = await prisma.serviceCategory.upsert({
+    where: { tenantId_slug: { tenantId: tenant.id, slug: 'nails-lens-piercing' } },
+    update: { name: 'Nails, Lens Setting & Ear Piercing', sortOrder: 4 },
+    create: { tenantId: tenant.id, name: 'Nails, Lens Setting & Ear Piercing', slug: 'nails-lens-piercing', icon: 'Sparkles', sortOrder: 4 },
   });
 
   const serviceSeeds = [
-    { code: 'SRV-HD-BRIDAL', name: 'Royal HD Bridal Signature Makeup', categoryId: catBridal.id, price: 18500, discountPrice: 15999, durationMinutes: 180, homeServiceAllowed: true },
-    { code: 'SRV-AIRBRUSH', name: 'Temptu Airbrush Luxury Bridal', categoryId: catBridal.id, price: 24000, discountPrice: 21500, durationMinutes: 210, homeServiceAllowed: true },
-    { code: 'SRV-KERATIN', name: 'Brazilian Keratin Smooth Infusion', categoryId: catHair.id, price: 6500, discountPrice: 5499, durationMinutes: 120, homeServiceAllowed: false },
-    { code: 'SRV-BALAYAGE', name: 'Parisian Balayage & Global Glow', categoryId: catHair.id, price: 5800, discountPrice: 4999, durationMinutes: 110, homeServiceAllowed: false },
-    { code: 'SRV-HYDRA', name: '24K Gold HydraFacial Glow Therapy', categoryId: catSkin.id, price: 4200, discountPrice: 3499, durationMinutes: 60, homeServiceAllowed: true },
+    // Makeup Studio sub-services
+    { code: 'SRV-HD-BRIDAL', name: 'Royal HD Bridal Signature Makeup', categoryId: catBridal.id, price: 18500, discountPrice: 15999, durationMinutes: 180, homeServiceAllowed: true, description: 'Full HD waterproof bridal base, saree/lehenga draping, hair styling & floral dupatta setting.' },
+    { code: 'SRV-AIRBRUSH', name: 'Temptu Airbrush Luxury Bridal', categoryId: catBridal.id, price: 24000, discountPrice: 21500, durationMinutes: 210, homeServiceAllowed: true, description: 'Long-wear 24hr silicone airbrush finish crafted by senior bridal directors.' },
+    { code: 'SRV-PARTY-MKP', name: 'Party Makeup & Hair Styling', categoryId: catBridal.id, price: 4200, discountPrice: 3499, durationMinutes: 90, homeServiceAllowed: true, description: 'Dewy glam party makeup, eye lashes & designer bun or soft curls.' },
+    { code: 'SRV-ENGAGE-MKP', name: 'Engagement & Reception Glam Makeup', categoryId: catBridal.id, price: 8500, discountPrice: 7499, durationMinutes: 120, homeServiceAllowed: true, description: 'Soft pastel or smokey eye ring-ceremony makeover with jewellery & hair setting.' },
+    // Hair Cutting & Styling sub-services
+    { code: 'SRV-HAIR-UCUT', name: 'Classic U-Cut Haircut & Blowdry', categoryId: catHair.id, price: 650, discountPrice: 499, durationMinutes: 40, homeServiceAllowed: false, description: 'Precision U-shape trim with nourishing wash & volume blowdry finish.' },
+    { code: 'SRV-HAIR-VCUT', name: 'Layered V-Cut & Feather Styling', categoryId: catHair.id, price: 850, discountPrice: 699, durationMinutes: 45, homeServiceAllowed: false, description: 'Sharp V-cut contour with bouncy front feather framing.' },
+    { code: 'SRV-HAIR-LAYER', name: 'Multi-Layer & Step Haircut', categoryId: catHair.id, price: 950, discountPrice: 799, durationMinutes: 50, homeServiceAllowed: false, description: 'Volume-boosting step & multi-layer styling tailored to face structure.' },
+    { code: 'SRV-KERATIN', name: 'Brazilian Keratin Smooth Infusion', categoryId: catHair.id, price: 6500, discountPrice: 5499, durationMinutes: 120, homeServiceAllowed: false, description: 'Formaldehyde-free frizz control & mirror-shine smoothing therapy.' },
+    { code: 'SRV-BALAYAGE', name: 'Parisian Balayage & Global Glow', categoryId: catHair.id, price: 5800, discountPrice: 4999, durationMinutes: 110, homeServiceAllowed: false, description: 'Seamless ammonia-free highlights and root-to-tip gloss colouring.' },
+    // Skin, Massage & Pedicure sub-services
+    { code: 'SRV-HYDRA', name: '24K Gold HydraFacial Glow Therapy', categoryId: catSkin.id, price: 4200, discountPrice: 3499, durationMinutes: 60, homeServiceAllowed: true, description: 'Deep vacuum pore detox, hyaluronic serum infusion & radiant bridal glow.' },
+    { code: 'SRV-MASSAGE', name: 'Full Body Aroma & De-Stress Massage', categoryId: catSkin.id, price: 2400, discountPrice: 1999, durationMinutes: 60, homeServiceAllowed: true, description: 'Relaxing essential-oil body massage & tension-release scalp therapy.' },
+    { code: 'SRV-PEDICURE', name: 'Rose Crystal Spa Pedicure & Heel Care', categoryId: catSkin.id, price: 1400, discountPrice: 1199, durationMinutes: 50, homeServiceAllowed: false, description: 'Exfoliating rose-salt soak, callus smoothing, paraffin mask & gel polish.' },
+    { code: 'SRV-MANICURE', name: 'Luxury French Manicure & De-Tan', categoryId: catSkin.id, price: 1100, discountPrice: 899, durationMinutes: 45, homeServiceAllowed: false, description: 'Cuticle grooming, brightening hand pack & glossy French nail finish.' },
+    // Nails, Lens Setting & Ear Piercing sub-services
+    { code: 'SRV-NAIL-EXT', name: 'Gel & Acrylic Bridal Nail Extension', categoryId: catNailsLens.id, price: 2200, discountPrice: 1799, durationMinutes: 75, homeServiceAllowed: false, description: 'Custom-length soft-gel extensions with chrome, glitter or French nail art.' },
+    { code: 'SRV-LENS-SET', name: 'Contact Lens Setting & 3D Eye Lashes', categoryId: catNailsLens.id, price: 899, discountPrice: 699, durationMinutes: 30, homeServiceAllowed: true, description: 'Gentle eye contact lens placement, tear-safe liner & faux mink lash application.' },
+    { code: 'SRV-EAR-PIERCE', name: 'Sterile Painless Gun Ear Piercing', categoryId: catNailsLens.id, price: 499, discountPrice: 399, durationMinutes: 20, homeServiceAllowed: false, description: 'Single-use sterile surgical stud gun piercing with soothing aftercare lotion.' },
   ];
 
   const createdServices: any[] = [];
@@ -959,11 +989,12 @@ async function main() {
             categoryId: s.categoryId,
             code: s.code,
             name: s.name,
+            description: s.description,
             price: s.price,
             discountPrice: s.discountPrice,
             durationMinutes: s.durationMinutes,
             homeServiceAllowed: s.homeServiceAllowed,
-            features: ['Imported Luxury Products', 'Senior Artist Supervision', 'Free Trial Touch-Up'],
+            features: ['Imported Luxury Products', 'Senior Artist Supervision', 'Hygienic Single-Use Kit'],
           },
         }),
     );
@@ -1174,6 +1205,47 @@ async function main() {
           create: [{ serviceId: stageService.id }, { serviceId: mandapService.id }, { serviceId: djService.id }],
         },
       },
+    });
+
+    await prisma.eventCatalogItem.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          itemType: 'EVENT',
+          name: 'Royal Bridal Entry — Floral Phoolon Ki Chadar & Cold Pyro',
+          category: 'BRIDAL_ENTRY',
+          categoryName: 'Bridal Entry',
+          description: '15ft floral welcome arch, 8 sparkling cold pyros, low-fog carpet & coordinated bridesmaids entry.',
+          features: ['Cold Pyro SFX', 'Low Dry-Ice Fog', 'Fresh Flower Chadar'],
+          rate: 28000,
+          discount: 4000,
+          finalPrice: 24000,
+        },
+        {
+          tenantId: tenant.id,
+          itemType: 'EVENT',
+          name: 'Maharaja Groom Entry — Royal Ghodi, Dhol & Aatishbaazi',
+          category: 'GROOM_ENTRY',
+          categoryName: 'Groom Entry',
+          description: 'LED umbrella processional lights, Nashik dhol troupe, vintage buggy & aerial cold sparklers.',
+          features: ['LED Chattri Team', 'Cold Sparkler Gate', 'Brass Band / Dhol'],
+          rate: 32000,
+          discount: 4000,
+          finalPrice: 28000,
+        },
+        {
+          tenantId: tenant.id,
+          itemType: 'EVENT',
+          name: '360° Mirror Runway & Infinity Light Entry',
+          category: 'MIRROR_ENTRY',
+          categoryName: 'Mirror Entry & SFX',
+          description: 'Acrylic reflective mirror walkway lined with warm bulb tunnels and synchronized CO2 jets.',
+          features: ['Mirror Walkway Ramp', 'CO2 Paper Blasters', 'Golden Backdrop'],
+          rate: 42000,
+          discount: 5000,
+          finalPrice: 37000,
+        },
+      ],
     });
 
     await prisma.eventProduction.create({
@@ -1582,16 +1654,21 @@ async function main() {
   // 17. Website CMS & Tenant Settings
   await prisma.websiteConfig.upsert({
     where: { tenantId: tenant.id },
-    update: {},
+    update: {
+      contactPhone: '+91 76519 72973',
+      whatsappPhone: '+91 76519 72973',
+      contactEmail: 'info@kashiservice.in',
+      address: 'Nai Bazzar, Sarnath, Varanasi, Uttar Pradesh — 221007',
+    },
     create: {
       tenantId: tenant.id,
       businessName: 'Golden Beauty Parlour & Kashi Service Ecosystem',
-      tagline: 'Luxury Bridal Studio • Accredited Beauty Academy • Multi-Vertical Enterprise Hub',
+      tagline: 'Luxury Bridal Studio • Accredited Beauty Academy • 9-Vertical Kashi Service Hub',
       primaryColor: '#e11d48',
-      contactPhone: '+91 9876543210',
-      whatsappPhone: '+91 9876543210',
-      contactEmail: 'hello@kashiservice.in',
-      address: 'Lanka Chauraha, Varanasi & Bandra West Flagship, Mumbai',
+      contactPhone: '+91 76519 72973',
+      whatsappPhone: '+91 76519 72973',
+      contactEmail: 'info@kashiservice.in',
+      address: 'Nai Bazzar, Sarnath, Varanasi, Uttar Pradesh — 221007',
       metaTitle: 'Kashi Service Ecosystem | Golden Beauty Parlour, Events, Plotting, Rent & RB Software',
       metaDescription: 'Book bridal makeovers, certified courses, wedding stages, RERA plots, commercial floors & custom Next.js/NestJS software.',
       heroHeading: 'Where Royal Bridal Craftsmanship Meets Enterprise Innovation',
@@ -2269,6 +2346,310 @@ async function main() {
         { tenantId: tenant.id, vertical: 'VIDEOGRAPHY', title: 'Wedding Album Binding & Cloud Storage', category: 'editing', amount: 7500, paidTo: 'Canvera Print Hub' },
         { tenantId: tenant.id, vertical: 'CAR_BOOKING', title: 'Wedding Car Floral Garland & Diesel', category: 'fleet', amount: 3400, paidTo: 'Lanka Florist' },
       ],
+    });
+  }
+
+  // Ensure extra Event Entry catalog items exist even on existing DBs
+  for (const extraEvt of [
+    {
+      name: 'Royal Bridal Entry — Floral Phoolon Ki Chadar & Cold Pyro',
+      category: 'BRIDAL_ENTRY',
+      categoryName: 'Bridal Entry',
+      description: '15ft floral welcome arch, 8 sparkling cold pyros, low-fog carpet & coordinated bridesmaids entry.',
+      features: ['Cold Pyro SFX', 'Low Dry-Ice Fog', 'Fresh Flower Chadar'],
+      rate: 28000,
+      discount: 4000,
+      finalPrice: 24000,
+    },
+    {
+      name: 'Maharaja Groom Entry — Royal Ghodi, Dhol & Aatishbaazi',
+      category: 'GROOM_ENTRY',
+      categoryName: 'Groom Entry',
+      description: 'LED umbrella processional lights, Nashik dhol troupe & aerial cold sparklers.',
+      features: ['LED Chattri Team', 'Cold Sparkler Gate', 'Brass Band / Dhol'],
+      rate: 32000,
+      discount: 4000,
+      finalPrice: 28000,
+    },
+    {
+      name: '360° Mirror Runway & Infinity Light Entry',
+      category: 'MIRROR_ENTRY',
+      categoryName: 'Mirror Entry & SFX',
+      description: 'Acrylic reflective mirror walkway lined with warm bulb tunnels and synchronized CO2 jets.',
+      features: ['Mirror Walkway Ramp', 'CO2 Paper Blasters', 'Golden Backdrop'],
+      rate: 42000,
+      discount: 5000,
+      finalPrice: 37000,
+    },
+  ]) {
+    await ensureFirst(
+      () => prisma.eventCatalogItem.findFirst({ where: { tenantId: tenant.id, name: extraEvt.name } }),
+      () => prisma.eventCatalogItem.create({ data: { tenantId: tenant.id, itemType: 'EVENT', ...extraEvt } }),
+    );
+  }
+
+  // Ensure Showcase Partner Company exists inside WebsiteConfig.extra.otherCompanies
+  const webCfg = await prisma.websiteConfig.findUnique({ where: { tenantId: tenant.id } });
+  const curExtra = (webCfg?.extra as Record<string, any>) || {};
+  const existingPartners: any[] = Array.isArray(curExtra.otherCompanies) ? curExtra.otherCompanies : [];
+  if (existingPartners.length === 0) {
+    await prisma.websiteConfig.upsert({
+      where: { tenantId: tenant.id },
+      update: {
+        extra: {
+          ...curExtra,
+          otherCompanies: [
+            {
+              id: `cmp-${Date.now()}`,
+              companyName: 'Kashi Smart Home & Interiors',
+              slug: 'kashi-smart-interiors',
+              category: 'Interior & Smart Home Automation',
+              description: 'Modular kitchens, false ceilings, architectural lighting & smart digital locks in Varanasi.',
+              tagline: 'Modern Luxury Interiors • Transparent Turnkey Estimates',
+              contactPhone: '+91 76519 72973',
+              whatsappNumber: '+91 76519 72973',
+              contactEmail: 'info@kashiservice.in',
+              address: 'Nai Bazzar, Sarnath, Varanasi',
+              roadAndVillage: 'Nai Bazzar Main Road, Sarnath',
+              permanentLocation: 'Varanasi, Uttar Pradesh',
+              pincode: '221007',
+              state: 'Uttar Pradesh',
+              photos: ['/images/verticals/commercial-rent.jpg'],
+              servicesOffered: [
+                { id: 'int-1', name: 'Modular Kitchen & Wardrobe Turnkey', price: '145000', description: 'Soft-close Hettich hardware & marine ply.' },
+                { id: 'int-2', name: 'POP False Ceiling & Warm Cove Lighting', price: '28000', description: 'Complete hall ceiling & Philips LED setup.' },
+              ],
+              showInDefaultServices: false,
+              showOnHome: true,
+              status: 'ACTIVE',
+            },
+          ],
+        },
+      },
+      create: {
+        tenantId: tenant.id,
+        businessName: 'Kashi Service',
+        extra: {
+          otherCompanies: [
+            {
+              id: `cmp-${Date.now()}`,
+              companyName: 'Kashi Smart Home & Interiors',
+              slug: 'kashi-smart-interiors',
+              category: 'Interior & Smart Home Automation',
+              description: 'Modular kitchens, false ceilings, architectural lighting & smart digital locks in Varanasi.',
+              tagline: 'Modern Luxury Interiors • Transparent Turnkey Estimates',
+              contactPhone: '+91 76519 72973',
+              whatsappNumber: '+91 76519 72973',
+              contactEmail: 'info@kashiservice.in',
+              address: 'Nai Bazzar, Sarnath, Varanasi',
+              roadAndVillage: 'Nai Bazzar Main Road, Sarnath',
+              permanentLocation: 'Varanasi, Uttar Pradesh',
+              pincode: '221007',
+              state: 'Uttar Pradesh',
+              photos: ['/images/verticals/commercial-rent.jpg'],
+              servicesOffered: [
+                { id: 'int-1', name: 'Modular Kitchen & Wardrobe Turnkey', price: '145000', description: 'Soft-close Hettich hardware & marine ply.' },
+                { id: 'int-2', name: 'POP False Ceiling & Warm Cove Lighting', price: '28000', description: 'Complete hall ceiling & Philips LED setup.' },
+              ],
+              showInDefaultServices: false,
+              showOnHome: true,
+              status: 'ACTIVE',
+            },
+          ],
+        },
+      },
+    });
+  }
+
+  // 21. Enrich Electronics (AC, Cooler, Fridge, TV, Washing, Fans), Software Redirect URLs, Plot Gallery/Videos & Multi-Floor Rent
+  const [eCatAcCooling, eCatFridgeWash, eCatFansPower] = await Promise.all([
+    prisma.electronicsCategory.upsert({
+      where: { tenantId_slug: { tenantId: tenant.id, slug: 'ac-cooling' } },
+      update: {},
+      create: { tenantId: tenant.id, name: 'Split AC & Desert Coolers', slug: 'ac-cooling', verticalTag: 'APPLIANCE', description: 'Inverter Split ACs, Window ACs & Heavy-Duty Desert Air Coolers.' },
+    }),
+    prisma.electronicsCategory.upsert({
+      where: { tenantId_slug: { tenantId: tenant.id, slug: 'fridge-tv-washing' } },
+      update: {},
+      create: { tenantId: tenant.id, name: 'Fridge, LED TV & Washing Machines', slug: 'fridge-tv-washing', verticalTag: 'APPLIANCE', description: 'Frost-Free Refrigerators, 4K Smart TVs & Semi/Front-Load Washers.' },
+    }),
+    prisma.electronicsCategory.upsert({
+      where: { tenantId_slug: { tenantId: tenant.id, slug: 'fans-stabilizer-wiring' } },
+      update: {},
+      create: { tenantId: tenant.id, name: 'BLDC Fans, Stabilizers & Electricals', slug: 'fans-stabilizer-wiring', verticalTag: 'ELECTRICAL', description: 'Energy-saving BLDC ceiling fans, digital AC stabilizers & modular switches.' },
+    }),
+  ]);
+
+  const extraAppliances = [
+    {
+      sku: 'ELC-SYM-COOL-04',
+      categoryId: eCatAcCooling.id,
+      categoryName: eCatAcCooling.name,
+      name: 'Symphony Sumo 75XL Heavy-Duty Desert Air Cooler (75L)',
+      brand: 'Symphony',
+      modelNo: 'SUMO-75XL',
+      gstRate: 18,
+      purchasePrice: 9800,
+      mrpPrice: 14990,
+      shopPrice: 11800,
+      onlinePrice: 12200,
+      stockQty: 14,
+      warrantyMonths: 12,
+      specs: { tankCapacity: '75 Litres', coolingArea: '450 Sq.Ft', pads: 'Aspen 3-Side Honeycomb' },
+    },
+    {
+      sku: 'ELC-LG-FRG-05',
+      categoryId: eCatFridgeWash.id,
+      categoryName: eCatFridgeWash.name,
+      name: 'LG 260L 3-Star Smart Inverter Frost-Free Double Door Fridge',
+      brand: 'LG',
+      modelNo: 'GL-S292RDSX',
+      gstRate: 18,
+      purchasePrice: 22400,
+      mrpPrice: 31990,
+      shopPrice: 25900,
+      onlinePrice: 26490,
+      stockQty: 8,
+      warrantyMonths: 120,
+      specs: { capacity: '260 Litres', compressor: 'Smart Inverter', door: 'Double Door' },
+    },
+    {
+      sku: 'ELC-SAM-TV-06',
+      categoryId: eCatFridgeWash.id,
+      categoryName: eCatFridgeWash.name,
+      name: 'Samsung 43" Crystal 4K UHD Smart LED Television',
+      brand: 'Samsung',
+      modelNo: 'UA43DUE70BKLXL',
+      gstRate: 18,
+      purchasePrice: 25500,
+      mrpPrice: 41900,
+      shopPrice: 30900,
+      onlinePrice: 31500,
+      stockQty: 11,
+      warrantyMonths: 24,
+      specs: { display: '43-Inch 4K UHD', smartOs: 'Tizen Smart TV', audio: '20W Dolby Digital' },
+    },
+    {
+      sku: 'ELC-LG-WM-07',
+      categoryId: eCatFridgeWash.id,
+      categoryName: eCatFridgeWash.name,
+      name: 'LG 7 Kg 5-Star AI Direct Drive Fully Automatic Washing Machine',
+      brand: 'LG',
+      modelNo: 'FHM1207SDM',
+      gstRate: 18,
+      purchasePrice: 23800,
+      mrpPrice: 35490,
+      shopPrice: 28500,
+      onlinePrice: 29200,
+      stockQty: 6,
+      warrantyMonths: 24,
+      specs: { loadType: 'Front Load 7 Kg', spinRpm: '1200 RPM', heater: 'Built-in Steam Wash' },
+    },
+    {
+      sku: 'ELC-CRO-FAN-08',
+      categoryId: eCatFansPower.id,
+      categoryName: eCatFansPower.name,
+      name: 'Crompton Energion HS 1200mm BLDC Remote Ceiling Fan (Pack of 2)',
+      brand: 'Crompton',
+      modelNo: 'ENERGION-HS-2P',
+      gstRate: 18,
+      purchasePrice: 4800,
+      mrpPrice: 7600,
+      shopPrice: 5900,
+      onlinePrice: 6150,
+      stockQty: 26,
+      warrantyMonths: 60,
+      specs: { powerConsumption: '28W BLDC Motor', sweep: '1200mm', control: 'RF Point Anywhere Remote' },
+    },
+    {
+      sku: 'ELC-VGD-STB-09',
+      categoryId: eCatFansPower.id,
+      categoryName: eCatFansPower.name,
+      name: 'V-Guard Digi 200 Smart Digital Voltage Stabilizer (Upto 2 Ton AC)',
+      brand: 'V-Guard',
+      modelNo: 'DIGI-200',
+      gstRate: 18,
+      purchasePrice: 3400,
+      mrpPrice: 5190,
+      shopPrice: 4100,
+      onlinePrice: 4290,
+      stockQty: 20,
+      warrantyMonths: 36,
+      specs: { workingRange: '140V - 300V', capacity: 'For 1.5/2.0 Ton Inverter AC', display: 'Digital LED' },
+    },
+  ];
+
+  for (const ap of extraAppliances) {
+    const existingProd = await prisma.electronicsProduct.findFirst({ where: { tenantId: tenant.id, sku: ap.sku } });
+    if (!existingProd) {
+      await prisma.electronicsProduct.create({
+        data: { tenantId: tenant.id, status: 'ACTIVE', warehouseQty: 8, deliveryCharge: 250, installationCharge: 500, ...ap },
+      });
+    }
+  }
+
+  // Enrich Software Projects with real redirect URLs so clicking navigates externally cleanly
+  const swProjs = await prisma.softwareProject.findMany({ where: { tenantId: tenant.id } });
+  for (const sp of swProjs) {
+    if (!sp.redirectUrl) {
+      const targetUrl = sp.name.toLowerCase().includes('medcare')
+        ? 'https://kashiservice.in/software'
+        : 'https://kashiservice.in/golden-beauty';
+      await prisma.softwareProject.update({ where: { id: sp.id }, data: { redirectUrl: targetUrl } });
+    }
+  }
+
+  // Enrich Plots with Gallery Photos + Walkthrough Video & Map Pin metadata
+  const existingPlots = await prisma.plot.findMany({ where: { tenantId: tenant.id } });
+  for (const pl of existingPlots) {
+    const needsEnrich = !pl.images?.length || !pl.familyZone;
+    if (needsEnrich) {
+      await prisma.plot.update({
+        where: { id: pl.id },
+        data: {
+          frontFt: pl.frontFt || 34,
+          depthFt: pl.depthFt || 40,
+          landmark: pl.landmark || '500m from Ring Road Phase 2 & Sarnath Highway',
+          images: pl.images?.length
+            ? pl.images
+            : ['/images/verticals/plotting-colony.jpg', '/images/verticals/construction-site.jpg'],
+          familyZone: pl.familyZone || JSON.stringify({
+            videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+            mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sarnath+Ring+Road+Varanasi',
+            registryStatus: 'Immediate Freehold Registry + Dakhil-Kharij',
+          }),
+        },
+      });
+    }
+  }
+
+  // Ensure a 1st Floor Rental Floor & Available Suite exists for clear floor-by-floor view
+  const floor2 = await prisma.rentalFloor.upsert({
+    where: { tenantId_code: { tenantId: tenant.id, code: 'FLR-F1' } },
+    update: {},
+    create: { tenantId: tenant.id, name: 'First Floor Executive & Coaching Suites', code: 'FLR-F1', totalAreaSqFt: 4600 },
+  });
+  const floor2HallExists = await prisma.commercialHall.findFirst({ where: { tenantId: tenant.id, floorId: floor2.id } });
+  if (!floor2HallExists) {
+    await prisma.commercialHall.create({
+      data: {
+        tenantId: tenant.id,
+        floorId: floor2.id,
+        title: 'Office Suite 102 — Corner Glass Cabin & Reception',
+        floorName: floor2.name,
+        lengthFt: 40,
+        widthFt: 30,
+        heightFt: 12,
+        totalCarpetSqFt: 1200,
+        monthlyRent: 28000,
+        securityDeposit: 56000,
+        locationSpecs: 'East Facing • 40 Ft Main Commercial Road',
+        landmark: 'Near Nai Bazzar Tri-Section, Sarnath',
+        amenities: ['Dedicated Washroom', 'High-Speed Fiber Port', 'Separate Bijli Sub-Meter', '2W/4W Parking'],
+        contactPerson: 'Rambabu Maurya',
+        contactPhone: '+91 76519 72973',
+        status: 'AVAILABLE_FOR_LEASE',
+      },
     });
   }
 

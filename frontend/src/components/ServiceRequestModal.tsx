@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, CheckCircle2, Send, Sparkles } from 'lucide-react';
+import { X, CheckCircle2, Send, Sparkles, ExternalLink, PlayCircle, Image as ImageIcon } from 'lucide-react';
 import { publicService, verticalsService } from '@/services/apiServices';
 
 export interface RequestTarget {
@@ -11,6 +11,20 @@ export interface RequestTarget {
   priceLabel?: string;
   details?: string;
   specs?: string[];
+  metaChips?: Array<{ label: string; value: string }>;
+  gallery?: string[];
+  videoUrl?: string;
+  externalLink?: string;
+  externalLinkLabel?: string;
+}
+
+function getYouTubeEmbed(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  const match =
+    trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/) ||
+    trimmed.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/);
+  return match?.[1] ? `https://www.youtube.com/embed/${match[1]}` : null;
 }
 
 export function ServiceRequestModal({
@@ -90,14 +104,99 @@ export function ServiceRequestModal({
           </button>
         </div>
 
-        {(target.priceLabel || target.details || (target.specs && target.specs.length > 0)) && (
-          <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-2">
+        {(target.priceLabel ||
+          target.details ||
+          (target.metaChips && target.metaChips.length > 0) ||
+          (target.specs && target.specs.length > 0) ||
+          (target.gallery && target.gallery.length > 0) ||
+          target.videoUrl ||
+          target.externalLink) && (
+          <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-3">
             {target.priceLabel && (
-              <p className="text-sm font-extrabold text-[#09090B]">
+              <p className="text-sm font-extrabold text-[#09090B] m-0">
                 Rate / Estimate: <span className="text-[#18181B]">{target.priceLabel}</span>
               </p>
             )}
-            {target.details && <p className="text-xs leading-relaxed text-[#6B7280]">{target.details}</p>}
+
+            {target.metaChips && target.metaChips.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {target.metaChips.map((chip) => (
+                  <div key={chip.label} className="rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-2">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">{chip.label}</span>
+                    <span className="block text-xs font-extrabold text-[#09090B] mt-0.5">{chip.value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {target.details && <p className="text-xs leading-relaxed text-[#6B7280] m-0">{target.details}</p>}
+
+            {target.gallery && target.gallery.length > 0 && (
+              <div>
+                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
+                  <ImageIcon className="h-3.5 w-3.5" /> Photo Gallery ({target.gallery.length})
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {target.gallery.slice(0, 4).map((imgUrl, idx) => (
+                    <a
+                      key={`${imgUrl}-${idx}`}
+                      href={imgUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block overflow-hidden rounded-xl border border-[#E5E7EB] aspect-[16/10]"
+                    >
+                      <img src={imgUrl} alt={`${target.title} view ${idx + 1}`} className="h-full w-full object-cover transition hover:scale-105" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {target.videoUrl && (() => {
+              const embed = getYouTubeEmbed(target.videoUrl);
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
+                      <PlayCircle className="h-3.5 w-3.5 text-rose-600" /> Site / Walkthrough Video
+                    </span>
+                    <a
+                      href={target.videoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#09090B] underline"
+                    >
+                      Watch on YouTube <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                  {embed && (
+                    <div className="overflow-hidden rounded-xl border border-[#E5E7EB] aspect-video bg-black">
+                      <iframe
+                        src={embed}
+                        title={`${target.title} Video`}
+                        className="h-full w-full border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {target.externalLink && (
+              <div>
+                <a
+                  href={target.externalLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#09090B] bg-white px-3.5 py-2 text-xs font-extrabold text-[#09090B] no-underline hover:bg-[#09090B] hover:text-white transition"
+                >
+                  {target.externalLinkLabel || 'Open Live Link / Location Map'} <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
+
             {target.specs && target.specs.length > 0 && (
               <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {target.specs.map((sp) => (

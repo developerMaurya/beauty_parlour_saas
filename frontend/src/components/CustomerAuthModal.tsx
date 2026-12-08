@@ -343,26 +343,29 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
             </button>
           </form>
 
-          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'center' }}>
-            <GoogleLogin
-              onSuccess={async (cred) => {
-                if (!cred.credential) return;
-                try {
-                  const res = await authService.googleLogin('customer', cred.credential);
-                  onAuthenticated({
-                    accessToken: res.data.accessToken,
-                    refreshToken: res.data.refreshToken,
-                    user: res.data.user,
-                  });
-                  onClose();
-                  router.push('/customer');
-                } catch (err: any) {
-                  setError(err?.message || 'Google login failed');
-                }
-              }}
-              onError={() => setError('Google login cancelled')}
-            />
-          </div>
+          {Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) &&
+            process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID !== 'placeholder-google-client-id' && (
+              <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'center' }}>
+                <GoogleLogin
+                  onSuccess={async (cred) => {
+                    if (!cred.credential) return;
+                    try {
+                      const res = await authService.googleLogin('customer', cred.credential);
+                      onAuthenticated({
+                        accessToken: res.data.accessToken,
+                        refreshToken: res.data.refreshToken,
+                        user: res.data.user,
+                      });
+                      onClose();
+                      router.push('/customer');
+                    } catch (err: any) {
+                      setError(err?.message || 'Google login failed');
+                    }
+                  }}
+                  onError={() => setError('Google login cancelled')}
+                />
+              </div>
+            )}
         </div>
       </div>
     </div>

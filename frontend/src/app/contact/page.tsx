@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, MessageCircle } from 'lucide-react';
+import { ALL_SERVICE_VERTICALS, KASHI_HQ } from '@/lib/format';
 import { publicService } from '@/services/apiServices';
 
 export default function ContactPage() {
@@ -52,9 +53,9 @@ export default function ContactPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             {[
-              { icon: Phone, title: 'Direct Hotline & Event Desk', line1: '+91 98765 43210 (Kashi HQ)', line2: '+91 76519 72973 (Jay Gurudev Events)' },
-              { icon: Mail, title: 'Official Email', line1: 'hello@kashiservice.in', line2: 'admin@kashiservice.in' },
-              { icon: MapPin, title: 'Headquarters', line1: 'Lanka Main Highway & Harhua Ring Road', line2: 'Varanasi, Uttar Pradesh — 221005' },
+              { icon: Phone, title: 'Direct Hotline & WhatsApp Desk', line1: `${KASHI_HQ.phoneDisplay} (Head Office)`, line2: 'Call or WhatsApp for all 9 services' },
+              { icon: Mail, title: 'Official Email', line1: KASHI_HQ.email, line2: 'admin@kashiservice.in' },
+              { icon: MapPin, title: 'Single Head Office', line1: 'Nai Bazzar, Sarnath', line2: 'Varanasi, Uttar Pradesh — 221007' },
               { icon: Clock, title: 'Working Hours', line1: 'Monday – Sunday: 09:00 AM – 08:30 PM', line2: '24x7 Online Booking & Live Queue Tracker' },
             ].map((item) => {
               const Icon = item.icon;
@@ -73,7 +74,7 @@ export default function ContactPage() {
             })}
 
             <a
-              href="https://wa.me/919876543210?text=Hello%20Kashi%20Service%2C%20I%20would%20like%20assistance."
+              href={KASHI_HQ.whatsappHref}
               target="_blank"
               rel="noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#18181B] py-3.5 text-xs font-extrabold text-white no-underline shadow-sm transition hover:brightness-105"
@@ -109,7 +110,7 @@ export default function ContactPage() {
                   required
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="+91 98XXXXXXXX"
+                  placeholder="+91 76519 72973"
                   className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 />
               </div>
@@ -130,11 +131,12 @@ export default function ContactPage() {
                   onChange={(e) => setForm({ ...form, serviceType: e.target.value })}
                   className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
                 >
-                  <option value="parlour">Golden Beauty Parlour &amp; Academy</option>
-                  <option value="events">Jay Gurudev Events &amp; Decor</option>
-                  <option value="plotting">Real Estate Plotting</option>
-                  <option value="rent">Office &amp; Commercial Rent</option>
-                  <option value="software">RB Software &amp; Computer Training</option>
+                  {ALL_SERVICE_VERTICALS.map((srv) => (
+                    <option key={srv.value} value={srv.value}>
+                      {srv.label}
+                    </option>
+                  ))}
+                  <option value="other">Other Company / General Inquiry</option>
                 </select>
               </div>
               <div className="sm:col-span-2">

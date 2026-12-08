@@ -46,6 +46,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       setAccessToken(stored.accessToken);
     }
     setReady(true);
+
+    const onExpired = () => {
+      setUser(null);
+      setAccessToken(null);
+    };
+    window.addEventListener('kashi-auth-expired', onExpired);
+    return () => window.removeEventListener('kashi-auth-expired', onExpired);
   }, []);
 
   const setSession = (session: StoredAuthSession) => {

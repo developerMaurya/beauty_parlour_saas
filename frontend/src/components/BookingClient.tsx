@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { CalendarCheck, CheckCircle2, Tag } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
+import { ALL_SERVICE_VERTICALS, formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
 import type { BranchItem, PackageItem, ServiceItem, StaffMember } from '@/types';
 
 interface Props {
@@ -38,12 +39,17 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
     if (val.startsWith('srv:')) {
       const id = val.slice(4);
       const s = services.find((item) => item.id === id);
-      return s ? { kind: 'service' as const, id: s.id, name: s.name, price: Number(s.discountPrice || s.price || 0) } : null;
+      return s ? { kind: 'service' as const, id: s.id, name: s.name, price: parseSafeNumber(s.discountPrice || s.price) } : null;
     }
     if (val.startsWith('pkg:')) {
       const id = val.slice(4);
       const p = packages.find((item) => item.id === id);
-      return p ? { kind: 'package' as const, id: p.id, name: p.name, price: Number(p.discountPrice || p.price || 0) } : null;
+      return p ? { kind: 'package' as const, id: p.id, name: p.name, price: parseSafeNumber(p.discountPrice || p.price) } : null;
+    }
+    if (val.startsWith('vert:')) {
+      const slug = val.slice(5);
+      const v = ALL_SERVICE_VERTICALS.find((item) => item.value === slug);
+      return v ? { kind: 'vertical' as const, id: v.value, name: v.label, price: 0 } : null;
     }
     return null;
   }
@@ -78,6 +84,25 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
     setSubmitting(true);
     setError('');
     try {
+      if (primaryItem.kind === 'vertical') {
+        await publicService.createInquiry({
+          name: customerName,
+          phone: customerPhone,
+          email: customerEmail || undefined,
+          category: primaryItem.id.toUpperCase(),
+          message: `[Direct Booking Request — ${primaryItem.name}] Mode: ${serviceMode} | Preferred Slot: ${date} at ${timeSlot}${notes ? ` | Notes: ${notes}` : ''}`,
+        });
+        setBookingResult({
+          appointmentNumber: `KSH-${Date.now().toString().slice(-6)}`,
+          tokenDisplay: 'PRIORITY DESK',
+          date,
+          scheduledStartTime: timeSlot,
+          totalAmount: 0,
+          serviceLabel: primaryItem.name,
+        });
+        return;
+      }
+
       const items = [primaryItem, ...(addonItem ? [addonItem] : [])];
       const chosenServices = items.filter((i) => i.kind === 'service').map(({ id, name, price }) => ({ id, name, price }));
       const chosenPackages = items.filter((i) => i.kind === 'package').map(({ id, name, price }) => ({ id, name, price }));
@@ -117,7 +142,10 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
           </span>
         </p>
         <p className="mt-4 text-xs text-zinc-600">
-          Date: {bookingResult.date} at {bookingResult.scheduledStartTime} • Total: ₹{Number(bookingResult.totalAmount)}
+          {bookingResult.serviceLabel ? `${bookingResult.serviceLabel} • ` : ''}
+          Date: {bookingResult.date} at {bookingResult.scheduledStartTime}
+          {formatOptionalPrice(bookingResult.totalAmount) ? ` • Total: ${formatOptionalPrice(bookingResult.totalAmount)}` : ''}
+          {` • Desk: ${KASHI_HQ.phoneDisplay}`}
         </p>
         <button
           type="button"
@@ -140,7 +168,7 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
           <CalendarCheck className="h-5 w-5" /> Direct Appointment Booking Form
         </h2>
         <span className="rounded-full bg-[#09090B] px-3.5 py-1 text-xs font-extrabold text-white">
-          Total: ₹{total}
+          {formatOptionalPrice(total) ? `Total: ${formatOptionalPrice(total)}` : 'Custom Quote / Consultation'}
         </span>
       </div>
 
@@ -156,23 +184,39 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
             className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm font-medium text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             {services.length > 0 && (
-              <optgroup label="Salon &amp; Beauty Services">
-                {services.map((srv) => (
-                  <option key={srv.id} value={`srv:${srv.id}`}>
-                    {srv.name} — ₹{Number(srv.discountPrice || srv.price)} ({srv.durationMinutes} min)
-                  </option>
-                ))}
+              <optgroup label="Golden Beauty Parlour &amp; Salon Services">
+                {services.map((srv) => {
+                  const p = formatOptionalPrice(srv.discountPrice, srv.price);
+                  return (
+                    <option key={srv.id} value={`srv:${srv.id}`}>
+                      {srv.name}
+                      {p ? ` — ${p}` : ''}
+                      {srv.durationMinutes ? ` (${srv.durationMinutes} min)` : ''}
+                    </option>
+                  );
+                })}
               </optgroup>
             )}
             {packages.length > 0 && (
               <optgroup label="Bridal &amp; Combo Packages">
-                {packages.map((pkg) => (
-                  <option key={pkg.id} value={`pkg:${pkg.id}`}>
-                    {pkg.name} — ₹{Number(pkg.discountPrice || pkg.price)}
-                  </option>
-                ))}
+                {packages.map((pkg) => {
+                  const p = formatOptionalPrice(pkg.discountPrice, pkg.price);
+                  return (
+                    <option key={pkg.id} value={`pkg:${pkg.id}`}>
+                      {pkg.name}
+                      {p ? ` — ${p}` : ''}
+                    </option>
+                  );
+                })}
               </optgroup>
             )}
+            <optgroup label="All Kashi Service Divisions (Booking &amp; Consultation)">
+              {ALL_SERVICE_VERTICALS.map((vert) => (
+                <option key={vert.value} value={`vert:${vert.value}`}>
+                  {vert.label} — Direct Consultation &amp; Booking
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
 
@@ -186,16 +230,24 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
             className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           >
             <option value="">-- No Additional Service --</option>
-            {services.map((srv) => (
-              <option key={srv.id} value={`srv:${srv.id}`}>
-                {srv.name} — ₹{Number(srv.discountPrice || srv.price)}
-              </option>
-            ))}
-            {packages.map((pkg) => (
-              <option key={pkg.id} value={`pkg:${pkg.id}`}>
-                {pkg.name} — ₹{Number(pkg.discountPrice || pkg.price)}
-              </option>
-            ))}
+            {services.map((srv) => {
+              const p = formatOptionalPrice(srv.discountPrice, srv.price);
+              return (
+                <option key={srv.id} value={`srv:${srv.id}`}>
+                  {srv.name}
+                  {p ? ` — ${p}` : ''}
+                </option>
+              );
+            })}
+            {packages.map((pkg) => {
+              const p = formatOptionalPrice(pkg.discountPrice, pkg.price);
+              return (
+                <option key={pkg.id} value={`pkg:${pkg.id}`}>
+                  {pkg.name}
+                  {p ? ` — ${p}` : ''}
+                </option>
+              );
+            })}
           </select>
         </div>
 
@@ -333,10 +385,12 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
           >
             Apply Code
           </button>
-          <div className="ml-auto text-right">
-            <span className="block text-[10.5px] text-zinc-500">Total Payable</span>
-            <span className="text-lg font-extrabold text-[#09090B]">₹{total}</span>
-          </div>
+          {formatOptionalPrice(total) && (
+            <div className="ml-auto text-right">
+              <span className="block text-[10.5px] text-zinc-500">Total Payable</span>
+              <span className="text-lg font-extrabold text-[#09090B]">{formatOptionalPrice(total)}</span>
+            </div>
+          )}
         </div>
       </div>
 

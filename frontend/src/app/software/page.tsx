@@ -19,6 +19,7 @@ export default async function SoftwarePage() {
       services: string[];
       features: string[];
       price: number;
+      redirectUrl?: string;
       status: string;
     }>;
     services?: Array<{ id: string; name: string; priceRange: string; description: string }>;

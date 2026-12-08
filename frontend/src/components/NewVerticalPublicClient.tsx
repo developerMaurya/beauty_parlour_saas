@@ -21,6 +21,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { verticalsOpsService } from '@/services/apiServices';
+import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
+import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 import { ModernModal } from '@/components/shell/ModernModal';
 
 type VerticalSlug = 'electronics' | 'construction' | 'videography' | 'car-booking';
@@ -46,7 +48,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: 'Precision Climate Control, Power Backup & PM Subsidy Solar',
     subtitle:
       'Transparent online & counter pricing with official GST billing, genuine brand warranties, doorstep technician dispatch, and 3kW–10kW rooftop solar engineering.',
-    heroImage: '/images/hero-kashi-white.jpg',
+    heroImage: '/images/verticals/solar-electronics.jpg',
     heroCaption: 'Inverters • Split ACs • PM Surya Ghar Solar Kits',
     primaryCta: 'Order / Request Quote',
     secondaryCta: 'Book Appliance Repair',
@@ -68,7 +70,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: 'From 2D Vastu Blueprints to Turnkey Supervision',
     subtitle:
       'Compare verified cement, TMT steel & aggregate market rates, compute exact material BOQ quantities before breaking ground, and schedule senior engineer site inspections.',
-    heroImage: '/images/hero-kashi-ghats.jpg',
+    heroImage: '/images/verticals/construction-site.jpg',
     heroCaption: '2D/3D Elevations • BOQ Estimation • Site Supervision',
     primaryCta: 'Book Site Inspection',
     secondaryCta: 'Open BOQ Estimator',
@@ -90,7 +92,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: '4K Wedding Cinema, Candid Portraiture & Heritage Drone Films',
     subtitle:
       'Multi-function coverage across Haldi, Mehndi, Sangeet & Shaadi with Sony Alpha cinema rigs, licensed drone pilots, conflict-free date reservations, and archival Canvera albums.',
-    heroImage: '/images/events/bridal_entry_fireworks.jpg',
+    heroImage: '/images/verticals/videography-cinema.jpg',
     heroCaption: 'Sony A7S III • Mavic 3 Cine Drone • Canvera Albums',
     primaryCta: 'Reserve Shoot Date',
     secondaryCta: 'Check Date Availability',
@@ -112,7 +114,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: 'Chauffeur-Driven Dulha Luxury Cars & Coordinated Baraat Fleets',
     subtitle:
       'Reserve decorated luxury sedans for Dulha-Dulhan entries, multiple air-conditioned SUVs for family convoys, or commercial carriers — with real-time conflict-free date locking.',
-    heroImage: '/images/events/aadiyogi_safe_transport.jpg',
+    heroImage: '/images/verticals/car-fleet.jpg',
     heroCaption: 'Fortuner Legender • Scorpio-N • Decorated Wedding Fleet',
     primaryCta: 'Book Fleet Convoy',
     secondaryCta: 'Check Fleet Date',
@@ -227,32 +229,35 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
   const fieldCls =
     'w-full rounded-xl border border-[#D4CFC5] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#09090B] focus:bg-white focus:outline-none';
 
+  const theme = VERTICAL_THEMES[vertical];
+
   return (
-    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-16 text-[#09090B]">
-      {/* Architectural Editorial Split Hero */}
-      <section className="border-b border-[#E6E0D5] bg-white">
-        <div className="kashi-container py-6 sm:py-10">
+    <div className="min-h-screen pb-24 lg:pb-16 text-[#09090B]" style={{ background: theme.canvasBgHex }}>
+      {/* Futuristic Signature Gradient & Editorial Split Hero */}
+      <section className="relative overflow-hidden text-white" style={{ background: theme.heroGradient }}>
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
+        <div className="kashi-container relative z-10 py-8 sm:py-12">
           <div className="mb-6 flex items-center justify-between gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600 hover:text-[#09090B] no-underline"
+              className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
             >
-              <ArrowLeft size={14} /> Kashi Service Ecosystem
+              <ArrowLeft size={13} /> Kashi Service Ecosystem
             </Link>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E0D5] bg-[#F8F5F0] px-3 py-1 text-[11px] font-bold text-[#09090B]">
+            <span className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold text-white">
               <Icon size={13} /> {cfg.badge}
             </span>
           </div>
 
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500 m-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/75 m-0">
                 {cfg.eyebrow}
               </p>
-              <h1 className="font-display mt-3 text-3xl font-bold tracking-tight text-[#09090B] sm:text-4xl lg:text-[2.85rem] lg:leading-[1.08] m-0">
+              <h1 className="font-display mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.85rem] lg:leading-[1.08] m-0">
                 {cfg.headline}
               </h1>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-[15.5px] m-0">
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15.5px] m-0">
                 {cfg.subtitle}
               </p>
 
@@ -260,7 +265,8 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                 <button
                   type="button"
                   onClick={primaryActionClick}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-6 py-3.5 text-xs sm:text-sm font-semibold text-white border-0 cursor-pointer shadow-[0_12px_28px_-8px_rgba(0,0,0,0.35)] transition hover:bg-zinc-800"
+                  className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg transition hover:opacity-90"
+                  style={{ background: theme.accentHex }}
                 >
                   <span>{cfg.primaryCta}</span>
                   <ArrowRight size={15} />
@@ -269,26 +275,38 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                   <button
                     type="button"
                     onClick={secondaryActionClick}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#09090B] bg-white px-5 py-3.5 text-xs sm:text-sm font-semibold text-[#09090B] cursor-pointer transition hover:bg-[#F8F5F0]"
+                    className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-xs sm:text-sm font-bold text-white cursor-pointer transition hover:bg-white/20"
                   >
                     <span>{cfg.secondaryCta}</span>
                   </button>
                 )}
               </div>
 
+              <div className="mt-6 flex flex-wrap gap-2">
+                {theme.menuItems.map((m) => (
+                  <Link
+                    key={m.href}
+                    href={m.href}
+                    className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
+                  >
+                    {m.label}
+                  </Link>
+                ))}
+              </div>
+
               {/* Curated Pillar Strip */}
-              <div className="mt-8 grid gap-3 sm:grid-cols-3 border-t border-[#E6E0D5] pt-6">
+              <div className="mt-7 grid gap-3 sm:grid-cols-3 border-t border-white/15 pt-5">
                 {cfg.pillars.map((p) => (
                   <div key={p.title}>
-                    <p className="text-xs font-extrabold text-[#09090B] m-0">{p.title}</p>
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-zinc-500 m-0">{p.desc}</p>
+                    <p className="text-xs font-extrabold text-white m-0">{p.title}</p>
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-white/75 m-0">{p.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="relative overflow-hidden rounded-3xl border border-[#E6E0D5] bg-[#09090B] shadow-[0_24px_60px_-20px_rgba(9,9,11,0.35)]">
+              <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#09090B] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
                 <img
                   src={cfg.heroImage}
                   alt={cfg.badge}
@@ -325,27 +343,35 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-white p-3.5 shadow-2xs">
           <div className="flex flex-wrap items-center gap-1.5">
             {vertical === 'electronics' && (
-              <>
-                {['ALL', 'SOLAR'].map((chip) => (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'ALL', label: 'All Electronics' },
+                  { id: 'AC', label: 'Split AC' },
+                  { id: 'COOLER', label: 'Coolers & Fans' },
+                  { id: 'FRIDGE', label: 'Fridge' },
+                  { id: 'TV', label: 'TV & Washing' },
+                  { id: 'INVERTER', label: 'Inverter & Stabilizer' },
+                  { id: 'SOLAR', label: 'PM Subsidy Solar' },
+                ].map((chip) => (
                   <button
-                    key={chip}
+                    key={chip.id}
                     type="button"
-                    onClick={() => setFilterChip(chip)}
-                    className={`rounded-lg px-3.5 py-2 text-xs font-bold border-0 cursor-pointer transition ${
-                      filterChip === chip ? 'bg-[#09090B] text-white' : 'bg-[#F8F5F0] text-zinc-600 hover:text-[#09090B]'
+                    onClick={() => setFilterChip(chip.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
+                      filterChip === chip.id ? 'bg-[#09090B] text-white' : 'bg-[#F8F5F0] text-zinc-600 hover:text-[#09090B]'
                     }`}
                   >
-                    {chip === 'ALL' ? 'All Showroom Catalog' : 'PM Subsidy Solar'}
+                    {chip.label}
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={() => setActionModal('solar')}
-                  className="rounded-lg border border-[#E6E0D5] bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#F8F5F0]"
+                  className="rounded-lg border border-[#E6E0D5] bg-white px-3 py-1.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#F8F5F0]"
                 >
-                  <Sun size={12} className="inline mr-1" /> Free Roof Solar Survey
+                  <Sun size={12} className="inline mr-1" /> Free Roof Survey
                 </button>
-              </>
+              </div>
             )}
             {vertical === 'videography' &&
               ['ALL', 'WEDDING', 'PRE_WEDDING', 'HALDI_MEHNDI'].map((chip) => (
@@ -361,11 +387,28 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                 </button>
               ))}
             {vertical === 'car-booking' && (
-              <span className="px-2 text-xs font-bold text-zinc-600">
-                {carForm.vehicleIds.length > 0
-                  ? `${carForm.vehicleIds.length} vehicle(s) selected in convoy — click "Book Selected Convoy" to confirm`
-                  : 'Select one or multiple vehicles below to build your convoy'}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'ALL', label: 'All Fleet' },
+                  { id: 'DULHA', label: 'Dulha Luxury Cars' },
+                  { id: 'SUV', label: 'Baraat SUVs' },
+                  { id: 'TEMPO', label: 'Tempo / Carriers' },
+                ].map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setFilterChip(chip.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
+                      filterChip === chip.id ? 'bg-[#09090B] text-white' : 'bg-[#F8F5F0] text-zinc-600 hover:text-[#09090B]'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+                <span className="ml-1 text-xs font-bold text-[#991B1B]">
+                  {carForm.vehicleIds.length > 0 ? `(${carForm.vehicleIds.length} in convoy)` : ''}
+                </span>
+              </div>
             )}
             {vertical === 'construction' && (
               <span className="px-2 text-xs font-bold text-zinc-600">
@@ -421,9 +464,22 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
         )}
 
         {/* ELECTRONICS SHOWROOM */}
-        {vertical === 'electronics' && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {(data.products || []).map((p: any) => (
+        {vertical === 'electronics' && (() => {
+          const filteredProducts = (data.products || []).filter((p: any) => {
+            if (filterChip === 'ALL') return true;
+            if (filterChip === 'SOLAR') return Boolean(p.isSolar) || /SOLAR/i.test(`${p.name} ${p.categoryName}`);
+            const hay = `${p.name || ''} ${p.categoryName || ''} ${p.brand || ''}`.toUpperCase();
+            if (filterChip === 'AC') return /SPLIT AC|WINDOW AC|\bAC\b|AIR CONDITIONER|INVERTER AC/.test(hay);
+            if (filterChip === 'COOLER') return /COOLER|FAN|BLDC/.test(hay);
+            if (filterChip === 'FRIDGE') return /FRIDGE|REFRIGERATOR|FREEZER/.test(hay);
+            if (filterChip === 'TV') return /\bTV\b|TELEVISION|WASHING|WASHER/.test(hay);
+            if (filterChip === 'INVERTER') return /INVERTER|BATTERY|TUBULAR|STABILIZER|UPS/.test(hay) && !p.isSolar;
+            return true;
+          });
+          return (
+            <div className="space-y-4">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredProducts.map((p: any) => (
               <div
                 key={p.id}
                 className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
@@ -443,18 +499,24 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                   </div>
                   <h3 className="font-display mt-3 text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
                   <p className="mt-1.5 text-xs text-zinc-500 m-0">
-                    SKU {p.sku} • GST {Number(p.gstRate || 18)}% • {p.stockQty > 0 ? `${p.stockQty} In Stock` : 'On Order'}
+                    SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}% • {parseSafeNumber(p.stockQty) > 0 ? `${parseSafeNumber(p.stockQty)} In Stock` : 'On Order'}
                   </p>
                 </div>
 
                 <div className="mt-5 flex items-end justify-between border-t border-zinc-100 pt-4">
                   <div>
-                    <div className="mono-num text-xl font-black text-[#09090B]">
-                      ₹{Number(p.onlinePrice).toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-[11px] text-zinc-400 line-through">
-                      MRP ₹{Number(p.mrpPrice).toLocaleString('en-IN')}
-                    </div>
+                    {formatOptionalPrice(p.onlinePrice, p.shopPrice) ? (
+                      <div className="mono-num text-xl font-black text-[#09090B]">
+                        {formatOptionalPrice(p.onlinePrice, p.shopPrice)}
+                      </div>
+                    ) : (
+                      <div className="text-xs font-semibold text-zinc-500">Showroom Quote ({KASHI_HQ.shortAddress})</div>
+                    )}
+                    {parseSafeNumber(p.mrpPrice) > parseSafeNumber(p.onlinePrice || p.shopPrice) && formatOptionalPrice(p.mrpPrice) && (
+                      <div className="text-[11px] text-zinc-400 line-through">
+                        MRP {formatOptionalPrice(p.mrpPrice)}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -463,7 +525,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                         ...orderForm,
                         productId: p.id,
                         productName: p.name,
-                        unitPrice: Number(p.onlinePrice || p.shopPrice || 0),
+                        unitPrice: parseSafeNumber(p.onlinePrice || p.shopPrice),
                       });
                       setActionModal('order');
                     }}
@@ -474,8 +536,15 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                 </div>
               </div>
             ))}
-          </div>
-        )}
+              </div>
+              {filteredProducts.length === 0 && !loading && (
+                <div className="rounded-2xl border border-[#E6E0D5] bg-white p-8 text-center text-xs font-semibold text-zinc-500">
+                  No appliances match this category filter yet. Click &ldquo;All Electronics&rdquo; to view full showroom stock.
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* CONSTRUCTION CONSULTANCY */}
         {vertical === 'construction' && (
@@ -507,10 +576,20 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                       <div className="text-[11px] text-zinc-500">{r.brand} • {r.qualityGrade} • Unit: {r.unit}</div>
                     </div>
                     <div className="text-right">
-                      <span className="text-xs text-zinc-400 line-through mr-2">Market ₹{r.marketRate}</span>
-                      <span className="mono-num rounded-lg bg-[#09090B] px-2.5 py-1 text-xs font-extrabold text-white">
-                        Our ₹{r.ourRate}
-                      </span>
+                      {parseSafeNumber(r.marketRate) > 0 && (
+                        <span className="text-xs text-zinc-400 line-through mr-2">
+                          Market {formatOptionalPrice(r.marketRate)}
+                        </span>
+                      )}
+                      {formatOptionalPrice(r.ourRate) ? (
+                        <span className="mono-num rounded-lg bg-[#09090B] px-2.5 py-1 text-xs font-extrabold text-white">
+                          Our {formatOptionalPrice(r.ourRate)}
+                        </span>
+                      ) : (
+                        <span className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-bold text-zinc-600">
+                          Daily Rate
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -535,10 +614,10 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                       </div>
                       <h3 className="mt-1.5 text-sm font-extrabold text-[#09090B] m-0">{p.projectName}</h3>
                       <p className="mt-1 text-xs text-zinc-600 m-0">
-                        {p.siteLocation} • {p.builtUpAreaSqFt} SqFt • {p.floorsCount} Floors
+                        {p.siteLocation} • {parseSafeNumber(p.builtUpAreaSqFt).toLocaleString('en-IN')} SqFt • {parseSafeNumber(p.floorsCount || 1)} Floors
                       </p>
                       <div className="mt-2.5 h-1.5 w-full rounded-full bg-zinc-200 overflow-hidden">
-                        <div className="h-full bg-[#09090B]" style={{ width: `${p.progressPct || 15}%` }} />
+                        <div className="h-full bg-[#09090B]" style={{ width: `${parseSafeNumber(p.progressPct) || 15}%` }} />
                       </div>
                     </div>
                   ))}
@@ -579,12 +658,16 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
 
                 <div className="mt-6 flex items-end justify-between border-t border-zinc-100 pt-4">
                   <div>
-                    <div className="mono-num text-2xl font-black text-[#09090B]">
-                      ₹{Number(pkg.finalPrice).toLocaleString('en-IN')}
-                    </div>
-                    {Number(pkg.discount) > 0 && (
+                    {formatOptionalPrice(pkg.finalPrice, pkg.basePrice) ? (
+                      <div className="mono-num text-2xl font-black text-[#09090B]">
+                        {formatOptionalPrice(pkg.finalPrice, pkg.basePrice)}
+                      </div>
+                    ) : (
+                      <div className="text-xs font-semibold text-zinc-500">Bespoke Studio Quote</div>
+                    )}
+                    {parseSafeNumber(pkg.discount) > 0 && formatOptionalPrice(pkg.basePrice) && (
                       <div className="text-[11px] text-zinc-400 line-through">
-                        ₹{Number(pkg.basePrice).toLocaleString('en-IN')}
+                        {formatOptionalPrice(pkg.basePrice)}
                       </div>
                     )}
                   </div>
@@ -594,7 +677,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                       setPhotoForm({
                         ...photoForm,
                         packageName: pkg.name,
-                        totalAmount: String(pkg.finalPrice),
+                        totalAmount: String(parseSafeNumber(pkg.finalPrice || pkg.basePrice)),
                       });
                       setActionModal('shoot');
                     }}
@@ -609,63 +692,151 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
         )}
 
         {/* CAR BOOKING & FLEET */}
-        {vertical === 'car-booking' && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {(data.vehicles || []).map((v: any) => {
-              const selected = carForm.vehicleIds.includes(v.id);
-              return (
-                <div
-                  key={v.id}
-                  className={`flex flex-col justify-between rounded-3xl bg-white p-6 transition hover:-translate-y-0.5 ${
-                    selected
-                      ? 'border-2 border-[#09090B] shadow-[0_18px_36px_-14px_rgba(0,0,0,0.2)]'
-                      : 'border border-[#E6E0D5] hover:border-[#09090B]'
-                  }`}
-                >
+        {vertical === 'car-booking' && (() => {
+          const filteredVehicles = (data.vehicles || []).filter((v: any) => {
+            if (filterChip === 'ALL') return true;
+            const hay = `${v.vehicleCategory || ''} ${v.vehicleName || ''} ${v.vehicleNumber || ''}`.toUpperCase();
+            if (filterChip === 'DULHA') {
+              return Boolean(v.decorationIncluded) || /DULHA|SEDAN|LUXURY|FORTUNER|BMW|AUDI|MERCEDES|CIAZ|CITY|DZIRE/.test(hay);
+            }
+            if (filterChip === 'SUV') {
+              return /SUV|SCORPIO|INNOVA|ERTIGA|BOLERO|XYLO|CRETA/.test(hay) || (Number(v.seatingCapacity) >= 6 && Number(v.seatingCapacity) <= 9);
+            }
+            if (filterChip === 'TEMPO') {
+              return /TEMPO|TRAVELLER|BUS|PICKUP|CARRIER|WINGER|MINI/.test(hay) || Number(v.seatingCapacity) >= 10;
+            }
+            return true;
+          });
+
+          return (
+            <div className="space-y-5">
+              {/* Car Rental & Baraat Fleet Quick Availability Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-white p-4 shadow-sm">
+                <div className="flex flex-wrap items-center gap-3">
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                      <span>{v.vehicleNumber}</span>
-                      <span className="rounded-full bg-[#F8F5F0] px-2.5 py-0.5 text-[10px] font-extrabold text-[#09090B]">
-                        {v.seatingCapacity} Seater • {v.isAc ? 'AC' : 'Non-AC'}
-                      </span>
-                    </div>
-                    <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{v.vehicleName}</h3>
-                    <p className="mt-1.5 text-xs text-zinc-600 m-0">
-                      Chauffeur: {v.driverName || 'Assigned Captain'} • {v.decorationIncluded ? 'Floral Wedding Trim Included' : 'Executive Trim'}
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-500 m-0">
+                      Car Rental &amp; Baraat Fleet Schedule
+                    </p>
+                    <p className="text-xs font-semibold text-[#09090B] m-0">
+                      Pick wedding/trip date to lock conflict-free availability
                     </p>
                   </div>
+                  <input
+                    type="date"
+                    value={checkDate}
+                    onChange={(e) => {
+                      setCheckDate(e.target.value);
+                      setCarForm((prev) => ({ ...prev, eventDate: e.target.value }));
+                    }}
+                    className="rounded-xl border border-[#D4CFC5] bg-[#FAF8F5] px-3 py-2 text-xs font-bold text-[#09090B] focus:border-[#09090B] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvailResult(null);
+                      runDateAvailability();
+                    }}
+                    className="rounded-xl border border-[#09090B] bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
+                  >
+                    Check Fleet Availability
+                  </button>
+                </div>
 
-                  <div className="mt-6 flex items-end justify-between border-t border-zinc-100 pt-4">
-                    <div>
-                      <div className="mono-num text-2xl font-black text-[#09090B]">
-                        ₹{Number(v.ratePerEvent).toLocaleString('en-IN')}
-                      </div>
-                      <div className="text-[11px] text-zinc-500">Per Event • ₹{Number(v.ratePerKm)}/km extra</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const exists = carForm.vehicleIds.includes(v.id);
-                        const nextIds = exists
-                          ? carForm.vehicleIds.filter((id) => id !== v.id)
-                          : [...carForm.vehicleIds, v.id];
-                        const nextTotal = (data.vehicles || [])
-                          .filter((veh: any) => nextIds.includes(veh.id))
-                          .reduce((sum: number, veh: any) => sum + Number(veh.ratePerEvent || 0), 0);
-                        setCarForm({ ...carForm, vehicleIds: nextIds, totalAmount: nextTotal });
-                      }}
-                      className={`rounded-xl px-4 py-2.5 text-xs font-bold border-0 cursor-pointer transition ${
-                        selected ? 'bg-emerald-700 text-white' : 'bg-[#09090B] text-white hover:bg-zinc-800'
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {availResult && (
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                      {availResult.conflictCount > 0
+                        ? `${availResult.conflictCount} vehicle(s) reserved on ${checkDate}`
+                        : `Fleet clear on ${checkDate}`}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!carForm.eventDate) {
+                        setCarForm((prev) => ({ ...prev, eventDate: checkDate }));
+                      }
+                      setActionModal('car');
+                    }}
+                    className="rounded-xl bg-[#09090B] px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
+                  >
+                    {carForm.vehicleIds.length > 0
+                      ? `Confirm Convoy (${carForm.vehicleIds.length} Cars • ₹${carForm.totalAmount.toLocaleString('en-IN')})`
+                      : 'Book Fleet Convoy →'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredVehicles.map((v: any) => {
+                  const selected = carForm.vehicleIds.includes(v.id);
+                  return (
+                    <div
+                      key={v.id}
+                      className={`flex flex-col justify-between rounded-3xl bg-white p-6 transition hover:-translate-y-0.5 ${
+                        selected
+                          ? 'border-2 border-[#09090B] shadow-[0_18px_36px_-14px_rgba(0,0,0,0.2)]'
+                          : 'border border-[#E6E0D5] hover:border-[#09090B]'
                       }`}
                     >
-                      {selected ? '✓ In Convoy' : '+ Add to Convoy'}
-                    </button>
-                  </div>
+                      <div>
+                        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                          <span>{v.vehicleNumber}</span>
+                          <span className="rounded-full bg-[#F8F5F0] px-2.5 py-0.5 text-[10px] font-extrabold text-[#09090B]">
+                            {v.seatingCapacity} Seater • {v.isAc ? 'AC' : 'Non-AC'}
+                          </span>
+                        </div>
+                        <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{v.vehicleName}</h3>
+                        <p className="mt-1.5 text-xs text-zinc-600 m-0">
+                          Chauffeur: {v.driverName || 'Assigned Captain'} • {v.decorationIncluded ? 'Floral Wedding Trim Included' : 'Executive Trim'}
+                        </p>
+                      </div>
+
+                      <div className="mt-6 flex items-end justify-between border-t border-zinc-100 pt-4">
+                        <div>
+                          {formatOptionalPrice(v.ratePerEvent) ? (
+                            <div className="mono-num text-2xl font-black text-[#09090B]">
+                              {formatOptionalPrice(v.ratePerEvent)}
+                            </div>
+                          ) : (
+                            <div className="text-xs font-semibold text-zinc-500">Custom Fleet Quote</div>
+                          )}
+                          {formatOptionalPrice(v.ratePerKm) && (
+                            <div className="text-[11px] text-zinc-500">Per Event • {formatOptionalPrice(v.ratePerKm)}/km extra</div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const exists = carForm.vehicleIds.includes(v.id);
+                            const nextIds = exists
+                              ? carForm.vehicleIds.filter((id) => id !== v.id)
+                              : [...carForm.vehicleIds, v.id];
+                            const nextTotal = (data.vehicles || [])
+                              .filter((veh: any) => nextIds.includes(veh.id))
+                              .reduce((sum: number, veh: any) => sum + parseSafeNumber(veh.ratePerEvent), 0);
+                            setCarForm({ ...carForm, vehicleIds: nextIds, totalAmount: nextTotal });
+                          }}
+                          className={`rounded-xl px-4 py-2.5 text-xs font-bold border-0 cursor-pointer transition ${
+                            selected ? 'bg-emerald-700 text-white' : 'bg-[#09090B] text-white hover:bg-zinc-800'
+                          }`}
+                        >
+                          {selected ? '✓ In Convoy' : '+ Add to Convoy'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {filteredVehicles.length === 0 && !loading && (
+                <div className="rounded-2xl border border-[#E6E0D5] bg-white p-8 text-center text-xs font-semibold text-zinc-500">
+                  No vehicles match &ldquo;{filterChip}&rdquo; filter. Select &ldquo;All Fleet&rdquo; to view all cars &amp; coaches.
                 </div>
-              );
-            })}
-          </div>
-        )}
+              )}
+            </div>
+          );
+        })()}
 
         {loading && (
           <div className="rounded-2xl border border-[#E6E0D5] bg-white p-8 text-center text-xs font-semibold text-zinc-500">
@@ -792,7 +963,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
           {estimate && (
             <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-4 text-xs">
               <div>Total Built-Up: <strong>{estimate.totalBuiltUpSqFt} SqFt</strong></div>
-              <div>Est. Turnkey: <strong className="mono-num">₹{Number(estimate.estimatedBudgetInr).toLocaleString('en-IN')}</strong></div>
+              <div>Est. Turnkey: <strong className="mono-num">{formatOptionalPrice(estimate.estimatedBudgetInr) || 'On Estimate'}</strong></div>
               <div>Cement Required: <strong>{estimate.cementBags} Bags</strong></div>
               <div>TMT Steel: <strong>{estimate.steelKg} Kg</strong></div>
               <div>Coarse Sand: <strong>{estimate.sandCuFt} CuFt</strong></div>

@@ -56,7 +56,7 @@ export interface PortalLoginConfig {
 
 export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
   const router = useRouter();
-  const { setSession } = useAuth();
+  const { user, ready, setSession } = useAuth();
   const hasTabs = Boolean(config.tabs && config.tabs.length > 0);
   const [activeTabId, setActiveTabId] = useState(config.tabs?.[0]?.id || '');
 
@@ -202,6 +202,19 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
       setLoading(false);
     }
   }
+
+  const hasRealGoogleClient =
+    Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) &&
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID !== 'placeholder-google-client-id';
+
+  const alreadyPortalSignedIn =
+    ready &&
+    user &&
+    ((config.portal === 'admin' &&
+      (String(user.userType || '').toUpperCase() === 'ADMIN' ||
+        ['TENANT_ADMIN', 'ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(String(user.role || '').toUpperCase()))) ||
+      (config.portal === 'student' && (String(user.userType || '').toUpperCase() === 'STUDENT' || String(user.role || '').toUpperCase() === 'STUDENT')) ||
+      (config.portal === 'superadmin' && String(user.role || '').toUpperCase() === 'SUPERADMIN'));
 
   const highlights = currentTab?.highlights || config.singleDemo?.highlights || [];
   const demoLabel = currentTab ? `${currentTab.shortLabel} Test Account` : config.singleDemo?.label;
@@ -374,6 +387,42 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
             }}
           >
             <div style={{ marginBottom: '1.25rem' }}>
+              {alreadyPortalSignedIn && (
+                <div
+                  style={{
+                    marginBottom: '1rem',
+                    padding: '10px 13px',
+                    borderRadius: '12px',
+                    background: '#ECFDF5',
+                    border: '1px solid #A7F3D0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    fontSize: '12px',
+                    color: '#065F46',
+                    fontWeight: 700,
+                  }}
+                >
+                  <span>Active session: {user?.name || user?.email}</span>
+                  <button
+                    type="button"
+                    onClick={() => router.replace(resolvePortalHome(user))}
+                    style={{
+                      padding: '6px 11px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#047857',
+                      color: '#fff',
+                      fontWeight: 800,
+                      fontSize: '11.5px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Open Dashboard →
+                  </button>
+                </div>
+              )}
               <span
                 style={{
                   fontSize: '11px',
@@ -788,7 +837,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
               </button>
             </form>
 
-            {config.allowGoogle && config.portal !== 'superadmin' && (
+            {config.allowGoogle && config.portal !== 'superadmin' && hasRealGoogleClient && (
               <div
                 style={{
                   marginTop: '1.25rem',

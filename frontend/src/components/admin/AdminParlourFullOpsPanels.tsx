@@ -37,8 +37,28 @@ export function AdminServicesOffersPanel({
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
+  const presetCategories = [
+    'Makeup Studio',
+    'Hair Cutting & Styling',
+    'Skin, Massage & Pedicure',
+    'Nails, Lens Setting & Ear Piercing',
+  ];
+  const categoryOptions = Array.from(
+    new Set([
+      ...presetCategories,
+      ...services.map((s) => s.category?.name).filter(Boolean),
+    ]),
+  );
+
   const [sub, setSub] = useState<'services' | 'offers' | 'coupons'>('services');
-  const [srvForm, setSrvForm] = useState({ name: '', price: '', durationMinutes: '45', description: '', homeServiceAllowed: true });
+  const [srvForm, setSrvForm] = useState({
+    name: '',
+    categoryName: 'Makeup Studio',
+    price: '',
+    durationMinutes: '45',
+    description: '',
+    homeServiceAllowed: true,
+  });
   const [editSrv, setEditSrv] = useState<any | null>(null);
   const [offerForm, setOfferForm] = useState({ name: '', description: '', discountType: 'percentage', discountValue: '20', minimumAmount: '500' });
   const [editOffer, setEditOffer] = useState<any | null>(null);
@@ -74,15 +94,25 @@ export function AdminServicesOffersPanel({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              const matchedCat = services.find((s) => s.category?.name === srvForm.categoryName)?.category;
               await adminService.createService({
                 name: srvForm.name,
+                categoryId: matchedCat?.id,
+                categoryName: srvForm.categoryName,
                 price: Number(srvForm.price || 0),
                 discountPrice: Number(srvForm.price || 0),
                 durationMinutes: Number(srvForm.durationMinutes || 45),
                 description: srvForm.description,
                 homeServiceAllowed: srvForm.homeServiceAllowed,
               });
-              setSrvForm({ name: '', price: '', durationMinutes: '45', description: '', homeServiceAllowed: true });
+              setSrvForm({
+                name: '',
+                categoryName: srvForm.categoryName,
+                price: '',
+                durationMinutes: '45',
+                description: '',
+                homeServiceAllowed: true,
+              });
               setMsg('Salon service added!');
               onRefresh();
             }}
@@ -91,7 +121,18 @@ export function AdminServicesOffersPanel({
             <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
               <Plus size={15} /> Create Parlour Service
             </h3>
-            <input required placeholder="Service Name *" value={srvForm.name} onChange={(e) => setSrvForm({ ...srvForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <select
+              value={srvForm.categoryName}
+              onChange={(e) => setSrvForm({ ...srvForm, categoryName: e.target.value })}
+              className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold text-[#09090B]"
+            >
+              {categoryOptions.map((catName) => (
+                <option key={catName} value={catName}>
+                  {catName}
+                </option>
+              ))}
+            </select>
+            <input required placeholder="Service Name (e.g. U-Cut Hair, Bridal HD) *" value={srvForm.name} onChange={(e) => setSrvForm({ ...srvForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <div className="grid grid-cols-2 gap-2">
               <input required type="number" placeholder="Price ₹ *" value={srvForm.price} onChange={(e) => setSrvForm({ ...srvForm, price: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input required type="number" placeholder="Minutes" value={srvForm.durationMinutes} onChange={(e) => setSrvForm({ ...srvForm, durationMinutes: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
@@ -111,9 +152,26 @@ export function AdminServicesOffersPanel({
               title="Golden Beauty Parlour Services Catalog"
               rows={services}
               getRowId={(s) => s.id}
-              searchKeys={(s) => `${s.name} ${s.description || ''}`}
+              searchKeys={(s) => `${s.name} ${s.category?.name || ''} ${s.description || ''}`}
               columns={[
-                { key: 'name', label: 'Service', sortValue: (s) => s.name, render: (s) => <div><p className="font-bold text-[#09090B] m-0">{s.name}</p><p className="text-[11px] text-zinc-500 m-0">{s.durationMinutes} min {s.homeServiceAllowed ? '• Home Visit OK' : ''}</p></div> },
+                {
+                  key: 'name',
+                  label: 'Service',
+                  sortValue: (s) => s.name,
+                  render: (s) => (
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-bold text-[#09090B] m-0">{s.name}</p>
+                        {s.category?.name && (
+                          <span className="rounded-full bg-[#FAF5F0] border border-[#E6DCD2] px-2 py-0.5 text-[10px] font-extrabold text-[#9D174D]">
+                            {s.category.name}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-zinc-500 m-0 mt-0.5">{s.durationMinutes} min {s.homeServiceAllowed ? '• Home Visit OK' : ''}</p>
+                    </div>
+                  ),
+                },
                 { key: 'price', label: 'Price', align: 'right', render: (s) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(s.discountPrice || s.price).toLocaleString('en-IN')}</span> },
                 {
                   key: 'act',
@@ -121,7 +179,7 @@ export function AdminServicesOffersPanel({
                   align: 'right',
                   render: (s) => (
                     <div className="inline-flex gap-1.5">
-                      <button type="button" onClick={() => setEditSrv({ ...s })} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"><Edit3 size={12} /></button>
+                      <button type="button" onClick={() => setEditSrv({ ...s, categoryName: s.category?.name || 'Makeup Studio' })} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"><Edit3 size={12} /></button>
                       <button type="button" onClick={async () => { await adminService.deleteService(s.id); setMsg('Service deleted'); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
                     </div>
                   ),
@@ -135,12 +193,15 @@ export function AdminServicesOffersPanel({
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  const matchedCat = services.find((s) => s.category?.name === editSrv.categoryName)?.category;
                   await adminService.updateService(editSrv.id, {
                     name: editSrv.name,
+                    ...(matchedCat?.id ? { categoryId: matchedCat.id } : { categoryName: editSrv.categoryName }),
                     price: Number(editSrv.price),
                     discountPrice: Number(editSrv.discountPrice || editSrv.price),
                     durationMinutes: Number(editSrv.durationMinutes || 45),
                     description: editSrv.description || '',
+                    homeServiceAllowed: Boolean(editSrv.homeServiceAllowed),
                   });
                   setEditSrv(null);
                   setMsg('Service updated!');
@@ -148,11 +209,26 @@ export function AdminServicesOffersPanel({
                 }}
                 className="space-y-3"
               >
+                <select
+                  value={editSrv.categoryName || 'Makeup Studio'}
+                  onChange={(e) => setEditSrv({ ...editSrv, categoryName: e.target.value })}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-bold text-[#09090B]"
+                >
+                  {categoryOptions.map((catName) => (
+                    <option key={catName} value={catName}>
+                      {catName}
+                    </option>
+                  ))}
+                </select>
                 <input required value={editSrv.name} onChange={(e) => setEditSrv({ ...editSrv, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
                 <div className="grid grid-cols-2 gap-2">
                   <input required type="number" value={editSrv.price} onChange={(e) => setEditSrv({ ...editSrv, price: e.target.value, discountPrice: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
                   <input required type="number" value={editSrv.durationMinutes} onChange={(e) => setEditSrv({ ...editSrv, durationMinutes: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
                 </div>
+                <label className="flex items-center gap-2 text-xs font-bold text-[#09090B] cursor-pointer">
+                  <input type="checkbox" checked={Boolean(editSrv.homeServiceAllowed)} onChange={(e) => setEditSrv({ ...editSrv, homeServiceAllowed: e.target.checked })} className="accent-[#09090B]" />
+                  Allow Home Visit Booking
+                </label>
                 <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Update Service</button>
               </form>
             )}
@@ -180,7 +256,7 @@ export function AdminServicesOffersPanel({
               <Tag size={15} /> Create Beauty Offer
             </h3>
             <input required placeholder="Offer Title (e.g. Bridal 20% Off) *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select value={offerForm.discountType} onChange={(e) => setOfferForm({ ...offerForm, discountType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2 py-2 text-xs">
                 <option value="percentage">% Off</option>
                 <option value="flat">Flat ₹</option>
@@ -342,9 +418,9 @@ export function AdminStaffProductAssignPanel({
             <option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock: {p.stockQuantity})</option>
           ))}
         </select>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input required type="number" min="1" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" placeholder="Qty" />
-          <input value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="col-span-2 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" placeholder="Purpose" />
+          <input value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="sm:col-span-2 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" placeholder="Purpose" />
         </div>
         <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
           Assign Product &amp; Record Hisab
@@ -586,7 +662,7 @@ export function AdminParlourHrPanel({
               <input placeholder="Month Year" value={salaryForm.month} onChange={(e) => setSalaryForm({ ...salaryForm, month: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input required type="number" placeholder="Base Salary ₹" value={salaryForm.baseSalary} onChange={(e) => setSalaryForm({ ...salaryForm, baseSalary: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input type="number" placeholder="Comm. ₹" value={salaryForm.commissionAmount} onChange={(e) => setSalaryForm({ ...salaryForm, commissionAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
               <input type="number" placeholder="Bonus ₹" value={salaryForm.bonus} onChange={(e) => setSalaryForm({ ...salaryForm, bonus: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
               <input type="number" placeholder="Adv Deduct ₹" value={salaryForm.advanceDeducted} onChange={(e) => setSalaryForm({ ...salaryForm, advanceDeducted: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
@@ -829,7 +905,7 @@ export function AdminAppointmentsSlotsPanel({
           }}
           className="space-y-3"
         >
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label className="text-[10.5px] font-bold block mb-1">Slot Min</label>
               <input type="number" value={slotForm.slotDurationMinutes} onChange={(e) => setSlotForm({ ...slotForm, slotDurationMinutes: Number(e.target.value) })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
@@ -1061,7 +1137,7 @@ export function AdminAcademyFullPanel({
                       <option value="">Select Product SKU...</option>
                       {products.map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock {p.stockQuantity})</option>)}
                     </select>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input type="number" min="1" value={assignProductForm.qty} onChange={(e) => setAssignProductForm({ ...assignProductForm, qty: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" placeholder="Qty" />
                       <button
                         type="button"
@@ -1071,7 +1147,7 @@ export function AdminAcademyFullPanel({
                           setMsg('Kit product issued to student & stock deducted!');
                           onRefresh();
                         }}
-                        className="col-span-2 rounded-xl bg-[#09090B] border-0 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-40"
+                        className="sm:col-span-2 rounded-xl bg-[#09090B] border-0 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-40"
                       >
                         Issue Kit Product
                       </button>
@@ -1098,7 +1174,7 @@ export function AdminAcademyFullPanel({
                       <div><span className="text-emerald-700 block">Paid/Adv</span><strong className="text-emerald-700">₹{paidFee.toLocaleString('en-IN')}</strong></div>
                       <div><span className="text-rose-700 block">Balance</span><strong className="text-rose-700">₹{balanceFee.toLocaleString('en-IN')}</strong></div>
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input type="number" placeholder="Pay ₹" value={feeForm.amount} onChange={(e) => setFeeForm({ ...feeForm, amount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
                       <select value={feeForm.paymentMethod} onChange={(e) => setFeeForm({ ...feeForm, paymentMethod: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2 py-2 text-xs">
                         <option value="upi">UPI</option>
@@ -1291,7 +1367,7 @@ export function AdminAcademyFullPanel({
           className="space-y-3"
         >
           <input required placeholder="Course / Plan Title *" value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <select value={planForm.tier} onChange={(e) => setPlanForm({ ...planForm, tier: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs">
               <option value="Basic">Basic Course</option>
               <option value="Advanced">Advanced Course</option>

@@ -95,12 +95,35 @@ export class PublicGuestService {
       settings: t.tenantSettings,
       otherCompanies,
       branches: t.branches.map((b) => ({ ...b, _id: b.id })),
-      services: t.services.map((s) => ({ ...s, _id: s.id })),
-      packages: t.packages.map((p) => ({ ...p, _id: p.id })),
-      offers: t.offers.map((o) => ({ ...o, _id: o.id })),
+      services: t.services.map((s) => ({
+        ...s,
+        _id: s.id,
+        price: Number(s.price || 0),
+        discountPrice: Number(s.discountPrice || 0),
+        taxRate: Number(s.taxRate || 0),
+      })),
+      packages: t.packages.map((p) => ({
+        ...p,
+        _id: p.id,
+        price: Number(p.price || 0),
+        originalPrice: Number(p.originalPrice || 0),
+        discountPrice: Number((p as any).discountPrice || 0),
+      })),
+      offers: t.offers.map((o) => ({
+        ...o,
+        _id: o.id,
+        discountValue: Number(o.discountValue || 0),
+        minimumAmount: Number(o.minimumAmount || 0),
+        maximumDiscount: Number(o.maximumDiscount || 0),
+      })),
       coupons: t.coupons.map((c) => ({ ...c, _id: c.id })),
       staff: t.staff.map((st) => ({ ...st, _id: st.id })),
-      courses: t.courses,
+      courses: t.courses.map((c) => ({
+        ...c,
+        fee: Number(c.fee || 0),
+        discount: Number(c.discount || 0),
+        taxRate: Number(c.taxRate || 0),
+      })),
     };
     await this.cache.set(cacheKey, bundle, 120);
     return bundle;
@@ -112,7 +135,13 @@ export class PublicGuestService {
       include: { category: true, subcategory: true, options: true, addons: true },
       orderBy: { createdAt: 'desc' },
     });
-    return services.map((s) => ({ ...s, _id: s.id }));
+    return services.map((s) => ({
+      ...s,
+      _id: s.id,
+      price: Number(s.price || 0),
+      discountPrice: Number(s.discountPrice || 0),
+      taxRate: Number(s.taxRate || 0),
+    }));
   }
 
   async getPackages(tenantId: string) {
@@ -121,7 +150,12 @@ export class PublicGuestService {
       include: { services: { include: { service: true } } },
       orderBy: { createdAt: 'desc' },
     });
-    return pkgs.map((p) => ({ ...p, _id: p.id }));
+    return pkgs.map((p) => ({
+      ...p,
+      _id: p.id,
+      price: Number(p.price || 0),
+      originalPrice: Number(p.originalPrice || 0),
+    }));
   }
 
   async getOffers(tenantId: string) {

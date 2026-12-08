@@ -25,6 +25,7 @@ import {
   HardHat,
 } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
+import { getVerticalTheme } from '@/lib/verticalThemes';
 import { ModernModal } from '@/components/shell/ModernModal';
 import type { OtherCompanyRecord } from '@/types';
 
@@ -161,53 +162,77 @@ export function PlatformHubClient({
 
   return (
     <div className="bg-[#F8F5F0] text-[#09090B]">
-      {/* Warm Ivory Ambient Hero with Sandstone Kashi Architecture + Crisp Black Typography */}
-      <section className="relative overflow-hidden border-b border-[#E6E0D5] bg-gradient-to-br from-[#FAF8F4] via-[#F6F1E9] to-[#EFE8DC]">
+      {/* Futuristic Obsidian & Champagne Gold Luxury Hero */}
+      <section
+        className="relative overflow-hidden border-b border-zinc-800 text-white"
+        style={{ background: 'linear-gradient(135deg, #09090B 0%, #151310 54%, #241C11 100%)' }}
+      >
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-60" />
         <img
-          src="/images/hero-kashi-white.jpg"
+          src="/images/hero-kashi-ghats.jpg"
           alt="Kashi Ghats Heritage Architecture"
-          className="hidden md:block absolute inset-0 h-full w-full object-cover object-right mix-blend-multiply grayscale-[35%] contrast-[1.05] opacity-90"
+          className="hidden md:block absolute inset-0 h-full w-full object-cover object-right opacity-35 mix-blend-luminosity"
         />
         <div
           aria-hidden="true"
-          className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#FAF8F4] via-[#FAF8F4]/92 md:via-[#F6F1E9]/55 to-transparent"
+          className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/92 md:via-[#09090B]/70 to-transparent"
         />
 
         <div className="kashi-container relative z-10 py-10 sm:py-16 lg:py-20">
-          <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#09090B]">
-              <span className="h-2 w-2 rounded-full bg-[#09090B]" />
-              <span>Varanasi&apos;s Multi-Vertical Service House</span>
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <div className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">
+                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                <span>Kashi Service Group • Nai Bazzar, Sarnath, Varanasi</span>
+              </div>
+
+              <h1 className="font-display mt-4 text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-5xl lg:text-[54px] m-0">
+                Nine Luxury Divisions.{' '}
+                <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-200 bg-clip-text text-transparent">
+                  One Trusted Ecosystem.
+                </span>
+              </h1>
+
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-[15.5px] m-0">
+                Click any business division below to launch its independent brand theme, scoped navigation menu, live pricing, and instant online booking or consultation desk.
+              </p>
+
+              {/* High-Contrast Luxury CTA Bar */}
+              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                <Link
+                  href="/book"
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-xs sm:text-sm font-extrabold text-[#09090B] shadow-[0_12px_28px_-8px_rgba(245,158,11,0.45)] transition hover:bg-amber-300 no-underline"
+                >
+                  <Calendar size={16} />
+                  <span>Book Any Service</span>
+                  <ArrowRight size={15} />
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setDemoModalOpen(true)}
+                  className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
+                >
+                  <PlayCircle size={16} />
+                  <span>Live Token &amp; Quick Track</span>
+                </button>
+              </div>
             </div>
 
-            <h1 className="font-display mt-3.5 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-[#09090B] sm:text-5xl lg:text-[54px]">
-              Explore Our <span className="underline decoration-zinc-900 decoration-2 underline-offset-8">Services</span>
-              <br className="hidden sm:block" /> &amp; Dedicated Websites
-            </h1>
-
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-[15.5px]">
-              From bridal beauty &amp; Jay Gurudev wedding productions to VDA-approved colonies, commercial spaces &amp; enterprise software — click any vertical to enter its full website.
-            </p>
-
-            {/* Clean Black & White CTA Hierarchy */}
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <Link
-                href="/book"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-6 py-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(0,0,0,0.35)] transition hover:bg-zinc-800 no-underline"
-              >
-                <Calendar size={16} />
-                <span>Book Appointment</span>
-                <ArrowRight size={15} />
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setDemoModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white/95 px-5 py-3.5 text-xs sm:text-sm font-semibold text-[#09090B] shadow-xs backdrop-blur-xs transition hover:border-[#09090B] hover:bg-zinc-50 cursor-pointer"
-              >
-                <PlayCircle size={16} />
-                <span>Track Queue &amp; Tour</span>
-              </button>
+            {/* Futuristic Glassmorphic Live Platform Metrics Panel */}
+            <div className="hidden lg:grid lg:col-span-5 grid-cols-2 gap-3">
+              {[
+                { label: 'Independent Websites', val: '9 Divisions', sub: 'Custom Brand Themes & Menus' },
+                { label: 'Salon Treatments', val: `${servicesCount}+ Active`, sub: `${packagesCount}+ Bridal Combos` },
+                { label: 'Head Office Desk', val: 'Nai Bazzar', sub: 'Sarnath, Varanasi • 221007' },
+                { label: 'Direct Booking Desk', val: '7651972973', sub: 'Customer, Student & Admin' },
+              ].map((stat) => (
+                <div key={stat.label} className="kashi-glass-dark rounded-2xl p-4 text-white">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">{stat.label}</div>
+                  <div className="font-display mt-1 text-xl font-bold text-white">{stat.val}</div>
+                  <div className="mt-0.5 text-[11px] text-zinc-300">{stat.sub}</div>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -215,7 +240,7 @@ export function PlatformHubClient({
           <div className="mobile-app-only mt-7 grid grid-cols-4 gap-2">
             {[
               { href: '/book', label: 'Book Now', icon: Calendar },
-              { href: '/explore', label: 'Websites', icon: Scissors },
+              { href: '/explore', label: 'Divisions', icon: Scissors },
               { href: '/live-queue', label: 'Live Track', icon: Tv },
               { href: '/contact', label: 'Contact', icon: Phone },
             ].map((tile) => {
@@ -224,24 +249,15 @@ export function PlatformHubClient({
                 <Link
                   key={tile.href}
                   href={tile.href}
-                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white py-3 px-1 text-center shadow-xs no-underline active:scale-95"
+                  className="kashi-glass-dark flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 px-1 text-center no-underline active:scale-95"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#09090B] text-white">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 text-[#09090B]">
                     <TileIcon size={15} />
                   </div>
-                  <span className="text-[10.5px] font-bold text-[#09090B]">{tile.label}</span>
+                  <span className="text-[10.5px] font-bold text-white">{tile.label}</span>
                 </Link>
               );
             })}
-          </div>
-
-          {/* Crisp Monochrome Editorial Badge */}
-          <div className="pointer-events-none hidden lg:block absolute bottom-6 right-8">
-            <div className="rounded-full border border-zinc-300 bg-white/95 px-4 py-1.5 shadow-sm backdrop-blur-sm">
-              <span className="font-script text-xl text-[#09090B]">
-                Service Beyond Expectations
-              </span>
-            </div>
           </div>
         </div>
       </section>
@@ -295,18 +311,29 @@ export function PlatformHubClient({
             <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {serviceCards.map((card) => {
                 const CardIcon = card.icon;
+                const vTheme = getVerticalTheme(card.href);
                 return (
                   <Link
                     key={card.id}
                     href={card.href}
-                    className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_6px_20px_-8px_rgba(15,12,8,0.08)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.16)] no-underline"
+                    className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_8px_24px_-10px_rgba(15,12,8,0.1)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_20px_40px_-14px_rgba(0,0,0,0.2)] no-underline"
                   >
+                    <span
+                      className="absolute inset-x-0 top-0 h-1 transition-opacity opacity-80 group-hover:opacity-100"
+                      style={{ background: `linear-gradient(90deg, ${vTheme.accentHex}, ${vTheme.accentSecondaryHex})` }}
+                    />
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-[#09090B] transition-colors group-hover:border-[#09090B] group-hover:bg-[#09090B] group-hover:text-white">
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div
+                          className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-xs transition-transform group-hover:scale-105"
+                          style={{ background: vTheme.accentHex }}
+                        >
                           <CardIcon size={20} />
                         </div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 group-hover:text-[#09090B]">
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                          style={{ background: vTheme.canvasBgHex, color: vTheme.badgeTextHex }}
+                        >
                           {card.tag}
                         </span>
                       </div>
@@ -319,8 +346,8 @@ export function PlatformHubClient({
                       </p>
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold text-[#09090B]">
-                      <span>Visit Website</span>
+                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold" style={{ color: vTheme.accentHex }}>
+                      <span>Launch Brand Website</span>
                       <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
                     </div>
                   </Link>

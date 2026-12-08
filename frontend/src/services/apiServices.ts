@@ -1,4 +1,4 @@
-import { apiRequest, API_BASE_URL, DEFAULT_TENANT_SLUG, getStoredToken } from '@/lib/api';
+import { apiRequest, API_BASE_URL, DEFAULT_TENANT_SLUG, getStoredToken, resolveApiBaseUrl } from '@/lib/api';
 import type {
   AppointmentRecord,
   AuthUser,
@@ -350,7 +350,7 @@ export const adminService = {
     const formData = new FormData();
     Array.from(files).forEach((f) => formData.append('files', f));
     const token = getStoredToken();
-    const res = await fetch(`${API_BASE_URL}/upload/images`, {
+    const res = await fetch(`${resolveApiBaseUrl()}/upload/images`, {
       method: 'POST',
       headers: {
         'x-tenant-slug': DEFAULT_TENANT_SLUG,
@@ -367,7 +367,7 @@ export const adminService = {
     formData.append('file', file);
     formData.append('folder', folder);
     const token = getStoredToken();
-    const res = await fetch(`${API_BASE_URL}/upload`, {
+    const res = await fetch(`${resolveApiBaseUrl()}/upload`, {
       method: 'POST',
       headers: {
         'x-tenant-slug': DEFAULT_TENANT_SLUG,

@@ -1,7 +1,17 @@
 import type { ApiResponse } from '@/types';
 
-export const API_BASE_URL =
+const CONFIGURED_API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+export function resolveApiBaseUrl(): string {
+  // Always use same-origin Next.js rewrite proxy in the browser to avoid CORS and IPv6 localhost issues
+  if (typeof window !== 'undefined') {
+    return '/api/v1';
+  }
+  return CONFIGURED_API_BASE.replace('://localhost', '://127.0.0.1');
+}
+
+export const API_BASE_URL = CONFIGURED_API_BASE;
 
 export const DEFAULT_TENANT_SLUG =
   process.env.NEXT_PUBLIC_TENANT_SLUG || 'blossom-salon';
@@ -23,20 +33,68 @@ export function invalidateApiCache(prefix?: string) {
   }
 }
 
-export function getStoredToken(): string | null {
+function loadRawSession(): { accessToken?: string; refreshToken?: string; user?: any } | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed?.accessToken || null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-export function getTenantHeaders(extra?: HeadersInit): HeadersInit {
-  const token = getStoredToken();
+export function getStoredToken(): string | null {
+  return loadRawSession()?.accessToken || null;
+}
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  if (refreshPromise) return refreshPromise;
+
+  const session = loadRawSession();
+  const refreshToken = session?.refreshToken;
+  if (!refreshToken) return null;
+
+  refreshPromise = (async () => {
+    try {
+      const base = resolveApiBaseUrl();
+      const res = await fetch(`${base}/admin/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-tenant-slug': DEFAULT_TENANT_SLUG,
+        },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) throw new Error('Refresh expired');
+      const json = await res.json();
+      const nextAccess = json?.data?.accessToken;
+      const nextRefresh = json?.data?.refreshToken || refreshToken;
+      if (!nextAccess) throw new Error('Missing refreshed token');
+
+      const updated = {
+        ...session,
+        accessToken: nextAccess,
+        refreshToken: nextRefresh,
+      };
+      window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated));
+      return nextAccess;
+    } catch {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+      window.dispatchEvent(new Event('kashi-auth-expired'));
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+export function getTenantHeaders(extra?: HeadersInit, overrideToken?: string): HeadersInit {
+  const token = overrideToken ?? getStoredToken();
   return {
     'Content-Type': 'application/json',
     'x-tenant-slug': DEFAULT_TENANT_SLUG,
@@ -51,11 +109,11 @@ export async function apiRequest<T = any>(
 ): Promise<ApiResponse<T>> {
   const { revalidate, bypassCache, ...fetchOptions } = options;
   const method = (fetchOptions.method || 'GET').toUpperCase();
+  const baseUrl = resolveApiBaseUrl();
   const url = path.startsWith('http')
     ? path
-    : `${API_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+    : `${baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
 
-  // Clear client cache immediately on any mutation so views stay fresh
   if (method !== 'GET') {
     clientCache.clear();
   }
@@ -70,15 +128,45 @@ export async function apiRequest<T = any>(
     if (pending) return pending as Promise<ApiResponse<T>>;
   }
 
-  const execFetch = (async () => {
-    const res = await fetch(url, {
+  const doFetch = async (overrideToken?: string) =>
+    fetch(url, {
       ...fetchOptions,
       headers: {
-        ...getTenantHeaders(),
+        ...getTenantHeaders(undefined, overrideToken),
         ...(fetchOptions.headers || {}),
       },
       ...(revalidate !== undefined ? { next: { revalidate } } : { cache: 'no-store' }),
     });
+
+  const execFetch = (async () => {
+    let res: Response;
+    try {
+      res = await doFetch();
+    } catch {
+      // Retry once briefly on transient connection reset during dev reload
+      await new Promise((r) => setTimeout(r, 250));
+      try {
+        res = await doFetch();
+      } catch {
+        throw new Error(
+          'Unable to connect to the backend API server (port 5000). Please ensure the backend server is running.',
+        );
+      }
+    }
+
+    // Auto-refresh expired JWT on 401 for non-auth endpoints
+    if (
+      res.status === 401 &&
+      typeof window !== 'undefined' &&
+      !path.includes('/auth/login') &&
+      !path.includes('/auth/refresh') &&
+      getStoredToken()
+    ) {
+      const refreshedToken = await tryRefreshAccessToken();
+      if (refreshedToken) {
+        res = await doFetch(refreshedToken);
+      }
+    }
 
     const json = await res.json().catch(() => ({
       success: false,

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Calendar,
   CheckCircle2,
@@ -17,9 +18,14 @@ import {
   Phone,
   Users,
   Camera,
+  ExternalLink,
+  PlayCircle,
 } from 'lucide-react';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaGalleryShowcase';
+import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
+import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 import { verticalsService } from '@/services/apiServices';
 import type { ColonyRecord, EventCatalogRecord, RentalFloorRecord } from '@/types';
 
@@ -60,22 +66,40 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
   const [target, setTarget] = useState<RequestTarget | null>(null);
   const packages = catalog.filter((i) => i.itemType === 'PACKAGE');
   const services = catalog.filter((i) => i.itemType !== 'PACKAGE');
-  const livePhotos = eventMedia.filter((m) => m.mediaType === 'PHOTO');
-  const galleryToShow = livePhotos.length > 0 ? livePhotos.map((m) => ({ src: m.url, title: m.title, tag: m.category })) : EVENT_GALLERY;
+  const mediaGalleryItems: MediaGalleryItem[] =
+    eventMedia.length > 0
+      ? eventMedia.map((m) => ({
+          id: m.id,
+          mediaType: m.mediaType || 'PHOTO',
+          category: m.category || 'Stage Production',
+          title: m.title,
+          url: m.url,
+          notes: m.notes,
+        }))
+      : EVENT_GALLERY.map((g, idx) => ({
+          id: `evt-fallback-${idx}`,
+          mediaType: 'PHOTO',
+          category: g.tag,
+          title: g.title,
+          url: g.src,
+        }));
+
+  const eventsTheme = VERTICAL_THEMES['events'];
 
   return (
-    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14 text-[#09090B]">
-      {/* Jay Gurudev Dedicated Flagship Website Hero */}
-      <section className="border-b border-zinc-200 bg-white">
-        <div className="kashi-container grid gap-8 py-8 sm:py-12 lg:grid-cols-12 lg:items-center">
+    <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: eventsTheme.canvasBgHex }}>
+      {/* Jay Gurudev Futuristic Imperial Sapphire & Gold Hero */}
+      <section className="relative overflow-hidden text-white" style={{ background: eventsTheme.heroGradient }}>
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
+        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#09090B]">
+            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
               <Calendar className="h-3.5 w-3.5" /> Jay Gurudev Event &amp; Management
             </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-[#09090B] sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]">
+            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1] m-0">
               Turnkey Wedding Stages, Mandaps &amp; Concert Audio
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-200 sm:text-base">
               Inspired by classic Varanasi hospitality — bespoke Aadiyogi stages, floral bridal arch tunnels, cold pyro, trained hospitality servers &amp; JBL concert rigs.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -89,21 +113,29 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                     details: 'Share your wedding date, venue & guest count to receive a custom stage, mandap & DJ decor proposal.',
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer hover:bg-zinc-800 transition"
+                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90 transition"
+                style={{ background: eventsTheme.accentHex }}
               >
                 Request Event Quote <ArrowRight className="h-4 w-4" />
               </button>
               <a
                 href="tel:+917651972973"
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-xs sm:text-sm font-bold text-[#09090B] no-underline hover:border-[#09090B]"
+                className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold text-white no-underline hover:bg-white/20"
               >
                 <Phone className="h-4 w-4" /> +91 76519 72973
               </a>
             </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {eventsTheme.menuItems.map((m) => (
+                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                  {m.label}
+                </Link>
+              ))}
+            </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-[#09090B] shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#09090B] shadow-xl">
               <img
                 src="/images/events/jay_gurudev_banner.jpg"
                 alt="Jay Gurudev Event Decor Banner"
@@ -147,53 +179,12 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
         </div>
       </section>
 
-      {/* Real Event Production Portfolio Gallery */}
-      <section className="kashi-container pt-9 pb-4">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Live Portfolio</span>
-            <h2 className="font-display text-2xl font-bold text-[#09090B] sm:text-3xl m-0">
-              Recent Jay Gurudev Productions
-            </h2>
-          </div>
-        </div>
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {galleryToShow.map((photo) => (
-            <div
-              key={photo.src}
-              className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs transition hover:border-[#09090B]"
-            >
-              <div className="relative h-48 overflow-hidden bg-zinc-100">
-                <img
-                  src={photo.src}
-                  alt={photo.title}
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                />
-                <span className="absolute top-3 left-3 rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                  {photo.tag}
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-4">
-                <p className="text-xs font-bold text-[#09090B] m-0">{photo.title}</p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTarget({
-                      serviceType: 'events',
-                      title: photo.title,
-                      subtitle: `Portfolio Inquiry • ${photo.tag}`,
-                      details: `Request availability, venue sizing, and package pricing for "${photo.title}".`,
-                    })
-                  }
-                  className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
-                >
-                  Enquire
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Real Event Production Portfolio & Kashi Service Blogs YouTube Gallery */}
+      <MediaGalleryShowcase
+        title="Jay Gurudev Stage Lookbook &amp; YouTube Highlights"
+        subtitle="Explore Cloudflare-hosted decor photography and YouTube reels — play right here or watch on Kashi Service Blogs."
+        items={mediaGalleryItems}
+      />
 
       {/* Combo Packages & Individual Services */}
       <section className="kashi-container py-8 sm:py-10">
@@ -212,12 +203,18 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                     <h3 className="mt-2 text-lg font-extrabold text-[#09090B]">{pkg.name}</h3>
                     <p className="mt-1 text-xs leading-relaxed text-zinc-600">{pkg.description}</p>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="mono-num text-xl font-extrabold text-[#09090B]">₹{Number(pkg.finalPrice).toLocaleString('en-IN')}</p>
-                    {Number(pkg.rate) > Number(pkg.finalPrice) && (
-                      <p className="mono-num text-xs text-zinc-400 line-through">₹{Number(pkg.rate).toLocaleString('en-IN')}</p>
-                    )}
-                  </div>
+                  {formatOptionalPrice(pkg.finalPrice, pkg.rate) && (
+                    <div className="shrink-0 text-right">
+                      <p className="mono-num text-xl font-extrabold text-[#09090B]">
+                        {formatOptionalPrice(pkg.finalPrice, pkg.rate)}
+                      </p>
+                      {parseSafeNumber(pkg.rate) > parseSafeNumber(pkg.finalPrice) && formatOptionalPrice(pkg.rate) && (
+                        <p className="mono-num text-xs text-zinc-400 line-through">
+                          {formatOptionalPrice(pkg.rate)}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {pkg.features && pkg.features.length > 0 && (
                   <ul className="mt-4 flex flex-wrap gap-2 pl-0 list-none">
@@ -237,7 +234,7 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                       serviceType: 'events',
                       title: pkg.name,
                       subtitle: pkg.categoryName || 'All-Inclusive Event Package',
-                      priceLabel: `₹${Number(pkg.finalPrice).toLocaleString('en-IN')}`,
+                      priceLabel: formatOptionalPrice(pkg.finalPrice, pkg.rate) || 'On Consultation',
                       details: pkg.description,
                       specs: pkg.features,
                     })
@@ -261,7 +258,13 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                 <p className="mt-1 text-xs leading-relaxed text-zinc-600">{srv.description}</p>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
-                <span className="mono-num text-base font-extrabold text-[#09090B]">₹{Number(srv.finalPrice).toLocaleString('en-IN')}</span>
+                {formatOptionalPrice(srv.finalPrice, srv.rate) ? (
+                  <span className="mono-num text-base font-extrabold text-[#09090B]">
+                    {formatOptionalPrice(srv.finalPrice, srv.rate)}
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-zinc-500">Custom Package Quote</span>
+                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -269,7 +272,7 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                       serviceType: 'events',
                       title: srv.name,
                       subtitle: srv.categoryName,
-                      priceLabel: `₹${Number(srv.finalPrice).toLocaleString('en-IN')} • Setup ${srv.setupTime || '4-6 hrs'}`,
+                      priceLabel: `${formatOptionalPrice(srv.finalPrice, srv.rate) || 'Custom Quote'} • Setup ${srv.setupTime || '4-6 hrs'}`,
                       details: srv.description,
                       specs: srv.features,
                     })
@@ -303,19 +306,27 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
     [balancePrincipal, emiMonths],
   );
 
+  const plotTheme = VERTICAL_THEMES['plotting'];
+
   return (
-    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14 text-[#09090B]">
-      {/* Real Estate Developer Website Hero */}
-      <section className="border-b border-zinc-200 bg-white">
-        <div className="kashi-container grid gap-8 py-8 sm:py-12 lg:grid-cols-12 lg:items-center">
+    <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: plotTheme.canvasBgHex }}>
+      {/* Futuristic Emerald Architectural Real Estate Hero */}
+      <section className="relative overflow-hidden text-white" style={{ background: plotTheme.heroGradient }}>
+        <img
+          src="/images/verticals/plotting-colony.jpg"
+          alt="KashiPlot Township Colony"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
+        />
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-55" />
+        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#09090B]">
+            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
               <MapPin className="h-3.5 w-3.5" /> KashiPlot Approved Freehold Colonies
             </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-[#09090B] sm:text-4xl lg:text-[2.75rem]">
+            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] m-0">
               Verified Residential &amp; Commercial Plots
             </h1>
-            <p className="mt-2.5 max-w-2xl text-sm text-zinc-600 sm:text-base">
+            <p className="mt-2.5 max-w-2xl text-sm text-emerald-50/85 sm:text-base">
               Wide 30–40 Ft pitch blacktop roads, immediate Registry &amp; Dakhil-Kharij mutation clarity, gated perimeter security, and interest-free monthly EMI options.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
@@ -326,21 +337,22 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                     serviceType: 'plotting',
                     title: 'Free Plot Site Visit & Registry Consultation',
                     subtitle: 'KashiPlot Townships • Varanasi',
-                    details: 'Schedule a complimentary site cab visit across Harhua & Ring Road approved colonies.',
+                    details: `Schedule a complimentary site cab visit from our Head Office (${KASHI_HQ.shortAddress}) across RERA-verified colonies.`,
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
+                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90"
+                style={{ background: plotTheme.accentHex }}
               >
                 Schedule Site Visit <ArrowRight className="h-4 w-4" />
               </button>
-              <div className="inline-flex rounded-xl border border-zinc-300 bg-zinc-50 p-1">
+              <div className="inline-flex rounded-xl kashi-glass-dark p-1">
                 {(['ALL', 'AVAILABLE', 'BOOKED'] as const).map((st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setStatusFilter(st)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
-                      statusFilter === st ? 'bg-[#09090B] text-white' : 'bg-transparent text-zinc-600'
+                      statusFilter === st ? 'bg-white text-[#09090B]' : 'bg-transparent text-white/80'
                     }`}
                   >
                     {st}
@@ -348,11 +360,30 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                 ))}
               </div>
             </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {plotTheme.menuItems.map((m) => (
+                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                  {m.label}
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* Interactive Built-In Plot EMI Calculator */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-5 sm:p-6">
+          <div className="lg:col-span-5 space-y-3">
+            <div className="relative overflow-hidden rounded-2xl border border-white/20 shadow-xl aspect-[21/9]">
+              <img
+                src="/images/verticals/plotting-colony.jpg"
+                alt="Approved Freehold Residential & Commercial Township"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+              <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-white">
+                <span className="text-xs font-extrabold">30–40 Ft Blacktop Colony Roads</span>
+                <span className="rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-[10px] font-bold">Registry Ready</span>
+              </div>
+            </div>
+            <div className="rounded-3xl border border-white/15 bg-white/95 p-5 sm:p-6 text-[#09090B] shadow-2xl">
               <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
                 <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#09090B] m-0">
                   <Calculator className="h-4 w-4" /> Instant Plot EMI Estimator
@@ -449,57 +480,127 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                       <p className="text-[11px] font-semibold text-zinc-600">Booked</p>
                       <p className="mono-num text-base font-extrabold text-[#09090B]">{colony.bookedPlots}</p>
                     </div>
-                    <div className="rounded-xl bg-[#09090B] px-3.5 py-2 text-white">
-                      <p className="text-[11px] font-semibold text-zinc-300">Rate/Sq.Yd</p>
-                      <p className="mono-num text-base font-extrabold text-white">₹{Number(colony.pricePerSqYd).toLocaleString('en-IN')}</p>
-                    </div>
+                    {formatOptionalPrice(colony.pricePerSqYd) && (
+                      <div className="rounded-xl bg-[#09090B] px-3.5 py-2 text-white">
+                        <p className="text-[11px] font-semibold text-zinc-300">Rate/Sq.Yd</p>
+                        <p className="mono-num text-base font-extrabold text-white">{formatOptionalPrice(colony.pricePerSqYd)}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {visiblePlots.map((plot) => (
-                    <div key={plot.id} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 transition hover:border-[#09090B]">
-                      <div className="flex items-center justify-between">
-                        <span className="text-base font-extrabold text-[#09090B]">Plot #{plot.number}</span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                            plot.status === 'AVAILABLE'
-                              ? 'bg-[#09090B] text-white'
-                              : 'border border-zinc-300 bg-white text-zinc-700'
-                          }`}
-                        >
-                          {plot.status}
-                        </span>
+                  {visiblePlots.map((plot) => {
+                    const extraPlot = plot as any;
+                    let plotMeta: { videoUrl?: string; mapUrl?: string; registryStatus?: string } = {};
+                    if (typeof extraPlot.familyZone === 'string' && extraPlot.familyZone.trim().startsWith('{')) {
+                      try {
+                        plotMeta = JSON.parse(extraPlot.familyZone);
+                      } catch {
+                        plotMeta = {};
+                      }
+                    }
+                    const dimsText =
+                      plot.dimensions ||
+                      (extraPlot.frontFt && extraPlot.depthFt ? `${extraPlot.frontFt} × ${extraPlot.depthFt} Ft` : 'Standard Plot');
+                    const galleryUrls: string[] =
+                      Array.isArray(extraPlot.images) && extraPlot.images.length > 0
+                        ? extraPlot.images
+                        : ['/images/verticals/plotting-colony.jpg', '/images/verticals/construction-site.jpg'];
+                    const sqYdEst = Math.round(Number(plot.sizeSqFt || 0) / 9);
+
+                    return (
+                      <div key={plot.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 transition hover:border-[#09090B]">
+                        <div>
+                          <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-200">
+                            <img
+                              src={galleryUrls[0]}
+                              alt={`Plot #${plot.number} — ${colony.name}`}
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-[#09090B]">
+                                {dimsText} • {plot.sizeSqFt} Sq.Ft
+                              </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                  plot.status === 'AVAILABLE'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-zinc-900/90 text-white'
+                                }`}
+                              >
+                                {plot.status}
+                              </span>
+                            </div>
+                            <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-white">
+                              <span className="text-sm font-extrabold">Plot #{plot.number}</span>
+                              {plotMeta.videoUrl && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/90 px-2 py-0.5 text-[10px] font-bold">
+                                  <PlayCircle className="h-3 w-3" /> Video Tour
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="p-4 space-y-1.5">
+                            <p className="text-xs font-semibold text-zinc-700 m-0">
+                              Area: <strong className="text-[#09090B]">{plot.sizeSqFt} Sq.Ft</strong> ({sqYdEst} Sq.Yd / {plot.biswa} Biswa)
+                            </p>
+                            <p className="text-xs text-zinc-600 m-0">
+                              Facing: <strong>{plot.facing}</strong> • Road: <strong>{plot.roadWidth}</strong>
+                            </p>
+                            {extraPlot.landmark && (
+                              <p className="text-[11px] text-zinc-600 m-0">
+                                <MapPin className="inline h-3 w-3 mr-0.5" /> {extraPlot.landmark}
+                              </p>
+                            )}
+                            <p className="text-[11px] font-semibold text-emerald-700 m-0">
+                              {plotMeta.registryStatus || 'Registry & Dakhil-Kharij Clear'} • Token: ₹{parseSafeNumber(extraPlot.tokenAmount || 51000).toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 bg-white">
+                          {formatOptionalPrice(plot.price) ? (
+                            <span className="mono-num text-base font-extrabold text-[#09090B]">
+                              {formatOptionalPrice(plot.price)}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold text-zinc-500">Registry Desk Quote</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTarget({
+                                serviceType: 'plotting',
+                                title: `Plot #${plot.number} — ${colony.name}`,
+                                subtitle: `${colony.location} • ${plot.status}`,
+                                priceLabel: `${formatOptionalPrice(plot.price) || 'On Site Inspection'} (${plot.sizeSqFt} Sq.Ft)`,
+                                details: `${plotMeta.registryStatus || 'Immediate Freehold Registry & Flexible EMI Options'}.${extraPlot.landmark ? ` Nearby: ${extraPlot.landmark}.` : ''}`,
+                                metaChips: [
+                                  { label: 'Dimensions', value: dimsText },
+                                  { label: 'Plot Area', value: `${plot.sizeSqFt} Sq.Ft (${sqYdEst} Sq.Yd)` },
+                                  { label: 'Facing', value: plot.facing || 'East' },
+                                  { label: 'Road Width', value: plot.roadWidth || '30 Ft' },
+                                  { label: 'Biswa', value: String(plot.biswa || 1) },
+                                  { label: 'Token Booking', value: `₹${parseSafeNumber(extraPlot.tokenAmount || 51000).toLocaleString('en-IN')}` },
+                                ],
+                                gallery: galleryUrls,
+                                videoUrl: plotMeta.videoUrl || 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                                externalLink: plotMeta.mapUrl || 'https://www.google.com/maps/search/?api=1&query=Ring+Road+Sarnath+Varanasi',
+                                externalLinkLabel: 'Open Colony Location Map',
+                                specs: plot.amenities || ['Freehold Registry', 'Wide Road', 'Electricity Line'],
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
+                          >
+                            Photos, Video &amp; Details <ArrowRight className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
-                      <p className="mt-2 text-xs text-zinc-600">
-                        Area: <strong className="text-[#09090B]">{plot.sizeSqFt} Sq.Ft</strong> ({plot.biswa} Biswa) • {plot.dimensions}
-                      </p>
-                      <p className="mt-1 text-xs text-zinc-600">
-                        Facing: {plot.facing} • Road: {plot.roadWidth}
-                      </p>
-                      <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3">
-                        <span className="mono-num text-base font-extrabold text-[#09090B]">
-                          ₹{Number(plot.price).toLocaleString('en-IN')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTarget({
-                              serviceType: 'plotting',
-                              title: `Plot #${plot.number} — ${colony.name}`,
-                              subtitle: `${colony.location} • ${plot.status}`,
-                              priceLabel: `₹${Number(plot.price).toLocaleString('en-IN')} (${plot.sizeSqFt} Sq.Ft)`,
-                              details: `Facing: ${plot.facing} | Road: ${plot.roadWidth} | Dimensions: ${plot.dimensions || 'Standard'} | Immediate Registry & Flexible EMI Options.`,
-                              specs: plot.amenities || ['Freehold Registry', 'Wide Road', 'Electricity Line'],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
-                        >
-                          Get Details &amp; Visit <ArrowRight className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -524,8 +625,13 @@ export function RentWebsiteClient({
   const [applyForm, setApplyForm] = useState({ name: '', phone: '', email: '', moveInDate: '', businessPurpose: '' });
   const [applySuccess, setApplySuccess] = useState<string | null>(null);
   const [applyLoading, setApplyLoading] = useState(false);
+  const [floorFilter, setFloorFilter] = useState<string>('ALL');
+  const [availFilter, setAvailFilter] = useState<'ALL' | 'AVAILABLE' | 'OCCUPIED'>('ALL');
 
   const unitRate = Number(rentConfig?.defaultRatePerUnit ?? 10);
+  const allHalls = floors.flatMap((f) => f.halls || []);
+  const availableUnitCount = allHalls.filter((h) => h.status === 'AVAILABLE_FOR_LEASE').length;
+  const occupiedUnitCount = allHalls.length - availableUnitCount;
 
   async function handleOnlineApplySubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -549,37 +655,67 @@ export function RentWebsiteClient({
     }
   }
 
+  const rentTheme = VERTICAL_THEMES['rent'];
+
   return (
-    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14 text-[#09090B]">
-      {/* Commercial Property & Office Leasing Hero */}
-      <section className="border-b border-zinc-200 bg-white">
-        <div className="kashi-container py-8 sm:py-12">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#09090B]">
-                <Building2 className="h-3.5 w-3.5" /> Commercial Floors, Showrooms &amp; IT Suites
-              </span>
-              <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-[#09090B] sm:text-4xl lg:text-[2.75rem]">
-                Prime Business Floors &amp; Sub-Metered Leasing
-              </h1>
-              <p className="mt-2.5 text-sm text-zinc-600 sm:text-base">
-                Glass-facade highway showrooms, fiber-ready IT office suites, transparent monthly rent contracts, and exact digital bijli meter reading records.
-              </p>
+    <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: rentTheme.canvasBgHex }}>
+      {/* Futuristic Cyber Slate & Smart Bijli Hero */}
+      <section className="relative overflow-hidden text-white" style={{ background: rentTheme.heroGradient }}>
+        <img
+          src="/images/verticals/commercial-rent.jpg"
+          alt="Kashi Commercial Showrooms & IT Suites"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
+        />
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-55" />
+        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7">
+            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+              <Building2 className="h-3.5 w-3.5" /> Commercial Floors, Showrooms &amp; IT Suites
+            </span>
+            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] m-0">
+              Prime Business Floors &amp; Sub-Metered Leasing
+            </h1>
+            <p className="mt-2.5 max-w-2xl text-sm text-cyan-50/85 sm:text-base">
+              Glass-facade highway showrooms, fiber-ready IT office suites, transparent monthly rent contracts, and exact digital bijli meter reading records.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setTarget({
+                    serviceType: 'rent',
+                    title: 'Commercial Floor & Showroom Inspection',
+                    subtitle: `Kashi Commercial Spaces • ${KASHI_HQ.shortAddress}`,
+                    details: 'Book a guided walkthrough of available ground-floor showrooms & IT suites.',
+                  })
+                }
+                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90"
+                style={{ background: rentTheme.accentHex }}
+              >
+                Book Property Inspection <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setTarget({
-                  serviceType: 'rent',
-                  title: 'Commercial Floor & Showroom Inspection',
-                  subtitle: 'Kashi Commercial Complexes • Varanasi',
-                  details: 'Book a guided walkthrough of available ground-floor showrooms & IT suites.',
-                })
-              }
-              className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
-            >
-              Book Property Inspection <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {rentTheme.menuItems.map((m) => (
+                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                  {m.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl aspect-[16/10]">
+              <img
+                src="/images/verticals/commercial-rent.jpg"
+                alt="Highway Commercial Showrooms & Smart Office Floors"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
+                <span className="text-xs font-extrabold">Showroom &amp; IT Floors</span>
+                <span className="rounded-full bg-cyan-500/90 px-2.5 py-0.5 text-[10px] font-bold">Digital Bijli Logs</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -601,80 +737,184 @@ export function RentWebsiteClient({
       </section>
 
       <section className="kashi-container py-8 sm:py-10">
-        <div className="space-y-7">
-          {floors.map((floor) => (
-            <div key={floor.id} className="kashi-card p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">{floor.code}</span>
-                  <h2 className="text-xl font-extrabold text-[#09090B] sm:text-2xl">{floor.name}</h2>
-                </div>
-                <span className="rounded-xl bg-[#09090B] px-4 py-2 text-xs font-bold text-white">
-                  Floorplate: {floor.totalAreaSqFt.toLocaleString('en-IN')} Sq.Ft
-                </span>
-              </div>
+        {/* Floor & Availability Filter Bar */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-extrabold text-[#09090B] mr-1">Filter by Floor:</span>
+            <button
+              type="button"
+              onClick={() => setFloorFilter('ALL')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer ${
+                floorFilter === 'ALL' ? 'bg-[#09090B] text-white' : 'bg-zinc-100 text-zinc-700'
+              }`}
+            >
+              All Floors ({floors.length})
+            </button>
+            {floors.map((fl) => (
+              <button
+                key={fl.id}
+                type="button"
+                onClick={() => setFloorFilter(fl.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer ${
+                  floorFilter === fl.id ? 'bg-[#09090B] text-white' : 'bg-zinc-100 text-zinc-700'
+                }`}
+              >
+                {fl.name}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'ALL' as const, label: `All Units (${allHalls.length})` },
+              { id: 'AVAILABLE' as const, label: `Available Only (${availableUnitCount})` },
+              { id: 'OCCUPIED' as const, label: `Occupied (${occupiedUnitCount})` },
+            ].map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setAvailFilter(st.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold border cursor-pointer ${
+                  availFilter === st.id
+                    ? 'border-[#09090B] bg-[#09090B] text-white'
+                    : 'border-zinc-200 bg-white text-zinc-700'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
-                {(floor.halls || []).map((hall) => (
-                  <div key={hall.id} className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
+        <div className="space-y-7">
+          {floors
+            .filter((f) => floorFilter === 'ALL' || f.id === floorFilter)
+            .map((floor) => {
+              const filteredHalls = (floor.halls || []).filter((h) => {
+                if (availFilter === 'ALL') return true;
+                if (availFilter === 'AVAILABLE') return h.status === 'AVAILABLE_FOR_LEASE';
+                return h.status !== 'AVAILABLE_FOR_LEASE';
+              });
+              return (
+                <div key={floor.id} className="kashi-card p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
                     <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#09090B]">{hall.totalCarpetSqFt} Sq.Ft Carpet</span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                            hall.status === 'AVAILABLE_FOR_LEASE'
-                              ? 'bg-[#09090B] text-white'
-                              : 'border border-zinc-300 bg-white text-zinc-700'
-                          }`}
-                        >
-                          {hall.status.replace(/_/g, ' ')}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 text-base font-extrabold text-[#09090B]">{hall.title}</h3>
-                      <p className="mt-1 text-xs text-zinc-600">{hall.locationSpecs || 'Main Commercial Road'}</p>
-                      {(hall as any).landmark && (
-                        <p className="mt-0.5 text-[11px] font-semibold text-zinc-600">
-                          Landmark: {(hall as any).landmark}
-                        </p>
-                      )}
-                      {(hall as any).contactPerson && (
-                        <p className="mt-0.5 text-[11px] font-semibold text-[#09090B]">
-                          Owner / Desk: {(hall as any).contactPerson}
-                        </p>
-                      )}
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {(hall.amenities || []).map((am) => (
-                          <span key={am} className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-[#09090B]">
-                            <CheckCircle2 className="h-3 w-3 text-[#09090B]" /> {am}
-                          </span>
-                        ))}
-                      </div>
+                      <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                        Floor Code: {floor.code}
+                      </span>
+                      <h2 className="text-xl font-extrabold text-[#09090B] sm:text-2xl m-0 mt-0.5">{floor.name}</h2>
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-200 pt-3">
-                      <div>
-                        <p className="mono-num text-base font-extrabold text-[#09090B]">₹{Number(hall.monthlyRent).toLocaleString('en-IN')}/mo</p>
-                        <p className="flex items-center gap-1 text-[11px] text-zinc-600">
-                          <Zap className="h-3 w-3 text-[#09090B]" /> Deposit: ₹{Number(hall.securityDeposit).toLocaleString('en-IN')}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setApplySuccess(null);
-                            setApplyHall({ floorName: floor.name, hall });
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
-                        >
-                          Rent This Office Online <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-extrabold text-emerald-800">
+                        {(floor.halls || []).filter((h) => h.status === 'AVAILABLE_FOR_LEASE').length} Vacant / Available
+                      </span>
+                      <span className="rounded-xl bg-[#09090B] px-4 py-2 text-xs font-bold text-white">
+                        Floorplate: {Number(floor.totalAreaSqFt || 0).toLocaleString('en-IN')} Sq.Ft
+                      </span>
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          ))}
+
+                  {filteredHalls.length === 0 ? (
+                    <div className="mt-4 rounded-xl bg-zinc-50 p-4 text-xs font-semibold text-zinc-500">
+                      No suites match the &ldquo;{availFilter}&rdquo; filter on {floor.name}.
+                    </div>
+                  ) : (
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                      {filteredHalls.map((hall) => {
+                        const extraHall = hall as any;
+                        const isAvail = hall.status === 'AVAILABLE_FOR_LEASE';
+                        const hasDims = Number(extraHall.lengthFt) > 0 && Number(extraHall.widthFt) > 0;
+                        return (
+                          <div key={hall.id} className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
+                            <div>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="rounded-lg bg-white border border-zinc-200 px-2.5 py-1 text-[11px] font-extrabold text-[#09090B]">
+                                  {extraHall.floorName || floor.name}
+                                </span>
+                                <span
+                                  className={`rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                                    isAvail
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-amber-100 text-amber-900 border border-amber-300'
+                                  }`}
+                                >
+                                  {isAvail ? 'AVAILABLE NOW' : hall.status.replace(/_/g, ' ')}
+                                </span>
+                              </div>
+
+                              <h3 className="mt-2.5 text-base font-extrabold text-[#09090B]">{hall.title}</h3>
+
+                              <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 text-center">
+                                <div>
+                                  <span className="block text-[10px] font-bold text-zinc-500 uppercase">Dimensions</span>
+                                  <strong className="mono-num text-xs text-[#09090B]">
+                                    {hasDims ? `${extraHall.lengthFt} × ${extraHall.widthFt} Ft` : 'Custom Layout'}
+                                  </strong>
+                                </div>
+                                <div>
+                                  <span className="block text-[10px] font-bold text-zinc-500 uppercase">Carpet Area</span>
+                                  <strong className="mono-num text-xs text-[#09090B]">
+                                    {Number(hall.totalCarpetSqFt || 0).toLocaleString('en-IN')} Sq.Ft
+                                  </strong>
+                                </div>
+                                <div>
+                                  <span className="block text-[10px] font-bold text-zinc-500 uppercase">Height</span>
+                                  <strong className="mono-num text-xs text-[#09090B]">{extraHall.heightFt || 12} Ft Clear</strong>
+                                </div>
+                              </div>
+
+                              <p className="mt-2.5 text-xs text-zinc-600">{hall.locationSpecs || 'Main Commercial Road'}</p>
+                              {extraHall.landmark && (
+                                <p className="mt-0.5 text-[11px] font-semibold text-zinc-600">
+                                  Landmark: {extraHall.landmark}
+                                </p>
+                              )}
+                              {extraHall.contactPerson && (
+                                <p className="mt-0.5 text-[11px] font-semibold text-[#09090B]">
+                                  Owner / Desk: {extraHall.contactPerson} {extraHall.contactPhone ? `(${extraHall.contactPhone})` : ''}
+                                </p>
+                              )}
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {(hall.amenities || []).map((am) => (
+                                  <span key={am} className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-[#09090B]">
+                                    <CheckCircle2 className="h-3 w-3 text-[#09090B]" /> {am}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="mt-5 flex items-center justify-between border-t border-zinc-200 pt-3">
+                              <div>
+                                {formatOptionalPrice(hall.monthlyRent) ? (
+                                  <p className="mono-num text-base font-extrabold text-[#09090B] m-0">{formatOptionalPrice(hall.monthlyRent)}/mo</p>
+                                ) : (
+                                  <p className="text-xs font-semibold text-zinc-500 m-0">Rent on Inquiry</p>
+                                )}
+                                {formatOptionalPrice(hall.securityDeposit) && (
+                                  <p className="flex items-center gap-1 text-[11px] text-zinc-600 m-0 mt-0.5">
+                                    <Zap className="h-3 w-3 text-[#09090B]" /> Deposit: {formatOptionalPrice(hall.securityDeposit)}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setApplySuccess(null);
+                                    setApplyHall({ floorName: extraHall.floorName || floor.name, hall });
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
+                                >
+                                  {isAvail ? 'Rent This Office Online' : 'Join Floor Waitlist'} <ArrowRight className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
       </section>
 
@@ -682,7 +922,7 @@ export function RentWebsiteClient({
         open={Boolean(applyHall)}
         onClose={() => setApplyHall(null)}
         title={`Online Office Rent Application`}
-        subtitle={applyHall ? `${applyHall.hall.title} • ${applyHall.floorName} • ₹${Number(applyHall.hall.monthlyRent).toLocaleString('en-IN')}/mo (Bijli ₹${unitRate}/unit)` : ''}
+        subtitle={applyHall ? `${applyHall.hall.title} • ${applyHall.floorName}${formatOptionalPrice(applyHall.hall.monthlyRent) ? ` • ${formatOptionalPrice(applyHall.hall.monthlyRent)}/mo` : ''} (Bijli ₹${parseSafeNumber(unitRate)}/unit)` : ''}
         maxWidth="max-w-md"
       >
         {applySuccess ? (
@@ -724,43 +964,74 @@ export function SoftwareWebsiteClient({
     services: string[];
     features: string[];
     price: number;
+    redirectUrl?: string;
     status: string;
   }>;
   services: Array<{ id: string; name: string; priceRange: string; description: string }>;
 }) {
   const [target, setTarget] = useState<RequestTarget | null>(null);
 
+  const swTheme = VERTICAL_THEMES['software'];
+
   return (
-    <div className="min-h-screen bg-[#F8F5F0] pb-24 lg:pb-14 text-[#09090B]">
-      {/* RB Software Engineering Studio Hero */}
-      <section className="border-b border-zinc-200 bg-white">
-        <div className="kashi-container py-8 sm:py-12">
-          <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#09090B]">
-                <Code2 className="h-3.5 w-3.5" /> RB Software &amp; Tech Solutions
-              </span>
-              <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-[#09090B] sm:text-4xl lg:text-[2.75rem]">
-                Enterprise SaaS, Web Platforms &amp; Mobile Apps
-              </h1>
-              <p className="mt-2.5 text-sm text-zinc-600 sm:text-base">
-                Custom Next.js TypeScript web platforms, scalable NestJS + PostgreSQL cloud APIs, Android/iOS mobile engineering, and custom billing/POS automation.
-              </p>
+    <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: swTheme.canvasBgHex }}>
+      {/* Futuristic Neon Cyber Indigo Hero */}
+      <section className="relative overflow-hidden text-white" style={{ background: swTheme.heroGradient }}>
+        <img
+          src="/images/verticals/software-studio.jpg"
+          alt="RB Software & Computer Academy Engineering Lab"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
+        />
+        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
+        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7">
+            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              <Code2 className="h-3.5 w-3.5" /> RB Software &amp; Computer Academy
+            </span>
+            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] m-0">
+              Enterprise SaaS, Web Platforms &amp; Mobile Apps
+            </h1>
+            <p className="mt-2.5 max-w-2xl text-sm text-indigo-100/85 sm:text-base">
+              Custom Next.js TypeScript web platforms, scalable NestJS + PostgreSQL cloud APIs, Android/iOS mobile engineering, and certified B.Tech/BCA coding cohorts.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setTarget({
+                    serviceType: 'software',
+                    title: 'Custom Software / Mobile App Consultation',
+                    subtitle: 'RB Software Solutions',
+                    details: 'Tell us about your business workflow, app idea, or SaaS requirement for a detailed architecture & cost proposal.',
+                  })
+                }
+                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90"
+                style={{ background: swTheme.accentHex }}
+              >
+                Request Software Quote <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setTarget({
-                  serviceType: 'software',
-                  title: 'Custom Software / Mobile App Consultation',
-                  subtitle: 'RB Software Solutions',
-                  details: 'Tell us about your business workflow, app idea, or SaaS requirement for a detailed architecture & cost proposal.',
-                })
-              }
-              className="inline-flex items-center gap-2 rounded-xl bg-[#09090B] px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
-            >
-              Request Software Quote <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {swTheme.menuItems.map((m) => (
+                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                  {m.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl aspect-[16/10]">
+              <img
+                src="/images/verticals/software-studio.jpg"
+                alt="Modern Full-Stack Software Studio & Training Hub"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
+                <span className="text-xs font-extrabold">Cloud Engineering &amp; Coding Lab</span>
+                <span className="rounded-full bg-indigo-500/90 px-2.5 py-0.5 text-[10px] font-bold">SaaS + Academy</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -836,26 +1107,40 @@ export function SoftwareWebsiteClient({
                   ))}
                 </div>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
                 <span className="mono-num text-sm font-extrabold text-[#09090B]">
-                  {proj.price > 0 ? `Starts ₹${Number(proj.price).toLocaleString('en-IN')}` : 'Custom Plan'}
+                  {formatOptionalPrice(proj.price) ? `Starts ${formatOptionalPrice(proj.price)}` : 'Custom Plan'}
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTarget({
-                      serviceType: 'software',
-                      title: proj.name,
-                      subtitle: proj.categoryName,
-                      priceLabel: proj.price > 0 ? `₹${Number(proj.price).toLocaleString('en-IN')}` : 'Custom Estimate',
-                      details: proj.description,
-                      specs: proj.features?.length ? proj.features : proj.services,
-                    })
-                  }
-                  className="rounded-lg bg-[#09090B] border-0 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
-                >
-                  Request Demo &amp; Details
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {proj.redirectUrl && (
+                    <a
+                      href={proj.redirectUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#09090B] bg-white px-3 py-1.5 text-xs font-bold text-[#09090B] no-underline hover:bg-zinc-100"
+                    >
+                      Open Live Project <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTarget({
+                        serviceType: 'software',
+                        title: proj.name,
+                        subtitle: proj.categoryName,
+                        priceLabel: formatOptionalPrice(proj.price) || 'Custom Estimate',
+                        details: proj.description,
+                        externalLink: proj.redirectUrl || undefined,
+                        externalLinkLabel: 'Open Live Project Website',
+                        specs: proj.features?.length ? proj.features : proj.services,
+                      })
+                    }
+                    className="rounded-lg bg-[#09090B] border-0 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
+                  >
+                    Request Demo &amp; Details
+                  </button>
+                </div>
               </div>
             </div>
           ))}
