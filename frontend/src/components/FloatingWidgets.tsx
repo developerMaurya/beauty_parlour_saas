@@ -60,7 +60,6 @@ export function FloatingWidgets() {
 
   const isInternalWorkspace =
     pathname?.startsWith('/admin') ||
-    pathname?.startsWith('/staff') ||
     pathname?.startsWith('/student') ||
     pathname?.startsWith('/superadmin');
 

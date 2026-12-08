@@ -65,40 +65,18 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
     await request(app.getHttpServer()).get('/api/v1/admin/dashboard/overview').expect(401);
   });
 
-  it('POST /api/v1/staff/auth/login logs in RB Software staff (aman@rbsoftware.in)', async () => {
+  it('Employee/Staff standalone portal is disabled (404 on /staff/auth/login & 403 on unified staff login)', async () => {
     const pwd = process.env.SEED_DEFAULT_PASSWORD || 'Admin@123';
-    const res = await request(app.getHttpServer())
-      .post('/api/v1/staff/auth/login')
-      .set('x-tenant-slug', 'blossom-salon')
-      .send({ email: 'aman@rbsoftware.in', password: pwd })
-      .expect(201);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.accessToken).toBeTruthy();
-    expect(res.body.data.user.businessVertical).toBe('SOFTWARE');
-
-    const token = res.body.data.accessToken;
-    const swDash = await request(app.getHttpServer())
-      .get('/api/v1/staff/dashboard/software')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-    expect(swDash.body.success).toBe(true);
-    expect(Array.isArray(swDash.body.data.sprintTasks)).toBe(true);
-  });
-
-  it('POST /api/v1/staff/auth/login logs in Beauty Parlour staff (priya@blossomsalon.com) with BEAUTY vertical & rejects vertical mismatch', async () => {
-    const pwd = process.env.SEED_DEFAULT_PASSWORD || 'Admin@123';
-    const res = await request(app.getHttpServer())
-      .post('/api/v1/staff/auth/login')
-      .set('x-tenant-slug', 'blossom-salon')
-      .send({ email: 'priya@blossomsalon.com', password: pwd, vertical: 'BEAUTY' })
-      .expect(201);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.user.businessVertical).toBe('BEAUTY');
-
     await request(app.getHttpServer())
       .post('/api/v1/staff/auth/login')
       .set('x-tenant-slug', 'blossom-salon')
-      .send({ email: 'aman@rbsoftware.in', password: pwd, vertical: 'BEAUTY' })
+      .send({ email: 'aman@rbsoftware.in', password: pwd })
+      .expect(404);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('x-tenant-slug', 'blossom-salon')
+      .send({ email: 'priya@blossomsalon.com', password: pwd })
       .expect(403);
   });
 
@@ -226,6 +204,29 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
       '/api/v1/admin/holidays',
       '/api/v1/events/bookings',
       '/api/v1/events/productions',
+      '/api/v1/admin/electronics/summary',
+      '/api/v1/admin/electronics/products?search=Luminous&sortBy=onlinePrice&sortOrder=asc',
+      '/api/v1/admin/electronics/orders',
+      '/api/v1/admin/electronics/repairs',
+      '/api/v1/admin/electronics/solar',
+      '/api/v1/admin/construction/projects',
+      '/api/v1/admin/construction/material-rates',
+      '/api/v1/admin/construction/site-visits',
+      '/api/v1/admin/construction/contractors',
+      '/api/v1/admin/videography/packages',
+      '/api/v1/admin/videography/bookings',
+      '/api/v1/admin/videography/equipment',
+      '/api/v1/admin/car-booking/categories',
+      '/api/v1/admin/car-booking/vehicles',
+      '/api/v1/admin/car-booking/bookings',
+      '/api/v1/admin/accounts/pnl',
+      '/api/v1/admin/accounts/expenses',
+      '/api/v1/admin/suppliers',
+      '/api/v1/admin/purchases',
+      '/api/v1/admin/rent/records',
+      '/api/v1/admin/rent/complaints',
+      '/api/v1/admin/software/internships',
+      '/api/v1/admin/academy/tests',
     ]) {
       const r = await request(app.getHttpServer())
         .get(vep)
@@ -233,6 +234,97 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
         .expect(200);
       expect(r.body.success).toBe(true);
     }
+
+    // Verify public storefronts for Electronics, Construction, Videography, Car Booking
+    for (const pep of [
+      '/api/v1/public/electronics/overview?search=Solar',
+      '/api/v1/public/construction/overview',
+      '/api/v1/public/construction/estimate?builtUpAreaSqFt=1500&floorsCount=2',
+      '/api/v1/public/videography/overview',
+      '/api/v1/public/videography/availability?eventDate=2026-12-18',
+      '/api/v1/public/car-booking/overview',
+      '/api/v1/public/car-booking/availability?eventDate=2026-12-18',
+    ]) {
+      const r = await request(app.getHttpServer())
+        .get(pep)
+        .set('x-tenant-slug', 'blossom-salon')
+        .expect(200);
+      expect(r.body.success).toBe(true);
+    }
+
+    // Verify PostgreSQL pagination, search & sort metadata across core & vertical list APIs
+    const pagedCustomers = await request(app.getHttpServer())
+      .get('/api/v1/admin/customers?page=1&limit=2&sortBy=name&sortOrder=asc')
+      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+      .expect(200);
+    expect(pagedCustomers.body.success).toBe(true);
+    expect(Array.isArray(pagedCustomers.body.data)).toBe(true);
+    expect(pagedCustomers.body.meta?.page).toBe(1);
+    expect(pagedCustomers.body.meta?.limit).toBe(2);
+    expect(typeof pagedCustomers.body.meta?.total).toBe('number');
+
+    const pagedElec = await request(app.getHttpServer())
+      .get('/api/v1/admin/electronics/products?page=1&limit=2&search=Solar')
+      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+      .expect(200);
+    expect(pagedElec.body.success).toBe(true);
+    expect(pagedElec.body.meta?.page).toBe(1);
+    expect(pagedElec.body.meta?.limit).toBe(2);
+
+    // Verify dynamic DB CRUD (POST -> PATCH -> DELETE) on Electronics Product
+    const adminToken = gmailLogin.body.data.accessToken;
+    const createdSku = await request(app.getHttpServer())
+      .post('/api/v1/admin/electronics/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'E2E Test Inverter 900VA', brand: 'Microtek', shopPrice: 8500, onlinePrice: 8900, stockQty: 5 })
+      .expect(201);
+    expect(createdSku.body.data?.id).toBeTruthy();
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/electronics/products/${createdSku.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ stockQty: 9 })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/electronics/products/${createdSku.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // Verify Cross-Vertical P&L reports live revenue/expenses for all 9 verticals
+    const pnl = await request(app.getHttpServer())
+      .get('/api/v1/admin/accounts/pnl')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(Array.isArray(pnl.body.data?.verticals)).toBe(true);
+    expect(pnl.body.data.verticals.length).toBe(9);
+
+    // Verify Env & Credentials Vault (Admin Form -> PostgreSQL -> Masked Response)
+    const savedCreds = await request(app.getHttpServer())
+      .patch('/api/v1/admin/integrations/credentials')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        appUrl: 'http://localhost:5000',
+        smtpHost: 'smtp.kashiservice.in',
+        smtpPort: '587',
+        razorpayKeyId: 'rzp_test_kashi_demo',
+        razorpayKeySecret: 'secret_kashi_9876',
+      })
+      .expect(200);
+    expect(savedCreds.body.success).toBe(true);
+    expect(savedCreds.body.data?.razorpayKeySecret).toBe('••••9876');
+    expect(savedCreds.body.data?.hasRazorpaySecret).toBe(true);
+
+    const fetchedCreds = await request(app.getHttpServer())
+      .get('/api/v1/admin/integrations/credentials')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(fetchedCreds.body.data?.smtpHost).toBe('smtp.kashiservice.in');
+
+    await request(app.getHttpServer())
+      .get('/api/v1/public/integrations/client-config')
+      .set('x-tenant-slug', 'blossom-salon')
+      .expect(200);
   });
 
   it('POST /api/v1/student/auth/login logs in Tech Intern & Beauty Academy student separately', async () => {

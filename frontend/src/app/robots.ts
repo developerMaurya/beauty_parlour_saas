@@ -6,8 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/golden-beauty', '/events', '/plotting', '/rent', '/software', '/book', '/live-queue'],
-        disallow: ['/admin', '/staff', '/student', '/customer', '/superadmin'],
+        allow: ['/', '/golden-beauty', '/events', '/plotting', '/rent', '/software', '/electronics', '/construction', '/videography', '/car-booking', '/book', '/live-queue'],
+        disallow: ['/admin', '/student', '/customer', '/superadmin'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

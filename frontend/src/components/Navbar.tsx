@@ -27,6 +27,10 @@ import {
   Sparkles,
   ArrowRight,
   Menu,
+  Zap,
+  HardHat,
+  Camera,
+  Car,
 } from 'lucide-react';
 import { useAuth } from '@/components/Providers';
 import { resolvePortalHome } from '@/lib/auth';
@@ -42,6 +46,10 @@ const ROUTE_TITLES: Record<string, string> = {
   '/plotting': 'KashiPlot Realty',
   '/rent': 'Commercial Rent',
   '/software': 'RB Software',
+  '/electronics': 'Electronics & Solar',
+  '/construction': 'Building Construction',
+  '/videography': 'Photo & Videography',
+  '/car-booking': 'Car & Fleet Booking',
   '/book': 'Book Appointment',
   '/live-queue': 'Live Queue',
   '/login': 'Sign In',
@@ -54,6 +62,10 @@ const CORE_SERVICES = [
   { href: '/plotting', label: 'Plotting & Lands', sub: 'VDA Approved Freehold Colonies', icon: Compass },
   { href: '/rent', label: 'Commercial Rent', sub: 'Showrooms, Offices & Halls', icon: Building2 },
   { href: '/software', label: 'RB Software Hub', sub: 'Web SaaS, Apps & Solutions', icon: Code2 },
+  { href: '/electronics', label: 'Electronics & Solar', sub: 'AC, Inverter, Repair & Solar Kits', icon: Zap },
+  { href: '/construction', label: 'Building Construction', sub: '2D/3D Plans, BOQ & Site Visits', icon: HardHat },
+  { href: '/videography', label: 'Photo & Videography', sub: 'Wedding 4K Films & Drone', icon: Camera },
+  { href: '/car-booking', label: 'Car & Fleet Booking', sub: 'Dulha Cars & Baraat SUVs', icon: Car },
 ];
 
 export function Navbar() {
@@ -78,7 +90,6 @@ export function Navbar() {
 
   if (
     pathname?.startsWith('/admin') ||
-    pathname?.startsWith('/staff') ||
     pathname?.startsWith('/student') ||
     pathname?.startsWith('/superadmin')
   ) {
@@ -87,7 +98,7 @@ export function Navbar() {
 
   const isServiceSection =
     pathname === '/explore' ||
-    ['/golden-beauty', '/events', '/plotting', '/rent', '/software'].includes(pathname || '');
+    ['/golden-beauty', '/events', '/plotting', '/rent', '/software', '/electronics', '/construction', '/videography', '/car-booking'].includes(pathname || '');
 
   const mobileTabs: MobileTabItem[] = [
     { id: 'home', label: 'Home', icon: Home, href: '/', active: pathname === '/' },
@@ -231,7 +242,7 @@ export function Navbar() {
                     className="mb-1.5 flex items-center justify-between rounded-xl bg-zinc-950 px-3 py-2 text-xs font-bold text-white no-underline hover:bg-zinc-800"
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <Sparkles size={13} /> All 5 Business Websites
+                      <Sparkles size={13} /> All 9 Business Websites
                     </span>
                     <ArrowRight size={13} />
                   </Link>

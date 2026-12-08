@@ -39,14 +39,6 @@ export function resolvePortalHome(user: AuthUser | null | undefined): string {
   if (ut === 'ADMIN' || ['TENANT_ADMIN', 'ADMIN', 'OWNER', 'MANAGER'].includes(role)) {
     return '/admin';
   }
-  if (ut === 'STAFF' || role === 'STAFF') {
-    const vertical = String(user.businessVertical || user.targetBusiness || '').toUpperCase();
-    const vRole = String(user.verticalRole || '').toUpperCase();
-    if (vertical === 'SOFTWARE' || vRole.includes('SOFTWARE') || vRole.includes('DEVELOPER')) {
-      return '/staff/software-dashboard';
-    }
-    return '/staff/parlour-dashboard';
-  }
   if (ut === 'STUDENT' || role === 'STUDENT') return '/student';
   if (ut === 'CUSTOMER' || role === 'CUSTOMER') return '/customer';
   return '/';

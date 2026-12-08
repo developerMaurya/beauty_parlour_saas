@@ -9,7 +9,6 @@ export function Footer() {
 
   if (
     pathname?.startsWith('/admin') ||
-    pathname?.startsWith('/staff') ||
     pathname?.startsWith('/student') ||
     pathname?.startsWith('/superadmin')
   ) {
@@ -28,7 +27,7 @@ export function Footer() {
             />
           </Link>
           <p className="mt-2.5 text-xs text-zinc-400 m-0">
-            One Platform, Five Dedicated Portals
+            Four Dedicated Portals — Public, Customer, Student & Admin
           </p>
         </div>
 
@@ -53,6 +52,14 @@ export function Footer() {
             <Link href="/rent" className="text-zinc-400 hover:text-white no-underline">Rent</Link>
             <span>•</span>
             <Link href="/software" className="text-zinc-400 hover:text-white no-underline">Software</Link>
+            <span>•</span>
+            <Link href="/electronics" className="text-zinc-400 hover:text-white no-underline">Electronics</Link>
+            <span>•</span>
+            <Link href="/construction" className="text-zinc-400 hover:text-white no-underline">Construction</Link>
+            <span>•</span>
+            <Link href="/videography" className="text-zinc-400 hover:text-white no-underline">Videography</Link>
+            <span>•</span>
+            <Link href="/car-booking" className="text-zinc-400 hover:text-white no-underline">Car Fleet</Link>
           </div>
         </div>
 

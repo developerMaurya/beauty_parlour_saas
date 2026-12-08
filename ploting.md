@@ -1,0 +1,380 @@
+Plotting Project / Colony Management
+- New Plotting Project Create
+- Project Name & Description
+- Colony Name Management
+- Project Address
+- Project Location & Map
+- Project Images & Videos
+- Project Layout Map
+- Total Land Area
+- Total Plots
+- Total Available Plots
+- Total Booked Plots
+- Total Sold Plots
+- Total Registry Completed Plots
+- Project Status Management
+2. New Plot Creation & Details
+- New Plot Add / Create
+- Plot Number
+- Khasra Number
+- Khata Number
+- Gata Number
+- Survey Number
+- Plot Type Selection
+- Residential Plot
+- Commercial Plot
+- Agricultural Land
+- Industrial Plot
+- House / Building
+- Shop / Office
+- Farmhouse Plot
+- Corner Plot
+- Main Road Facing Plot
+- Park Facing Plot
+- Plot Category
+- Plot Description
+- Plot Images & Videos
+- Plot Layout / Map
+- Plot Availability Status
+3. Plot Measurement & Direction
+- Plot Length
+- Plot Width
+- Total Area
+- Area in Square Feet
+- Area in Square Yard (Gaj)
+- Area in Square Meter
+- Area in Bigha / Acre
+- Front Measurement
+- Back Measurement
+- Left Side Measurement
+- Right Side Measurement
+- North / South / East / West Direction
+- Plot Facing Direction
+- Corner Position
+- Plot Shape
+- Boundary Details
+4. Complete Address & Location Details
+- State
+- District
+- Tehsil
+- Block
+- Village
+- City
+- Ward Number
+- Mohalla
+- Colony Name
+- Street Name
+- Road Name
+- PIN Code
+- Full Postal Address
+- GPS Location
+- Google Map Location
+- Landmark
+- Nearby Famous Places
+- Nearest School
+- Nearest Hospital
+- Nearest Market
+- Nearest Railway Station
+- Nearest Bus Stand
+- Nearest Petrol Pump
+- Nearest Highway
+- Main Road Distance
+- Nearby Temple / Public Places
+5. Road & Surrounding Details
+- Road Available or Not
+- Pakki Road / Kachchi Road
+- Concrete Road / Asphalt Road
+- Road Width in Feet
+- Main Road Facing
+- Approach Road Details
+- Road Connectivity
+- East Side Boundary
+- West Side Boundary
+- North Side Boundary
+- South Side Boundary
+- Neighbouring Plot Number
+- Neighbouring Land Owner Details
+- Nearby Empty Land
+- Nearby Houses / Buildings
+6. Local Authority & Land Classification
+- Nagar Nigam
+- Nagar Palika
+- Nagar Panchayat
+- Gram Panchayat
+- Gram Sabha
+- Ward Number
+- Village / Urban Area
+- Residential / Commercial Land
+- Agricultural / Non-Agricultural Land
+- Land Conversion Details
+- Development Authority Details
+- Layout Approval Details
+- NOC Details
+7. Land Owner & Legal Details
+- Original Land Owner Details
+- Current Land Owner Details
+- Previous Owner Details
+- Owner Contact Number
+- Ownership History
+- Khasra / Khatauni Details
+- Land Record Details
+- Mutation / Dakhil-Kharij Status
+- Registry Documents
+- Land Map Documents
+- NOC Documents
+- Loan / Mortgage Details
+- Court Case / Dispute Details
+- Land Permission Documents
+- Legal Verification Status
+8. Plot Price & Rate Management
+- Original Plot Price
+- Current Plot Price
+- Per Gaj Rate
+- Per Square Feet Rate
+- Total Deal Amount
+- Minimum Selling Price
+- Discount
+- Negotiation Amount
+- Development Charges
+- Road Charges
+- Registry Charges
+- Other Charges
+- Price History
+- Rate Revision History
+9. Customer Management
+- New Customer Add
+- Customer Name
+- Father / Husband Name
+- Mobile Number
+- WhatsApp Number
+- Email
+- Current Address
+- Permanent Address
+- ID Proof
+- Aadhaar / PAN Details
+- Customer Photograph
+- Customer Documents
+- Customer Notes
+- Customer Plot History
+- Customer Payment History
+- Customer Enquiry History
+- Customer Booking History
+- Customer Purchase History
+- Customer Resale History
+10. Plot Enquiry Management
+- New Plot Enquiry
+- Customer Details
+- Interested Project
+- Interested Plot
+- Property Type
+- Required Plot Area
+- Customer Budget
+- Enquiry Date
+- Enquiry Source
+- Phone Enquiry
+- Website Enquiry
+- WhatsApp Enquiry
+- Walk-in Enquiry
+- Follow-up Date
+- Follow-up Remarks
+- Enquiry Status
+- Interested / Not Interested
+- Converted to Booking
+- Cancelled Enquiry
+- Complete Enquiry History
+11. Site Visit Management
+- Customer Site Visit
+- Visit Date
+- Visit Time
+- Selected Project
+- Selected Plot
+- Customer Feedback
+- Visit Remarks
+- Interested Plot
+- Second Visit
+- Visit History
+12. Plot Booking & Hold Management
+- New Plot Booking
+- Customer Selection
+- Project Selection
+- Plot Selection
+- Booking Date
+- Booking Amount
+- Booking Receipt
+- Booking Status
+- Plot Hold
+- Hold Expiry Date
+- Hold Cancellation
+- Booking Cancellation
+- Booking Transfer
+- Booking History
+- Available / Hold / Booked Status
+13. Plot Sale Management
+- New Plot Sale
+- Buyer Details
+- Seller Details
+- Plot Details
+- Total Sale Amount
+- Final Deal Amount
+- Discount Details
+- Agreement Date
+- Sale Agreement
+- Sale Documents
+- Sale Status
+- Sale Cancellation
+- Sale History
+- Previous Sale Records
+14. Registry Management
+- Registry Required or Not
+- Registry Pending
+- Registry In Process
+- Registry Completed
+- Registry Date
+- Registry Office
+- Registry Number
+- Deed Number
+- Buyer Details
+- Seller Details
+- Stamp Duty
+- Registry Charges
+- Registry Documents
+- Registry Receipt
+- Registry Verification
+- Mutation Status
+- Registry Pending Reason
+- Registry Completion History
+15. Installment & Payment Management
+- Total Plot Amount
+- Booking Advance
+- Down Payment
+- Installment Plan
+- Monthly Installment
+- Quarterly Installment
+- Custom Installment
+- Payment Due Date
+- Payment Received
+- Pending Amount
+- Overdue Amount
+- Late Payment Charges
+- Cash Payment
+- Bank Transfer
+- UPI Payment
+- Cheque Payment
+- Payment Receipt
+- Refund Management
+- Payment History
+- Customer Outstanding Balance
+16. Resale / Second-Hand Plot Management
+- Resale Plot Listing
+- Original Buyer Details
+- New Buyer Details
+- Previous Purchase Price
+- Resale Price
+- Resale Date
+- Resale Agreement
+- Resale Commission
+- Ownership Transfer
+- Resale Registry Details
+- Resale Payment
+- Resale Documents
+- Resale Status
+- Complete Resale History
+17. Plot Documents & File Management
+- Plot Documents
+- Customer Documents
+- Land Ownership Papers
+- Registry Papers
+- Sale Agreement
+- Booking Agreement
+- Payment Receipts
+- Land Map
+- Approved Layout
+- NOC
+- ID Proof
+- Legal Documents
+- Document Expiry
+- Document Verification Status
+18. Plot Expense & Profit Management
+- Land Purchase Cost
+- Land Development Cost
+- Road Construction Cost
+- Boundary Wall Cost
+- Electricity Cost
+- Water Supply Cost
+- Cleaning Expenses
+- Marketing Expenses
+- Broker Commission
+- Registry Expenses
+- Other Expenses
+- Project Total Expenses
+- Plot-wise Expenses
+- Project-wise Profit
+- Plot-wise Profit
+- Total Revenue
+- Net Profit / Loss
+19. Broker / Agent Management
+- New Broker Add
+- Broker Details
+- Contact Details
+- Broker Assigned Project
+- Broker Assigned Plot
+- Customer Reference
+- Broker Commission
+- Commission Payment
+- Pending Commission
+- Broker Sale History
+- Broker Enquiry History
+20. Plot Status & Availability Management
+- Available Plot
+- Hold Plot
+- Booked Plot
+- Sold Plot
+- Registry Pending
+- Registry Completed
+- Resale Available
+- Cancelled Booking
+- Disputed Plot
+- Reserved Plot
+- Under Development
+- Plot Status History
+21. Customer Complete History
+- Customer Profile
+- All Enquiries
+- All Site Visits
+- All Bookings
+- All Purchases
+- All Sales
+- All Payments
+- All Pending Installments
+- All Registries
+- All Resales
+- All Documents
+- All Complaints
+- Customer Notes
+- Complete Customer Activity History
+22. Dashboard & Reports
+- Total Projects
+- Total Land Area
+- Total Plots
+- Available Plots
+- Booked Plots
+- Sold Plots
+- Registry Completed
+- Registry Pending
+- Total Enquiries
+- New Enquiries
+- Converted Enquiries
+- Total Customers
+- Total Booking Amount
+- Total Sale Amount
+- Total Received Payment
+- Total Pending Payment
+- Overdue Installments
+- Resale Plots
+- Project-wise Sales Report
+- Plot-wise Sales Report
+- Customer-wise Report
+- Registry Report
+- Payment Report
+- Profit & Loss Report
+- Available Plot Report

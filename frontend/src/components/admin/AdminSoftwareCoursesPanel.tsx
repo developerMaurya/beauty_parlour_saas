@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Code2, Monitor, Server, Trash2, Edit3 } from 'lucide-react';
-import { adminService, verticalsService } from '@/services/apiServices';
+import { adminService, verticalsService, verticalsOpsService } from '@/services/apiServices';
 
 export type SoftwareSubTab = 'projects' | 'services' | 'courses';
 
@@ -29,9 +29,24 @@ export function AdminSoftwareCoursesPanel({
 }: Props) {
   const [sub, setSub] = useState<SoftwareSubTab>(initialSubTab);
 
+  const [internships, setInternships] = useState<{ programs: any[]; contracts: any[] }>({ programs: [], contracts: [] });
+  const [tests, setTests] = useState<any[]>([]);
+  const [internForm, setInternForm] = useState({ title: '', pricingModel: 'Free Training', durationLabel: '6 Months' });
+  const [testForm, setTestForm] = useState({ courseId: '', title: '', totalMarks: '100', passingMarks: '40' });
+
   useEffect(() => {
     setSub(initialSubTab);
   }, [initialSubTab]);
+
+  useEffect(() => {
+    Promise.allSettled([
+      verticalsOpsService.listSoftwareInternships(),
+      verticalsOpsService.listAcademyTests(),
+    ]).then(([iRes, tRes]) => {
+      if (iRes.status === 'fulfilled' && iRes.value?.data) setInternships(iRes.value.data);
+      if (tRes.status === 'fulfilled' && Array.isArray(tRes.value?.data)) setTests(tRes.value.data);
+    });
+  }, []);
 
   function changeSub(next: SoftwareSubTab) {
     setSub(next);
@@ -308,6 +323,65 @@ export function AdminSoftwareCoursesPanel({
                     </select>
                   </div>
                 ))}
+              </div>
+
+              <div className="grid gap-3 pt-3 border-t border-zinc-200 sm:grid-cols-2">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!internForm.title.trim()) return;
+                    await verticalsOpsService.createInternshipProgram(internForm);
+                    const res = await verticalsOpsService.listSoftwareInternships();
+                    setInternships(res.data || { programs: [], contracts: [] });
+                    setInternForm({ title: '', pricingModel: 'Free Training', durationLabel: '6 Months' });
+                    setMsg('Internship program published');
+                  }}
+                  className="rounded-xl border border-zinc-200 bg-[#FAF8F5] p-3 space-y-2"
+                >
+                  <div className="text-xs font-extrabold text-[#09090B]">
+                    Industrial Internships ({internships.programs?.length || 0} Programs • {internships.contracts?.length || 0} Contracts)
+                  </div>
+                  <input required placeholder="Program Title" value={internForm.title} onChange={(e) => setInternForm({ ...internForm, title: e.target.value })} className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <div className="flex gap-2">
+                    <select value={internForm.pricingModel} onChange={(e) => setInternForm({ ...internForm, pricingModel: e.target.value })} className="flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-xs">
+                      <option value="Free Training">Free Training</option>
+                      <option value="Paid Internship">Paid Internship</option>
+                      <option value="Stipend-Earning Trainee">Stipend-Earning</option>
+                    </select>
+                    <button type="submit" className="rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-xs font-bold text-white cursor-pointer">+ Program</button>
+                  </div>
+                </form>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const cid = testForm.courseId || courses[0]?.id;
+                    if (!cid || !testForm.title.trim()) return;
+                    await verticalsOpsService.createAcademyTest({
+                      courseId: cid,
+                      title: testForm.title,
+                      totalMarks: Number(testForm.totalMarks || 100),
+                      passingMarks: Number(testForm.passingMarks || 40),
+                    });
+                    const res = await verticalsOpsService.listAcademyTests();
+                    setTests(res.data || []);
+                    setTestForm({ ...testForm, title: '' });
+                    setMsg('Course exam/test added');
+                  }}
+                  className="rounded-xl border border-zinc-200 bg-[#FAF8F5] p-3 space-y-2"
+                >
+                  <div className="text-xs font-extrabold text-[#09090B]">
+                    Exams &amp; Marks Desk ({tests.length} Tests)
+                  </div>
+                  <input required placeholder="Exam Title (e.g., Full Stack Assessment)" value={testForm.title} onChange={(e) => setTestForm({ ...testForm, title: e.target.value })} className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <div className="flex gap-2">
+                    <select value={testForm.courseId} onChange={(e) => setTestForm({ ...testForm, courseId: e.target.value })} className="flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-xs">
+                      <option value="">Select Course</option>
+                      {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                    <button type="submit" className="rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-xs font-bold text-white cursor-pointer">+ Exam</button>
+                  </div>
+                </form>
               </div>
             </div>
           </div>

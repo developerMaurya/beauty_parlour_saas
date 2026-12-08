@@ -5,6 +5,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
 import { AppCacheService } from '../../common/cache/cache.service';
 import { AdminService } from './admin.service';
+import { buildSearchOr, executePagedQuery, parseListQuery } from '../../common/utils/query-builder';
 
 @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER', 'RECEPTIONIST', 'STAFF')
 @Controller('admin')
@@ -178,16 +179,29 @@ export class AdminCoreController {
 
   @Get('users')
   @Post('users/filter')
-  async getUsers(@CurrentTenantId() tenantId: string) {
-    const users = await this.prisma.tenantUser.findMany({
-      where: { tenantId },
-      select: {
-        id: true, name: true, email: true, phone: true, username: true,
-        role: true, userType: true, targetBusiness: true, status: true, lastLoginAt: true, createdAt: true,
-      },
-      orderBy: { createdAt: 'desc' },
+  async getUsers(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'name', 'role'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.role ? { role: String(query.role).toUpperCase() } : {}),
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['name', 'email', 'phone', 'username']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.tenantUser, where, parsed, {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      username: true,
+      role: true,
+      userType: true,
+      targetBusiness: true,
+      status: true,
+      lastLoginAt: true,
+      createdAt: true,
     });
-    return { success: true, data: users.map((u) => ({ ...u, _id: u.id })) };
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('users')
@@ -223,7 +237,7 @@ export class AdminCoreController {
       success: true,
       data: {
         brandName: website?.businessName || settings?.businessName || tenant?.name || 'Kashi Service',
-        tagline: website?.tagline || 'One Platform, Five Dedicated Portals',
+        tagline: website?.tagline || 'Four Dedicated Portals — Public, Customer, Student & Admin',
         logoUrl: website?.logoUrl || branding.logoUrl || '/kashi-logo.png',
         primaryColor: website?.primaryColor || branding.primaryColor || '#09090B',
         accentColor: webExtra.accentColor || '#F4B400',
@@ -494,13 +508,19 @@ export class AdminCoreController {
   // ── Staff HR, Attendance, Leaves, Holidays & Payroll ─────────────────────
   @Get('staff')
   @Post('staff/filter')
-  async getStaffList(@CurrentTenantId() tenantId: string, @Query('vertical') vertical?: string) {
-    const list = await this.prisma.staff.findMany({
-      where: { tenantId, ...(vertical ? { businessVertical: vertical.toUpperCase() } : {}) },
-      include: { branch: { select: { id: true, name: true } } },
-      orderBy: { createdAt: 'desc' },
+  async getStaffList(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'name', 'salaryAmount'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.vertical ? { businessVertical: String(query.vertical).toUpperCase() } : {}),
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['name', 'phone', 'email', 'employeeId', 'designation']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.staff, where, parsed, undefined, {
+      branch: { select: { id: true, name: true } },
     });
-    return { success: true, data: list.map((s) => ({ ...s, _id: s.id })) };
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('staff')

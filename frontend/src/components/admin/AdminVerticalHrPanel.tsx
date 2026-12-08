@@ -14,7 +14,16 @@ import {
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 
-export type VerticalHrCode = 'SOFTWARE' | 'EVENTS' | 'PLOTTING' | 'RENT' | 'BEAUTY';
+export type VerticalHrCode =
+  | 'SOFTWARE'
+  | 'EVENTS'
+  | 'PLOTTING'
+  | 'RENT'
+  | 'BEAUTY'
+  | 'ELECTRONICS'
+  | 'CONSTRUCTION'
+  | 'VIDEOGRAPHY'
+  | 'CAR_BOOKING';
 export type VerticalHrSubTab = 'team' | 'attendance' | 'leaves' | 'salaries';
 
 interface Props {

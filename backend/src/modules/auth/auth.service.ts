@@ -345,7 +345,7 @@ export class AuthService {
         return this.tenantAdminLogin(tenantUser.tenantId, dto, meta);
       }
       if (ut === 'STAFF' || role === 'STAFF') {
-        return this.staffLogin(tenantUser.tenantId, { ...dto, vertical: undefined }, meta);
+        throw new ForbiddenException('Employee portal is disabled. Employees are managed inside Admin Dashboard.');
       }
       if (ut === 'STUDENT' || role === 'STUDENT') {
         return this.studentLogin(tenantUser.tenantId, { ...dto, vertical: undefined }, meta);
@@ -370,114 +370,6 @@ export class AuthService {
     }
 
     throw new UnauthorizedException('Invalid email/mobile or password');
-  }
-
-  async staffLogin(tenantId: string | null, dto: LoginDto, meta: { ip?: string; userAgent?: string }) {
-    const rawId = (dto.email || dto.username || dto.phone || dto.identifier || '').trim();
-    if (!rawId || !dto.password) {
-      throw new UnauthorizedException('Email/phone and password are required');
-    }
-
-    const norm = rawId.toLowerCase();
-    const user = await this.prisma.tenantUser.findFirst({
-      where: {
-        ...(tenantId ? { tenantId } : {}),
-        OR: [{ email: norm }, { username: norm }, { phone: rawId }],
-      },
-      include: { tenant: true, staffProfile: true, customRole: true },
-    });
-
-    if (!user) throw new UnauthorizedException('Invalid credentials');
-    if (user.userType !== 'STAFF' && user.role !== 'STAFF' && user.role !== 'ADMIN') {
-      throw new ForbiddenException('Access denied: Staff credentials required');
-    }
-    if (user.status !== 'active' || user.isBlocked) {
-      throw new ForbiddenException(`Staff account is ${user.isBlocked ? 'blocked' : user.status}`);
-    }
-
-    const isMatch = user.passwordHash ? await bcrypt.compare(dto.password, user.passwordHash) : false;
-    if (!isMatch) {
-      await this.prisma.tenantUser.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts: { increment: 1 } },
-      });
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    await this.prisma.tenantUser.update({
-      where: { id: user.id },
-      data: { failedLoginAttempts: 0, lastLoginAt: new Date(), lastLoginIp: meta.ip || '' },
-    });
-
-    const staffDoc = user.staffProfile;
-    const rawVertical = String(staffDoc?.businessVertical || user.targetBusiness || 'PARLOUR').toUpperCase();
-    const normalizedVertical = rawVertical === 'PARLOUR' ? 'BEAUTY' : rawVertical;
-    if (!['BEAUTY', 'SOFTWARE'].includes(normalizedVertical)) {
-      throw new ForbiddenException('Staff login is enabled only for Beauty Parlour and RB Software employees');
-    }
-    if (dto.vertical) {
-      const reqV = dto.vertical.toUpperCase() === 'PARLOUR' ? 'BEAUTY' : dto.vertical.toUpperCase();
-      if (reqV !== normalizedVertical) {
-        throw new ForbiddenException(
-          `This account belongs to ${normalizedVertical === 'SOFTWARE' ? 'RB Software' : 'Golden Beauty Parlour'}. Please switch tab.`,
-        );
-      }
-    }
-
-    const sessionId = crypto.randomUUID();
-    const payload = {
-      _id: user.id,
-      sub: user.id,
-      role: user.role,
-      userType: user.userType,
-      targetBusiness: normalizedVertical,
-      tenantId: user.tenantId,
-      branchId: staffDoc?.branchId || user.branchId || null,
-      staffId: staffDoc?.id || null,
-      permissions: user.permissions || [],
-    };
-
-    const accessToken = this.signAccessToken(payload, sessionId);
-    const refreshToken = this.signRefreshToken(payload, sessionId);
-
-    await this.persistSession({
-      userId: user.id,
-      userModel: 'TenantUser',
-      userRole: user.role,
-      sessionId,
-      refreshToken,
-      ipAddress: meta.ip,
-      userAgent: meta.userAgent,
-    });
-
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        _id: user.id,
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        userType: user.userType,
-        targetBusiness: user.targetBusiness || 'PARLOUR',
-        businessVertical: staffDoc?.businessVertical || user.targetBusiness || 'PARLOUR',
-        verticalRole: staffDoc?.verticalRole || 'STAFF',
-        staffId: staffDoc?.id || null,
-        employeeId: staffDoc?.employeeId || '',
-        designation: staffDoc?.designation || '',
-      },
-      staff: staffDoc ? { ...staffDoc, _id: staffDoc.id } : null,
-      tenant: user.tenant
-        ? {
-            id: user.tenant.id,
-            name: user.tenant.name,
-            slug: user.tenant.slug,
-            branding: user.tenant.branding,
-          }
-        : null,
-    };
   }
 
   async studentLogin(tenantId: string | null, dto: LoginDto, meta: { ip?: string; userAgent?: string }) {

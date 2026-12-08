@@ -15,7 +15,6 @@ import { PlatformModule } from './modules/platform/platform.module';
 import { SuperAdminModule } from './modules/superadmin/superadmin.module';
 import { PublicGuestModule } from './modules/public/public-guest.module';
 import { AdminModule } from './modules/admin/admin.module';
-import { StaffModule } from './modules/staff/staff.module';
 import { StudentModule } from './modules/student/student.module';
 import { CustomerModule } from './modules/customer/customer.module';
 import { VerticalsModule } from './modules/verticals/verticals.module';
@@ -45,7 +44,6 @@ import { RealtimeModule } from './modules/realtime/realtime.module';
     SuperAdminModule,
     PublicGuestModule,
     AdminModule,
-    StaffModule,
     StudentModule,
     CustomerModule,
     VerticalsModule,

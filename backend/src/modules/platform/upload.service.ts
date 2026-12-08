@@ -27,8 +27,22 @@ export class UploadService {
     entityType?: string;
     entityId?: string;
   }) {
-    const token = this.config.get<string>('cloudflare.apiToken');
-    const apiUrl = this.config.get<string>('cloudflare.apiUrl');
+    let token = this.config.get<string>('cloudflare.apiToken') || '';
+    let apiUrl = this.config.get<string>('cloudflare.apiUrl') || '';
+    let customAppUrl = this.config.get<string>('appUrl') || 'http://localhost:5000';
+
+    if (params.tenantId) {
+      const ts = await this.prisma.tenantSettings.findUnique({
+        where: { tenantId: params.tenantId },
+        select: { cloudStorageConfig: true, databaseConfig: true },
+      });
+      const cloudCfg = (ts?.cloudStorageConfig || {}) as Record<string, any>;
+      const envCfg = (ts?.databaseConfig || {}) as Record<string, any>;
+      if (cloudCfg.cloudflareApiToken) token = String(cloudCfg.cloudflareApiToken);
+      if (cloudCfg.cloudflareApiUrl) apiUrl = String(cloudCfg.cloudflareApiUrl);
+      if (envCfg.appUrl) customAppUrl = String(envCfg.appUrl);
+    }
+
     let externalId = `cf_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     let url = '';
     let provider = 'local';
@@ -75,7 +89,7 @@ export class UploadService {
               : '.png');
       const safeName = `${externalId}${ext}`;
       fs.writeFileSync(path.join(this.uploadsDir, safeName), params.buffer);
-      const appUrl = this.config.get<string>('appUrl') || 'http://localhost:5000';
+      const appUrl = customAppUrl || 'http://localhost:5000';
       url = `${appUrl}/uploads/${safeName}`;
     }
 

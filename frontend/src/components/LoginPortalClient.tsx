@@ -229,7 +229,6 @@ export function LoginPortalClient() {
                 <ArrowLeft size={14} /> Back to Kashi Home
               </Link>
               <div style={{ display: 'flex', gap: '0.9rem', color: 'rgba(255,255,255,0.85)' }}>
-                <Link href="/staff/login">Staff Login</Link>
                 <Link href="/student/login">Student Login</Link>
                 <Link href="/admin/login">Admin Login</Link>
               </div>

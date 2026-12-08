@@ -20,6 +20,9 @@ import {
   CheckCircle2,
   Building,
   MapPin,
+  Camera,
+  Car,
+  HardHat,
 } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
@@ -98,6 +101,38 @@ export function PlatformHubClient({
       subtitle: 'Enterprise SaaS, web portals, mobile apps & engineering.',
       href: '/software',
       icon: Wrench,
+    },
+    {
+      id: 'ELECTRONICS',
+      tag: 'AC • Solar • POS',
+      title: 'Electronics & Solar',
+      subtitle: 'Appliances, inverters, repairs & PM Surya Ghar solar.',
+      href: '/electronics',
+      icon: Zap,
+    },
+    {
+      id: 'CONSTRUCTION',
+      tag: 'Vastu & BOQ',
+      title: 'Building Construction',
+      subtitle: '2D/3D house plans, material rates & site inspections.',
+      href: '/construction',
+      icon: HardHat,
+    },
+    {
+      id: 'VIDEOGRAPHY',
+      tag: '4K Cinema',
+      title: 'Photo & Videography',
+      subtitle: 'Candid shaadi shoots, drone cinema & Canvera albums.',
+      href: '/videography',
+      icon: Camera,
+    },
+    {
+      id: 'CAR_BOOKING',
+      tag: 'Royal Fleet',
+      title: 'Car & Fleet Booking',
+      subtitle: 'Dulha luxury cars, Baraat SUV convoys & pickup carriers.',
+      href: '/car-booking',
+      icon: Car,
     },
   ];
 
@@ -257,7 +292,7 @@ export function PlatformHubClient({
           </div>
 
           {serviceTab === 'default' ? (
-            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {serviceCards.map((card) => {
                 const CardIcon = card.icon;
                 return (

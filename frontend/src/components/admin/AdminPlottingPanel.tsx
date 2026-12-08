@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { MapPin, Plus, Trash2, CheckCircle2, Users, Compass, IndianRupee } from 'lucide-react';
-import { verticalsService } from '@/services/apiServices';
+import { verticalsService, verticalsOpsService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 
@@ -371,17 +371,30 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
                 <div className="inline-flex items-center gap-1.5">
                   <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{b.status}</span>
                   {b.status !== 'SOLD' && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await verticalsService.updatePlotBooking(b.id, { status: 'SOLD', tokenPaid: Number(b.totalPrice) });
-                        setMsg(`Registry completed & Plot marked SOLD!`);
-                        onRefresh();
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
-                    >
-                      <CheckCircle2 size={11} /> Full Paid / Sell
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await verticalsOpsService.recordPlotInstallment(b.id, 50000);
+                          setMsg(`₹50,000 EMI/Installment recorded for ${b.buyerName}`);
+                          onRefresh();
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-[#F8F5F0] px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        <IndianRupee size={11} /> +₹50k EMI
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await verticalsService.updatePlotBooking(b.id, { status: 'SOLD', tokenPaid: Number(b.totalPrice) });
+                          setMsg(`Registry completed & Plot marked SOLD!`);
+                          onRefresh();
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        <CheckCircle2 size={11} /> Full Paid / Sell
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"

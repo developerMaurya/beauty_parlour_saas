@@ -1617,15 +1617,669 @@ async function main() {
     },
   });
 
-  console.log('✅ Seed completed successfully!');
+  // 18. Vertical 6: Electronics, Electrical & Solar Shop (electronic.md)
+  if ((await prisma.electronicsCategory.count({ where: { tenantId: tenant.id } })) === 0) {
+    const [catInverter, catAppliance, catSolar] = await Promise.all([
+      prisma.electronicsCategory.create({
+        data: {
+          tenantId: tenant.id,
+          name: 'Inverter, Battery & Power Backup',
+          slug: 'inverter-battery-power',
+          verticalTag: 'ELECTRICAL',
+          description: 'Pure sine-wave home UPS, tubular tall batteries & stabilizers.',
+        },
+      }),
+      prisma.electronicsCategory.create({
+        data: {
+          tenantId: tenant.id,
+          name: 'Split AC, Cooler & Home Appliances',
+          slug: 'ac-cooler-appliances',
+          verticalTag: 'APPLIANCE',
+          description: '5-Star inverter ACs, desert coolers, LED TVs & refrigerators.',
+        },
+      }),
+      prisma.electronicsCategory.create({
+        data: {
+          tenantId: tenant.id,
+          name: 'Rooftop Solar Kits & Panels',
+          slug: 'solar-rooftop-kits',
+          verticalTag: 'SOLAR',
+          description: 'PM Surya Ghar subsidy eligible on-grid & hybrid solar plants.',
+        },
+      }),
+    ]);
+
+    const p1 = await prisma.electronicsProduct.create({
+      data: {
+        tenantId: tenant.id,
+        categoryId: catInverter.id,
+        categoryName: catInverter.name,
+        name: 'Luminous Zelio 1100VA + 150Ah Tall Tubular Combo',
+        brand: 'Luminous',
+        modelNo: 'ZELIO-1100-TT150',
+        sku: 'ELC-LUM-01',
+        gstRate: 18,
+        purchasePrice: 15800,
+        mrpPrice: 22999,
+        shopPrice: 18900,
+        onlinePrice: 19400,
+        wholesalePrice: 17500,
+        stockQty: 18,
+        warehouseQty: 12,
+        warrantyMonths: 36,
+        deliveryCharge: 250,
+        installationCharge: 400,
+        specs: { capacity: '1100VA', battery: '150Ah C20 Tubular', backup: '4-6 Hours' },
+      },
+    });
+    const p2 = await prisma.electronicsProduct.create({
+      data: {
+        tenantId: tenant.id,
+        categoryId: catAppliance.id,
+        categoryName: catAppliance.name,
+        name: 'Voltas 1.5 Ton 5-Star Copper Split Inverter AC',
+        brand: 'Voltas',
+        modelNo: '185V-VECTRA',
+        sku: 'ELC-VOL-02',
+        gstRate: 28,
+        purchasePrice: 31200,
+        mrpPrice: 46990,
+        shopPrice: 36800,
+        onlinePrice: 37490,
+        wholesalePrice: 35200,
+        stockQty: 9,
+        warehouseQty: 6,
+        warrantyMonths: 12,
+        deliveryCharge: 400,
+        installationCharge: 1200,
+        specs: { tonnage: '1.5 Ton', coil: '100% Copper', starRating: '5 Star' },
+      },
+    });
+    await prisma.electronicsProduct.create({
+      data: {
+        tenantId: tenant.id,
+        categoryId: catSolar.id,
+        categoryName: catSolar.name,
+        name: 'Tata Power 3kW On-Grid Rooftop Solar System (PM Subsidy)',
+        brand: 'Tata Power Solar',
+        modelNo: 'TPS-3KW-MONO',
+        sku: 'SOL-TPS-03',
+        gstRate: 12,
+        purchasePrice: 142000,
+        mrpPrice: 198000,
+        shopPrice: 175000,
+        onlinePrice: 178000,
+        wholesalePrice: 168000,
+        stockQty: 4,
+        warehouseQty: 5,
+        warrantyMonths: 60,
+        guaranteeMonths: 300,
+        installationCharge: 0,
+        isSolar: true,
+        subsidyEligible: true,
+        solarCapacityKw: 3,
+        specs: { capacityKw: '3 kW', subsidy: '₹78,000 Govt Subsidy', panelType: 'Mono-PERC Half-Cut' },
+      },
+    });
+
+    await prisma.electronicsOrder.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          orderNumber: 'ELC-ORD-1001',
+          orderSource: 'ONLINE',
+          customerName: 'Vikram Singh',
+          customerPhone: '9839112233',
+          shippingAddress: 'Sigra Colony, Varanasi',
+          items: [{ productId: p1.id, name: p1.name, qty: 1, unitPrice: 19400, gstRate: 18, lineTotal: 19400 }],
+          subtotal: 19400,
+          gstTotal: 3492,
+          deliveryFee: 250,
+          installationFee: 400,
+          grandTotal: 23542,
+          paidAmount: 23542,
+          dueAmount: 0,
+          paymentMode: 'UPI',
+          orderStatus: 'DELIVERED',
+          deliveryStaffName: 'Ramesh Electrician',
+        },
+        {
+          tenantId: tenant.id,
+          orderNumber: 'ELC-ORD-1002',
+          orderSource: 'POS_SHOP',
+          customerName: 'Ananya Verma',
+          customerPhone: '9918223344',
+          shippingAddress: 'Lanka Road, Varanasi',
+          items: [{ productId: p2.id, name: p2.name, qty: 1, unitPrice: 36800, gstRate: 28, lineTotal: 36800 }],
+          subtotal: 36800,
+          gstTotal: 10304,
+          deliveryFee: 0,
+          installationFee: 1200,
+          grandTotal: 48304,
+          paidAmount: 30000,
+          dueAmount: 18304,
+          paymentMode: 'BANK',
+          orderStatus: 'OUT_FOR_DELIVERY',
+          deliveryStaffName: 'Manoj AC Tech',
+        },
+      ],
+    });
+
+    await prisma.repairJobCard.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          jobNumber: 'REP-9001',
+          customerName: 'Prakash Pandey',
+          customerPhone: '9450112233',
+          deviceType: 'Split AC 1.5 Ton',
+          brand: 'LG',
+          modelNo: 'LS-Q18',
+          problemReported: 'Low cooling & gas refill required',
+          diagnosisNotes: 'Copper flare nut leak fixed + R32 gas top-up',
+          technicianName: 'Manoj AC Tech',
+          sparePartsCost: 1800,
+          labourCharge: 700,
+          totalEstimate: 2500,
+          paidAmount: 2500,
+          status: 'DELIVERED',
+        },
+        {
+          tenantId: tenant.id,
+          jobNumber: 'REP-9002',
+          customerName: 'Sunita Devi',
+          customerPhone: '9889112200',
+          deviceType: 'Pure Sine Inverter',
+          brand: 'Microtek',
+          modelNo: 'EB-900',
+          problemReported: 'Not charging battery during mains power',
+          diagnosisNotes: 'MOSFET board under inspection',
+          technicianName: 'Ramesh Electrician',
+          isUnderWarranty: true,
+          sparePartsCost: 0,
+          labourCharge: 350,
+          totalEstimate: 350,
+          paidAmount: 0,
+          status: 'REPAIRING',
+        },
+      ],
+    });
+
+    await prisma.solarProject.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          leadNumber: 'SOL-5001',
+          customerName: 'Dr. Ashok Mishra',
+          customerPhone: '9415223344',
+          address: 'Bhelupur Main Road, Varanasi',
+          roofAreaSqFt: 420,
+          capacityKw: 3,
+          systemType: 'ON_GRID',
+          panelBrand: 'Tata Power Solar Mono-PERC',
+          inverterBrand: 'Tata On-Grid 3kW',
+          subsidyEligible: true,
+          subsidyAmount: 78000,
+          quotedAmount: 175000,
+          paidAmount: 85000,
+          surveyDate: '2026-12-01',
+          installationStatus: 'SUBSIDY_FILED',
+          assignedEngineer: 'Er. Rohit Yadav',
+        },
+        {
+          tenantId: tenant.id,
+          leadNumber: 'SOL-5002',
+          customerName: 'Kashi Diagnostic Centre',
+          customerPhone: '9935445566',
+          address: 'Durgakund, Varanasi',
+          roofAreaSqFt: 950,
+          capacityKw: 5,
+          systemType: 'HYBRID',
+          panelBrand: 'Waaree Bifacial 545W',
+          inverterBrand: 'Luminous 5kW Hybrid',
+          batteryCount: 4,
+          subsidyEligible: false,
+          subsidyAmount: 0,
+          quotedAmount: 365000,
+          paidAmount: 100000,
+          surveyDate: '2026-12-05',
+          installationStatus: 'APPROVED',
+          assignedEngineer: 'Er. Rohit Yadav',
+        },
+      ],
+    });
+  }
+
+  // 19. Vertical 7: Building Construction Consultancy (building constructin.md)
+  if ((await prisma.constructionProject.count({ where: { tenantId: tenant.id } })) === 0) {
+    const cProj = await prisma.constructionProject.create({
+      data: {
+        tenantId: tenant.id,
+        projectCode: 'CON-7001',
+        projectName: 'Shukla Ji 2-Floor Modern Duplex Villa',
+        projectType: 'DUPLEX',
+        customerName: 'Harshvardhan Shukla',
+        customerPhone: '9415887766',
+        siteLocation: 'Chitaipur Ring Road, Varanasi',
+        plotWidthFt: 30,
+        plotLengthFt: 50,
+        plotAreaSqFt: 1500,
+        builtUpAreaSqFt: 2400,
+        roadFacing: 'North-East (Vastu Compliant)',
+        floorsCount: 2,
+        targetBudget: 4400000,
+        quotedAmount: 4350000,
+        paidAmount: 1850000,
+        currentStage: 'SLAB',
+        progressPct: 48,
+        architectName: 'Ar. Priya Singh',
+        engineerName: 'Er. Sandeep Gupta',
+        nocChecklist: [
+          { doc: 'VDA Map Sanction', done: true },
+          { doc: 'Soil Testing Report', done: true },
+          { doc: 'Structural RCC Approval', done: true },
+          { doc: 'Electricity Permanent Meter NOC', done: false },
+        ],
+        status: 'ACTIVE',
+        startDate: '2026-09-10',
+        expectedEndDate: '2027-06-30',
+      },
+    });
+
+    await prisma.constructionMaterialRate.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          materialName: 'UltraTech OPC 53 Grade Cement',
+          category: 'CEMENT',
+          brand: 'UltraTech',
+          unit: 'Bag (50kg)',
+          supplierName: 'Varanasi BuildMart',
+          supplierPhone: '9839001122',
+          marketRate: 410,
+          ourRate: 392,
+          qualityGrade: 'ISI Grade A',
+        },
+        {
+          tenantId: tenant.id,
+          materialName: 'Tata Tiscon 550SD TMT Steel Bar (12mm)',
+          category: 'STEEL',
+          brand: 'Tata Tiscon',
+          unit: 'Kg',
+          supplierName: 'Kashi Iron & Steels',
+          supplierPhone: '9839002233',
+          marketRate: 72,
+          ourRate: 68,
+          qualityGrade: 'Fe-550SD Earthquake Proof',
+        },
+        {
+          tenantId: tenant.id,
+          materialName: 'Sonbhadra Washed River Sand (Balu)',
+          category: 'SAND',
+          brand: 'Sonbhadra Direct',
+          unit: 'Cu.Ft',
+          supplierName: 'Ganga Aggregates',
+          marketRate: 68,
+          ourRate: 62,
+          qualityGrade: 'Zero Silt Fine',
+        },
+        {
+          tenantId: tenant.id,
+          materialName: 'Dalla 20mm Angular Gitti',
+          category: 'GITTI',
+          brand: 'Dalla Quarry',
+          unit: 'Cu.Ft',
+          supplierName: 'Ganga Aggregates',
+          marketRate: 56,
+          ourRate: 51,
+          qualityGrade: 'High Crushing Strength',
+        },
+      ],
+    });
+
+    await prisma.siteVisitRequest.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          visitNumber: 'SV-3001',
+          projectId: cProj.id,
+          customerName: 'Harshvardhan Shukla',
+          customerPhone: '9415887766',
+          siteLocation: 'Chitaipur Ring Road, Varanasi',
+          visitType: 'STRUCTURAL_CHECK',
+          visitFee: 1000,
+          preferredDate: '2026-12-10',
+          assignedEngineer: 'Er. Sandeep Gupta',
+          inspectionNotes: 'First-floor slab steel binding inspected and approved.',
+          status: 'COMPLETED',
+        },
+        {
+          tenantId: tenant.id,
+          visitNumber: 'SV-3002',
+          customerName: 'Nitin Tiwari',
+          customerPhone: '9795112233',
+          siteLocation: 'Susuwahi BHU Gate, Varanasi',
+          visitType: 'FREE_CONSULTATION',
+          visitFee: 0,
+          preferredDate: '2026-12-12',
+          assignedEngineer: 'Ar. Priya Singh',
+          inspectionNotes: 'New 1200 SqFt plot Vastu & 2D floor plan discussion.',
+          status: 'SCHEDULED',
+        },
+      ],
+    });
+
+    await prisma.constructionContractor.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          name: 'Rajendra Prasad (Head Rajmistri)',
+          phone: '9918445566',
+          trade: 'MASON',
+          rateType: 'PER_SQFT',
+          baseRate: 245,
+          activeProjects: 2,
+          totalPayable: 580000,
+          totalPaid: 420000,
+          rating: 4.9,
+        },
+        {
+          tenantId: tenant.id,
+          name: 'Kamlesh Sharma Electrical Works',
+          phone: '9839556677',
+          trade: 'ELECTRICAL',
+          rateType: 'PER_SQFT',
+          baseRate: 45,
+          activeProjects: 3,
+          totalPayable: 120000,
+          totalPaid: 85000,
+          rating: 4.8,
+        },
+      ],
+    });
+  }
+
+  // 20. Vertical 8: Photography & Videography Booking (vediography.md)
+  if ((await prisma.photographyPackage.count({ where: { tenantId: tenant.id } })) === 0) {
+    const pkgRoyal = await prisma.photographyPackage.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Royal Candid & 4K Wedding Cinema Collection',
+        category: 'WEDDING',
+        tier: 'LUXURY',
+        basePrice: 95000,
+        discount: 10000,
+        finalPrice: 85000,
+        teamSize: '2 Candid + 2 Traditional + 2 Cinematographers + 1 Drone Pilot',
+        deliverables: ['4K Full Wedding Film', '3-Min Teaser Trailer', '3 Instagram Reels', '50 Sheet Canvera Luxury Album', 'Cloud Gallery Backup'],
+        albumDetails: '12x36 50-Sheet Metallic Italian Box Album',
+        description: 'Multi-day Haldi, Mehndi, Sangeet & Royal Shaadi coverage with Sony A7S III & Mavic 3 Drone.',
+      },
+    });
+    await prisma.photographyPackage.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          name: 'Ghat Pre-Wedding Drone & Reels Shoot',
+          category: 'PRE_WEDDING',
+          tier: 'PREMIUM',
+          basePrice: 32000,
+          discount: 4000,
+          finalPrice: 28000,
+          teamSize: '1 Candid + 1 Cinematographer + 1 Drone',
+          deliverables: ['3-Min Cinematic Song', '60 Retouched Portraits', '4 Trending Reels'],
+          albumDetails: '20-Sheet Coffee Table Photo Book',
+          description: 'Sunrise Assi Ghat & Ramnagar Fort heritage shoot.',
+        },
+        {
+          tenantId: tenant.id,
+          name: 'Haldi, Mehndi & Sangeet Highlight Package',
+          category: 'HALDI_MEHNDI',
+          tier: 'BASIC',
+          basePrice: 28000,
+          discount: 3000,
+          finalPrice: 25000,
+          teamSize: '1 Photographer + 1 Videographer',
+          deliverables: ['Full Event Video', 'All Edited Photos', '2 Reels'],
+          albumDetails: '30-Sheet Digital Album',
+          description: 'Vibrant candid coverage of pre-wedding rituals.',
+        },
+      ],
+    });
+
+    await prisma.photographyBooking.create({
+      data: {
+        tenantId: tenant.id,
+        bookingNumber: 'CAM-202601',
+        customerName: 'Rishabh & Kriti Wedding',
+        customerPhone: '9839778899',
+        brideName: 'Kriti',
+        groomName: 'Rishabh',
+        packageId: pkgRoyal.id,
+        packageName: pkgRoyal.name,
+        primaryEventDate: '2026-12-18',
+        venue: 'Taj Ganges & Clark Hotel, Varanasi',
+        totalAmount: 85000,
+        advancePaid: 45000,
+        dueAmount: 40000,
+        paymentMode: 'UPI',
+        functions: [
+          { name: 'Haldi & Mehndi', date: '2026-12-17', slot: '10:00 AM', venue: 'Hotel Lawn' },
+          { name: 'Wedding & Varmala', date: '2026-12-18', slot: '06:00 PM', venue: 'Grand Ballroom' },
+        ],
+        crewAssigned: [
+          { name: 'Arjun Verma', role: 'Lead Candid Photographer', fee: 8000 },
+          { name: 'Karan Patel', role: '4K Cinematographer', fee: 7500 },
+          { name: 'Vikash Yadav', role: 'Drone Pilot', fee: 4500 },
+        ],
+        deliveryStatus: 'BOOKED',
+        totalExpenses: 24000,
+        netProfit: 61000,
+        status: 'CONFIRMED',
+      },
+    });
+
+    await prisma.cameraEquipment.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          name: 'Sony Alpha A7S III Full Frame Body',
+          equipmentType: 'CAMERA',
+          serialNumber: 'SNY-A7S3-8842',
+          brandModel: 'Sony ILCE-7SM3',
+          purchaseCost: 315000,
+          condition: 'EXCELLENT',
+          availabilityStatus: 'AVAILABLE',
+        },
+        {
+          tenantId: tenant.id,
+          name: 'DJI Mavic 3 Pro Cine Drone',
+          equipmentType: 'DRONE',
+          serialNumber: 'DJI-M3P-4410',
+          brandModel: 'DJI Mavic 3 Pro',
+          purchaseCost: 225000,
+          condition: 'EXCELLENT',
+          availabilityStatus: 'AVAILABLE',
+        },
+        {
+          tenantId: tenant.id,
+          name: 'DJI Ronin RS4 Pro Gimbal',
+          equipmentType: 'GIMBAL',
+          serialNumber: 'DJI-RS4-1190',
+          brandModel: 'Ronin RS4 Pro',
+          purchaseCost: 68000,
+          condition: 'GOOD',
+          availabilityStatus: 'AVAILABLE',
+        },
+      ],
+    });
+  }
+
+  // 21. Vertical 9: Car Booking & Vehicle Fleet (carbooking.md)
+  if ((await prisma.vehicleCategory.count({ where: { tenantId: tenant.id } })) === 0) {
+    const [catDulha, catBaraat, catLoading] = await Promise.all([
+      prisma.vehicleCategory.create({
+        data: {
+          tenantId: tenant.id,
+          name: 'Dulha & VIP Luxury Cars',
+          slug: 'dulha-luxury-cars',
+          usageType: 'DULHA_LUXURY',
+          baseEventRate: 8500,
+          perDayRate: 6500,
+          perKmRate: 24,
+          description: 'Decorated Honda City, Fortuner & Mercedes wedding entry fleet.',
+        },
+      }),
+      prisma.vehicleCategory.create({
+        data: {
+          tenantId: tenant.id,
+          name: 'Baraat SUV Fleet (Scorpio / Bolero / Ertiga)',
+          slug: 'baraat-suv-fleet',
+          usageType: 'BARAAT_SUV',
+          baseEventRate: 3500,
+          perDayRate: 3000,
+          perKmRate: 16,
+          description: 'AC 7-Seater & 9-Seater SUVs for family and Baraat travel.',
+        },
+      }),
+      prisma.vehicleCategory.create({
+        data: {
+          tenantId: tenant.id,
+          name: 'Event & Tent Loading (Pickup / Tata Magic)',
+          slug: 'loading-pickup-fleet',
+          usageType: 'LOADING_PICKUP',
+          baseEventRate: 2200,
+          perDayRate: 1800,
+          perKmRate: 14,
+          description: 'Commercial carriers for stage decor, mandap & electronics delivery.',
+        },
+      }),
+    ]);
+
+    const [vFortuner, vScorpio] = await Promise.all([
+      prisma.vehicleMaster.create({
+        data: {
+          tenantId: tenant.id,
+          categoryId: catDulha.id,
+          vehicleName: 'Toyota Fortuner Legender White (Decorated)',
+          vehicleNumber: 'UP65-KA-0001',
+          modelYear: '2025',
+          fuelType: 'Diesel',
+          seatingCapacity: 7,
+          isAc: true,
+          decorationIncluded: true,
+          ownerName: 'Kashi Royal Fleet',
+          driverName: 'Santosh Tiwari',
+          driverPhone: '9839123123',
+          driverAllowance: 800,
+          ratePerEvent: 12500,
+          ratePerDay: 9500,
+          ratePerKm: 32,
+          insuranceExpiry: '2027-08-15',
+          pucExpiry: '2027-03-01',
+          status: 'AVAILABLE',
+        },
+      }),
+      prisma.vehicleMaster.create({
+        data: {
+          tenantId: tenant.id,
+          categoryId: catBaraat.id,
+          vehicleName: 'Mahindra Scorpio-N Z8 Black',
+          vehicleNumber: 'UP65-KB-4545',
+          modelYear: '2024',
+          fuelType: 'Diesel',
+          seatingCapacity: 7,
+          isAc: true,
+          decorationIncluded: false,
+          ownerName: 'Kashi Royal Fleet',
+          driverName: 'Dinesh Yadav',
+          driverPhone: '9839456456',
+          driverAllowance: 500,
+          ratePerEvent: 4500,
+          ratePerDay: 3800,
+          ratePerKm: 18,
+          insuranceExpiry: '2027-05-10',
+          pucExpiry: '2027-02-20',
+          status: 'AVAILABLE',
+        },
+      }),
+    ]);
+
+    await prisma.vehicleMaster.create({
+      data: {
+        tenantId: tenant.id,
+        categoryId: catLoading.id,
+        vehicleName: 'Mahindra Bolero Pik-Up Extra Long',
+        vehicleNumber: 'UP65-KT-7788',
+        modelYear: '2024',
+        fuelType: 'Diesel',
+        seatingCapacity: 3,
+        isAc: false,
+        ownerName: 'Kashi Logistics',
+        driverName: 'Pappu Driver',
+        driverPhone: '9919334455',
+        driverAllowance: 400,
+        ratePerEvent: 2200,
+        ratePerDay: 2000,
+        ratePerKm: 14,
+        status: 'AVAILABLE',
+      },
+    });
+
+    await prisma.vehicleBooking.create({
+      data: {
+        tenantId: tenant.id,
+        bookingNumber: 'CAR-202601',
+        bookingSource: 'ONLINE',
+        customerName: 'Rishabh & Kriti Baraat Convoy',
+        customerPhone: '9839778899',
+        groomOrBrideName: 'Rishabh',
+        eventDate: '2026-12-18',
+        returnDate: '2026-12-19',
+        pickupLocation: 'Sigra Residence, Varanasi',
+        dropLocation: 'Taj Ganges & Clark Hotel, Varanasi',
+        bookingType: 'WEDDING',
+        vehicleIds: [vFortuner.id, vScorpio.id],
+        vehiclesSnapshot: [
+          { vehicleId: vFortuner.id, vehicleName: vFortuner.vehicleName, driverName: 'Santosh Tiwari', startKm: 14200, endKm: 14265 },
+          { vehicleId: vScorpio.id, vehicleName: vScorpio.vehicleName, driverName: 'Dinesh Yadav', startKm: 28100, endKm: 28165 },
+        ],
+        totalAmount: 17000,
+        advancePaid: 8000,
+        dueAmount: 9000,
+        driverPaymentTotal: 1300,
+        ownerPaymentTotal: 0,
+        fuelAndTollExpenses: 2200,
+        netProfit: 13500,
+        status: 'CONFIRMED',
+      },
+    });
+  }
+
+  // 22. Vertical-wise Sample Operational Expenses for Cross-Vertical P&L
+  if ((await prisma.expense.count({ where: { tenantId: tenant.id } })) === 0) {
+    await prisma.expense.createMany({
+      data: [
+        { tenantId: tenant.id, vertical: 'PARLOUR', title: 'O3+ Bridal Kits & Consumables Restock', category: 'inventory', amount: 18500, paidTo: 'Loreal Distributor' },
+        { tenantId: tenant.id, vertical: 'EVENT', title: 'Fresh Marigold & Orchid Floral Supply', category: 'flowers', amount: 12000, paidTo: 'Kashi Phool Mandi' },
+        { tenantId: tenant.id, vertical: 'RENT', title: 'Common Corridor & Generator Diesel', category: 'maintenance', amount: 6500, paidTo: 'IOCL Pump' },
+        { tenantId: tenant.id, vertical: 'SOFTWARE', title: 'AWS & Supabase Cloud Infrastructure', category: 'cloud', amount: 8900, paidTo: 'AWS India' },
+        { tenantId: tenant.id, vertical: 'ELECTRONICS', title: 'Luminous Stock Freight & Handling', category: 'logistics', amount: 4200, paidTo: 'Gati Logistics' },
+        { tenantId: tenant.id, vertical: 'CONSTRUCTION', title: 'AutoCAD Plotter Print & Soil Lab Fee', category: 'consultancy', amount: 5500, paidTo: 'GeoTech Lab' },
+        { tenantId: tenant.id, vertical: 'VIDEOGRAPHY', title: 'Wedding Album Binding & Cloud Storage', category: 'editing', amount: 7500, paidTo: 'Canvera Print Hub' },
+        { tenantId: tenant.id, vertical: 'CAR_BOOKING', title: 'Wedding Car Floral Garland & Diesel', category: 'fleet', amount: 3400, paidTo: 'Lanka Florist' },
+      ],
+    });
+  }
+
+  console.log('✅ Seed completed successfully (All 9 Verticals + 4 Portals)!');
   console.log('   Tenant Slug      : blossom-salon');
   console.log('   SuperAdmin Login : superadmin@kashiservice.in');
   console.log('   Admin Login      : admin@gmail.com / admin@123 (also admin@blossomsalon.com)');
-  console.log('   Parlour Staff    : priya@blossomsalon.com');
-  console.log('   Software Staff   : aman@rbsoftware.in');
   console.log('   Parlour Student  : neha.student@goldenbeauty.in');
   console.log('   Software Intern  : aarav.intern@rbsoftware.in');
   console.log('   Customer Portal  : meera.kapoor@example.com');
+  console.log('   (Employees are managed strictly inside Admin Dashboard -> HR & Staff)');
 }
 
 main()

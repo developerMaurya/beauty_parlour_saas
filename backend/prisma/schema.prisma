@@ -238,6 +238,21 @@ model Tenant {
   internshipPrograms     InternshipProgram[]
   internContracts        InternContract[]
   uploadedAssets         UploadedAsset[]
+  electronicsCategories  ElectronicsCategory[]
+  electronicsProducts    ElectronicsProduct[]
+  electronicsOrders      ElectronicsOrder[]
+  repairJobCards         RepairJobCard[]
+  solarProjects          SolarProject[]
+  constructionProjects   ConstructionProject[]
+  constructionRates      ConstructionMaterialRate[]
+  siteVisitRequests      SiteVisitRequest[]
+  constructionContractors ConstructionContractor[]
+  photographyPackages    PhotographyPackage[]
+  photographyBookings    PhotographyBooking[]
+  cameraEquipments       CameraEquipment[]
+  vehicleCategories      VehicleCategory[]
+  vehicleMasters         VehicleMaster[]
+  vehicleBookings        VehicleBooking[]
 
   @@index([status])
   @@index([email])
@@ -3337,6 +3352,9 @@ model Expense {
   id            String   @id @default(cuid())
   tenantId      String
   branchId      String?
+  vertical      String   @default("GENERAL")
+  referenceType String   @default("")
+  referenceId   String   @default("")
   title         String
   category      String   @default("other")
   amount        Decimal  @db.Decimal(12, 2)
@@ -3351,6 +3369,8 @@ model Expense {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, date])
+  @@index([tenantId, vertical, date])
+  @@index([tenantId, referenceId])
   @@map("expenses")
 }
 
@@ -3612,31 +3632,38 @@ model EventPackageItem {
 }
 
 model EventBooking {
-  id            String   @id @default(cuid())
-  tenantId      String
-  bookingNumber String
-  customerName  String
-  customerPhone String
-  customerEmail String   @default("")
-  catalogItemId String?
-  itemName      String
-  itemType      String   @default("EVENT")
-  eventDate     String
-  paymentDate   String   @default("")
-  venue         String   @default("")
-  totalAmount   Decimal  @default(0) @db.Decimal(12, 2)
-  advancePaid   Decimal  @default(0) @db.Decimal(12, 2)
-  balanceAmount Decimal  @default(0) @db.Decimal(12, 2)
-  paymentMode   String   @default("CASH") // CASH | UPI | BANK
-  status        String   @default("CONFIRMED")
-  notes         String   @default("")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id              String   @id @default(cuid())
+  tenantId        String
+  bookingNumber   String
+  customerName    String
+  customerPhone   String
+  customerEmail   String   @default("")
+  catalogItemId   String?
+  itemName        String
+  itemType        String   @default("EVENT")
+  eventDate       String
+  paymentDate     String   @default("")
+  venue           String   @default("")
+  totalAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  advancePaid     Decimal  @default(0) @db.Decimal(12, 2)
+  balanceAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  expensesTotal   Decimal  @default(0) @db.Decimal(12, 2)
+  netProfit       Decimal  @default(0) @db.Decimal(12, 2)
+  paymentMode     String   @default("CASH") // CASH | UPI | BANK
+  status          String   @default("CONFIRMED")
+  crewAssignments Json     @default("[]")
+  materialUsage   Json     @default("[]")
+  addOnCharges    Json     @default("[]")
+  notes           String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, eventDate])
   @@index([tenantId, status])
+  @@index([tenantId, customerPhone])
+  @@index([tenantId, bookingNumber])
   @@map("event_bookings")
 }
 
@@ -3845,27 +3872,40 @@ model SoftwareService {
 }
 
 model SoftwareProject {
-  id             String   @id @default(cuid())
-  tenantId       String
-  name           String
-  categoryId     String?
-  categoryName   String   @default("")
-  services       String[] @default([])
-  description    String   @default("")
-  features       String[] @default([])
-  licenseType    String   @default("SaaS Subscription")
-  price          Decimal  @default(0) @db.Decimal(12, 2)
-  discount       Decimal  @default(0) @db.Decimal(12, 2)
-  clientIndustry String   @default("")
-  redirectUrl    String   @default("")
-  status         String   @default("LIVE_PRODUCTION")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id              String   @id @default(cuid())
+  tenantId        String
+  name            String
+  categoryId      String?
+  categoryName    String   @default("")
+  services        String[] @default([])
+  description     String   @default("")
+  features        String[] @default([])
+  licenseType     String   @default("SaaS Subscription")
+  price           Decimal  @default(0) @db.Decimal(12, 2)
+  discount        Decimal  @default(0) @db.Decimal(12, 2)
+  clientIndustry  String   @default("")
+  clientName      String   @default("")
+  clientPhone     String   @default("")
+  frontendPct     Int      @default(0)
+  backendPct      Int      @default(0)
+  dbPct           Int      @default(0)
+  testingPct      Int      @default(0)
+  domainName      String   @default("")
+  hostingProvider String   @default("")
+  sslExpiry       String   @default("")
+  amcFee          Decimal  @default(0) @db.Decimal(12, 2)
+  licenseKey      String   @default("")
+  renewalDate     String   @default("")
+  redirectUrl     String   @default("")
+  status          String   @default("LIVE_PRODUCTION")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category SoftwareCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, status])
+  @@index([tenantId, categoryId])
   @@map("software_projects")
 }
 
@@ -3956,5 +3996,474 @@ model UploadedAsset {
 
   @@index([tenantId, folder])
   @@map("uploaded_assets")
+}
+
+// ============================================================================
+// 11. VERTICAL 6: ELECTRONICS, ELECTRICAL & SOLAR SHOP (electronic.md)
+// ============================================================================
+
+model ElectronicsCategory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  slug        String
+  verticalTag String   @default("ELECTRONICS") // ELECTRONICS | ELECTRICAL | SOLAR | APPLIANCE
+  description String   @default("")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant   Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products ElectronicsProduct[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, verticalTag, active])
+  @@map("electronics_categories")
+}
+
+model ElectronicsProduct {
+  id                String   @id @default(cuid())
+  tenantId          String
+  categoryId        String?
+  categoryName      String   @default("General Electronics")
+  name              String
+  brand             String   @default("Generic")
+  modelNo           String   @default("")
+  sku               String   @default("")
+  barcode           String   @default("")
+  hsnCode           String   @default("8504")
+  gstRate           Decimal  @default(18) @db.Decimal(5, 2)
+  purchasePrice     Decimal  @default(0) @db.Decimal(12, 2)
+  mrpPrice          Decimal  @default(0) @db.Decimal(12, 2)
+  shopPrice         Decimal  @default(0) @db.Decimal(12, 2)
+  onlinePrice       Decimal  @default(0) @db.Decimal(12, 2)
+  wholesalePrice    Decimal  @default(0) @db.Decimal(12, 2)
+  stockQty          Int      @default(0)
+  warehouseQty      Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  warrantyMonths    Int      @default(12)
+  guaranteeMonths   Int      @default(0)
+  deliveryCharge    Decimal  @default(0) @db.Decimal(10, 2)
+  installationCharge Decimal @default(0) @db.Decimal(10, 2)
+  isSolar           Boolean  @default(false)
+  subsidyEligible   Boolean  @default(false)
+  solarCapacityKw   Decimal  @default(0) @db.Decimal(6, 2)
+  imageUrl          String   @default("")
+  images            String[] @default([])
+  specs             Json     @default("{}")
+  status            String   @default("ACTIVE")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant   Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category ElectronicsCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, categoryId, status])
+  @@index([tenantId, brand, status])
+  @@index([tenantId, isSolar])
+  @@index([tenantId, sku])
+  @@map("electronics_products")
+}
+
+model ElectronicsOrder {
+  id                String   @id @default(cuid())
+  tenantId          String
+  orderNumber       String
+  orderSource       String   @default("ONLINE") // ONLINE | POS_SHOP | WHOLESALE
+  customerName      String
+  customerPhone     String
+  customerEmail     String   @default("")
+  shippingAddress   String   @default("")
+  items             Json     @default("[]")
+  subtotal          Decimal  @default(0) @db.Decimal(12, 2)
+  gstTotal          Decimal  @default(0) @db.Decimal(12, 2)
+  discount          Decimal  @default(0) @db.Decimal(12, 2)
+  deliveryFee       Decimal  @default(0) @db.Decimal(10, 2)
+  installationFee   Decimal  @default(0) @db.Decimal(10, 2)
+  grandTotal        Decimal  @default(0) @db.Decimal(12, 2)
+  paidAmount        Decimal  @default(0) @db.Decimal(12, 2)
+  dueAmount         Decimal  @default(0) @db.Decimal(12, 2)
+  paymentMode       String   @default("UPI")
+  orderStatus       String   @default("CONFIRMED") // PENDING | CONFIRMED | PACKED | OUT_FOR_DELIVERY | DELIVERED | INSTALLED | CANCELLED
+  deliveryStaffName String   @default("")
+  serialNumbers     String[] @default([])
+  notes             String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, orderStatus, createdAt])
+  @@index([tenantId, orderSource])
+  @@index([tenantId, customerPhone])
+  @@index([tenantId, orderNumber])
+  @@map("electronics_orders")
+}
+
+model RepairJobCard {
+  id               String   @id @default(cuid())
+  tenantId         String
+  jobNumber        String
+  customerName     String
+  customerPhone    String
+  deviceType       String
+  brand            String   @default("")
+  modelNo          String   @default("")
+  serialNo         String   @default("")
+  problemReported  String
+  diagnosisNotes   String   @default("")
+  technicianName   String   @default("")
+  isUnderWarranty  Boolean  @default(false)
+  sparePartsUsed   Json     @default("[]")
+  sparePartsCost   Decimal  @default(0) @db.Decimal(10, 2)
+  labourCharge     Decimal  @default(0) @db.Decimal(10, 2)
+  totalEstimate    Decimal  @default(0) @db.Decimal(12, 2)
+  paidAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  status           String   @default("RECEIVED") // RECEIVED | DIAGNOSED | REPAIRING | WAITING_PARTS | READY | DELIVERED | CANCELLED
+  warrantyValidTill String  @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, customerPhone])
+  @@index([tenantId, jobNumber])
+  @@map("repair_job_cards")
+}
+
+model SolarProject {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  leadNumber         String
+  customerName       String
+  customerPhone      String
+  address            String
+  roofAreaSqFt       Float    @default(0)
+  capacityKw         Decimal  @default(3) @db.Decimal(6, 2)
+  systemType         String   @default("ON_GRID") // ON_GRID | OFF_GRID | HYBRID
+  panelBrand         String   @default("")
+  inverterBrand      String   @default("")
+  batteryCount       Int      @default(0)
+  subsidyEligible    Boolean  @default(true)
+  subsidyAmount      Decimal  @default(0) @db.Decimal(12, 2)
+  quotedAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  paidAmount         Decimal  @default(0) @db.Decimal(12, 2)
+  surveyDate         String   @default("")
+  installationStatus String   @default("SURVEY") // SURVEY | QUOTED | APPROVED | INSTALLED | SUBSIDY_FILED | COMPLETED
+  assignedEngineer   String   @default("")
+  notes              String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, installationStatus, createdAt])
+  @@index([tenantId, customerPhone])
+  @@map("solar_projects")
+}
+
+// ============================================================================
+// 12. VERTICAL 7: BUILDING CONSTRUCTION CONSULTANCY (building constructin.md)
+// ============================================================================
+
+model ConstructionProject {
+  id              String   @id @default(cuid())
+  tenantId        String
+  projectCode     String
+  projectName     String
+  projectType     String   @default("HOUSE") // HOUSE | COMMERCIAL | DUPLEX | VILLA | RENOVATION | PLANNING_ONLY
+  customerName    String
+  customerPhone   String
+  siteLocation    String
+  plotWidthFt     Float    @default(0)
+  plotLengthFt    Float    @default(0)
+  plotAreaSqFt    Float    @default(0)
+  builtUpAreaSqFt Float    @default(0)
+  roadFacing      String   @default("East")
+  floorsCount     Int      @default(1)
+  targetBudget    Decimal  @default(0) @db.Decimal(14, 2)
+  quotedAmount    Decimal  @default(0) @db.Decimal(14, 2)
+  paidAmount      Decimal  @default(0) @db.Decimal(14, 2)
+  currentStage    String   @default("PLANNING") // PLANNING | FOUNDATION | COLUMN | BEAM | SLAB | BRICKWORK | PLASTER | ELECTRICAL | PLUMBING | FLOORING | PAINTING | FINISHING | HANDED_OVER
+  progressPct     Int      @default(10)
+  architectName   String   @default("")
+  engineerName    String   @default("")
+  drawingUrls     String[] @default([])
+  materialPlan    Json     @default("[]")
+  nocChecklist    Json     @default("[]")
+  status          String   @default("ACTIVE")
+  startDate       String   @default("")
+  expectedEndDate String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  siteVisits SiteVisitRequest[]
+
+  @@index([tenantId, status, currentStage])
+  @@index([tenantId, projectType])
+  @@index([tenantId, customerPhone])
+  @@map("construction_projects")
+}
+
+model ConstructionMaterialRate {
+  id           String   @id @default(cuid())
+  tenantId     String
+  materialName String
+  category     String   @default("CEMENT") // CEMENT | SAND | GITTI | STEEL | BRICK | PLUMBING | ELECTRICAL | FINISHING
+  brand        String   @default("")
+  unit         String   @default("Bag")
+  supplierName String   @default("")
+  supplierPhone String  @default("")
+  marketRate   Decimal  @default(0) @db.Decimal(10, 2)
+  ourRate      Decimal  @default(0) @db.Decimal(10, 2)
+  qualityGrade String   @default("Grade A")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, category])
+  @@map("construction_material_rates")
+}
+
+model SiteVisitRequest {
+  id               String   @id @default(cuid())
+  tenantId         String
+  visitNumber      String
+  projectId        String?
+  customerName     String
+  customerPhone    String
+  siteLocation     String
+  visitType        String   @default("PAID_INSPECTION") // FREE_CONSULTATION | PAID_INSPECTION | VASTU_SURVEY | STRUCTURAL_CHECK
+  visitFee         Decimal  @default(500) @db.Decimal(10, 2)
+  preferredDate    String
+  assignedEngineer String   @default("")
+  inspectionNotes  String   @default("")
+  photoUrls        String[] @default([])
+  status           String   @default("REQUESTED") // REQUESTED | SCHEDULED | COMPLETED | CANCELLED
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant  Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ConstructionProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, preferredDate])
+  @@index([tenantId, customerPhone])
+  @@map("site_visit_requests")
+}
+
+model ConstructionContractor {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String
+  phone          String
+  trade          String   @default("MASON") // MASON | ELECTRICAL | PLUMBING | TILE | PAINTING | CARPENTER | FABRICATION
+  rateType       String   @default("PER_SQFT") // PER_SQFT | DAILY | CONTRACT
+  baseRate       Decimal  @default(0) @db.Decimal(10, 2)
+  activeProjects Int      @default(0)
+  totalPayable   Decimal  @default(0) @db.Decimal(12, 2)
+  totalPaid      Decimal  @default(0) @db.Decimal(12, 2)
+  rating         Float    @default(4.5)
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, trade, status])
+  @@map("construction_contractors")
+}
+
+// ============================================================================
+// 13. VERTICAL 8: PHOTOGRAPHY & VIDEOGRAPHY BOOKING (vediography.md)
+// ============================================================================
+
+model PhotographyPackage {
+  id           String   @id @default(cuid())
+  tenantId     String
+  name         String
+  category     String   @default("WEDDING") // WEDDING | PRE_WEDDING | HALDI_MEHNDI | BIRTHDAY | DRONE | REELS_EDITING
+  tier         String   @default("PREMIUM") // BASIC | PREMIUM | LUXURY | CUSTOM
+  basePrice    Decimal  @default(0) @db.Decimal(12, 2)
+  discount     Decimal  @default(0) @db.Decimal(12, 2)
+  finalPrice   Decimal  @default(0) @db.Decimal(12, 2)
+  teamSize     String   @default("2 Photographers + 2 Videographers + 1 Drone")
+  deliverables String[] @default([])
+  albumDetails String   @default("40 Sheet Canvera Luxury Album + Full 4K Master Video")
+  description  String   @default("")
+  imageUrl     String   @default("")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, category, active])
+  @@map("photography_packages")
+}
+
+model PhotographyBooking {
+  id               String   @id @default(cuid())
+  tenantId         String
+  bookingNumber    String
+  customerName     String
+  customerPhone    String
+  brideName        String   @default("")
+  groomName        String   @default("")
+  packageId        String?
+  packageName      String
+  primaryEventDate String
+  venue            String   @default("")
+  totalAmount      Decimal  @default(0) @db.Decimal(12, 2)
+  advancePaid      Decimal  @default(0) @db.Decimal(12, 2)
+  dueAmount        Decimal  @default(0) @db.Decimal(12, 2)
+  paymentMode      String   @default("UPI")
+  functions        Json     @default("[]")
+  crewAssigned     Json     @default("[]")
+  equipmentIssued  Json     @default("[]")
+  deliveryStatus   String   @default("BOOKED") // BOOKED | SHOT_COMPLETE | EDITING | REVIEW | DELIVERED
+  rawMediaCount    Int      @default(0)
+  editedMediaCount Int      @default(0)
+  deliveryCloudUrl String   @default("")
+  albumSize        String   @default("12x36")
+  albumPages       Int      @default(40)
+  totalExpenses    Decimal  @default(0) @db.Decimal(12, 2)
+  netProfit        Decimal  @default(0) @db.Decimal(12, 2)
+  status           String   @default("CONFIRMED") // ENQUIRY | QUOTED | CONFIRMED | IN_PROGRESS | COMPLETED | CANCELLED
+  notes            String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, primaryEventDate, status])
+  @@index([tenantId, deliveryStatus])
+  @@index([tenantId, customerPhone])
+  @@index([tenantId, bookingNumber])
+  @@map("photography_bookings")
+}
+
+model CameraEquipment {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  name                String
+  equipmentType       String   @default("CAMERA") // CAMERA | LENS | DRONE | GIMBAL | LIGHT | MIC | TRIPOD
+  serialNumber        String   @default("")
+  brandModel          String   @default("")
+  purchaseCost        Decimal  @default(0) @db.Decimal(12, 2)
+  condition           String   @default("EXCELLENT") // EXCELLENT | GOOD | NEEDS_SERVICE | DAMAGED
+  availabilityStatus  String   @default("AVAILABLE") // AVAILABLE | ISSUED | MAINTENANCE
+  assignedToBookingId String   @default("")
+  assignedToCrew      String   @default("")
+  notes               String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, equipmentType, availabilityStatus])
+  @@map("camera_equipments")
+}
+
+// ============================================================================
+// 14. VERTICAL 9: CAR BOOKING & VEHICLE FLEET (carbooking.md)
+// ============================================================================
+
+model VehicleCategory {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  slug          String
+  usageType     String   @default("DULHA_LUXURY") // DULHA_LUXURY | DULHAN_CAR | BARAAT_SUV | BARAAT_BUS | LOADING_PICKUP
+  baseEventRate Decimal  @default(0) @db.Decimal(10, 2)
+  perDayRate    Decimal  @default(0) @db.Decimal(10, 2)
+  perKmRate     Decimal  @default(0) @db.Decimal(10, 2)
+  description   String   @default("")
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vehicles VehicleMaster[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, usageType, active])
+  @@map("vehicle_categories")
+}
+
+model VehicleMaster {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  categoryId         String?
+  vehicleName        String
+  vehicleNumber      String
+  modelYear          String   @default("2024")
+  fuelType           String   @default("Diesel")
+  seatingCapacity    Int      @default(5)
+  isAc               Boolean  @default(true)
+  decorationIncluded Boolean  @default(false)
+  ownerName          String   @default("Self Fleet")
+  ownerPhone         String   @default("")
+  ownerRatePerDay    Decimal  @default(0) @db.Decimal(10, 2)
+  driverName         String   @default("")
+  driverPhone        String   @default("")
+  driverAllowance    Decimal  @default(500) @db.Decimal(10, 2)
+  ratePerEvent       Decimal  @default(0) @db.Decimal(10, 2)
+  ratePerDay         Decimal  @default(0) @db.Decimal(10, 2)
+  ratePerKm          Decimal  @default(0) @db.Decimal(10, 2)
+  insuranceExpiry    String   @default("")
+  fitnessExpiry      String   @default("")
+  pucExpiry          String   @default("")
+  permitExpiry       String   @default("")
+  imageUrl           String   @default("")
+  status             String   @default("AVAILABLE") // AVAILABLE | BOOKED | ON_TRIP | MAINTENANCE
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category VehicleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([tenantId, categoryId, status])
+  @@index([tenantId, vehicleNumber])
+  @@map("vehicle_masters")
+}
+
+model VehicleBooking {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  bookingNumber       String
+  bookingSource       String   @default("ONLINE") // ONLINE | OFFICE_DESK
+  customerName        String
+  customerPhone       String
+  groomOrBrideName    String   @default("")
+  eventDate           String
+  returnDate          String   @default("")
+  pickupLocation      String
+  dropLocation        String
+  bookingType         String   @default("WEDDING") // WEDDING | BARAAT | PERSONAL | LOADING_SHIFT
+  vehicleIds          String[] @default([])
+  vehiclesSnapshot    Json     @default("[]")
+  totalAmount         Decimal  @default(0) @db.Decimal(12, 2)
+  advancePaid         Decimal  @default(0) @db.Decimal(12, 2)
+  dueAmount           Decimal  @default(0) @db.Decimal(12, 2)
+  driverPaymentTotal  Decimal  @default(0) @db.Decimal(10, 2)
+  ownerPaymentTotal   Decimal  @default(0) @db.Decimal(10, 2)
+  fuelAndTollExpenses Decimal  @default(0) @db.Decimal(10, 2)
+  netProfit           Decimal  @default(0) @db.Decimal(12, 2)
+  status              String   @default("CONFIRMED") // ENQUIRY | QUOTED | CONFIRMED | ON_TRIP | COMPLETED | CANCELLED
+  notes               String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, eventDate, status])
+  @@index([tenantId, customerPhone])
+  @@index([tenantId, bookingNumber])
+  @@map("vehicle_bookings")
 }
 

@@ -42,7 +42,19 @@ import {
   Building,
   Globe,
   IndianRupee,
+  Zap,
+  HardHat,
+  Camera,
+  Car,
+  TrendingUp,
 } from 'lucide-react';
+import {
+  AdminElectronicsPanel,
+  AdminConstructionPanel,
+  AdminVideographyPanel,
+  AdminCarBookingPanel,
+  AdminAccountsPnlPanel,
+} from '@/components/admin/AdminNewVerticalsPanels';
 import { adminService, verticalsService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
 import { MobileBottomNav } from '@/components/shell/MobileBottomNav';
@@ -57,6 +69,7 @@ import {
   AdminMasterUsersPanel,
   AdminMasterSettingsPanel,
 } from '@/components/admin/AdminMasterSuitePanel';
+import { AdminCredentialsVaultPanel } from '@/components/admin/AdminCredentialsVaultPanel';
 import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
 import { AdminMakeWebsitePanel } from '@/components/admin/AdminMakeWebsitePanel';
 import { AdminMasterEntriesPanel } from '@/components/admin/AdminMasterEntriesPanel';
@@ -77,6 +90,7 @@ type AdminTab =
   | 'users'
   | 'master-entries'
   | 'settings'
+  | 'env-vault'
   | 'other-companies'
   | 'make-website'
   | 'team'
@@ -106,7 +120,31 @@ type AdminTab =
   | 'software-attendance'
   | 'software-leaves'
   | 'software-salary'
-  | 'software-courses';
+  | 'software-courses'
+  | 'electronics'
+  | 'electronics-products'
+  | 'electronics-orders'
+  | 'electronics-repairs'
+  | 'electronics-solar'
+  | 'electronics-suppliers'
+  | 'electronics-hr'
+  | 'construction'
+  | 'construction-projects'
+  | 'construction-rates'
+  | 'construction-visits'
+  | 'construction-contractors'
+  | 'construction-hr'
+  | 'videography'
+  | 'videography-bookings'
+  | 'videography-packages'
+  | 'videography-equipment'
+  | 'videography-hr'
+  | 'car-booking'
+  | 'car-booking-bookings'
+  | 'car-booking-vehicles'
+  | 'car-booking-categories'
+  | 'car-booking-hr'
+  | 'accounts-pnl';
 
 export function AdminDashboardClient() {
   const router = useRouter();
@@ -123,6 +161,11 @@ export function AdminDashboardClient() {
     plotting: false,
     rent: false,
     software: false,
+    electronics: false,
+    construction: false,
+    videography: false,
+    carbooking: false,
+    accounts: true,
   });
 
   const [overview, setOverview] = useState<any>(null);
@@ -269,9 +312,11 @@ export function AdminDashboardClient() {
         { key: 'users' as AdminTab, label: 'User Details & Roles', icon: UserCog },
         { key: 'master-entries' as AdminTab, label: 'Master Entries (Branches/Depts/Roles)', icon: ShieldCheck },
         { key: 'settings' as AdminTab, label: 'Master Settings (SMS/Logo)', icon: Settings },
+        { key: 'env-vault' as AdminTab, label: 'Env & Credentials Vault (DB)', icon: Key },
         { key: 'other-companies' as AdminTab, label: 'Other Companies (Dynamic)', icon: Building },
         { key: 'make-website' as AdminTab, label: 'Make Website (Company Builder)', icon: Globe },
         { key: 'team' as AdminTab, label: 'Staff & Auto-Enquiries', icon: Users },
+        { key: 'accounts-pnl' as AdminTab, label: '9-Vertical P&L & Expenses', icon: TrendingUp },
       ],
     },
     {
@@ -328,6 +373,49 @@ export function AdminDashboardClient() {
       items: [
         { key: 'rent' as AdminTab, label: 'Floors, Leases & Meter', icon: Building2 },
         { key: 'rent-hr' as AdminTab, label: 'Team, Attendance & Salary', icon: Users },
+      ],
+    },
+    {
+      id: 'electronics',
+      title: 'Electronics & Solar Shop',
+      items: [
+        { key: 'electronics-products' as AdminTab, label: 'Products & Categories', icon: ShoppingBag },
+        { key: 'electronics-orders' as AdminTab, label: 'POS & Online Orders', icon: Receipt },
+        { key: 'electronics-repairs' as AdminTab, label: 'Repair Job Cards', icon: Zap },
+        { key: 'electronics-solar' as AdminTab, label: 'Solar & Subsidy', icon: Sun },
+        { key: 'electronics-suppliers' as AdminTab, label: 'Suppliers & Stock', icon: Server },
+        { key: 'electronics-hr' as AdminTab, label: 'Technicians & Salary', icon: Users },
+      ],
+    },
+    {
+      id: 'construction',
+      title: 'Building Construction',
+      items: [
+        { key: 'construction-projects' as AdminTab, label: 'Projects, Stages & BOQ', icon: HardHat },
+        { key: 'construction-rates' as AdminTab, label: 'Material Market Rates', icon: IndianRupee },
+        { key: 'construction-visits' as AdminTab, label: 'Site Visits & Audits', icon: MapPin },
+        { key: 'construction-contractors' as AdminTab, label: 'Contractors & Labour', icon: Users },
+        { key: 'construction-hr' as AdminTab, label: 'Engineers & Salary', icon: Clock },
+      ],
+    },
+    {
+      id: 'videography',
+      title: 'Photo & Videography',
+      items: [
+        { key: 'videography-bookings' as AdminTab, label: 'Shoot Bookings & Delivery', icon: Camera },
+        { key: 'videography-packages' as AdminTab, label: 'Wedding Packages', icon: Crown },
+        { key: 'videography-equipment' as AdminTab, label: 'Camera & Drone Gear', icon: Server },
+        { key: 'videography-hr' as AdminTab, label: 'Camera Crew & Salary', icon: Users },
+      ],
+    },
+    {
+      id: 'carbooking',
+      title: 'Car Booking & Fleet',
+      items: [
+        { key: 'car-booking-bookings' as AdminTab, label: 'Convoys & Bookings', icon: Car },
+        { key: 'car-booking-vehicles' as AdminTab, label: 'Fleet Vehicles Master', icon: Server },
+        { key: 'car-booking-categories' as AdminTab, label: 'Vehicle Categories', icon: Folder },
+        { key: 'car-booking-hr' as AdminTab, label: 'Drivers & Payroll', icon: Users },
       ],
     },
   ];
@@ -400,6 +488,46 @@ export function AdminDashboardClient() {
       icon: Building,
       metric: `${otherCompanies.length} Published Companies`,
       sub: 'Auto-synced to Homepage Services',
+    },
+    {
+      tabKey: 'electronics' as AdminTab,
+      name: 'Electronics, Electrical & Solar',
+      type: 'POS, E-Commerce, Repairs & Solar',
+      icon: Zap,
+      metric: 'SKUs, Repair Job Cards & PM Subsidy',
+      sub: 'Indexed store & GST invoicing',
+    },
+    {
+      tabKey: 'construction' as AdminTab,
+      name: 'Building Construction Consultancy',
+      type: '2D/3D Plans, BOQ, Rates & Site Visits',
+      icon: HardHat,
+      metric: 'Stages, Material Rates & Contractors',
+      sub: 'Built-up estimator & NOC checklist',
+    },
+    {
+      tabKey: 'videography' as AdminTab,
+      name: 'Photography & 4K Videography',
+      type: 'Wedding Cinema, Drone & Camera Gear',
+      icon: Camera,
+      metric: 'Multi-Function & Album Delivery',
+      sub: 'Conflict calendar & crew P&L',
+    },
+    {
+      tabKey: 'car-booking' as AdminTab,
+      name: 'Car Booking & Baraat Fleet',
+      type: 'Dulha Luxury, SUVs & Loading Pickups',
+      icon: Car,
+      metric: 'Multi-Vehicle Convoys & Dispatch',
+      sub: 'Conflict checker & driver ledger',
+    },
+    {
+      tabKey: 'accounts-pnl' as AdminTab,
+      name: 'Cross-Vertical Accounts & P&L',
+      type: 'Revenue, Expenses & Net Profit',
+      icon: TrendingUp,
+      metric: 'Live 9-Business P&L Consolidated',
+      sub: 'Filterable expense ledger',
     },
   ];
 
@@ -951,6 +1079,8 @@ export function AdminDashboardClient() {
             />
           )}
 
+          {tab === 'env-vault' && <AdminCredentialsVaultPanel setMsg={setMsg} />}
+
           {tab === 'other-companies' && (
             <AdminOtherCompaniesPanel
               companies={otherCompanies}
@@ -1300,6 +1430,114 @@ export function AdminDashboardClient() {
               setMsg={setMsg}
             />
           )}
+
+          {(tab === 'electronics' || tab === 'electronics-products' || tab === 'electronics-orders' || tab === 'electronics-repairs' || tab === 'electronics-solar' || tab === 'electronics-suppliers') && (
+            <AdminElectronicsPanel
+              setMsg={setMsg}
+              initialSubTab={
+                tab === 'electronics-orders'
+                  ? 'orders'
+                  : tab === 'electronics-repairs'
+                    ? 'repairs'
+                    : tab === 'electronics-solar'
+                      ? 'solar'
+                      : tab === 'electronics-suppliers'
+                        ? 'suppliers'
+                        : 'products'
+              }
+            />
+          )}
+          {tab === 'electronics-hr' && (
+            <AdminVerticalHrPanel
+              vertical="ELECTRONICS"
+              verticalLabel="Electronics & Solar Technicians"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+          {(tab === 'construction' || tab === 'construction-projects' || tab === 'construction-rates' || tab === 'construction-visits' || tab === 'construction-contractors') && (
+            <AdminConstructionPanel
+              setMsg={setMsg}
+              initialSubTab={
+                tab === 'construction-rates'
+                  ? 'rates'
+                  : tab === 'construction-visits'
+                    ? 'visits'
+                    : tab === 'construction-contractors'
+                      ? 'contractors'
+                      : 'projects'
+              }
+            />
+          )}
+          {tab === 'construction-hr' && (
+            <AdminVerticalHrPanel
+              vertical="CONSTRUCTION"
+              verticalLabel="Building Construction Team"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+          {(tab === 'videography' || tab === 'videography-bookings' || tab === 'videography-packages' || tab === 'videography-equipment') && (
+            <AdminVideographyPanel
+              setMsg={setMsg}
+              initialSubTab={
+                tab === 'videography-packages'
+                  ? 'packages'
+                  : tab === 'videography-equipment'
+                    ? 'equipment'
+                    : 'bookings'
+              }
+            />
+          )}
+          {tab === 'videography-hr' && (
+            <AdminVerticalHrPanel
+              vertical="VIDEOGRAPHY"
+              verticalLabel="Camera & Drone Crew"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+          {(tab === 'car-booking' || tab === 'car-booking-bookings' || tab === 'car-booking-vehicles' || tab === 'car-booking-categories') && (
+            <AdminCarBookingPanel
+              setMsg={setMsg}
+              initialSubTab={
+                tab === 'car-booking-vehicles'
+                  ? 'vehicles'
+                  : tab === 'car-booking-categories'
+                    ? 'categories'
+                    : 'bookings'
+              }
+            />
+          )}
+          {tab === 'car-booking-hr' && (
+            <AdminVerticalHrPanel
+              vertical="CAR_BOOKING"
+              verticalLabel="Fleet Drivers & Operations"
+              staffList={staffList}
+              usersList={usersList}
+              attendance={staffAttendance}
+              leaves={leaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+          {tab === 'accounts-pnl' && <AdminAccountsPnlPanel setMsg={setMsg} />}
         </div>
       </div>
 

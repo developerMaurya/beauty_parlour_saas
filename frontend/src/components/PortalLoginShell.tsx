@@ -35,7 +35,7 @@ export interface LoginTabOption {
 }
 
 export interface PortalLoginConfig {
-  portal: 'admin' | 'staff' | 'student' | 'customer' | 'superadmin';
+  portal: 'admin' | 'student' | 'customer' | 'superadmin';
   portalBadge: string;
   title: string;
   subtitle: string;
@@ -359,7 +359,6 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
               </Link>
               <div style={{ display: 'flex', gap: '0.9rem', color: 'rgba(255,255,255,0.8)' }}>
                 {config.portal !== 'admin' && <Link href="/admin/login">Admin</Link>}
-                {config.portal !== 'staff' && <Link href="/staff/login">Staff</Link>}
                 {config.portal !== 'student' && <Link href="/student/login">Student</Link>}
               </div>
             </div>
@@ -809,7 +808,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
                     if (!cred.credential) return;
                     setError('');
                     try {
-                      const gPortal = config.portal as 'admin' | 'staff' | 'student' | 'customer';
+                      const gPortal = config.portal as 'admin' | 'student' | 'customer';
                       const res = await authService.googleLogin(gPortal, cred.credential);
                       if (!res?.data?.accessToken || !res?.data?.user) {
                         throw new Error('Google login failed');

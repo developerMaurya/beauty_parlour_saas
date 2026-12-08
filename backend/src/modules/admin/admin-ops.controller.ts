@@ -4,6 +4,7 @@ import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
 import { AdminService } from './admin.service';
+import { buildSearchOr, executePagedQuery, parseListQuery } from '../../common/utils/query-builder';
 
 @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER', 'RECEPTIONIST', 'STAFF')
 @Controller('admin')
@@ -16,24 +17,16 @@ export class AdminOpsController {
   // ── Customers CRM ────────────────────────────────────────────────────────
   @Get('customers')
   @Post('customers/filter')
-  async getCustomers(@CurrentTenantId() tenantId: string, @Query('search') search?: string) {
-    const data = await this.prisma.customer.findMany({
-      where: {
-        tenantId,
-        ...(search
-          ? {
-              OR: [
-                { name: { contains: search, mode: 'insensitive' } },
-                { phone: { contains: search } },
-                { email: { contains: search, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
-    return { success: true, data: data.map((c) => ({ ...c, _id: c.id })) };
+  async getCustomers(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'name', 'totalSpent'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['name', 'phone', 'email']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.customer, where, parsed);
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('customers')
@@ -73,13 +66,17 @@ export class AdminOpsController {
   // ── Students & Academy LMS ───────────────────────────────────────────────
   @Get('students')
   @Post('students/filter')
-  async getStudents(@CurrentTenantId() tenantId: string, @Query('vertical') vertical?: string) {
-    const data = await this.prisma.student.findMany({
-      where: { tenantId, ...(vertical ? { vertical: vertical.toUpperCase() } : {}) },
-      include: { plan: true },
-      orderBy: { createdAt: 'desc' },
-    });
-    return { success: true, data: data.map((s) => ({ ...s, _id: s.id })) };
+  async getStudents(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'name'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.vertical ? { vertical: String(query.vertical).toUpperCase() } : {}),
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['name', 'phone', 'email', 'rollNumber']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.student, where, parsed, undefined, { plan: true });
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('students')
@@ -484,13 +481,16 @@ export class AdminOpsController {
 
   @Get('services')
   @Post('services/filter')
-  async getServices(@CurrentTenantId() tenantId: string) {
-    const data = await this.prisma.service.findMany({
-      where: { tenantId },
-      include: { category: true, options: true, addons: true },
-      orderBy: { createdAt: 'desc' },
-    });
-    return { success: true, data: data.map((s) => ({ ...s, _id: s.id })) };
+  async getServices(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'name', 'price'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['name', 'description']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.service, where, parsed, undefined, { category: true, options: true, addons: true });
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('services')
@@ -716,14 +716,17 @@ export class AdminOpsController {
   // ── Appointments & 13-Stage Lifecycle ────────────────────────────────────
   @Get('appointments')
   @Post('appointments/filter')
-  async getAppointments(@CurrentTenantId() tenantId: string, @Query('date') date?: string, @Query('status') status?: string) {
-    const list = await this.prisma.appointment.findMany({
-      where: { tenantId, ...(date ? { date } : {}), ...(status ? { status } : {}) },
-      include: { customer: true, staff: true, branch: true },
-      orderBy: [{ date: 'desc' }, { scheduledStartTime: 'asc' }],
-      take: 100,
-    });
-    return { success: true, data: list.map((a) => ({ ...a, _id: a.id })) };
+  async getAppointments(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['date', 'createdAt', 'status'], 'date');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.date ? { date: String(query.date) } : {}),
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['appointmentNumber', 'notes']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.appointment, where, parsed, undefined, { customer: true, staff: true, branch: true });
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('appointments/:id/confirm')
@@ -860,9 +863,16 @@ export class AdminOpsController {
   // ── Inquiries ────────────────────────────────────────────────────────────
   @Get('inquiries')
   @Post('inquiries/filter')
-  async getInquiries(@CurrentTenantId() tenantId: string) {
-    const list = await this.prisma.inquiry.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
-    return { success: true, data: list.map((i) => ({ ...i, _id: i.id })) };
+  async getInquiries(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'status'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['inquiryNumber', 'customerName', 'customerPhone', 'serviceName']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.inquiry, where, parsed);
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('inquiries')
@@ -897,14 +907,16 @@ export class AdminOpsController {
 
   // ── POS Billing, Products, Inventory & Facilities ────────────────────────
   @Get('bills')
-  async getBills(@CurrentTenantId() tenantId: string) {
-    const list = await this.prisma.bill.findMany({
-      where: { tenantId },
-      include: { items: true, customer: true },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
-    return { success: true, data: list.map((b) => ({ ...b, _id: b.id })) };
+  async getBills(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'grandTotal'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.status ? { paymentStatus: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['billNumber']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.bill, where, parsed, undefined, { items: true, customer: true });
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('bills')
@@ -914,9 +926,17 @@ export class AdminOpsController {
 
   @Get('products')
   @Post('products/filter')
-  async getProducts(@CurrentTenantId() tenantId: string) {
-    const list = await this.prisma.product.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
-    return { success: true, data: list.map((p) => ({ ...p, _id: p.id })) };
+  async getProducts(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
+    const parsed = parseListQuery(query, ['createdAt', 'name', 'sellingPrice', 'stockQuantity'], 'createdAt');
+    const where: Record<string, any> = {
+      tenantId,
+      ...(query.category ? { category: String(query.category) } : {}),
+      ...(query.status ? { status: String(query.status) } : {}),
+    };
+    const searchOr = buildSearchOr(parsed.search, ['name', 'sku', 'brand', 'category']);
+    if (searchOr) where.OR = searchOr;
+    const res = await executePagedQuery(this.prisma.product, where, parsed);
+    return { success: true, ...res, data: res.items };
   }
 
   @Post('products')
