@@ -708,7 +708,16 @@ export class VerticalsController {
     return {
       success: true,
       data: await this.prisma.softwareService.create({
-        data: { tenantId, name: body.name, priceRange: body.priceRange || '', description: body.description || '' },
+        data: {
+          tenantId,
+          name: body.name,
+          priceRange: body.priceRange || '',
+          description: body.description || '',
+          imageUrl: body.imageUrl || '',
+          features: Array.isArray(body.features) ? body.features : [],
+          approxTime: body.approxTime || '2–6 Weeks',
+          techStack: body.techStack || 'Next.js, NestJS & PostgreSQL',
+        },
       }),
     };
   }
@@ -718,7 +727,13 @@ export class VerticalsController {
     const { id: _id, _id: _mi, tenantId: _t, ...safe } = body;
     return {
       success: true,
-      data: await this.prisma.softwareService.update({ where: { id }, data: safe }),
+      data: await this.prisma.softwareService.update({
+        where: { id },
+        data: {
+          ...safe,
+          ...(safe.features !== undefined ? { features: Array.isArray(safe.features) ? safe.features : [] } : {}),
+        },
+      }),
     };
   }
 
@@ -759,6 +774,7 @@ export class VerticalsController {
           discount: Number(body.discount || 0),
           clientIndustry: body.clientIndustry || '',
           redirectUrl: body.redirectUrl || '',
+          imageUrl: body.imageUrl || '',
         },
       }),
     };
@@ -795,11 +811,12 @@ export class VerticalsController {
           tenantId,
           inquiryCode: `SW-INQ-${Date.now().toString().slice(-4)}`,
           clientName: body.clientName || body.name,
-          phone: body.phone || '',
-          email: body.email || '',
+          phone: body.phone || body.clientPhone || '',
+          email: body.email || body.clientEmail || '',
+          address: body.address || body.customerAddress || '',
           projectType: body.projectType || 'Web / SaaS Application',
           budget: body.budget || '',
-          details: body.details || '',
+          details: [body.address ? `Address: ${body.address}` : '', body.details || body.requirements || ''].filter(Boolean).join(' | '),
         },
       }),
     };

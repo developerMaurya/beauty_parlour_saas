@@ -19,6 +19,8 @@ import { verticalsOpsService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { parseSafeNumber } from '@/lib/format';
+import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
+import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
 const inputCls =
   'w-full rounded-xl border border-[#D4CFC5] bg-[#FAF8F5] px-3 py-2 text-xs text-[#09090B] focus:border-[#09090B] focus:bg-white focus:outline-none';
@@ -103,7 +105,7 @@ export function AdminElectronicsPanel({
   const [suppliers, setSuppliers] = useState<any[]>([]);
 
   const [newCat, setNewCat] = useState({ name: '', verticalTag: 'ELECTRONICS' });
-  const [newProd, setNewProd] = useState({ name: '', brand: '', categoryId: '', shopPrice: '', onlinePrice: '', stockQty: '10', gstRate: '18', isSolar: false });
+  const [newProd, setNewProd] = useState({ name: '', brand: '', categoryId: '', shopPrice: '', onlinePrice: '', stockQty: '10', gstRate: '18', warrantyMonths: '12', imageUrl: '', features: [] as string[], isSolar: false });
   const [newOrder, setNewOrder] = useState({ customerName: '', customerPhone: '', shippingAddress: '', productId: '', qty: '1', orderSource: 'POS_SHOP' });
   const [newRepair, setNewRepair] = useState({ customerName: '', customerPhone: '', deviceType: '', problemReported: '', labourCharge: '500' });
   const [newSolar, setNewSolar] = useState({ customerName: '', customerPhone: '', address: '', capacityKw: '3', quotedAmount: '175000', subsidyAmount: '78000' });
@@ -471,8 +473,25 @@ export function AdminElectronicsPanel({
         <form onSubmit={async (e) => {
           e.preventDefault();
           const cat = categories.find((c) => c.id === newProd.categoryId);
-          await verticalsOpsService.createElectronicsProduct({ ...newProd, categoryName: cat?.name || 'General Electronics', shopPrice: Number(newProd.shopPrice || 0), onlinePrice: Number(newProd.onlinePrice || newProd.shopPrice || 0), stockQty: Number(newProd.stockQty || 0), gstRate: Number(newProd.gstRate || 18) });
-          setNewProd({ name: '', brand: '', categoryId: '', shopPrice: '', onlinePrice: '', stockQty: '10', gstRate: '18', isSolar: false });
+          const specsObj = newProd.features.reduce<Record<string, string>>((acc, f, idx) => {
+            acc[`Feature ${idx + 1}`] = f;
+            return acc;
+          }, {});
+          await verticalsOpsService.createElectronicsProduct({
+            name: newProd.name,
+            brand: newProd.brand,
+            categoryId: newProd.categoryId,
+            categoryName: cat?.name || 'General Electronics',
+            shopPrice: Number(newProd.shopPrice || 0),
+            onlinePrice: Number(newProd.onlinePrice || newProd.shopPrice || 0),
+            stockQty: Number(newProd.stockQty || 0),
+            gstRate: Number(newProd.gstRate || 18),
+            warrantyMonths: Number(newProd.warrantyMonths || 12),
+            imageUrl: newProd.imageUrl,
+            specs: specsObj,
+            isSolar: newProd.isSolar,
+          });
+          setNewProd({ name: '', brand: '', categoryId: '', shopPrice: '', onlinePrice: '', stockQty: '10', gstRate: '18', warrantyMonths: '12', imageUrl: '', features: [], isSolar: false });
           setModalOpen(null);
           setMsg('Product SKU created');
           load();
@@ -488,6 +507,19 @@ export function AdminElectronicsPanel({
             <input required type="number" placeholder="Shop Price ₹" value={newProd.shopPrice} onChange={(e) => setNewProd({ ...newProd, shopPrice: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Online Price ₹" value={newProd.onlinePrice} onChange={(e) => setNewProd({ ...newProd, onlinePrice: e.target.value })} className={inputCls} />
           </div>
+          <CloudinaryImagePicker
+            label="Product Photo (Cloudinary)"
+            folder="electronics-catalog"
+            value={newProd.imageUrl}
+            onChange={(url) => setNewProd({ ...newProd, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Product Technical Specs & Highlights"
+            values={newProd.features}
+            onChange={(next) => setNewProd({ ...newProd, features: next })}
+            placeholder="e.g. 5-Star Copper Condenser, 10-Yr Compressor Warranty"
+            suggestions={['100% Copper Coil', 'GST Invoice Included', 'Free Installation Support', 'Voltage Stabilizer Free']}
+          />
           <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={newProd.isSolar} onChange={(e) => setNewProd({ ...newProd, isSolar: e.target.checked })} /> Solar / Subsidy Eligible</label>
           <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Product SKU</button>
         </form>
@@ -938,7 +970,7 @@ export function AdminVideographyPanel({
   const [equipment, setEquipment] = useState<any[]>([]);
 
   const [newBooking, setNewBooking] = useState({ customerName: '', customerPhone: '', packageName: '', primaryEventDate: '', venue: '', totalAmount: '45000', advancePaid: '15000' });
-  const [newPkg, setNewPkg] = useState({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone' });
+  const [newPkg, setNewPkg] = useState({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone', albumDetails: '40 Sheet Canvera Luxury Album', imageUrl: '', deliverables: [] as string[], description: '' });
   const [newEq, setNewEq] = useState({ name: '', equipmentType: 'CAMERA', serialNumber: '' });
 
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
@@ -1146,7 +1178,7 @@ export function AdminVideographyPanel({
         <form onSubmit={async (e) => {
           e.preventDefault();
           await verticalsOpsService.createPhotographyPackage({ ...newPkg, basePrice: Number(newPkg.basePrice || 0), discount: Number(newPkg.discount || 0) });
-          setNewPkg({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone' });
+          setNewPkg({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone', albumDetails: '40 Sheet Canvera Luxury Album', imageUrl: '', deliverables: [], description: '' });
           setModalOpen(null); setMsg('Package added'); load();
         }} className="space-y-3">
           <input required placeholder="Package Name" value={newPkg.name} onChange={(e) => setNewPkg({ ...newPkg, name: e.target.value })} className={inputCls} />
@@ -1154,7 +1186,21 @@ export function AdminVideographyPanel({
             <input required type="number" placeholder="Price ₹" value={newPkg.basePrice} onChange={(e) => setNewPkg({ ...newPkg, basePrice: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Discount ₹" value={newPkg.discount} onChange={(e) => setNewPkg({ ...newPkg, discount: e.target.value })} className={inputCls} />
           </div>
-          <input placeholder="Team Size" value={newPkg.teamSize} onChange={(e) => setNewPkg({ ...newPkg, teamSize: e.target.value })} className={inputCls} />
+          <input placeholder="Team Size & Cameras" value={newPkg.teamSize} onChange={(e) => setNewPkg({ ...newPkg, teamSize: e.target.value })} className={inputCls} />
+          <input placeholder="Album & Video Specs" value={newPkg.albumDetails} onChange={(e) => setNewPkg({ ...newPkg, albumDetails: e.target.value })} className={inputCls} />
+          <CloudinaryImagePicker
+            label="Package Showcase Photo (Cloudinary)"
+            folder="videography-packages"
+            value={newPkg.imageUrl}
+            onChange={(url) => setNewPkg({ ...newPkg, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Included Deliverables & Features"
+            values={newPkg.deliverables}
+            onChange={(next) => setNewPkg({ ...newPkg, deliverables: next })}
+            suggestions={['4K Full Wedding Film', '3-Min Drone Teaser', '5 Instagram Reels', 'Canvera Velvet Album']}
+          />
+          <textarea rows={2} placeholder="What events are covered..." value={newPkg.description} onChange={(e) => setNewPkg({ ...newPkg, description: e.target.value })} className={inputCls} />
           <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Package</button>
         </form>
       </ModernModal>
@@ -1198,7 +1244,7 @@ export function AdminCarBookingPanel({
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
 
-  const [newVehicle, setNewVehicle] = useState({ vehicleName: '', vehicleNumber: '', driverName: '', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '' });
+  const [newVehicle, setNewVehicle] = useState({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [] as string[], decorationIncluded: true });
   const [newCat, setNewCat] = useState({ name: '', usageType: 'DULHA_LUXURY', baseEventRate: '8500' });
   const [newBooking, setNewBooking] = useState({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [] as string[], totalAmount: '12500', advancePaid: '5000' });
 
@@ -1423,8 +1469,8 @@ export function AdminCarBookingPanel({
       <ModernModal open={modalOpen === 'vehicles'} onClose={() => setModalOpen(null)} title="Add Fleet Vehicle">
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createVehicle({ ...newVehicle, ratePerEvent: Number(newVehicle.ratePerEvent || 0), ratePerDay: Number(newVehicle.ratePerDay || 0) });
-          setNewVehicle({ vehicleName: '', vehicleNumber: '', driverName: '', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '' });
+          await verticalsOpsService.createVehicle({ ...newVehicle, seatingCapacity: Number(newVehicle.seatingCapacity || 5), ratePerEvent: Number(newVehicle.ratePerEvent || 0), ratePerDay: Number(newVehicle.ratePerDay || 0) });
+          setNewVehicle({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true });
           setModalOpen(null); setMsg('Vehicle added'); load();
         }} className="space-y-3">
           <select value={newVehicle.categoryId} onChange={(e) => setNewVehicle({ ...newVehicle, categoryId: e.target.value })} className={inputCls}>
@@ -1436,8 +1482,20 @@ export function AdminCarBookingPanel({
             <input required placeholder="Reg No (UP65...)" value={newVehicle.vehicleNumber} onChange={(e) => setNewVehicle({ ...newVehicle, vehicleNumber: e.target.value })} className={inputCls} />
             <input placeholder="Driver Name" value={newVehicle.driverName} onChange={(e) => setNewVehicle({ ...newVehicle, driverName: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Rate / Event ₹" value={newVehicle.ratePerEvent} onChange={(e) => setNewVehicle({ ...newVehicle, ratePerEvent: e.target.value })} className={inputCls} />
-            <input type="number" placeholder="Rate / Day ₹" value={newVehicle.ratePerDay} onChange={(e) => setNewVehicle({ ...newVehicle, ratePerDay: e.target.value })} className={inputCls} />
+            <input type="number" placeholder="Seating Capacity" value={newVehicle.seatingCapacity} onChange={(e) => setNewVehicle({ ...newVehicle, seatingCapacity: e.target.value })} className={inputCls} />
           </div>
+          <CloudinaryImagePicker
+            label="Car / Fleet Photo (Cloudinary)"
+            folder="car-fleet"
+            value={newVehicle.imageUrl}
+            onChange={(url) => setNewVehicle({ ...newVehicle, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Vehicle Amenities & Features"
+            values={newVehicle.features}
+            onChange={(next) => setNewVehicle({ ...newVehicle, features: next })}
+            suggestions={['Dual-Zone Climate AC', 'Floral Dulha Ribbon Decor', 'Uniformed Chauffeur', 'Bluetooth Music System']}
+          />
           <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Vehicle</button>
         </form>
       </ModernModal>

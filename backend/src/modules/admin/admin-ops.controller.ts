@@ -526,11 +526,15 @@ export class AdminOpsController {
         categoryId: cat?.id || body.categoryId,
         name: body.name,
         description: body.description || '',
+        highlights: body.highlights || '',
+        productsUsed: body.productsUsed || '',
+        features: Array.isArray(body.features) ? body.features : [],
         price: Number(body.price || 0),
         discountPrice: Number(body.discountPrice || 0),
         durationMinutes: Number(body.durationMinutes || 30),
         homeServiceAllowed: body.homeServiceAllowed !== undefined ? Boolean(body.homeServiceAllowed) : true,
         imageUrl: body.imageUrl || '',
+        gallery: Array.isArray(body.gallery) ? body.gallery : [],
       },
       include: { category: true },
     });
@@ -540,7 +544,7 @@ export class AdminOpsController {
 
   @Patch('services/:id')
   async updateService(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
-    const { categoryName, ...rest } = body;
+    const { categoryName, id: _id, _id: _mi, category: _cat, options: _opt, addons: _add, ...rest } = body;
     let resolvedCategoryId = rest.categoryId;
     if (categoryName && !resolvedCategoryId) {
       const cat = await this.resolveServiceCategory(tenantId, undefined, categoryName);
@@ -550,6 +554,11 @@ export class AdminOpsController {
       where: { id },
       data: {
         ...rest,
+        ...(rest.price !== undefined ? { price: Number(rest.price) } : {}),
+        ...(rest.discountPrice !== undefined ? { discountPrice: Number(rest.discountPrice) } : {}),
+        ...(rest.durationMinutes !== undefined ? { durationMinutes: Number(rest.durationMinutes) } : {}),
+        ...(rest.features !== undefined ? { features: Array.isArray(rest.features) ? rest.features : [] } : {}),
+        ...(rest.gallery !== undefined ? { gallery: Array.isArray(rest.gallery) ? rest.gallery : [] } : {}),
         ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
       },
       include: { category: true },
@@ -582,13 +591,45 @@ export class AdminOpsController {
         tenantId,
         name: body.name,
         description: body.description || '',
+        imageUrl: body.imageUrl || '',
         price: Number(body.price || 0),
         originalPrice: Number(body.originalPrice || body.price || 0),
+        discountPrice: Number(body.discountPrice || 0),
+        durationMinutes: Number(body.durationMinutes || 120),
         validityDays: Number(body.validityDays || 90),
+        options: Array.isArray(body.options) ? body.options : [],
+        products: Array.isArray(body.products) ? body.products : [],
+        customText: Array.isArray(body.customText) ? body.customText : [],
+        terms: body.terms || '',
+        homeServiceAllowed: Boolean(body.homeServiceAllowed),
       },
     });
     await this.cache.del(`public:website:${tenantId}`);
     return { success: true, data: { ...pkg, _id: pkg.id } };
+  }
+
+  @Patch('packages/:id')
+  async updatePackage(@Param('id') id: string, @Body() body: Record<string, any>) {
+    const { id: _i, _id: _mi, services: _s, ...rest } = body;
+    const pkg = await this.prisma.package.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(rest.price !== undefined ? { price: Number(rest.price) } : {}),
+        ...(rest.originalPrice !== undefined ? { originalPrice: Number(rest.originalPrice) } : {}),
+        ...(rest.discountPrice !== undefined ? { discountPrice: Number(rest.discountPrice) } : {}),
+        ...(rest.durationMinutes !== undefined ? { durationMinutes: Number(rest.durationMinutes) } : {}),
+      },
+    });
+    await this.cache.del(`public:website:${pkg.tenantId}`);
+    return { success: true, data: pkg };
+  }
+
+  @Delete('packages/:id')
+  async deletePackage(@Param('id') id: string) {
+    const pkg = await this.prisma.package.delete({ where: { id } });
+    await this.cache.del(`public:website:${pkg.tenantId}`);
+    return { success: true };
   }
 
   @Get('offers')
@@ -691,6 +732,8 @@ export class AdminOpsController {
           name: body.name,
           tier: body.tier || 'Premium',
           description: body.description || '',
+          imageUrl: body.imageUrl || '',
+          features: Array.isArray(body.features) ? body.features : [],
           price: Number(body.price || 0),
           durationMonths: Number(body.durationMonths || 6),
           includedServices: Array.isArray(body.includedServices || body.services)
@@ -737,6 +780,7 @@ export class AdminOpsController {
           durationUnit: body.durationUnit || 'months',
           totalClasses: Number(body.totalClasses || 36),
           fee: Number(body.fee || 0),
+          imageUrl: body.imageUrl || '',
           skills: Array.isArray(body.skills) ? body.skills : [],
           vertical: (body.vertical || 'PARLOUR').toUpperCase(),
           status: 'active',

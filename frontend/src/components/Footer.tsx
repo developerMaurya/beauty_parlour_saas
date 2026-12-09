@@ -138,8 +138,8 @@ export function Footer() {
 
       <div className="relative border-t border-zinc-800 py-3.5">
         <div className="kashi-container flex flex-col gap-2 text-[11px] text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} Kashi Service. All Rights Reserved.</span>
-          <span>Head Office: {KASHI_HQ.shortAddress}</span>
+          <span>© {new Date().getFullYear()} Kashi Service ({KASHI_HQ.legacyLabel}) • Founder: {KASHI_HQ.founderName}</span>
+          <span>Head Office: {KASHI_HQ.shortAddress} • {KASHI_HQ.email}</span>
         </div>
       </div>
     </footer>

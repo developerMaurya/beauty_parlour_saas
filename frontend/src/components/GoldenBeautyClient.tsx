@@ -28,7 +28,7 @@ interface Props {
   services: ServiceItem[];
   packages: PackageItem[];
   offers: OfferItem[];
-  courses: Array<{ id: string; name: string; duration: number; durationUnit?: string; fee: number; description?: string }>;
+  courses: Array<{ id: string; name: string; duration: number; durationUnit?: string; fee: number; description?: string; imageUrl?: string; skills?: string[] }>;
   media?: MediaGalleryItem[];
 }
 
@@ -262,23 +262,44 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
             return (
               <div
                 key={srv.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.12)]"
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E0D5] bg-white transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.12)]"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                    <span className="text-zinc-500 uppercase tracking-wide">{srv.category?.name || 'Beauty Studio'}</span>
-                    {srv.homeServiceAllowed && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F8F5F0] px-2.5 py-0.5 text-[#09090B]">
-                        <Home size={11} /> Home Visit
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                    <img
+                      src={srv.imageUrl || '/images/verticals/parlour-studio.jpg'}
+                      alt={srv.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[10.5px] font-bold">
+                      <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[#09090B] uppercase tracking-wide">
+                        {srv.category?.name || 'Beauty Studio'}
                       </span>
+                      {srv.homeServiceAllowed && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-white">
+                          <Home size={10} /> Home Visit
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="p-5 pb-0">
+                    <h3 className="font-display text-lg font-bold text-[#09090B] m-0">{srv.name}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
+                      {srv.description || 'Luxury studio ritual crafted by senior cosmetologists.'}
+                    </p>
+                    {Array.isArray(srv.features) && srv.features.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {srv.features.slice(0, 3).map((ft) => (
+                          <span key={ft} className="rounded-md border border-[#E6E0D5] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-semibold text-zinc-700">
+                            ✓ {ft}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{srv.name}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
-                    {srv.description || 'Luxury studio ritual crafted by senior cosmetologists.'}
-                  </p>
                 </div>
-                <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5">
+                <div className="mx-5 mb-5 mt-4 flex items-center justify-between border-t border-zinc-100 pt-3.5">
                   <div>
                     {primaryPrice ? (
                       <>
@@ -305,8 +326,19 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                           title: srv.name,
                           subtitle: srv.category?.name || 'Beauty Studio Service',
                           priceLabel: modalPriceLabel,
+                          approxTime: `Approx. ${srv.durationMinutes || 45} mins`,
+                          serviceMode: srv.homeServiceAllowed ? 'In-Salon Studio & Doorstep Home Visit' : 'In-Salon Studio',
+                          productsUsed: srv.productsUsed || 'Authentic Salon-Grade Kits & Sterilized Single-Use Tools',
+                          whatWeDo: srv.highlights || undefined,
                           details: srv.description || 'Luxury studio ritual crafted by senior cosmetologists.',
-                          specs: srv.homeServiceAllowed ? ['In-Salon Studio', 'Doorstep Home Visit Available'] : ['In-Salon Studio'],
+                          imageUrl: srv.imageUrl || '/images/verticals/parlour-studio.jpg',
+                          gallery: srv.gallery?.length ? srv.gallery : [srv.imageUrl || '/images/verticals/parlour-studio.jpg'],
+                          specs:
+                            srv.features && srv.features.length > 0
+                              ? srv.features
+                              : srv.homeServiceAllowed
+                                ? ['In-Salon Studio', 'Doorstep Home Visit Available', 'Sterile Disposable Kit']
+                                : ['In-Salon Studio', 'Sterile Disposable Kit'],
                         })
                       }
                       className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#F8F5F0]"
@@ -340,22 +372,51 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                 return (
                   <div
                     key={pkg.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5"
                   >
-                    <div>
-                      <div className="text-sm font-bold text-[#09090B]">{pkg.name}</div>
-                      <div className="text-xs text-zinc-600">{pkg.description}</div>
-                    </div>
-                    {pPrice && (
-                      <div className="shrink-0 text-right">
-                        <div className="mono-num text-sm font-black text-[#09090B]">{pPrice}</div>
-                        {origNum > curNum && curNum > 0 && (
-                          <div className="mono-num text-[11px] text-zinc-400 line-through">
-                            ₹{Math.round(origNum).toLocaleString('en-IN')}
-                          </div>
-                        )}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={pkg.imageUrl || '/images/promo-presenter.jpg'}
+                        alt={pkg.name}
+                        className="h-14 w-16 shrink-0 rounded-xl object-cover border border-[#E6E0D5]"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-[#09090B]">{pkg.name}</div>
+                        <div className="text-xs text-zinc-600 line-clamp-2">{pkg.description}</div>
                       </div>
-                    )}
+                    </div>
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                      {pPrice && (
+                        <div className="text-right">
+                          <div className="mono-num text-sm font-black text-[#09090B]">{pPrice}</div>
+                          {origNum > curNum && curNum > 0 && (
+                            <div className="mono-num text-[11px] text-zinc-400 line-through">
+                              ₹{Math.round(origNum).toLocaleString('en-IN')}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRequestTarget({
+                            serviceType: 'parlour',
+                            title: pkg.name,
+                            subtitle: 'Bridal & Glam Combo Package',
+                            priceLabel: pPrice || 'Custom Bridal Quote',
+                            approxTime: `Approx. ${pkg.durationMinutes || 240} mins • Valid ${pkg.validityDays || 90} days`,
+                            serviceMode: pkg.homeServiceAllowed ? 'Bridal Suite & Home Visit' : 'Luxury Bridal Suite',
+                            productsUsed: pkg.products?.length ? pkg.products.join(', ') : 'MAC Studio Fix HD, Temptu Airbrush, O3+ Gold & Schwarzkopf',
+                            details: pkg.description || 'Complete multi-session bridal preparation and wedding day artistry.',
+                            imageUrl: pkg.imageUrl || '/images/promo-presenter.jpg',
+                            specs: pkg.options?.length ? pkg.options : ['Pre-Bridal Consultation & Trial', 'Draping & Jewellery Setting', 'Priority Studio Suite'],
+                          })
+                        }
+                        className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
+                      >
+                        Details
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -396,14 +457,43 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
               {courses.map((crs) => {
                 const cFee = formatOptionalPrice(crs.fee);
                 return (
-                  <div key={crs.id} className="flex items-center justify-between rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5 text-xs">
-                    <div>
-                      <div className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
-                        <GraduationCap size={14} /> {crs.name}
+                  <div key={crs.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={crs.imageUrl || '/images/verticals/parlour-studio.jpg'}
+                        alt={crs.name}
+                        className="h-12 w-14 shrink-0 rounded-xl object-cover border border-[#E6E0D5]"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 font-extrabold text-[#09090B]">
+                          <GraduationCap size={14} /> {crs.name}
+                        </div>
+                        <div className="text-zinc-500 mt-0.5">{crs.duration} {crs.durationUnit || 'months'} Academy Certification</div>
                       </div>
-                      <div className="text-zinc-500 mt-0.5">{crs.duration} {crs.durationUnit || 'months'} Academy Certification</div>
                     </div>
-                    {cFee && <strong className="mono-num text-sm text-[#09090B]">{cFee}</strong>}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {cFee && <strong className="mono-num text-sm text-[#09090B]">{cFee}</strong>}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRequestTarget({
+                            serviceType: 'parlour',
+                            title: crs.name,
+                            subtitle: 'Golden Beauty Academy Certification',
+                            priceLabel: cFee || 'Ask Fee Structure',
+                            approxTime: `${crs.duration} ${crs.durationUnit || 'months'} Batch`,
+                            serviceMode: 'Classroom + Live Client Practicum',
+                            productsUsed: 'Academy Starter Kit, Dummy Head, Pro Makeup Palettes & Salon Equipment',
+                            details: crs.description || 'Hands-on certified beauty & cosmetology training with live salon practice.',
+                            imageUrl: crs.imageUrl || '/images/verticals/parlour-studio.jpg',
+                            specs: crs.skills?.length ? crs.skills : ['Live Model Practical', 'Verified Diploma Certificate', 'Job & Salon Setup Support'],
+                          })
+                        }
+                        className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
+                      >
+                        Details
+                      </button>
+                    </div>
                   </div>
                 );
               })}

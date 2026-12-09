@@ -5,6 +5,8 @@ import { Receipt, Trash2, Plus, Package, AlertTriangle, CheckCircle2, Mail, User
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
+import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
 export function AdminProductsPosPanel({
   products,
@@ -317,7 +319,7 @@ export function AdminStudentsPlansPanel({
   const [stuModal, setStuModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);
   const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Royal Bridal Pro Certification', totalAmount: '25000', paidAmount: '10000' });
-  const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:6, Cleanups & Facial:5, Bridal Makeup:4' });
+  const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:6, Cleanups & Facial:5, Bridal Makeup:4', imageUrl: '', features: [] as string[] });
 
   async function handleEnroll(e: React.FormEvent) {
     e.preventDefault();
@@ -346,9 +348,11 @@ export function AdminStudentsPlansPanel({
       tier: planForm.tier,
       price: Number(planForm.price || 0),
       durationMonths: Number(planForm.durationMonths || 3),
+      imageUrl: planForm.imageUrl,
+      features: planForm.features,
       includedServices,
     });
-    setPlanForm({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:6, Cleanups & Facial:5' });
+    setPlanForm({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:6, Cleanups & Facial:5', imageUrl: '', features: [] });
     setPlanModal(false);
     setMsg('Academy Plan & Service Limits saved!');
     onRefresh();
@@ -480,6 +484,17 @@ export function AdminStudentsPlansPanel({
             <input type="number" placeholder="Plan Fee ₹" value={planForm.price} onChange={(e) => setPlanForm({ ...planForm, price: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
           </div>
           <input required placeholder="Service:Limit (e.g. Hair Spa:6, Bridal Makeup:8)" value={planForm.quotasText} onChange={(e) => setPlanForm({ ...planForm, quotasText: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+          <CloudinaryImagePicker
+            label="Plan Image (Cloudinary)"
+            folder="parlour-plans"
+            value={planForm.imageUrl}
+            onChange={(url) => setPlanForm({ ...planForm, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Plan Features & Highlights"
+            values={planForm.features}
+            onChange={(next) => setPlanForm({ ...planForm, features: next })}
+          />
           <button type="submit" className="kashi-btn-gold w-full border-0 py-2.5 text-xs cursor-pointer">Create Plan</button>
         </form>
       </ModernModal>
@@ -583,6 +598,7 @@ export function AdminStaffInquiriesPanel({
               <div>
                 <p className="font-bold text-[#1F2937]">{inq.customerName}</p>
                 <p className="text-[11px] text-[#6B7280]">{inq.customerPhone}</p>
+                {inq.customerAddress && <p className="text-[11px] text-indigo-700 font-semibold">{inq.customerAddress}</p>}
               </div>
             ),
           },

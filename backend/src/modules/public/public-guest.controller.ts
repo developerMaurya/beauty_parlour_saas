@@ -210,6 +210,7 @@ export class PublicGuestController {
         customerName: body.name || body.customerName || 'Applicant',
         customerPhone: body.phone || body.customerPhone || '',
         customerEmail: body.email || body.customerEmail || '',
+        customerAddress: body.address || body.customerAddress || '',
         serviceType: comp?.category || body.serviceType || 'other-company',
         serviceName: `${comp?.companyName || slug} — ${body.registrationType || body.serviceName || 'Website Registration'}`,
         notes: [
@@ -269,6 +270,8 @@ export class PublicGuestController {
   @Public()
   @Post(['public/contact', 'public/inquiry'])
   async submitContact(@CurrentTenantId() tenantId: string, @Body() body: Record<string, string>) {
+    const address = String(body.address || body.customerAddress || '').trim();
+    const rawNotes = String(body.message || body.notes || '').trim();
     const inquiry = await this.prisma.inquiry.create({
       data: {
         tenantId,
@@ -276,9 +279,10 @@ export class PublicGuestController {
         customerName: body.name || body.customerName || 'Guest',
         customerPhone: body.phone || body.customerPhone || '',
         customerEmail: body.email || body.customerEmail || '',
+        customerAddress: address,
         serviceType: body.serviceType || 'parlour',
         serviceName: body.serviceInterest || body.serviceName || 'General Inquiry',
-        notes: body.message || body.notes || '',
+        notes: [address ? `Address: ${address}` : '', rawNotes].filter(Boolean).join(' | '),
         source: 'WEBSITE',
         status: 'NEW',
       },

@@ -1,12 +1,16 @@
 export const KASHI_HQ = {
   brandName: 'Kashi Service',
+  founderName: 'Er. RB Maurya',
+  founderRole: 'Founder & Managing Director',
+  foundedYear: '2011',
+  legacyLabel: 'Est. Since 2011 • 15+ Years of Trust',
   shortAddress: 'Nai Bazzar, Sarnath, Varanasi',
   fullAddress: 'Nai Bazzar, Sarnath, Varanasi, Uttar Pradesh — 221007',
   phoneDisplay: '+91 76519 72973',
   phoneRaw: '7651972973',
   telHref: 'tel:+917651972973',
   whatsappHref: 'https://wa.me/917651972973?text=Namaste%20Kashi%20Service%2C%20I%20would%20like%20assistance.',
-  email: 'info@kashiservice.in',
+  email: 'errbmaurya@gmail.com',
   socials: {
     facebook: 'https://www.facebook.com/kashiservice',
     instagram: 'https://www.instagram.com/kashiservice',

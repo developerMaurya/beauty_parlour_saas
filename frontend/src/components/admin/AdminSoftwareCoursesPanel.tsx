@@ -5,6 +5,8 @@ import { Code2, Monitor, Server, Trash2, Edit3, ExternalLink, Plus } from 'lucid
 import { adminService, verticalsService, verticalsOpsService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
+import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
 export type SoftwareSubTab = 'projects' | 'services' | 'courses';
 
@@ -63,6 +65,8 @@ export function AdminSoftwareCoursesPanel({
     clientIndustry: '',
     price: '95000',
     redirectUrl: '',
+    imageUrl: '',
+    features: [] as string[],
     description: '',
   });
 
@@ -70,6 +74,10 @@ export function AdminSoftwareCoursesPanel({
     id: '',
     name: '',
     priceRange: '₹25,000 - ₹1,50,000',
+    approxTime: '2–6 Weeks',
+    techStack: 'Next.js 15, NestJS, Prisma & PostgreSQL',
+    imageUrl: '',
+    features: [] as string[],
     description: '',
   });
 
@@ -80,55 +88,53 @@ export function AdminSoftwareCoursesPanel({
     duration: '3',
     totalClasses: '36',
     fee: '4500',
+    imageUrl: '',
     skillsText: 'MS Office, Tally Prime, Internet',
   });
 
   async function handleSaveProject(e: React.FormEvent) {
     e.preventDefault();
+    const payload = {
+      name: projForm.name,
+      categoryName: projForm.categoryName,
+      clientIndustry: projForm.clientIndustry,
+      price: Number(projForm.price || 0),
+      redirectUrl: projForm.redirectUrl.trim(),
+      imageUrl: projForm.imageUrl,
+      features: projForm.features,
+      description: projForm.description,
+    };
     if (projForm.id) {
-      await verticalsService.updateSoftwareProject(projForm.id, {
-        name: projForm.name,
-        categoryName: projForm.categoryName,
-        clientIndustry: projForm.clientIndustry,
-        price: Number(projForm.price || 0),
-        redirectUrl: projForm.redirectUrl.trim(),
-        description: projForm.description,
-      });
+      await verticalsService.updateSoftwareProject(projForm.id, payload);
       setMsg('Software project updated!');
     } else {
-      await verticalsService.createSoftwareProject({
-        name: projForm.name,
-        categoryName: projForm.categoryName,
-        clientIndustry: projForm.clientIndustry,
-        price: Number(projForm.price || 0),
-        redirectUrl: projForm.redirectUrl.trim(),
-        description: projForm.description,
-      });
+      await verticalsService.createSoftwareProject(payload);
       setMsg('Software project published!');
     }
-    setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', description: '' });
+    setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', imageUrl: '', features: [], description: '' });
     setModalKind(null);
     onRefresh();
   }
 
   async function handleSaveService(e: React.FormEvent) {
     e.preventDefault();
+    const payload = {
+      name: srvForm.name,
+      priceRange: srvForm.priceRange,
+      approxTime: srvForm.approxTime,
+      techStack: srvForm.techStack,
+      imageUrl: srvForm.imageUrl,
+      features: srvForm.features,
+      description: srvForm.description,
+    };
     if (srvForm.id) {
-      await verticalsService.updateSoftwareService(srvForm.id, {
-        name: srvForm.name,
-        priceRange: srvForm.priceRange,
-        description: srvForm.description,
-      });
+      await verticalsService.updateSoftwareService(srvForm.id, payload);
       setMsg('Software service updated!');
     } else {
-      await verticalsService.createSoftwareService({
-        name: srvForm.name,
-        priceRange: srvForm.priceRange,
-        description: srvForm.description,
-      });
+      await verticalsService.createSoftwareService(payload);
       setMsg('Software service created!');
     }
-    setSrvForm({ id: '', name: '', priceRange: '₹25,000 - ₹1,50,000', description: '' });
+    setSrvForm({ id: '', name: '', priceRange: '₹25,000 - ₹1,50,000', approxTime: '2–6 Weeks', techStack: 'Next.js 15, NestJS, Prisma & PostgreSQL', imageUrl: '', features: [], description: '' });
     setModalKind(null);
     onRefresh();
   }
@@ -142,7 +148,7 @@ export function AdminSoftwareCoursesPanel({
       fee: Number(courseForm.fee || 0),
       skills: courseForm.skillsText.split(',').map((s) => s.trim()).filter(Boolean),
     });
-    setCourseForm({ name: '', vertical: 'COMPUTER', category: 'Computer Training', duration: '3', totalClasses: '36', fee: '4500', skillsText: '' });
+    setCourseForm({ name: '', vertical: 'COMPUTER', category: 'Computer Training', duration: '3', totalClasses: '36', fee: '4500', imageUrl: '', skillsText: '' });
     setModalKind(null);
     setMsg('Training course created!');
     onRefresh();
@@ -185,7 +191,7 @@ export function AdminSoftwareCoursesPanel({
             <button
               type="button"
               onClick={() => {
-                setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', description: '' });
+                setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', imageUrl: '', features: [], description: '' });
                 setModalKind('project');
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
@@ -243,6 +249,8 @@ export function AdminSoftwareCoursesPanel({
                         clientIndustry: p.clientIndustry || '',
                         price: String(Number(p.price || 0)),
                         redirectUrl: p.redirectUrl || '',
+                        imageUrl: p.imageUrl || '',
+                        features: Array.isArray(p.features) ? p.features : [],
                         description: p.description || '',
                       });
                       setModalKind('project');
@@ -273,7 +281,7 @@ export function AdminSoftwareCoursesPanel({
             <button
               type="button"
               onClick={() => {
-                setSrvForm({ id: '', name: '', priceRange: '₹25,000 - ₹1,50,000', description: '' });
+                setSrvForm({ id: '', name: '', priceRange: '₹25,000 - ₹1,50,000', approxTime: '2–6 Weeks', techStack: 'Next.js 15, NestJS, Prisma & PostgreSQL', imageUrl: '', features: [], description: '' });
                 setModalKind('service');
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
@@ -312,7 +320,16 @@ export function AdminSoftwareCoursesPanel({
                   <button
                     type="button"
                     onClick={() => {
-                      setSrvForm({ id: s.id, name: s.name || '', priceRange: s.priceRange || '', description: s.description || '' });
+                      setSrvForm({
+                        id: s.id,
+                        name: s.name || '',
+                        priceRange: s.priceRange || '',
+                        approxTime: s.approxTime || '2–6 Weeks',
+                        techStack: s.techStack || 'Next.js 15, NestJS & PostgreSQL',
+                        imageUrl: s.imageUrl || '',
+                        features: Array.isArray(s.features) ? s.features : [],
+                        description: s.description || '',
+                      });
                       setModalKind('service');
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
@@ -481,7 +498,19 @@ export function AdminSoftwareCoursesPanel({
           </div>
           <input placeholder="Category (Enterprise SaaS / ERP)" value={projForm.categoryName} onChange={(e) => setProjForm({ ...projForm, categoryName: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           <input type="url" placeholder="Live Project Redirect URL (https://...)" value={projForm.redirectUrl} onChange={(e) => setProjForm({ ...projForm, redirectUrl: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-          <textarea rows={3} placeholder="Short description..." value={projForm.description} onChange={(e) => setProjForm({ ...projForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <CloudinaryImagePicker
+            label="Project Preview Screenshot (Cloudinary)"
+            folder="rb-software-projects"
+            value={projForm.imageUrl}
+            onChange={(url) => setProjForm({ ...projForm, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Project Features & Modules"
+            values={projForm.features}
+            onChange={(next) => setProjForm({ ...projForm, features: next })}
+            suggestions={['Multi-Tenant Auth', 'Live Analytics', 'Payment Gateway', 'Role-Based Dashboard']}
+          />
+          <textarea rows={2} placeholder="Short description..." value={projForm.description} onChange={(e) => setProjForm({ ...projForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
             {projForm.id ? 'Update Project' : 'Save Project'}
           </button>
@@ -491,8 +520,24 @@ export function AdminSoftwareCoursesPanel({
       <ModernModal open={modalKind === 'service'} onClose={() => setModalKind(null)} title={srvForm.id ? 'Edit Software Service' : 'Add Software Service'}>
         <form onSubmit={handleSaveService} className="space-y-3">
           <input required placeholder="Service Name * (e.g. Custom ERP / Mobile App)" value={srvForm.name} onChange={(e) => setSrvForm({ ...srvForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-          <input placeholder="Price Range (e.g. ₹25,000 - ₹1,50,000)" value={srvForm.priceRange} onChange={(e) => setSrvForm({ ...srvForm, priceRange: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-          <textarea rows={3} placeholder="Service scope & deliverables..." value={srvForm.description} onChange={(e) => setSrvForm({ ...srvForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="grid grid-cols-2 gap-2">
+            <input placeholder="Price Range (e.g. ₹25,000 - ₹1,50,000)" value={srvForm.priceRange} onChange={(e) => setSrvForm({ ...srvForm, priceRange: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input placeholder="Approx Delivery (e.g. 2–6 Weeks)" value={srvForm.approxTime} onChange={(e) => setSrvForm({ ...srvForm, approxTime: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          </div>
+          <input placeholder="Tech Stack Used (e.g. Next.js, NestJS, PostgreSQL)" value={srvForm.techStack} onChange={(e) => setSrvForm({ ...srvForm, techStack: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <CloudinaryImagePicker
+            label="Service Thumbnail (Cloudinary)"
+            folder="rb-software-services"
+            value={srvForm.imageUrl}
+            onChange={(url) => setSrvForm({ ...srvForm, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Service Deliverables & Features"
+            values={srvForm.features}
+            onChange={(next) => setSrvForm({ ...srvForm, features: next })}
+            suggestions={['Figma UI/UX Blueprint', 'REST API + JWT Auth', 'Cloud Deployment', '90-Day SLA Support']}
+          />
+          <textarea rows={2} placeholder="Service scope & deliverables..." value={srvForm.description} onChange={(e) => setSrvForm({ ...srvForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
             {srvForm.id ? 'Update Service' : 'Add Software Service'}
           </button>
@@ -510,6 +555,12 @@ export function AdminSoftwareCoursesPanel({
             <input type="number" placeholder="Fee ₹" value={courseForm.fee} onChange={(e) => setCourseForm({ ...courseForm, fee: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           </div>
           <input placeholder="Skills (comma separated)" value={courseForm.skillsText} onChange={(e) => setCourseForm({ ...courseForm, skillsText: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <CloudinaryImagePicker
+            label="Course Banner Image (Cloudinary)"
+            folder="rb-courses"
+            value={courseForm.imageUrl}
+            onChange={(url) => setCourseForm({ ...courseForm, imageUrl: url })}
+          />
           <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Publish Course</button>
         </form>
       </ModernModal>

@@ -20,6 +20,8 @@ import {
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
+import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
 /* ============================================================================
    1. PARLOUR SERVICES & OFFERS/COUPONS CRUD PANEL
@@ -57,6 +59,10 @@ export function AdminServicesOffersPanel({
     price: '',
     durationMinutes: '45',
     description: '',
+    productsUsed: '',
+    highlights: '',
+    imageUrl: '',
+    features: [] as string[],
     homeServiceAllowed: true,
   });
   const [editSrv, setEditSrv] = useState<any | null>(null);
@@ -103,6 +109,10 @@ export function AdminServicesOffersPanel({
                 discountPrice: Number(srvForm.price || 0),
                 durationMinutes: Number(srvForm.durationMinutes || 45),
                 description: srvForm.description,
+                productsUsed: srvForm.productsUsed,
+                highlights: srvForm.highlights,
+                imageUrl: srvForm.imageUrl,
+                features: srvForm.features,
                 homeServiceAllowed: srvForm.homeServiceAllowed,
               });
               setSrvForm({
@@ -111,6 +121,10 @@ export function AdminServicesOffersPanel({
                 price: '',
                 durationMinutes: '45',
                 description: '',
+                productsUsed: '',
+                highlights: '',
+                imageUrl: '',
+                features: [],
                 homeServiceAllowed: true,
               });
               setMsg('Salon service added!');
@@ -137,7 +151,21 @@ export function AdminServicesOffersPanel({
               <input required type="number" placeholder="Price ₹ *" value={srvForm.price} onChange={(e) => setSrvForm({ ...srvForm, price: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input required type="number" placeholder="Minutes" value={srvForm.durationMinutes} onChange={(e) => setSrvForm({ ...srvForm, durationMinutes: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
-            <textarea rows={2} placeholder="Service Description" value={srvForm.description} onChange={(e) => setSrvForm({ ...srvForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <textarea rows={2} placeholder="Service Description (What will be performed)" value={srvForm.description} onChange={(e) => setSrvForm({ ...srvForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input placeholder="Products / Kits Used (e.g. O3+ De-Tan, Gelish UV, Sterile Kit)" value={srvForm.productsUsed} onChange={(e) => setSrvForm({ ...srvForm, productsUsed: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <CloudinaryImagePicker
+              label="Service Photo (Cloudinary)"
+              folder="golden-beauty-services"
+              value={srvForm.imageUrl}
+              onChange={(url) => setSrvForm({ ...srvForm, imageUrl: url })}
+            />
+            <MultiFeatureInput
+              label="Included Features & Steps"
+              values={srvForm.features}
+              onChange={(next) => setSrvForm({ ...srvForm, features: next })}
+              placeholder="e.g. Cuticle Care & Soak, De-Tan Pack..."
+              suggestions={['Sterile Single-Use Kit', 'Genuine Salon Products', 'Relaxing Finishing Massage', 'Aftercare Consultation']}
+            />
             <label className="flex items-center gap-2 text-xs font-bold text-[#09090B] cursor-pointer">
               <input type="checkbox" checked={srvForm.homeServiceAllowed} onChange={(e) => setSrvForm({ ...srvForm, homeServiceAllowed: e.target.checked })} className="accent-[#09090B]" />
               Allow Home Visit Booking
@@ -179,7 +207,21 @@ export function AdminServicesOffersPanel({
                   align: 'right',
                   render: (s) => (
                     <div className="inline-flex gap-1.5">
-                      <button type="button" onClick={() => setEditSrv({ ...s, categoryName: s.category?.name || 'Makeup Studio' })} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"><Edit3 size={12} /></button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditSrv({
+                            ...s,
+                            categoryName: s.category?.name || 'Makeup Studio',
+                            productsUsed: s.productsUsed || '',
+                            imageUrl: s.imageUrl || '',
+                            features: Array.isArray(s.features) ? s.features : [],
+                          })
+                        }
+                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        <Edit3 size={12} />
+                      </button>
                       <button type="button" onClick={async () => { await adminService.deleteService(s.id); setMsg('Service deleted'); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
                     </div>
                   ),
@@ -201,6 +243,9 @@ export function AdminServicesOffersPanel({
                     discountPrice: Number(editSrv.discountPrice || editSrv.price),
                     durationMinutes: Number(editSrv.durationMinutes || 45),
                     description: editSrv.description || '',
+                    productsUsed: editSrv.productsUsed || '',
+                    imageUrl: editSrv.imageUrl || '',
+                    features: Array.isArray(editSrv.features) ? editSrv.features : [],
                     homeServiceAllowed: Boolean(editSrv.homeServiceAllowed),
                   });
                   setEditSrv(null);
@@ -225,6 +270,19 @@ export function AdminServicesOffersPanel({
                   <input required type="number" value={editSrv.price} onChange={(e) => setEditSrv({ ...editSrv, price: e.target.value, discountPrice: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
                   <input required type="number" value={editSrv.durationMinutes} onChange={(e) => setEditSrv({ ...editSrv, durationMinutes: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
                 </div>
+                <textarea rows={2} placeholder="Description" value={editSrv.description || ''} onChange={(e) => setEditSrv({ ...editSrv, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                <input placeholder="Products / Kits Used" value={editSrv.productsUsed || ''} onChange={(e) => setEditSrv({ ...editSrv, productsUsed: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs" />
+                <CloudinaryImagePicker
+                  label="Service Photo (Cloudinary)"
+                  folder="golden-beauty-services"
+                  value={editSrv.imageUrl || ''}
+                  onChange={(url) => setEditSrv({ ...editSrv, imageUrl: url })}
+                />
+                <MultiFeatureInput
+                  label="Included Features"
+                  values={Array.isArray(editSrv.features) ? editSrv.features : []}
+                  onChange={(next) => setEditSrv({ ...editSrv, features: next })}
+                />
                 <label className="flex items-center gap-2 text-xs font-bold text-[#09090B] cursor-pointer">
                   <input type="checkbox" checked={Boolean(editSrv.homeServiceAllowed)} onChange={(e) => setEditSrv({ ...editSrv, homeServiceAllowed: e.target.checked })} className="accent-[#09090B]" />
                   Allow Home Visit Booking
@@ -959,7 +1017,7 @@ export function AdminAcademyFullPanel({
   const [stuModal, setStuModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);
   const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
-  const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6, Bridal Makeup:4' });
+  const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6, Bridal Makeup:4', description: '', imageUrl: '', features: [] as string[] });
   const [assignPlanId, setAssignPlanId] = useState('');
   const [assignProductForm, setAssignProductForm] = useState({ productId: '', qty: '1', notes: 'Practical Student Kit' });
   const [feeForm, setFeeForm] = useState({ amount: '', paymentMethod: 'upi', notes: 'Installment Fee' });
@@ -1357,9 +1415,12 @@ export function AdminAcademyFullPanel({
               tier: planForm.tier,
               price: Number(planForm.price || 0),
               durationMonths: Number(planForm.durationMonths || 3),
+              description: planForm.description,
+              imageUrl: planForm.imageUrl,
+              features: planForm.features,
               includedServices,
             });
-            setPlanForm({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6' });
+            setPlanForm({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6', description: '', imageUrl: '', features: [] });
             setPlanModal(false);
             setMsg('Course Plan created with service limits!');
             onRefresh();
@@ -1377,6 +1438,18 @@ export function AdminAcademyFullPanel({
             <input type="number" placeholder="Months" value={planForm.durationMonths} onChange={(e) => setPlanForm({ ...planForm, durationMonths: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           </div>
           <input required placeholder="Services:Limit (e.g. Hair Spa:6, Bridal Makeup:4)" value={planForm.quotasText} onChange={(e) => setPlanForm({ ...planForm, quotasText: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <textarea rows={2} placeholder="Course plan description & certification..." value={planForm.description} onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <CloudinaryImagePicker
+            label="Plan Banner Photo (Cloudinary)"
+            folder="parlour-plans"
+            value={planForm.imageUrl}
+            onChange={(url) => setPlanForm({ ...planForm, imageUrl: url })}
+          />
+          <MultiFeatureInput
+            label="Plan Highlights & Included Features"
+            values={planForm.features}
+            onChange={(next) => setPlanForm({ ...planForm, features: next })}
+          />
           <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Course Plan</button>
         </form>
       </ModernModal>

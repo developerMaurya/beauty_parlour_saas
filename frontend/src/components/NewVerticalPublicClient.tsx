@@ -24,6 +24,7 @@ import { verticalsOpsService } from '@/services/apiServices';
 import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
 import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
 
 type VerticalSlug = 'electronics' | 'construction' | 'videography' | 'car-booking';
 
@@ -150,6 +151,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
   const [actionModal, setActionModal] = useState<
     null | 'order' | 'repair' | 'solar' | 'estimator' | 'visit' | 'shoot' | 'car' | 'availability'
   >(null);
+  const [detailTarget, setDetailTarget] = useState<RequestTarget | null>(null);
 
   const [orderForm, setOrderForm] = useState({ customerName: '', customerPhone: '', shippingAddress: '', productId: '', productName: '', unitPrice: 0, qty: '1' });
   const [repairForm, setRepairForm] = useState({ customerName: '', customerPhone: '', deviceType: '', problemReported: '' });
@@ -514,37 +516,46 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                 {visibleProducts.map((p: any) => (
               <div
                 key={p.id}
-                className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E0D5] bg-white transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    <span>{p.brand} • {p.categoryName}</span>
-                    {p.isSolar ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                        <Sun size={11} /> PM Subsidy
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-[#F8F5F0] px-2.5 py-0.5 text-[10px] font-bold text-[#09090B]">
-                        {p.warrantyMonths}m Warranty
-                      </span>
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                    <img
+                      src={p.imageUrl || '/images/verticals/solar-electronics.jpg'}
+                      alt={p.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
+                      <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[#09090B]">{p.brand} • {p.categoryName}</span>
+                      {p.isSolar ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-white">
+                          <Sun size={10} /> PM Subsidy
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-white">
+                          {p.warrantyMonths}m Warranty
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="p-5 pb-0">
+                    <h3 className="font-display text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
+                    <p className="mt-1.5 text-xs text-zinc-500 m-0">
+                      SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}% • {parseSafeNumber(p.stockQty) > 0 ? `${parseSafeNumber(p.stockQty)} In Stock` : 'On Order'}
+                    </p>
+                    {p.specs && typeof p.specs === 'object' && Object.keys(p.specs).length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {Object.values(p.specs).slice(0, 3).map((val: any, idx: number) => (
+                          <span key={idx} className="rounded-md bg-[#FAF8F5] border border-[#E6E0D5] px-2 py-0.5 text-[10.5px] font-semibold text-zinc-700">
+                            {String(val)}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  <h3 className="font-display mt-3 text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
-                  <p className="mt-1.5 text-xs text-zinc-500 m-0">
-                    SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}% • {parseSafeNumber(p.stockQty) > 0 ? `${parseSafeNumber(p.stockQty)} In Stock` : 'On Order'}
-                  </p>
-                  {p.specs && typeof p.specs === 'object' && Object.keys(p.specs).length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {Object.values(p.specs).slice(0, 3).map((val: any, idx: number) => (
-                        <span key={idx} className="rounded-md bg-[#FAF8F5] border border-[#E6E0D5] px-2 py-0.5 text-[10.5px] font-semibold text-zinc-700">
-                          {String(val)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                <div className="mt-5 flex items-end justify-between border-t border-zinc-100 pt-4">
+                <div className="mx-5 mb-5 mt-4 flex items-end justify-between gap-2 border-t border-zinc-100 pt-4">
                   <div>
                     {formatOptionalPrice(p.onlinePrice, p.shopPrice) ? (
                       <div className="mono-num text-xl font-black text-[#09090B]">
@@ -559,21 +570,46 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                       </div>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOrderForm({
-                        ...orderForm,
-                        productId: p.id,
-                        productName: p.name,
-                        unitPrice: parseSafeNumber(p.onlinePrice || p.shopPrice),
-                      });
-                      setActionModal('order');
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-4 py-2.5 text-xs font-bold text-white border-0 cursor-pointer transition hover:bg-zinc-800"
-                  >
-                    <ShoppingBag size={13} /> Order Now
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailTarget({
+                          serviceType: 'electronics',
+                          title: p.name,
+                          subtitle: `${p.brand} • ${p.categoryName}`,
+                          priceLabel: formatOptionalPrice(p.onlinePrice, p.shopPrice) || 'Showroom Quote',
+                          approxTime: `Warranty: ${p.warrantyMonths || 12} Months`,
+                          serviceMode: p.isSolar ? 'PM Surya Ghar Subsidy Eligible + Installation' : 'GST Showroom Billing & Home Delivery',
+                          productsUsed: `Brand: ${p.brand} • SKU: ${p.sku} • GST ${parseSafeNumber(p.gstRate || 18)}%`,
+                          details: `Genuine ${p.brand} product with official GST invoice, serial warranty registration, and local Varanasi technician support.`,
+                          imageUrl: p.imageUrl || '/images/verticals/solar-electronics.jpg',
+                          specs:
+                            p.specs && typeof p.specs === 'object' && Object.keys(p.specs).length > 0
+                              ? Object.entries(p.specs).map(([k, v]) => `${k}: ${String(v)}`)
+                              : [`${p.warrantyMonths || 12} Months Warranty`, `Stock: ${parseSafeNumber(p.stockQty)} Units`],
+                        })
+                      }
+                      className="rounded-xl border border-[#D4CFC5] bg-white px-2.5 py-2 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrderForm({
+                          ...orderForm,
+                          productId: p.id,
+                          productName: p.name,
+                          unitPrice: parseSafeNumber(p.onlinePrice || p.shopPrice),
+                        });
+                        setActionModal('order');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer transition hover:bg-zinc-800"
+                    >
+                      <ShoppingBag size={13} /> Order
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -708,30 +744,37 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
             {(data.packages || []).map((pkg: any) => (
               <div
                 key={pkg.id}
-                className="flex flex-col justify-between rounded-3xl border border-[#E6E0D5] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
+                className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E6E0D5] bg-white transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
               >
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    <span>{pkg.category.replace('_', ' ')}</span>
-                    <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
-                      {pkg.tier}
-                    </span>
-                  </div>
-                  <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-600 m-0">{pkg.teamSize}</p>
-                  <p className="mt-1.5 text-[11.5px] font-semibold text-[#09090B] m-0">{pkg.albumDetails}</p>
-                  {Array.isArray(pkg.deliverables) && pkg.deliverables.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {pkg.deliverables.map((d: string) => (
-                        <span key={d} className="rounded-lg border border-[#E6E0D5] bg-[#FAF8F5] px-2 py-0.5 text-[10.5px] font-semibold text-zinc-700">
-                          ✓ {d}
-                        </span>
-                      ))}
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                    <img
+                      src={pkg.imageUrl || '/images/verticals/videography-cinema.jpg'}
+                      alt={pkg.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-[10.5px] font-bold uppercase">
+                      <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[#09090B]">{pkg.category.replace('_', ' ')}</span>
+                      <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 font-extrabold text-white">{pkg.tier}</span>
                     </div>
-                  )}
+                  </div>
+                  <div className="p-6 pb-0">
+                    <h3 className="font-display text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
+                    <p className="mt-2 text-xs leading-relaxed text-zinc-600 m-0">{pkg.teamSize}</p>
+                    <p className="mt-1.5 text-[11.5px] font-semibold text-[#09090B] m-0">{pkg.albumDetails}</p>
+                    {Array.isArray(pkg.deliverables) && pkg.deliverables.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {pkg.deliverables.map((d: string) => (
+                          <span key={d} className="rounded-lg border border-[#E6E0D5] bg-[#FAF8F5] px-2 py-0.5 text-[10.5px] font-semibold text-zinc-700">
+                            ✓ {d}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-6 flex items-end justify-between border-t border-zinc-100 pt-4">
+                <div className="mx-6 mb-6 mt-5 flex items-end justify-between gap-2 border-t border-zinc-100 pt-4">
                   <div>
                     {formatOptionalPrice(pkg.finalPrice, pkg.basePrice) ? (
                       <div className="mono-num text-2xl font-black text-[#09090B]">
@@ -746,20 +789,42 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                       </div>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhotoForm({
-                        ...photoForm,
-                        packageName: pkg.name,
-                        totalAmount: String(parseSafeNumber(pkg.finalPrice || pkg.basePrice)),
-                      });
-                      setActionModal('shoot');
-                    }}
-                    className="rounded-xl bg-[#09090B] px-4 py-2.5 text-xs font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
-                  >
-                    Reserve Date
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailTarget({
+                          serviceType: 'videography',
+                          title: pkg.name,
+                          subtitle: `${pkg.category.replace('_', ' ')} • ${pkg.tier}`,
+                          priceLabel: formatOptionalPrice(pkg.finalPrice, pkg.basePrice) || 'Custom Studio Quote',
+                          approxTime: 'Full Function Coverage + 30-Day Master Edit',
+                          serviceMode: pkg.teamSize,
+                          productsUsed: `Sony Alpha 4K Cinema Rigs, Gimbal, Drone • ${pkg.albumDetails}`,
+                          details: pkg.description || `${pkg.teamSize}. Delivered with ${pkg.albumDetails}.`,
+                          imageUrl: pkg.imageUrl || '/images/verticals/videography-cinema.jpg',
+                          specs: Array.isArray(pkg.deliverables) ? pkg.deliverables : [],
+                        })
+                      }
+                      className="rounded-xl border border-[#D4CFC5] bg-white px-3 py-2.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotoForm({
+                          ...photoForm,
+                          packageName: pkg.name,
+                          totalAmount: String(parseSafeNumber(pkg.finalPrice || pkg.basePrice)),
+                        });
+                        setActionModal('shoot');
+                      }}
+                      className="rounded-xl bg-[#09090B] px-4 py-2.5 text-xs font-bold text-white border-0 cursor-pointer hover:bg-zinc-800"
+                    >
+                      Reserve Date
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -848,26 +913,44 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                   return (
                     <div
                       key={v.id}
-                      className={`flex flex-col justify-between rounded-3xl bg-white p-6 transition hover:-translate-y-0.5 ${
+                      className={`flex flex-col justify-between overflow-hidden rounded-3xl bg-white transition hover:-translate-y-0.5 ${
                         selected
                           ? 'border-2 border-[#09090B] shadow-[0_18px_36px_-14px_rgba(0,0,0,0.2)]'
                           : 'border border-[#E6E0D5] hover:border-[#09090B]'
                       }`}
                     >
                       <div>
-                        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                          <span>{v.vehicleNumber}</span>
-                          <span className="rounded-full bg-[#F8F5F0] px-2.5 py-0.5 text-[10px] font-extrabold text-[#09090B]">
-                            {v.seatingCapacity} Seater • {v.isAc ? 'AC' : 'Non-AC'}
-                          </span>
+                        <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                          <img
+                            src={v.imageUrl || '/images/verticals/car-fleet.jpg'}
+                            alt={v.vehicleName}
+                            className="h-full w-full object-cover"
+                          />
+                          <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-[10.5px] font-bold uppercase">
+                            <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[#09090B]">{v.vehicleNumber}</span>
+                            <span className="rounded-full bg-[#09090B]/90 px-2.5 py-0.5 font-extrabold text-white">
+                              {v.seatingCapacity} Seater • {v.isAc ? 'AC' : 'Non-AC'}
+                            </span>
+                          </div>
                         </div>
-                        <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{v.vehicleName}</h3>
-                        <p className="mt-1.5 text-xs text-zinc-600 m-0">
-                          Chauffeur: {v.driverName || 'Assigned Captain'} • {v.decorationIncluded ? 'Floral Wedding Trim Included' : 'Executive Trim'}
-                        </p>
+                        <div className="p-6 pb-0">
+                          <h3 className="font-display text-xl font-bold text-[#09090B] m-0">{v.vehicleName}</h3>
+                          <p className="mt-1.5 text-xs text-zinc-600 m-0">
+                            Chauffeur: {v.driverName || 'Assigned Captain'} • {v.decorationIncluded ? 'Floral Wedding Trim Included' : 'Executive Trim'}
+                          </p>
+                          {Array.isArray(v.features) && v.features.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {v.features.slice(0, 3).map((ft: string) => (
+                                <span key={ft} className="rounded-md border border-[#E6E0D5] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-semibold text-zinc-700">
+                                  ✓ {ft}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="mt-6 flex items-end justify-between border-t border-zinc-100 pt-4">
+                      <div className="mx-6 mb-6 mt-5 flex items-end justify-between gap-2 border-t border-zinc-100 pt-4">
                         <div>
                           {formatOptionalPrice(v.ratePerEvent) ? (
                             <div className="mono-num text-2xl font-black text-[#09090B]">
@@ -880,24 +963,46 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                             <div className="text-[11px] text-zinc-500">Per Event • {formatOptionalPrice(v.ratePerKm)}/km extra</div>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const exists = carForm.vehicleIds.includes(v.id);
-                            const nextIds = exists
-                              ? carForm.vehicleIds.filter((id) => id !== v.id)
-                              : [...carForm.vehicleIds, v.id];
-                            const nextTotal = (data.vehicles || [])
-                              .filter((veh: any) => nextIds.includes(veh.id))
-                              .reduce((sum: number, veh: any) => sum + parseSafeNumber(veh.ratePerEvent), 0);
-                            setCarForm({ ...carForm, vehicleIds: nextIds, totalAmount: nextTotal });
-                          }}
-                          className={`rounded-xl px-4 py-2.5 text-xs font-bold border-0 cursor-pointer transition ${
-                            selected ? 'bg-emerald-700 text-white' : 'bg-[#09090B] text-white hover:bg-zinc-800'
-                          }`}
-                        >
-                          {selected ? '✓ In Convoy' : '+ Add to Convoy'}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDetailTarget({
+                                serviceType: 'car-booking',
+                                title: v.vehicleName,
+                                subtitle: `${v.vehicleNumber} • ${v.seatingCapacity} Seater • ${v.fuelType || 'Diesel'}`,
+                                priceLabel: formatOptionalPrice(v.ratePerEvent) ? `${formatOptionalPrice(v.ratePerEvent)} / Event` : 'Custom Fleet Quote',
+                                approxTime: '24 Hr Event Dispatch / Outstation Per Day',
+                                serviceMode: v.isAc ? 'AC Chauffeur-Driven Vehicle' : 'Non-AC Fleet Carrier',
+                                productsUsed: `Chauffeur: ${v.driverName || 'Verified Captain'} • ${v.decorationIncluded ? 'Floral Dulha Hood & Ribbon Decor Included' : 'Clean Executive Cabin'}`,
+                                details: `${v.vehicleName} (${v.modelYear || '2024'}) with verified insurance, PUC, permit and punctual baraat/venue reporting.`,
+                                imageUrl: v.imageUrl || '/images/verticals/car-fleet.jpg',
+                                specs: Array.isArray(v.features) && v.features.length ? v.features : [`${v.seatingCapacity} Seater Cabin`, 'Uniformed Chauffeur', 'GPS + Sanitized Seating'],
+                              })
+                            }
+                            className="rounded-xl border border-[#D4CFC5] bg-white px-2.5 py-2.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
+                          >
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const exists = carForm.vehicleIds.includes(v.id);
+                              const nextIds = exists
+                                ? carForm.vehicleIds.filter((id) => id !== v.id)
+                                : [...carForm.vehicleIds, v.id];
+                              const nextTotal = (data.vehicles || [])
+                                .filter((veh: any) => nextIds.includes(veh.id))
+                                .reduce((sum: number, veh: any) => sum + parseSafeNumber(veh.ratePerEvent), 0);
+                              setCarForm({ ...carForm, vehicleIds: nextIds, totalAmount: nextTotal });
+                            }}
+                            className={`rounded-xl px-3.5 py-2.5 text-xs font-bold border-0 cursor-pointer transition ${
+                              selected ? 'bg-emerald-700 text-white' : 'bg-[#09090B] text-white hover:bg-zinc-800'
+                            }`}
+                          >
+                            {selected ? '✓ In Convoy' : '+ Add Convoy'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -1139,6 +1244,8 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
           )}
         </div>
       </ModernModal>
+
+      <ServiceRequestModal target={detailTarget} onClose={() => setDetailTarget(null)} />
     </div>
   );
 }

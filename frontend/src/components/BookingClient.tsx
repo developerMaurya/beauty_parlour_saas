@@ -17,6 +17,7 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
   const [branchId, setBranchId] = useState(branches[0]?.id || '');
   const [staffId, setStaffId] = useState('');
   const [serviceMode, setServiceMode] = useState<'IN_STORE' | 'HOME'>('IN_STORE');
@@ -89,8 +90,9 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
           name: customerName,
           phone: customerPhone,
           email: customerEmail || undefined,
+          address: customerAddress.trim(),
           category: primaryItem.id.toUpperCase(),
-          message: `[Direct Booking Request — ${primaryItem.name}] Mode: ${serviceMode} | Preferred Slot: ${date} at ${timeSlot}${notes ? ` | Notes: ${notes}` : ''}`,
+          message: `[Direct Booking Request — ${primaryItem.name}] Mode: ${serviceMode} | Preferred Slot: ${date} at ${timeSlot}${customerAddress ? ` | Address: ${customerAddress.trim()}` : ''}${notes ? ` | Notes: ${notes}` : ''}`,
         });
         setBookingResult({
           appointmentNumber: `KSH-${Date.now().toString().slice(-6)}`,
@@ -111,6 +113,7 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         customerName,
         customerPhone,
         customerEmail,
+        address: { fullAddress: customerAddress.trim() },
         branchId,
         staffId: staffId || undefined,
         serviceMode,
@@ -120,7 +123,7 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
         packages: chosenPackages,
         couponCode,
         totalAmount: total,
-        notes,
+        notes: [customerAddress.trim() ? `Address: ${customerAddress.trim()}` : '', notes].filter(Boolean).join(' | '),
       });
       setBookingResult(res.data);
     } catch (err: any) {
@@ -269,6 +272,17 @@ export function BookingClient({ branches, services, packages, staff }: Props) {
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             placeholder="+91 98XXXXXXXX"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="mb-1.5 block text-xs font-bold text-[#09090B]">Full Address *</label>
+          <input
+            required
+            value={customerAddress}
+            onChange={(e) => setCustomerAddress(e.target.value)}
+            placeholder="House / Flat / Shop No., Street / Colony, Landmark, Varanasi & PIN"
             className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white"
           />
         </div>

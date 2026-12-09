@@ -24,11 +24,10 @@ export function LoginPortalClient() {
   const router = useRouter();
   const { setSession } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [accountType, setAccountType] = useState<'customer' | 'admin'>('customer');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [identifier, setIdentifier] = useState('admin@gmail.com');
-  const [password, setPassword] = useState('admin@123');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -54,20 +53,12 @@ export function LoginPortalClient() {
         });
         router.push(resolvePortalHome(res.data.user));
       } else {
-        const res =
-          accountType === 'admin'
-            ? await authService.registerAdmin({
-                name: name.trim(),
-                phone: phone.trim(),
-                email: identifier.trim(),
-                password,
-              })
-            : await authService.registerCustomer({
-                name: name.trim(),
-                phone: phone.trim(),
-                email: identifier.trim() || undefined,
-                password,
-              });
+        const res = await authService.registerCustomer({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: identifier.trim() || undefined,
+          password,
+        });
         if (!res?.data?.accessToken || !res?.data?.user) {
           throw new Error(res?.message || 'Registration failed');
         }
@@ -260,8 +251,8 @@ export function LoginPortalClient() {
                   type="button"
                   onClick={() => {
                     setMode('login');
-                    setIdentifier('admin@gmail.com');
-                    setPassword('admin@123');
+                    setIdentifier('');
+                    setPassword('');
                     setError('');
                   }}
                   style={{
@@ -305,27 +296,6 @@ export function LoginPortalClient() {
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.95rem' }}>
               {mode === 'register' && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    {(['customer', 'admin'] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setAccountType(t)}
-                        style={{
-                          padding: '9px 10px',
-                          borderRadius: '10px',
-                          border: accountType === t ? '1px solid #09090B' : '1px solid #cbd5e1',
-                          background: accountType === t ? '#09090B' : '#f8fafc',
-                          color: accountType === t ? '#ffffff' : '#334155',
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {t === 'customer' ? 'Customer Account' : 'Admin Account'}
-                      </button>
-                    ))}
-                  </div>
                   <div>
                     <label
                       style={{
@@ -389,7 +359,7 @@ export function LoginPortalClient() {
                         }}
                       />
                       <input
-                        required={accountType === 'customer'}
+                        required
                         placeholder="10-digit mobile number"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
@@ -417,7 +387,7 @@ export function LoginPortalClient() {
                     marginBottom: '6px',
                   }}
                 >
-                  {mode === 'login' ? 'Email or Mobile Number' : accountType === 'admin' ? 'Email Address' : 'Email (Optional)'}
+                  {mode === 'login' ? 'Email or Mobile Number' : 'Email (Optional)'}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <Mail
@@ -431,8 +401,8 @@ export function LoginPortalClient() {
                     }}
                   />
                   <input
-                    required={mode === 'login' || accountType === 'admin'}
-                    placeholder={mode === 'login' ? 'admin@gmail.com' : 'you@example.com'}
+                    required={mode === 'login'}
+                    placeholder={mode === 'login' ? 'you@example.com or +91 98XXXXXXXX' : 'you@example.com'}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     style={{
@@ -511,33 +481,6 @@ export function LoginPortalClient() {
                   <button
                     type="button"
                     onClick={() => {
-                      setIdentifier('admin@gmail.com');
-                      setPassword('admin@123');
-                      setError('');
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '10px 13px',
-                      borderRadius: '12px',
-                      border: '1px dashed #09090B',
-                      background: '#F8F5F0',
-                      color: '#09090B',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <Sparkles size={14} color="#09090B" />
-                      Admin Demo: <code>admin@gmail.com</code> • <code>admin@123</code>
-                    </span>
-                    <strong>Fill Admin →</strong>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
                       setIdentifier('meera.kapoor@example.com');
                       setPassword('Admin@123');
                       setError('');
@@ -548,19 +491,19 @@ export function LoginPortalClient() {
                       justifyContent: 'space-between',
                       padding: '10px 13px',
                       borderRadius: '12px',
-                      border: '1px dashed #d4b887',
-                      background: '#FAFAFA',
-                      color: '#09090B',
+                      border: '1px dashed #cbd5e1',
+                      background: '#F8FAFC',
+                      color: '#1E293B',
                       fontSize: '12.5px',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <Sparkles size={14} color="#18181B" />
+                      <Sparkles size={14} color="#4F46E5" />
                       Demo VIP Customer: <code>meera.kapoor@example.com</code>
                     </span>
-                    <strong>Fill Customer →</strong>
+                    <strong style={{ color: '#4F46E5' }}>Fill Customer →</strong>
                   </button>
                 </div>
               )}
@@ -605,7 +548,7 @@ export function LoginPortalClient() {
                   ? 'Please wait...'
                   : mode === 'login'
                     ? 'Sign In'
-                    : `Create ${accountType === 'admin' ? 'Admin' : 'Customer'} Account`}
+                    : 'Create Customer Account'}
                 <ArrowRight size={16} />
               </button>
             </form>

@@ -1624,6 +1624,7 @@ model Course {
   certificateAvailable Boolean  @default(true)
   minAttendancePercent Int      @default(80)
   passingMarksPercent  Int      @default(50)
+  imageUrl             String   @default("")
   vertical             String   @default("PARLOUR") // PARLOUR | SOFTWARE
   status               String   @default("active")
   createdAt            DateTime @default(now())
@@ -2499,6 +2500,7 @@ model Service {
   branchIds          String[] @default([])
   assignedStaff      String[] @default([])
   requiredSkills     String[] @default([])
+  productsUsed       String   @default("")
   imageUrl           String   @default("")
   gallery            String[] @default([])
   homeServiceAllowed Boolean  @default(false)
@@ -2582,6 +2584,8 @@ model ParlourPlan {
   discountPrice    Decimal  @default(0) @db.Decimal(12, 2)
   durationMonths   Int      @default(6)
   description      String   @default("")
+  imageUrl         String   @default("")
+  features         String[] @default([])
   status           String   @default("active")
   includedServices Json     @default("[]")
   createdAt        DateTime @default(now())
@@ -3142,10 +3146,11 @@ model Inquiry {
   id            String   @id @default(cuid())
   tenantId      String
   inquiryNumber String
-  customerName  String
-  customerPhone String
-  customerEmail String   @default("")
-  serviceType   String   @default("parlour")
+  customerName    String
+  customerPhone   String
+  customerEmail   String   @default("")
+  customerAddress String   @default("")
+  serviceType     String   @default("parlour")
   serviceName   String   @default("Bridal HD Airbrush Makeup")
   preferredDate String   @default("")
   preferredTime String   @default("")
@@ -3861,6 +3866,10 @@ model SoftwareService {
   name        String
   priceRange  String   @default("")
   description String   @default("")
+  imageUrl    String   @default("")
+  features    String[] @default([])
+  approxTime  String   @default("")
+  techStack   String   @default("")
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -3897,6 +3906,7 @@ model SoftwareProject {
   licenseKey      String   @default("")
   renewalDate     String   @default("")
   redirectUrl     String   @default("")
+  imageUrl        String   @default("")
   status          String   @default("LIVE_PRODUCTION")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -3916,6 +3926,7 @@ model SoftwareInquiry {
   clientName  String
   phone       String
   email       String   @default("")
+  address     String   @default("")
   projectType String   @default("")
   budget      String   @default("")
   details     String   @default("")
@@ -4419,6 +4430,7 @@ model VehicleMaster {
   pucExpiry          String   @default("")
   permitExpiry       String   @default("")
   imageUrl           String   @default("")
+  features           String[] @default([])
   status             String   @default("AVAILABLE") // AVAILABLE | BOOKED | ON_TRIP | MAINTENANCE
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

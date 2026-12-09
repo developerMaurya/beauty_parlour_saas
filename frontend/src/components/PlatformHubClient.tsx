@@ -23,8 +23,11 @@ import {
   Camera,
   Car,
   HardHat,
+  Mail,
+  UserCheck,
 } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
+import { KASHI_HQ } from '@/lib/format';
 import { getVerticalTheme } from '@/lib/verticalThemes';
 import { ModernModal } from '@/components/shell/ModernModal';
 import type { OtherCompanyRecord } from '@/types';
@@ -484,6 +487,68 @@ export function PlatformHubClient({
                 <span>Open RB Software</span>
                 <ArrowRight size={12} />
               </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About Kashi Service, Founding Legacy & Founder Desk */}
+      <section className="bg-white border-t border-[#E6E0D5] py-10 sm:py-12">
+        <div className="kashi-container grid gap-6 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E0D5] bg-[#FAF8F5] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
+              <Sparkles size={12} /> About Kashi Service • {KASHI_HQ.legacyLabel}
+            </span>
+            <h2 className="font-display text-2xl font-bold text-[#09090B] sm:text-3xl m-0">
+              Trusted in Varanasi Since {KASHI_HQ.foundedYear} Under Founder {KASHI_HQ.founderName}
+            </h2>
+            <p className="text-xs sm:text-sm leading-relaxed text-zinc-600 m-0">
+              Founded in <strong>{KASHI_HQ.foundedYear}</strong> by <strong>{KASHI_HQ.founderName}</strong> ({KASHI_HQ.founderRole}), Kashi Service operates from its single official Head Office at {KASHI_HQ.fullAddress}. Across 9 specialized divisions — from bridal beauty artistry &amp; stage events to VDA plotting, electronics &amp; software engineering — every plan carries clear deliverables, verified materials, and transparent billing.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-5 py-2.5 text-xs font-bold text-white no-underline hover:bg-zinc-800 transition"
+              >
+                <span>Read Our Story</span>
+                <ArrowRight size={13} />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4CFC5] bg-[#FAF8F5] px-5 py-2.5 text-xs font-bold text-[#09090B] no-underline hover:border-[#09090B] transition"
+              >
+                <span>Contact &amp; Callback Desk</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#09090B]">
+                <UserCheck size={15} /> Founder &amp; Managing Director
+              </div>
+              <p className="text-sm font-black text-[#09090B] m-0">{KASHI_HQ.founderName}</p>
+              <p className="text-[11.5px] text-zinc-600 m-0">
+                Serving since <strong>{KASHI_HQ.foundedYear}</strong> (15+ Years Legacy in Sarnath, Varanasi)
+              </p>
+              <a
+                href={`mailto:${KASHI_HQ.email}`}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#09090B] no-underline hover:underline pt-0.5"
+              >
+                <Mail size={13} /> {KASHI_HQ.email}
+              </a>
+            </div>
+            <div className="rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#09090B]">
+                <MapPin size={15} /> Single Head Office (Only Branch)
+              </div>
+              <p className="text-xs text-zinc-600 m-0">{KASHI_HQ.fullAddress}</p>
+              <a
+                href={KASHI_HQ.telHref}
+                className="inline-flex items-center gap-1.5 text-xs font-black text-[#09090B] no-underline pt-0.5"
+              >
+                <Phone size={13} /> {KASHI_HQ.phoneDisplay}
+              </a>
             </div>
           </div>
         </div>

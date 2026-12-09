@@ -58,7 +58,10 @@ export interface ServiceItem {
   durationMinutes: number;
   homeServiceAllowed?: boolean;
   features?: string[];
+  highlights?: string;
+  productsUsed?: string;
   imageUrl?: string;
+  gallery?: string[];
   category?: { id: string; name: string; slug: string };
 }
 
@@ -67,11 +70,14 @@ export interface PackageItem {
   _id?: string;
   name: string;
   description?: string;
+  imageUrl?: string;
   price: number;
   originalPrice: number;
   discountPrice?: number;
   durationMinutes: number;
   validityDays: number;
+  products?: string[];
+  options?: string[];
   homeServiceAllowed?: boolean;
   services?: Array<{ id: string; name: string; quantity: number }>;
 }
@@ -189,6 +195,7 @@ export interface EventCatalogRecord {
   setupTime?: string;
   crewSize?: string;
   advanceRequired?: string;
+  imageUrl?: string;
   status: string;
 }
 

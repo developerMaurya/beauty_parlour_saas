@@ -16,38 +16,19 @@ interface Props {
 export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [accountType, setAccountType] = useState<'customer' | 'admin'>('customer');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [identifier, setIdentifier] = useState('admin@gmail.com');
-  const [password, setPassword] = useState('admin@123');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (!open) return null;
 
-  async function quickAdminLogin() {
-    setError('');
-    setLoading(true);
-    try {
-      const res = await authService.login('admin', {
-        email: 'admin@gmail.com',
-        password: 'admin@123',
-      });
-      if (!res?.data?.accessToken || !res?.data?.user) {
-        throw new Error('Invalid admin credentials');
-      }
-      onAuthenticated({
-        accessToken: res.data.accessToken,
-        refreshToken: res.data.refreshToken,
-        user: res.data.user,
-      });
-      onClose();
-      router.push('/admin');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to sign in as Admin.');
-    } finally {
-      setLoading(false);
+  function finishAuthRedirect(user: any) {
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    if (currentPath === '/' || currentPath === '/login') {
+      router.push(resolvePortalHome(user));
     }
   }
 
@@ -71,22 +52,14 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           user: res.data.user,
         });
         onClose();
-        router.push(resolvePortalHome(res.data.user));
+        finishAuthRedirect(res.data.user);
       } else {
-        const res =
-          accountType === 'admin'
-            ? await authService.registerAdmin({
-                name: name.trim(),
-                phone: phone.trim(),
-                email: identifier.trim(),
-                password,
-              })
-            : await authService.registerCustomer({
-                name: name.trim(),
-                phone: phone.trim(),
-                email: identifier.trim() || undefined,
-                password,
-              });
+        const res = await authService.registerCustomer({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: identifier.trim() || undefined,
+          password,
+        });
         if (!res?.data?.accessToken || !res?.data?.user) {
           throw new Error('Registration failed');
         }
@@ -96,7 +69,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           user: res.data.user,
         });
         onClose();
-        router.push(resolvePortalHome(res.data.user));
+        finishAuthRedirect(res.data.user);
       }
     } catch (err: any) {
       setError(err?.message || 'Unable to sign in. Please check details.');
@@ -134,7 +107,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
       >
         <div
           style={{
-            background: '#09090B',
+            background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',
             padding: '18px 20px',
             color: '#ffffff',
             display: 'flex',
@@ -143,11 +116,11 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           }}
         >
           <div>
-            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#D4D4D8', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-              Kashi Unified Portal
+            <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+              Kashi Service Client Lounge
             </span>
-            <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 800 }}>
-              {mode === 'login' ? 'Sign In (Admin / Client)' : 'Create New Account'}
+            <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 600 }}>
+              {mode === 'login' ? 'Customer Sign In' : 'Create Customer Account'}
             </h3>
           </div>
           <button
@@ -161,7 +134,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
 
         <div style={{ padding: '20px' }}>
           {/* Mode Tabs */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', padding: '4px', background: '#F8F5F0', borderRadius: '10px', marginBottom: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', padding: '4px', background: '#F4F7FB', borderRadius: '10px', marginBottom: '16px' }}>
             {(['login', 'register'] as const).map((m) => (
               <button
                 key={m}
@@ -169,21 +142,16 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 onClick={() => {
                   setMode(m);
                   setError('');
-                  if (m === 'register') {
-                    setIdentifier('');
-                    setPassword('');
-                  } else {
-                    setIdentifier('admin@gmail.com');
-                    setPassword('admin@123');
-                  }
+                  setIdentifier('');
+                  setPassword('');
                 }}
                 style={{
                   padding: '8px',
                   borderRadius: '8px',
                   border: 'none',
                   background: mode === m ? '#ffffff' : 'transparent',
-                  color: mode === m ? '#09090B' : '#64748b',
-                  fontWeight: 700,
+                  color: mode === m ? '#1E293B' : '#64748b',
+                  fontWeight: 600,
                   fontSize: '12.5px',
                   cursor: 'pointer',
                   boxShadow: mode === m ? '0 1px 4px rgba(0,0,0,0.06)' : 'none',
@@ -197,32 +165,11 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
             {mode === 'register' && (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                  {(['customer', 'admin'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setAccountType(t)}
-                      style={{
-                        padding: '7px',
-                        borderRadius: '8px',
-                        border: accountType === t ? '1px solid #09090B' : '1px solid #e2e8f0',
-                        background: accountType === t ? '#09090B' : '#f8fafc',
-                        color: accountType === t ? '#ffffff' : '#475569',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {t === 'customer' ? 'Customer Account' : 'Admin Account'}
-                    </button>
-                  ))}
-                </div>
                 <div style={{ position: 'relative' }}>
                   <User size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
                   <input
                     required
-                    placeholder="Full Name"
+                    placeholder="Full Name *"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
@@ -231,8 +178,8 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 <div style={{ position: 'relative' }}>
                   <Phone size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
                   <input
-                    required={accountType === 'customer'}
-                    placeholder="Mobile Number"
+                    required
+                    placeholder="Mobile Number *"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
@@ -244,8 +191,8 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
             <div style={{ position: 'relative' }}>
               <Mail size={15} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94a3b8' }} />
               <input
-                required={mode === 'login' || accountType === 'admin'}
-                placeholder={mode === 'login' ? 'Email or Mobile Number' : accountType === 'admin' ? 'Email Address (Required)' : 'Email (Optional)'}
+                required={mode === 'login'}
+                placeholder={mode === 'login' ? 'Email or Mobile Number' : 'Email (Optional)'}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 style={{ width: '100%', padding: '10px 12px 10px 36px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}
@@ -265,53 +212,31 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
             </div>
 
             {mode === 'login' && (
-              <div style={{ display: 'grid', gap: '6px' }}>
-                <button
-                  type="button"
-                  onClick={quickAdminLogin}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 11px',
-                    borderRadius: '9px',
-                    border: '1px dashed #09090B',
-                    background: '#F8F5F0',
-                    color: '#09090B',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <Sparkles size={13} color="#09090B" /> Admin: admin@gmail.com / admin@123
-                  </span>
-                  <strong>Open Admin →</strong>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIdentifier('meera.kapoor@example.com');
-                    setPassword('Admin@123');
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '7px 11px',
-                    borderRadius: '9px',
-                    border: '1px dashed #cbd5e1',
-                    background: '#ffffff',
-                    color: '#334155',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span>Customer Demo: meera.kapoor@example.com</span>
-                  <strong>Fill →</strong>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentifier('meera.kapoor@example.com');
+                  setPassword('Admin@123');
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 11px',
+                  borderRadius: '9px',
+                  border: '1px dashed #cbd5e1',
+                  background: '#F8FAFC',
+                  color: '#334155',
+                  fontSize: '11.5px',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Sparkles size={13} color="#4F46E5" /> VIP Client Demo: meera.kapoor@example.com
+                </span>
+                <strong style={{ color: '#4F46E5' }}>Fill →</strong>
+              </button>
             )}
 
             {error && (
@@ -327,9 +252,9 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 padding: '11px',
                 borderRadius: '10px',
                 border: 'none',
-                background: '#09090B',
+                background: '#4F46E5',
                 color: '#ffffff',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '13.5px',
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -338,10 +263,33 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                 gap: '6px',
               }}
             >
-              {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : `Create ${accountType === 'admin' ? 'Admin' : 'Customer'} Account`}
+              {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Customer Account'}
               <ArrowRight size={15} />
             </button>
           </form>
+
+          <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#64748B' }}>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                router.push('/student/login');
+              }}
+              style={{ border: 'none', background: 'transparent', color: '#4F46E5', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+            >
+              Student / Intern Login →
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                router.push('/admin/login');
+              }}
+              style={{ border: 'none', background: 'transparent', color: '#475569', fontWeight: 500, cursor: 'pointer', padding: 0 }}
+            >
+              Admin Desk →
+            </button>
+          </div>
 
           {Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) &&
             process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID !== 'placeholder-google-client-id' && (

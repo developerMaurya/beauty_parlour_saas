@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../database/prisma.service';
@@ -29,6 +30,9 @@ export class UploadService {
   }) {
     let token = this.config.get<string>('cloudflare.apiToken') || '';
     let apiUrl = this.config.get<string>('cloudflare.apiUrl') || '';
+    let cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME || '';
+    let cloudinaryApiKey = process.env.CLOUDINARY_API_KEY || '';
+    let cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET || '';
     let customAppUrl = this.config.get<string>('appUrl') || 'http://localhost:5000';
 
     if (params.tenantId) {
@@ -40,6 +44,9 @@ export class UploadService {
       const envCfg = (ts?.databaseConfig || {}) as Record<string, any>;
       if (cloudCfg.cloudflareApiToken) token = String(cloudCfg.cloudflareApiToken);
       if (cloudCfg.cloudflareApiUrl) apiUrl = String(cloudCfg.cloudflareApiUrl);
+      if (cloudCfg.cloudinaryCloudName) cloudinaryCloudName = String(cloudCfg.cloudinaryCloudName);
+      if (cloudCfg.cloudinaryApiKey) cloudinaryApiKey = String(cloudCfg.cloudinaryApiKey);
+      if (cloudCfg.cloudinaryApiSecret) cloudinaryApiSecret = String(cloudCfg.cloudinaryApiSecret);
       if (envCfg.appUrl) customAppUrl = String(envCfg.appUrl);
     }
 
@@ -47,7 +54,48 @@ export class UploadService {
     let url = '';
     let provider = 'local';
 
-    if (token && apiUrl) {
+    // 1. Try Cloudinary Signed Upload first when credentials are configured
+    if (cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret) {
+      try {
+        const timestamp = Math.floor(Date.now() / 1000).toString();
+        const folder = (params.folder || 'kashi-media').replace(/[^a-zA-Z0-9/_-]/g, '-');
+        const sigPayload = `folder=${folder}&timestamp=${timestamp}${cloudinaryApiSecret}`;
+        const signature = crypto.createHash('sha1').update(sigPayload).digest('hex');
+
+        const formData = new FormData();
+        const blob = new Blob([new Uint8Array(params.buffer)], {
+          type: params.mimetype || 'application/octet-stream',
+        });
+        formData.append('file', blob, params.originalname || 'upload.png');
+        formData.append('api_key', cloudinaryApiKey);
+        formData.append('timestamp', timestamp);
+        formData.append('folder', folder);
+        formData.append('signature', signature);
+
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudinaryCloudName}/auto/upload`, {
+          method: 'POST',
+          body: formData,
+        });
+        const json = (await res.json()) as {
+          public_id?: string;
+          secure_url?: string;
+          url?: string;
+          error?: { message?: string };
+        };
+        if (res.ok && (json.secure_url || json.url)) {
+          externalId = json.public_id || externalId;
+          url = json.secure_url || json.url || '';
+          provider = 'cloudinary';
+        } else {
+          this.logger.warn(`Cloudinary upload returned ${res.status}: ${json?.error?.message || 'Unknown'}`);
+        }
+      } catch (err) {
+        this.logger.warn(`Cloudinary upload fallback: ${(err as Error).message}`);
+      }
+    }
+
+    // 2. Fallback to Cloudflare Images if configured and not yet uploaded
+    if (!url && token && apiUrl) {
       try {
         const formData = new FormData();
         const blob = new Blob([new Uint8Array(params.buffer)], {

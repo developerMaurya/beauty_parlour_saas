@@ -3023,6 +3023,193 @@ async function main() {
     });
   }
 
+  // Idempotent rich-details backfill: images, products/kits used, and multi-feature highlights
+  const allParlourServices = await prisma.service.findMany({ where: { tenantId: tenant.id } });
+  for (const s of allParlourServices) {
+    const nm = s.name.toLowerCase();
+    let productsUsed = s.productsUsed;
+    let features = Array.isArray(s.features) ? s.features : [];
+    let highlights = s.highlights;
+    if (!productsUsed) {
+      if (nm.includes('manicure') || nm.includes('pedicure')) {
+        productsUsed = 'O3+ Brightening De-Tan Pack, Gelish UV Base & Top Coat, Bomb Rose Spa Salt & Sterile Disposable Tool Kit';
+        features = [
+          'Warm Aromatic Rose-Salt Soak & Cuticle Grooming',
+          'Exfoliating Micro-Bead De-Tan Scrub Massage',
+          'O3+ Brightening Skin Tan-Removal Pack',
+          'Glossy French Nail Shaping & Protective Seal Coat',
+          'Hydrating Vitamin-E Cream Relaxing Finish',
+        ];
+        highlights = 'Hygiene-first disposable kit with genuine O3+ & Gelish formulations.';
+      } else if (nm.includes('bridal') || nm.includes('makeup') || nm.includes('party') || nm.includes('engagement')) {
+        productsUsed = 'Temptu Silicone Airbrush, MAC Studio Fix HD, Huda Beauty Eyeshadow & Bobbi Brown Skin Primer';
+        features = [
+          'Deep Skin Hydration Prep & Color Correction',
+          'Sweat-Proof 18–24 Hr Waterproof HD / Airbrush Base',
+          '3D Faux Mink Lashes & Eye Contour Detailing',
+          'Traditional Saree / Lehenga & Dupatta Pinning',
+          'Jewellery Placement & Complimentary Touch-Up Tips',
+        ];
+        highlights = 'Authentic international luxury cosmetics applied by lead bridal stylists.';
+      } else if (nm.includes('keratin') || nm.includes('balayage') || nm.includes('hair') || nm.includes('cut')) {
+        productsUsed = 'Schwarzkopf Professional, L’Oréal Serie Expert & Formaldehyde-Free Keratin Elixir';
+        features = [
+          'Scalp & Hair Porosity Assessment Before Treatment',
+          'Sulphate-Free Clarifying Wash & Deep Mask Conditioning',
+          'Precision Layer / Angle Styling with Heat Protectant',
+          'Frizz-Lock Serum Finish & Home Aftercare Guide',
+        ];
+        highlights = 'Zero harsh ammonia/formaldehyde formulas ensuring silky bouncy hair.';
+      } else if (nm.includes('hydra') || nm.includes('facial') || nm.includes('massage')) {
+        productsUsed = '24K Gold Collagen Peptides, Hyaluronic Hydra-Vacuum Tip, Aroma Essential Oils';
+        features = [
+          'Multi-Step Ultrasonic Pore Detox & Blackhead Extraction',
+          'LED Photon Light Therapy for Radiant Glow',
+          'Lymphatic Drainage Face & Shoulder Relaxation Massage',
+          'Cooling Rubber Hydro-Jelly Soothing Mask',
+        ];
+        highlights = 'Medical-grade sterile nozzle tips used once per client.';
+      } else {
+        productsUsed = 'Gelish Soft-Gel Extension Kit, Sterilized Stud Gun & Dermatologist-Safe Aftercare Mist';
+        features = [
+          'Surgical-Grade Sterile Equipment & Single-Use Cartridges',
+          'Custom Sizing, Alignment & Pain-Minimized Application',
+          'Glossy UV-Cured Finish / Eye-Safe Lens Fitting',
+          'Aftercare Instructions & Free 48-Hr Checkup',
+        ];
+        highlights = 'Clean clinical hygiene protocol inside private studio bays.';
+      }
+    }
+    const imageUrl =
+      s.imageUrl ||
+      (nm.includes('bridal') || nm.includes('makeup') ? '/images/promo-presenter.jpg' : '/images/verticals/parlour-studio.jpg');
+    await prisma.service.update({
+      where: { id: s.id },
+      data: {
+        imageUrl,
+        productsUsed,
+        highlights: highlights || 'Certified studio session using authentic salon-grade kits.',
+        features: features.length ? features : ['Authentic Products Used', 'Hygienic Disposable Kit', 'Senior Artist Supervision'],
+      },
+    });
+  }
+
+  const allPackages = await prisma.package.findMany({ where: { tenantId: tenant.id } });
+  for (const pk of allPackages) {
+    await prisma.package.update({
+      where: { id: pk.id },
+      data: {
+        imageUrl: pk.imageUrl || '/images/promo-presenter.jpg',
+        products: pk.products?.length ? pk.products : ['MAC Studio Fix HD', 'Temptu Airbrush', 'O3+ 24K Gold Kit', 'Schwarzkopf Keratin Mask'],
+        options: pk.options?.length ? pk.options : ['Pre-Bridal Skin Prep Session', 'Full Trial Hair & Draping', 'Priority Bridal Suite Access', 'Touch-Up Finishing Kit'],
+      },
+    });
+  }
+
+  const allPlans = await prisma.parlourPlan.findMany({ where: { tenantId: tenant.id } });
+  for (const pl of allPlans) {
+    await prisma.parlourPlan.update({
+      where: { id: pl.id },
+      data: {
+        imageUrl: pl.imageUrl || '/images/verticals/parlour-studio.jpg',
+        features: pl.features?.length ? pl.features : ['Live Client Hands-On Practicum', 'Government/ISO Verified Certificate', 'Small Batch Mentorship', 'Salon Career & Business Setup Guidance'],
+      },
+    });
+  }
+
+  const allCourses = await prisma.course.findMany({ where: { tenantId: tenant.id } });
+  for (const cr of allCourses) {
+    if (!cr.imageUrl) {
+      await prisma.course.update({
+        where: { id: cr.id },
+        data: {
+          imageUrl: cr.vertical === 'PARLOUR' ? '/images/verticals/parlour-studio.jpg' : '/images/verticals/software-studio.jpg',
+        },
+      });
+    }
+  }
+
+  const allEventsCatalog = await prisma.eventCatalogItem.findMany({ where: { tenantId: tenant.id } });
+  for (const ev of allEventsCatalog) {
+    const nm = ev.name.toLowerCase();
+    const img =
+      ev.imageUrl ||
+      (nm.includes('bridal')
+        ? '/images/events/bridal_entry_fireworks.jpg'
+        : nm.includes('floral') || nm.includes('arch')
+          ? '/images/events/flower_arch_tunnel.jpg'
+          : nm.includes('nandi') || nm.includes('trishul')
+            ? '/images/events/aadiyogi_nandi_trishul_setup.jpg'
+            : '/images/events/aadiyogi_day_stage.jpg');
+    await prisma.eventCatalogItem.update({
+      where: { id: ev.id },
+      data: { imageUrl: img },
+    });
+  }
+
+  const allSwSrvs = await prisma.softwareService.findMany({ where: { tenantId: tenant.id } });
+  for (const sws of allSwSrvs) {
+    await prisma.softwareService.update({
+      where: { id: sws.id },
+      data: {
+        imageUrl: sws.imageUrl || '/images/verticals/software-studio.jpg',
+        approxTime: sws.approxTime || '2–6 Weeks End-to-End',
+        techStack: sws.techStack || 'Next.js 15, NestJS, Prisma, PostgreSQL & Cloud CDN',
+        features: sws.features?.length
+          ? sws.features
+          : ['Figma UI/UX Interactive Prototype', 'Scalable Cloud REST API + Auth', 'Production Admin & Client Portals', '90-Day Bug-Free SLA & Deployment'],
+      },
+    });
+  }
+
+  const allSwProjs = await prisma.softwareProject.findMany({ where: { tenantId: tenant.id } });
+  for (const swp of allSwProjs) {
+    if (!swp.imageUrl) {
+      await prisma.softwareProject.update({
+        where: { id: swp.id },
+        data: { imageUrl: '/images/verticals/software-studio.jpg' },
+      });
+    }
+  }
+
+  const allElectronics = await prisma.electronicsProduct.findMany({ where: { tenantId: tenant.id } });
+  for (const el of allElectronics) {
+    if (!el.imageUrl) {
+      await prisma.electronicsProduct.update({
+        where: { id: el.id },
+        data: { imageUrl: '/images/verticals/solar-electronics.jpg' },
+      });
+    }
+  }
+
+  const allPhotoPkgs = await prisma.photographyPackage.findMany({ where: { tenantId: tenant.id } });
+  for (const pp of allPhotoPkgs) {
+    if (!pp.imageUrl) {
+      await prisma.photographyPackage.update({
+        where: { id: pp.id },
+        data: { imageUrl: '/images/verticals/videography-cinema.jpg' },
+      });
+    }
+  }
+
+  const allVehicles = await prisma.vehicleMaster.findMany({ where: { tenantId: tenant.id } });
+  for (const vh of allVehicles) {
+    await prisma.vehicleMaster.update({
+      where: { id: vh.id },
+      data: {
+        imageUrl: vh.imageUrl || '/images/verticals/car-fleet.jpg',
+        features: vh.features?.length
+          ? vh.features
+          : [
+              'Experienced Uniformed Chauffeur',
+              vh.isAc ? 'Dual-Zone Climate AC Cabin' : 'Ventilated All-Weather Seating',
+              vh.decorationIncluded ? 'Fresh Ribbon & Bridal Hood Trim Included' : 'Executive Cleaned Interior',
+              'Mineral Water & Timely Venue Reporting',
+            ],
+      },
+    });
+  }
+
   console.log('✅ Seed completed successfully (All 9 Verticals + 4 Portals)!');
   console.log('   Tenant Slug      : blossom-salon');
   console.log('   SuperAdmin Login : superadmin@kashiservice.in');

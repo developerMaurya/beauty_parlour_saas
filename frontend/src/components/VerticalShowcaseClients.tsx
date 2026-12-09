@@ -193,40 +193,49 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
         </h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           {packages.map((pkg) => (
-            <div key={pkg.id} className="kashi-card flex flex-col justify-between p-6">
+            <div key={pkg.id} className="kashi-card flex flex-col justify-between overflow-hidden">
               <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-0.5 text-[11px] font-bold text-[#09090B]">
-                      {pkg.categoryName || 'Combo Package'}
-                    </span>
-                    <h3 className="mt-2 text-lg font-extrabold text-[#09090B]">{pkg.name}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-600">{pkg.description}</p>
-                  </div>
-                  {formatOptionalPrice(pkg.finalPrice, pkg.rate) && (
-                    <div className="shrink-0 text-right">
-                      <p className="mono-num text-xl font-extrabold text-[#09090B]">
-                        {formatOptionalPrice(pkg.finalPrice, pkg.rate)}
-                      </p>
-                      {parseSafeNumber(pkg.rate) > parseSafeNumber(pkg.finalPrice) && formatOptionalPrice(pkg.rate) && (
-                        <p className="mono-num text-xs text-zinc-400 line-through">
-                          {formatOptionalPrice(pkg.rate)}
-                        </p>
-                      )}
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                  <img
+                    src={pkg.imageUrl || '/images/events/aadiyogi_day_stage.jpg'}
+                    alt={pkg.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute top-3 left-3 rounded-full border border-zinc-200 bg-white/95 px-3 py-0.5 text-[11px] font-bold text-[#09090B]">
+                    {pkg.categoryName || 'Combo Package'}
+                  </span>
+                </div>
+                <div className="p-6 pb-0">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-[#09090B] m-0">{pkg.name}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-600">{pkg.description}</p>
                     </div>
+                    {formatOptionalPrice(pkg.finalPrice, pkg.rate) && (
+                      <div className="shrink-0 text-right">
+                        <p className="mono-num text-xl font-extrabold text-[#09090B] m-0">
+                          {formatOptionalPrice(pkg.finalPrice, pkg.rate)}
+                        </p>
+                        {parseSafeNumber(pkg.rate) > parseSafeNumber(pkg.finalPrice) && formatOptionalPrice(pkg.rate) && (
+                          <p className="mono-num text-xs text-zinc-400 line-through m-0">
+                            {formatOptionalPrice(pkg.rate)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {pkg.features && pkg.features.length > 0 && (
+                    <ul className="mt-4 flex flex-wrap gap-2 pl-0 list-none">
+                      {pkg.features.map((f) => (
+                        <li key={f} className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-[#09090B]">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#09090B]" /> {f}
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </div>
-                {pkg.features && pkg.features.length > 0 && (
-                  <ul className="mt-4 flex flex-wrap gap-2 pl-0 list-none">
-                    {pkg.features.map((f) => (
-                      <li key={f} className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-[#09090B]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#09090B]" /> {f}
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
-              <div className="mt-5 flex items-center gap-2 border-t border-zinc-100 pt-3.5">
+              <div className="mx-6 mb-6 mt-5 flex items-center gap-2 border-t border-zinc-100 pt-3.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -235,7 +244,11 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                       title: pkg.name,
                       subtitle: pkg.categoryName || 'All-Inclusive Event Package',
                       priceLabel: formatOptionalPrice(pkg.finalPrice, pkg.rate) || 'On Consultation',
+                      approxTime: `Setup Time: ${pkg.setupTime || '4–6 Hours'}`,
+                      serviceMode: pkg.crewSize || '6+ Trained Event Crew Members',
+                      productsUsed: 'Heavy Steel Truss, Fresh Exotic Floral, Cold Pyro SFX & JBL Concert Audio',
                       details: pkg.description,
+                      imageUrl: pkg.imageUrl || '/images/events/aadiyogi_day_stage.jpg',
                       specs: pkg.features,
                     })
                   }
@@ -251,13 +264,24 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
         <h2 className="mt-10 text-xl font-extrabold text-[#09090B] sm:text-2xl">Individual Stage &amp; Sound Services</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((srv) => (
-            <div key={srv.id} className="kashi-card flex flex-col justify-between p-5">
+            <div key={srv.id} className="kashi-card flex flex-col justify-between overflow-hidden">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{srv.categoryName}</span>
-                <h3 className="mt-1.5 text-base font-extrabold text-[#09090B]">{srv.name}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-600">{srv.description}</p>
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                  <img
+                    src={srv.imageUrl || '/images/events/bridal_entry_fireworks.jpg'}
+                    alt={srv.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#09090B]">
+                    {srv.categoryName}
+                  </span>
+                </div>
+                <div className="p-5 pb-0">
+                  <h3 className="text-base font-extrabold text-[#09090B] m-0">{srv.name}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-600">{srv.description}</p>
+                </div>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
+              <div className="mx-5 mb-5 mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
                 {formatOptionalPrice(srv.finalPrice, srv.rate) ? (
                   <span className="mono-num text-base font-extrabold text-[#09090B]">
                     {formatOptionalPrice(srv.finalPrice, srv.rate)}
@@ -272,8 +296,12 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                       serviceType: 'events',
                       title: srv.name,
                       subtitle: srv.categoryName,
-                      priceLabel: `${formatOptionalPrice(srv.finalPrice, srv.rate) || 'Custom Quote'} • Setup ${srv.setupTime || '4-6 hrs'}`,
+                      priceLabel: `${formatOptionalPrice(srv.finalPrice, srv.rate) || 'Custom Quote'}`,
+                      approxTime: `Setup ${srv.setupTime || '4–6 hrs'}`,
+                      serviceMode: srv.crewSize || 'Dedicated Stage & Entry Crew',
+                      productsUsed: 'Venue-Safe Cold Pyro, DMX Lights, Fresh Floral & Truss',
                       details: srv.description,
+                      imageUrl: srv.imageUrl || '/images/events/bridal_entry_fireworks.jpg',
                       specs: srv.features,
                     })
                   }
@@ -965,9 +993,10 @@ export function SoftwareWebsiteClient({
     features: string[];
     price: number;
     redirectUrl?: string;
+    imageUrl?: string;
     status: string;
   }>;
-  services: Array<{ id: string; name: string; priceRange: string; description: string }>;
+  services: Array<{ id: string; name: string; priceRange: string; description: string; imageUrl?: string; features?: string[]; approxTime?: string; techStack?: string }>;
 }) {
   const [target, setTarget] = useState<RequestTarget | null>(null);
 
@@ -1060,26 +1089,56 @@ export function SoftwareWebsiteClient({
         </h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {services.map((srv) => (
-            <div key={srv.id} className="kashi-card flex flex-col justify-between p-5">
+            <div key={srv.id} className="kashi-card flex flex-col justify-between overflow-hidden">
               <div>
-                <p className="mono-num text-xs font-bold text-zinc-500">{srv.priceRange}</p>
-                <h3 className="mt-1.5 text-base font-extrabold text-[#09090B]">{srv.name}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{srv.description}</p>
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                  <img
+                    src={srv.imageUrl || '/images/verticals/software-studio.jpg'}
+                    alt={srv.name}
+                    className="h-full w-full object-cover"
+                  />
+                  {srv.approxTime && (
+                    <span className="absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-[#09090B]">
+                      {srv.approxTime}
+                    </span>
+                  )}
+                </div>
+                <div className="p-5 pb-0">
+                  <p className="mono-num text-xs font-bold text-zinc-500 m-0">{srv.priceRange}</p>
+                  <h3 className="mt-1.5 text-base font-extrabold text-[#09090B]">{srv.name}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{srv.description}</p>
+                  {srv.features && srv.features.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {srv.features.slice(0, 3).map((ft) => (
+                        <span key={ft} className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-semibold text-[#09090B]">
+                          ✓ {ft}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setTarget({
-                    serviceType: 'software',
-                    title: srv.name,
-                    priceLabel: srv.priceRange,
-                    details: srv.description,
-                  })
-                }
-                className="mt-4 rounded-xl border border-[#09090B] bg-white py-2 px-3 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
-              >
-                Get Details &amp; Request Quote
-              </button>
+              <div className="p-5 pt-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTarget({
+                      serviceType: 'software',
+                      title: srv.name,
+                      priceLabel: srv.priceRange,
+                      approxTime: srv.approxTime || '2–6 Weeks End-to-End',
+                      serviceMode: 'Dedicated RB Engineering Team + Cloud SLA',
+                      productsUsed: srv.techStack || 'Next.js 15, NestJS, Prisma, PostgreSQL & Cloud CDN',
+                      details: srv.description,
+                      imageUrl: srv.imageUrl || '/images/verticals/software-studio.jpg',
+                      specs: srv.features?.length ? srv.features : ['Figma UI/UX Blueprint', 'Full Source & Cloud Deployment', '90-Day SLA Support'],
+                    })
+                  }
+                  className="w-full rounded-xl border border-[#09090B] bg-white py-2 px-3 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
+                >
+                  Get Details &amp; Request Quote
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -1089,25 +1148,34 @@ export function SoftwareWebsiteClient({
         </h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {projects.map((proj) => (
-            <div key={proj.id} className="kashi-card flex flex-col justify-between p-5 sm:p-6">
+            <div key={proj.id} className="kashi-card flex flex-col justify-between overflow-hidden">
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-0.5 text-[11px] font-bold text-[#09090B]">
-                    {proj.categoryName || 'SaaS'}
-                  </span>
-                  <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{proj.status}</span>
-                </div>
-                <h3 className="mt-3 text-lg font-extrabold text-[#09090B]">{proj.name}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{proj.description}</p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {(proj.services || []).map((tag) => (
-                    <span key={tag} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-[#09090B]">
-                      {tag}
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                  <img
+                    src={proj.imageUrl || '/images/verticals/software-studio.jpg'}
+                    alt={proj.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                    <span className="rounded-full border border-zinc-200 bg-white/95 px-3 py-0.5 text-[11px] font-bold text-[#09090B]">
+                      {proj.categoryName || 'SaaS'}
                     </span>
-                  ))}
+                    <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{proj.status}</span>
+                  </div>
+                </div>
+                <div className="p-5 sm:p-6 pb-0">
+                  <h3 className="text-lg font-extrabold text-[#09090B] m-0">{proj.name}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{proj.description}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {(proj.services || []).map((tag) => (
+                      <span key={tag} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-[#09090B]">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
+              <div className="mx-5 sm:mx-6 mb-5 sm:mb-6 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
                 <span className="mono-num text-sm font-extrabold text-[#09090B]">
                   {formatOptionalPrice(proj.price) ? `Starts ${formatOptionalPrice(proj.price)}` : 'Custom Plan'}
                 </span>
@@ -1130,7 +1198,11 @@ export function SoftwareWebsiteClient({
                         title: proj.name,
                         subtitle: proj.categoryName,
                         priceLabel: formatOptionalPrice(proj.price) || 'Custom Estimate',
+                        approxTime: 'Live Ready-to-Deploy SaaS',
+                        serviceMode: 'White-Label / Custom License',
+                        productsUsed: (proj.services || []).join(', ') || 'Next.js, NestJS & PostgreSQL',
                         details: proj.description,
+                        imageUrl: proj.imageUrl || '/images/verticals/software-studio.jpg',
                         externalLink: proj.redirectUrl || undefined,
                         externalLinkLabel: 'Open Live Project Website',
                         specs: proj.features?.length ? proj.features : proj.services,

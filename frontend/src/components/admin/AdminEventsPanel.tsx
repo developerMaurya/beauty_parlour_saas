@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { adminService, verticalsService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
+import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
+import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
 export type EventsSubTab =
   | 'plans'
@@ -105,6 +107,7 @@ export function AdminEventsPanel({
     setupTime: '4-6 Hours',
     crewSize: '6 Crew Members',
     imageUrl: '',
+    features: [] as string[],
     description: '',
   });
   const [prodForm, setProdForm] = useState({
@@ -186,6 +189,7 @@ export function AdminEventsPanel({
       setupTime: planForm.setupTime,
       crewSize: planForm.crewSize,
       imageUrl: planForm.imageUrl,
+      features: planForm.features,
       description: planForm.description,
     };
     if (planForm.id) {
@@ -205,6 +209,7 @@ export function AdminEventsPanel({
       setupTime: '4-6 Hours',
       crewSize: '6 Crew Members',
       imageUrl: '',
+      features: [],
       description: '',
     });
     onRefresh();
@@ -342,29 +347,23 @@ export function AdminEventsPanel({
               <input required type="number" placeholder="Price ₹ *" value={planForm.rate} onChange={(e) => setPlanForm({ ...planForm, rate: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input type="number" placeholder="Discount ₹" value={planForm.discount} onChange={(e) => setPlanForm({ ...planForm, discount: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
-            <input placeholder="Crew Size (e.g. 8 Crew + Smoke FX)" value={planForm.crewSize} onChange={(e) => setPlanForm({ ...planForm, crewSize: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-[11px] font-bold text-[#09090B] cursor-pointer shrink-0">
-                <Upload size={11} /> {uploadingMedia ? '...' : 'Cloud Img'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    setUploadingMedia(true);
-                    try {
-                      const res = await adminService.uploadMediaFile(f, 'jay-gurudev-plans');
-                      if (res?.url) setPlanForm((p) => ({ ...p, imageUrl: res.url }));
-                    } finally {
-                      setUploadingMedia(false);
-                    }
-                  }}
-                />
-              </label>
-              <input placeholder="Photo URL (Optional)" value={planForm.imageUrl} onChange={(e) => setPlanForm({ ...planForm, imageUrl: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <input placeholder="Setup Time (e.g. 4-6 Hours)" value={planForm.setupTime} onChange={(e) => setPlanForm({ ...planForm, setupTime: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input placeholder="Crew Size (e.g. 8 Crew + Smoke FX)" value={planForm.crewSize} onChange={(e) => setPlanForm({ ...planForm, crewSize: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
+            <CloudinaryImagePicker
+              label="Event Plan / Setup Photo (Cloudinary)"
+              folder="jay-gurudev-plans"
+              value={planForm.imageUrl}
+              onChange={(url) => setPlanForm({ ...planForm, imageUrl: url })}
+            />
+            <MultiFeatureInput
+              label="Multiple Plan Features & Inclusions"
+              values={planForm.features}
+              onChange={(next) => setPlanForm({ ...planForm, features: next })}
+              placeholder="e.g. 8 Cold Pyro SFX, Floral Walkway..."
+              suggestions={['Cold Pyro SFX', 'Low Dry-Ice Fog', 'Fresh Flower Decor', 'JBL Audio Setup', 'On-Site Supervisor']}
+            />
             <textarea rows={2} placeholder="What is included in bridal/stage entry..." value={planForm.description} onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <div className="flex gap-2">
               <button type="submit" className="flex-1 rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
@@ -373,7 +372,7 @@ export function AdminEventsPanel({
               {planForm.id && (
                 <button
                   type="button"
-                  onClick={() => setPlanForm({ id: '', itemType: 'PACKAGE', name: '', categoryName: 'Bridal Entry & Stage Entry', rate: '', discount: '0', setupTime: '4-6 Hours', crewSize: '6 Crew Members', imageUrl: '', description: '' })}
+                  onClick={() => setPlanForm({ id: '', itemType: 'PACKAGE', name: '', categoryName: 'Bridal Entry & Stage Entry', rate: '', discount: '0', setupTime: '4-6 Hours', crewSize: '6 Crew Members', imageUrl: '', features: [], description: '' })}
                   className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
                 >
                   Cancel
@@ -433,6 +432,7 @@ export function AdminEventsPanel({
                             setupTime: ev.setupTime || '4-6 Hours',
                             crewSize: ev.crewSize || '6 Crew Members',
                             imageUrl: ev.imageUrl || '',
+                            features: Array.isArray(ev.features) ? ev.features : [],
                             description: ev.description || '',
                           })
                         }

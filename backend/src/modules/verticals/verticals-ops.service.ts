@@ -941,6 +941,7 @@ export class VerticalsOpsService {
         pucExpiry: body.pucExpiry || '',
         permitExpiry: body.permitExpiry || '',
         imageUrl: body.imageUrl || '',
+        features: Array.isArray(body.features) ? body.features : [],
         status: String(body.status || 'AVAILABLE').toUpperCase(),
       },
     });
@@ -1361,6 +1362,10 @@ export class VerticalsOpsService {
         ...(body.discount !== undefined ? { discount: Number(body.discount) } : {}),
         ...(body.finalPrice !== undefined ? { finalPrice: Number(body.finalPrice) } : {}),
         ...(body.teamSize !== undefined ? { teamSize: body.teamSize } : {}),
+        ...(body.deliverables !== undefined ? { deliverables: Array.isArray(body.deliverables) ? body.deliverables : [] } : {}),
+        ...(body.albumDetails !== undefined ? { albumDetails: body.albumDetails } : {}),
+        ...(body.description !== undefined ? { description: body.description } : {}),
+        ...(body.imageUrl !== undefined ? { imageUrl: body.imageUrl } : {}),
         ...(body.active !== undefined ? { active: Boolean(body.active) } : {}),
       },
     });
@@ -1425,6 +1430,8 @@ export class VerticalsOpsService {
         ...(body.ratePerDay !== undefined ? { ratePerDay: Number(body.ratePerDay) } : {}),
         ...(body.insuranceExpiry !== undefined ? { insuranceExpiry: body.insuranceExpiry } : {}),
         ...(body.pucExpiry !== undefined ? { pucExpiry: body.pucExpiry } : {}),
+        ...(body.imageUrl !== undefined ? { imageUrl: body.imageUrl } : {}),
+        ...(body.features !== undefined ? { features: Array.isArray(body.features) ? body.features : [] } : {}),
         ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
       },
     });

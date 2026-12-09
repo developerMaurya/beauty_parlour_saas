@@ -170,6 +170,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
           clientName: formState.name,
           clientPhone: formState.phone,
           clientEmail: formState.email,
+          address: formState.location,
           projectType: formState.selection || sectionLabel,
           requirements: formState.notes || `Requested from ${theme.brandName} (${sectionLabel})`,
         });
@@ -244,6 +245,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
           customerName: formState.name,
           customerPhone: formState.phone,
           customerEmail: formState.email,
+          address: formState.location,
           serviceType: vertical,
           serviceName: `${theme.brandName} — ${formState.selection || sectionLabel}`,
           notes: `${formState.date ? `Date: ${formState.date}. ` : ''}${formState.location ? `Location: ${formState.location}. ` : ''}${formState.notes}`,
@@ -430,20 +432,53 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                   .map((s: any) => {
                     const priceStr = formatOptionalPrice(s.discountPrice, s.price);
                     return (
-                      <div key={s.id} className="flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:-translate-y-0.5" style={{ borderColor: theme.borderTintHex }}>
+                      <div key={s.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-xs transition hover:-translate-y-0.5" style={{ borderColor: theme.borderTintHex }}>
                         <div>
-                          <div className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider" style={{ color: theme.badgeTextHex }}>
-                            <span>{s.category?.name || 'Salon Treatment'}</span>
-                            {s.homeServiceAllowed && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[#09090B]">Home Visit</span>}
+                          <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                            <img src={s.imageUrl || '/images/verticals/parlour-studio.jpg'} alt={s.name} className="h-full w-full object-cover" />
+                            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                              <span className="rounded-full bg-white/95 px-2.5 py-0.5" style={{ color: theme.badgeTextHex }}>{s.category?.name || 'Salon Treatment'}</span>
+                              {s.homeServiceAllowed && <span className="rounded-full bg-[#09090B]/90 px-2 py-0.5 text-white">Home Visit</span>}
+                            </div>
                           </div>
-                          <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{s.name}</h3>
-                          <p className="mt-1.5 text-xs text-zinc-600 m-0">{s.description || 'Sterilized luxury cosmetology ritual.'}</p>
+                          <div className="p-5 pb-0">
+                            <h3 className="font-display text-lg font-bold text-[#09090B] m-0">{s.name}</h3>
+                            <p className="mt-1.5 text-xs text-zinc-600 m-0">{s.description || 'Sterilized luxury cosmetology ritual.'}</p>
+                            {Array.isArray(s.features) && s.features.length > 0 && (
+                              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                {s.features.slice(0, 3).map((ft: string) => (
+                                  <span key={ft} className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">✓ {ft}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
+                        <div className="mx-5 mb-5 mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
                           {priceStr ? <span className="mono-num text-lg font-extrabold text-[#09090B]">{priceStr}</span> : <span className="text-xs font-semibold text-zinc-500">Custom Consultation</span>}
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500"><Clock size={12} /> {s.durationMinutes || 45}m</span>
-                            <Link href="/book" className="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTarget({
+                                  serviceType: 'parlour',
+                                  title: s.name,
+                                  subtitle: s.category?.name || 'Golden Beauty Studio Service',
+                                  priceLabel: priceStr ? `${priceStr} (${s.durationMinutes || 45} min)` : `${s.durationMinutes || 45} min`,
+                                  approxTime: `Approx. ${s.durationMinutes || 45} mins`,
+                                  serviceMode: s.homeServiceAllowed ? 'In-Salon Studio & Home Visit' : 'In-Salon Studio',
+                                  productsUsed: s.productsUsed || 'Authentic Salon-Grade Kits & Sterilized Tools',
+                                  whatWeDo: s.highlights || undefined,
+                                  details: s.description || 'Sterilized luxury cosmetology ritual.',
+                                  imageUrl: s.imageUrl || '/images/verticals/parlour-studio.jpg',
+                                  specs: Array.isArray(s.features) && s.features.length ? s.features : ['In-Salon Studio', 'Sterile Single-Use Kit'],
+                                })
+                              }
+                              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-50"
+                            >
+                              Details
+                            </button>
+                            <Link href="/book" className="rounded-lg px-3 py-1.5 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
                               Book
                             </Link>
                           </div>
@@ -462,19 +497,46 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
               {(data?.packages || []).map((pkg: any) => {
                 const priceStr = formatOptionalPrice(pkg.discountPrice, pkg.price);
                 return (
-                  <div key={pkg.id} className="flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-sm" style={{ borderColor: theme.borderTintHex }}>
+                  <div key={pkg.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-sm" style={{ borderColor: theme.borderTintHex }}>
                     <div>
-                      <span className="inline-flex rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase text-white" style={{ background: theme.accentHex }}>
-                        Signature Package
-                      </span>
-                      <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
-                      <p className="mt-1.5 text-xs text-zinc-600 m-0">{pkg.description}</p>
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                        <img src={pkg.imageUrl || '/images/promo-presenter.jpg'} alt={pkg.name} className="h-full w-full object-cover" />
+                        <span className="absolute top-3 left-3 inline-flex rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase text-white" style={{ background: theme.accentHex }}>
+                          Signature Package
+                        </span>
+                      </div>
+                      <div className="p-6 pb-0">
+                        <h3 className="font-display text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
+                        <p className="mt-1.5 text-xs text-zinc-600 m-0">{pkg.description}</p>
+                      </div>
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4">
+                    <div className="mx-6 mb-6 mt-5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-4">
                       {priceStr ? <span className="mono-num text-xl font-black text-[#09090B]">{priceStr}</span> : <span className="text-xs font-bold text-zinc-500">Bridal Desk Quote</span>}
-                      <Link href="/book" className="rounded-xl px-4 py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
-                        Reserve Package
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTarget({
+                              serviceType: 'parlour',
+                              title: pkg.name,
+                              subtitle: 'Bridal & Glam Combo Package',
+                              priceLabel: priceStr || 'Bridal Desk Quote',
+                              approxTime: `Approx. ${pkg.durationMinutes || 240} mins • Valid ${pkg.validityDays || 90} days`,
+                              serviceMode: pkg.homeServiceAllowed ? 'Bridal Suite & Home Visit' : 'Luxury Bridal Suite',
+                              productsUsed: Array.isArray(pkg.products) && pkg.products.length ? pkg.products.join(', ') : 'MAC Studio Fix HD, Temptu Airbrush & O3+ 24K Gold',
+                              details: pkg.description,
+                              imageUrl: pkg.imageUrl || '/images/promo-presenter.jpg',
+                              specs: Array.isArray(pkg.options) && pkg.options.length ? pkg.options : ['Pre-Bridal Consultation', 'Full Trial Hair & Draping', 'Touch-Up Finishing Kit'],
+                            })
+                          }
+                          className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
+                        >
+                          Details
+                        </button>
+                        <Link href="/book" className="rounded-xl px-4 py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
+                          Reserve
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 );
@@ -531,6 +593,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                 <p className="text-xs text-zinc-600 m-0">Syncs directly with Golden Beauty Academy Counseling Desk ({KASHI_HQ.shortAddress}).</p>
                 <input required placeholder="Student Full Name *" value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} className={inputCls} />
                 <input required placeholder="WhatsApp / Mobile Number *" value={formState.phone} onChange={(e) => setFormState({ ...formState, phone: e.target.value })} className={inputCls} />
+                <input required placeholder="Full Address * (Area, City, PIN)" value={formState.location} onChange={(e) => setFormState({ ...formState, location: e.target.value })} className={inputCls} />
                 <input placeholder="Selected Course (e.g. Pro Bridal Makeup)" value={formState.selection} onChange={(e) => setFormState({ ...formState, selection: e.target.value })} className={inputCls} />
                 <textarea rows={3} placeholder="Preferred batch timing or questions..." value={formState.notes} onChange={(e) => setFormState({ ...formState, notes: e.target.value })} className={inputCls} />
                 <button type="submit" disabled={submitting} className="w-full rounded-xl py-3 text-xs font-bold text-white border-0 cursor-pointer" style={{ background: theme.accentHex }}>
@@ -586,15 +649,20 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
               .map((item: any) => {
                 const price = formatOptionalPrice(item.finalPrice, item.rate);
                 return (
-                  <div key={item.id} className="flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-xs" style={{ borderColor: theme.borderTintHex }}>
+                  <div key={item.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
                     <div>
-                      <span className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase text-white" style={{ background: theme.accentHex }}>
-                        {item.categoryName || sectionLabel}
-                      </span>
-                      <h3 className="font-display mt-3 text-lg font-bold text-[#09090B] m-0">{item.name}</h3>
-                      <p className="mt-1.5 text-xs text-zinc-600 m-0">{item.description}</p>
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                        <img src={item.imageUrl || '/images/events/aadiyogi_day_stage.jpg'} alt={item.name} className="h-full w-full object-cover" />
+                        <span className="absolute top-3 left-3 inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase text-white" style={{ background: theme.accentHex }}>
+                          {item.categoryName || sectionLabel}
+                        </span>
+                      </div>
+                      <div className="p-6 pb-0">
+                        <h3 className="font-display text-lg font-bold text-[#09090B] m-0">{item.name}</h3>
+                        <p className="mt-1.5 text-xs text-zinc-600 m-0">{item.description}</p>
+                      </div>
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3">
+                    <div className="mx-6 mb-6 mt-5 flex items-center justify-between border-t border-zinc-100 pt-3">
                       {price ? <span className="mono-num text-lg font-black text-[#09090B]">{price}</span> : <span className="text-xs font-semibold text-zinc-500">Custom Venue Quote</span>}
                       <button
                         type="button"
@@ -604,14 +672,18 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                             title: item.name,
                             subtitle: item.categoryName,
                             priceLabel: price || 'Custom Consultation',
+                            approxTime: `Setup Time: ${item.setupTime || '4–6 Hours'}`,
+                            serviceMode: item.crewSize || 'Dedicated In-House Event Crew',
+                            productsUsed: 'Structural Truss, Fresh Floral, Cold Pyro SFX & Audio Rigs',
                             details: item.description,
+                            imageUrl: item.imageUrl || '/images/events/aadiyogi_day_stage.jpg',
                             specs: item.features,
                           })
                         }
                         className="rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer"
                         style={{ background: theme.accentHex }}
                       >
-                        Request Booking
+                        Details &amp; Book
                       </button>
                     </div>
                   </div>
@@ -777,6 +849,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
               <input type="date" value={formState.date} onChange={(e) => setFormState({ ...formState, date: e.target.value })} className={inputCls} />
               <input placeholder="Preferred Budget / Area (Sq.Ft)" value={formState.selection} onChange={(e) => setFormState({ ...formState, selection: e.target.value })} className={inputCls} />
             </div>
+            <input required placeholder="Your Full Pickup Address * (Street, Landmark, City)" value={formState.location} onChange={(e) => setFormState({ ...formState, location: e.target.value })} className={inputCls} />
             <textarea rows={3} placeholder="Pickup point or specific colony questions..." value={formState.notes} onChange={(e) => setFormState({ ...formState, notes: e.target.value })} className={inputCls} />
             <button type="submit" disabled={submitting} className="w-full rounded-xl py-3.5 text-sm font-bold text-white border-0 cursor-pointer" style={{ background: theme.accentHex }}>
               {submitting ? 'Scheduling...' : 'Confirm Site Cab Visit'}
@@ -872,7 +945,10 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
               <input type="email" placeholder="Email Address" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} className={inputCls} />
               <input type="date" value={formState.date} onChange={(e) => setFormState({ ...formState, date: e.target.value })} className={inputCls} />
             </div>
-            <input placeholder="Preferred Office / Floor Suite (e.g. Ground Showroom)" value={formState.selection} onChange={(e) => setFormState({ ...formState, selection: e.target.value })} className={inputCls} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input required placeholder="Full Address * (City, Area, PIN)" value={formState.location} onChange={(e) => setFormState({ ...formState, location: e.target.value })} className={inputCls} />
+              <input placeholder="Preferred Office / Floor Suite (e.g. Ground Showroom)" value={formState.selection} onChange={(e) => setFormState({ ...formState, selection: e.target.value })} className={inputCls} />
+            </div>
             <textarea rows={3} placeholder="Business nature, SqFt needed & power load requirement..." value={formState.notes} onChange={(e) => setFormState({ ...formState, notes: e.target.value })} className={inputCls} />
             <button type="submit" disabled={submitting} className="w-full rounded-xl py-3.5 text-sm font-bold text-white border-0 cursor-pointer" style={{ background: theme.accentHex }}>
               {submitting ? 'Submitting...' : 'Submit Online Rent Application'}
@@ -926,15 +1002,39 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
         {vertical === 'software' && section === 'services' && (
           <div className="grid gap-4 md:grid-cols-3">
             {(data?.overview?.services || []).map((srv: any) => (
-              <div key={srv.id} className="flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs" style={{ borderColor: theme.borderTintHex }}>
+              <div key={srv.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
                 <div>
-                  <span className="mono-num text-xs font-bold" style={{ color: theme.accentHex }}>{srv.priceRange || 'Custom SLA'}</span>
-                  <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{srv.name}</h3>
-                  <p className="mt-1.5 text-xs text-zinc-600 m-0">{srv.description}</p>
+                  <img src={srv.imageUrl || '/images/verticals/software-studio.jpg'} alt={srv.name} className="aspect-[16/9] w-full object-cover" />
+                  <div className="p-5 pb-0">
+                    <span className="mono-num text-xs font-bold" style={{ color: theme.accentHex }}>{srv.priceRange || 'Custom SLA'}</span>
+                    <h3 className="font-display mt-1.5 text-lg font-bold text-[#09090B] m-0">{srv.name}</h3>
+                    <p className="mt-1.5 text-xs text-zinc-600 m-0">{srv.description}</p>
+                  </div>
                 </div>
-                <Link href="/software/quote" className="mt-4 inline-flex items-center justify-center rounded-xl py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
-                  Scope This Build <ArrowRight size={13} className="ml-1" />
-                </Link>
+                <div className="p-5 pt-4 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTarget({
+                        serviceType: 'software',
+                        title: srv.name,
+                        priceLabel: srv.priceRange || 'Custom SLA',
+                        approxTime: srv.approxTime || '2–6 Weeks',
+                        serviceMode: 'Dedicated RB Engineering Sprint',
+                        productsUsed: srv.techStack || 'Next.js 15, NestJS, Prisma & PostgreSQL',
+                        details: srv.description,
+                        imageUrl: srv.imageUrl || '/images/verticals/software-studio.jpg',
+                        specs: Array.isArray(srv.features) && srv.features.length ? srv.features : ['Figma Prototype', 'Clean Cloud Source Code', '90-Day SLA Support'],
+                      })
+                    }
+                    className="flex-1 rounded-xl border border-zinc-300 bg-white py-2 text-xs font-bold text-[#09090B] cursor-pointer"
+                  >
+                    Details
+                  </button>
+                  <Link href="/software/quote" className="flex-1 inline-flex items-center justify-center rounded-xl py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
+                    Scope Build <ArrowRight size={13} className="ml-1" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
@@ -967,6 +1067,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                 <h3 className="font-display text-lg font-bold text-[#09090B] m-0">Computer Course &amp; Internship Registration</h3>
                 <input required placeholder="Student Full Name *" value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} className={inputCls} />
                 <input required placeholder="Mobile / WhatsApp *" value={formState.phone} onChange={(e) => setFormState({ ...formState, phone: e.target.value })} className={inputCls} />
+                <input required placeholder="Full Address * (Locality, City, PIN)" value={formState.location} onChange={(e) => setFormState({ ...formState, location: e.target.value })} className={inputCls} />
                 <input placeholder="Course / Internship Track *" value={formState.selection} onChange={(e) => setFormState({ ...formState, selection: e.target.value })} className={inputCls} />
                 <textarea rows={3} placeholder="Current education (B.Tech, BCA, MCA, 12th) & notes..." value={formState.notes} onChange={(e) => setFormState({ ...formState, notes: e.target.value })} className={inputCls} />
                 <button type="submit" disabled={submitting} className="w-full rounded-xl py-3 text-xs font-bold text-white border-0 cursor-pointer" style={{ background: theme.accentHex }}>
@@ -984,7 +1085,10 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
               <input required placeholder="Your Name / Business Name *" value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} className={inputCls} />
               <input required placeholder="WhatsApp / Mobile *" value={formState.phone} onChange={(e) => setFormState({ ...formState, phone: e.target.value })} className={inputCls} />
             </div>
-            <input type="email" placeholder="Business Email" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} className={inputCls} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input type="email" placeholder="Business Email" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} className={inputCls} />
+              <input required placeholder="Full Address * (Office / City / PIN)" value={formState.location} onChange={(e) => setFormState({ ...formState, location: e.target.value })} className={inputCls} />
+            </div>
             <input placeholder="Solution Type (Web SaaS, Billing ERP, Android App, API Integration)" value={formState.selection} onChange={(e) => setFormState({ ...formState, selection: e.target.value })} className={inputCls} />
             <textarea rows={4} required placeholder="Describe core features, user roles & target launch timeline..." value={formState.notes} onChange={(e) => setFormState({ ...formState, notes: e.target.value })} className={inputCls} />
             <button type="submit" disabled={submitting} className="w-full rounded-xl py-3.5 text-sm font-bold text-white border-0 cursor-pointer" style={{ background: theme.accentHex }}>
@@ -999,25 +1103,48 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
             {(data?.overview?.products || []).map((p: any) => {
               const priceStr = formatOptionalPrice(p.onlinePrice, p.shopPrice);
               return (
-                <div key={p.id} className="flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-xs" style={{ borderColor: theme.borderTintHex }}>
+                <div key={p.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500">
-                      <span>{p.brand || 'KashiVolt'} • {p.category?.name}</span>
-                      {p.warrantyMonths > 0 && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{p.warrantyMonths}m Warranty</span>}
+                    <img src={p.imageUrl || '/images/verticals/solar-electronics.jpg'} alt={p.name} className="aspect-[16/9] w-full object-cover" />
+                    <div className="p-6 pb-0">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500">
+                        <span>{p.brand || 'KashiVolt'} • {p.category?.name}</span>
+                        {p.warrantyMonths > 0 && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{p.warrantyMonths}m Warranty</span>}
+                      </div>
+                      <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
+                      <p className="mt-1 text-xs text-zinc-500 m-0">SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}%</p>
                     </div>
-                    <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
-                    <p className="mt-1 text-xs text-zinc-500 m-0">SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}%</p>
                   </div>
-                  <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3">
+                  <div className="mx-6 mb-6 mt-5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
                     {priceStr ? <span className="mono-num text-lg font-black text-[#09090B]">{priceStr}</span> : <span className="text-xs text-zinc-500">Showroom Quote</span>}
-                    <button
-                      type="button"
-                      onClick={() => setFormState({ ...formState, selection: p.name })}
-                      className="rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer"
-                      style={{ background: theme.accentHex }}
-                    >
-                      Select to Order
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTarget({
+                            serviceType: 'electronics',
+                            title: p.name,
+                            subtitle: `${p.brand || 'KashiVolt'} • ${p.categoryName || 'Electronics'}`,
+                            priceLabel: priceStr || 'Showroom Quote',
+                            approxTime: `Warranty: ${p.warrantyMonths || 12} Months`,
+                            productsUsed: `Brand: ${p.brand} • SKU: ${p.sku}`,
+                            imageUrl: p.imageUrl || '/images/verticals/solar-electronics.jpg',
+                            specs: p.specs && typeof p.specs === 'object' ? Object.entries(p.specs).map(([k, v]) => `${k}: ${String(v)}`) : [],
+                          })
+                        }
+                        className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormState({ ...formState, selection: p.name })}
+                        className="rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+                        style={{ background: theme.accentHex }}
+                      >
+                        Order
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -1158,17 +1285,43 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
             </div>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {(data?.overview?.packages || []).map((pkg: any) => (
-                <div key={pkg.id} className="flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-xs" style={{ borderColor: theme.borderTintHex }}>
+                <div key={pkg.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
                   <div>
-                    <span className="rounded-full px-3 py-0.5 text-[10px] font-bold text-white" style={{ background: theme.accentHex }}>{pkg.teamSize || '4K + Drone'}</span>
-                    <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
-                    <p className="mt-1.5 text-xs text-zinc-600 m-0">{pkg.description}</p>
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                      <img src={pkg.imageUrl || '/images/verticals/videography-cinema.jpg'} alt={pkg.name} className="h-full w-full object-cover" />
+                      <span className="absolute top-3 left-3 rounded-full px-3 py-0.5 text-[10px] font-bold text-white" style={{ background: theme.accentHex }}>{pkg.teamSize || '4K + Drone'}</span>
+                    </div>
+                    <div className="p-6 pb-0">
+                      <h3 className="font-display text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
+                      <p className="mt-1.5 text-xs text-zinc-600 m-0">{pkg.description}</p>
+                    </div>
                   </div>
-                  <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3">
+                  <div className="mx-6 mb-6 mt-5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
                     {formatOptionalPrice(pkg.finalPrice, pkg.basePrice) ? <strong className="mono-num text-xl">{formatOptionalPrice(pkg.finalPrice, pkg.basePrice)}</strong> : <span className="text-xs text-zinc-500">Custom Cinema Quote</span>}
-                    <Link href="/videography/book" className="rounded-xl px-4 py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
-                      Reserve Date
-                    </Link>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTarget({
+                            serviceType: 'videography',
+                            title: pkg.name,
+                            subtitle: pkg.teamSize,
+                            priceLabel: formatOptionalPrice(pkg.finalPrice, pkg.basePrice) || 'Custom Studio Quote',
+                            approxTime: 'Full Ceremony Coverage + 30-Day Edit Delivery',
+                            productsUsed: pkg.albumDetails || 'Sony Alpha Cinema + Mavic Drone + Canvera Album',
+                            details: pkg.description,
+                            imageUrl: pkg.imageUrl || '/images/verticals/videography-cinema.jpg',
+                            specs: Array.isArray(pkg.deliverables) ? pkg.deliverables : [],
+                          })
+                        }
+                        className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
+                      >
+                        Details
+                      </button>
+                      <Link href="/videography/book" className="rounded-xl px-4 py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
+                        Reserve
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1228,25 +1381,49 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
               {(data?.overview?.vehicles || []).map((v: any) => {
                 const picked = selectedCarIds.includes(v.id);
                 return (
-                  <div key={v.id} className={`flex flex-col justify-between rounded-3xl border bg-white p-6 ${picked ? 'ring-2 ring-[#09090B]' : ''}`} style={{ borderColor: theme.borderTintHex }}>
+                  <div key={v.id} className={`flex flex-col justify-between overflow-hidden rounded-3xl border bg-white ${picked ? 'ring-2 ring-[#09090B]' : ''}`} style={{ borderColor: theme.borderTintHex }}>
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500">
-                        <span>{v.vehicleNumber}</span>
-                        <span>{v.seatingCapacity} Seater • {v.isAc ? 'AC' : 'Non-AC'}</span>
+                      <img src={v.imageUrl || '/images/verticals/car-fleet.jpg'} alt={v.vehicleName} className="aspect-[16/9] w-full object-cover" />
+                      <div className="p-6 pb-0">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500">
+                          <span>{v.vehicleNumber}</span>
+                          <span>{v.seatingCapacity} Seater • {v.isAc ? 'AC' : 'Non-AC'}</span>
+                        </div>
+                        <h3 className="font-display mt-2 text-xl font-bold text-[#09090B] m-0">{v.vehicleName}</h3>
+                        <p className="mt-1 text-xs text-zinc-600 m-0">Driver: {v.driverName || 'Captain'} • {v.decorationIncluded ? 'Floral Dulha Trim' : 'Executive Fleet'}</p>
                       </div>
-                      <h3 className="font-display mt-2 text-xl font-bold text-[#09090B] m-0">{v.vehicleName}</h3>
-                      <p className="mt-1 text-xs text-zinc-600 m-0">Driver: {v.driverName || 'Captain'} • {v.decorationIncluded ? 'Floral Dulha Trim' : 'Executive Fleet'}</p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
+                    <div className="mx-6 mb-6 mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
                       {formatOptionalPrice(v.ratePerEvent) ? <strong className="mono-num text-lg">{formatOptionalPrice(v.ratePerEvent)}</strong> : <span className="text-xs text-zinc-500">Convoy Quote</span>}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCarIds((prev) => (prev.includes(v.id) ? prev.filter((id) => id !== v.id) : [...prev, v.id]))}
-                        className="rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer"
-                        style={{ background: picked ? '#047857' : theme.accentHex }}
-                      >
-                        {picked ? '✓ In Convoy' : '+ Add to Convoy'}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTarget({
+                              serviceType: 'car-booking',
+                              title: v.vehicleName,
+                              subtitle: `${v.vehicleNumber} • ${v.seatingCapacity} Seater`,
+                              priceLabel: formatOptionalPrice(v.ratePerEvent) || 'Custom Convoy Quote',
+                              approxTime: '24 Hr Event Dispatch',
+                              serviceMode: v.isAc ? 'AC Chauffeur-Driven Car' : 'Non-AC Carrier',
+                              productsUsed: `Driver: ${v.driverName || 'Captain'} • ${v.decorationIncluded ? 'Floral Dulha Ribbon Trim' : 'Executive Trim'}`,
+                              imageUrl: v.imageUrl || '/images/verticals/car-fleet.jpg',
+                              specs: Array.isArray(v.features) && v.features.length ? v.features : [`${v.seatingCapacity} Seater`, 'Verified Documents & Permit'],
+                            })
+                          }
+                          className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCarIds((prev) => (prev.includes(v.id) ? prev.filter((id) => id !== v.id) : [...prev, v.id]))}
+                          className="rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+                          style={{ background: picked ? '#047857' : theme.accentHex }}
+                        >
+                          {picked ? '✓ In Convoy' : '+ Add Convoy'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

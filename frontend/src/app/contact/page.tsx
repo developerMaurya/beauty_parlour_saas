@@ -10,6 +10,7 @@ export default function ContactPage() {
     name: '',
     phone: '',
     email: '',
+    address: '',
     serviceType: 'parlour',
     message: '',
   });
@@ -24,12 +25,13 @@ export default function ContactPage() {
         customerName: form.name.trim(),
         customerPhone: form.phone.trim(),
         customerEmail: form.email.trim(),
+        address: form.address.trim(),
         serviceType: form.serviceType,
         serviceName: `Contact Form — ${form.serviceType.toUpperCase()}`,
         notes: form.message.trim(),
       });
       setSent(true);
-      setForm({ name: '', phone: '', email: '', serviceType: 'parlour', message: '' });
+      setForm({ name: '', phone: '', email: '', address: '', serviceType: 'parlour', message: '' });
     } finally {
       setSubmitting(false);
     }
@@ -53,8 +55,8 @@ export default function ContactPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             {[
-              { icon: Phone, title: 'Direct Hotline & WhatsApp Desk', line1: `${KASHI_HQ.phoneDisplay} (Head Office)`, line2: 'Call or WhatsApp for all 9 services' },
-              { icon: Mail, title: 'Official Email', line1: KASHI_HQ.email, line2: 'admin@kashiservice.in' },
+              { icon: Phone, title: 'Direct Hotline & WhatsApp Desk', line1: `${KASHI_HQ.phoneDisplay} (Head Office)`, line2: `Founder: ${KASHI_HQ.founderName} • ${KASHI_HQ.legacyLabel}` },
+              { icon: Mail, title: 'Official Founder & Support Email', line1: KASHI_HQ.email, line2: 'Direct founder & customer support desk' },
               { icon: MapPin, title: 'Single Head Office', line1: 'Nai Bazzar, Sarnath', line2: 'Varanasi, Uttar Pradesh — 221007' },
               { icon: Clock, title: 'Working Hours', line1: 'Monday – Sunday: 09:00 AM – 08:30 PM', line2: '24x7 Online Booking & Live Queue Tracker' },
             ].map((item) => {
@@ -138,6 +140,16 @@ export default function ContactPage() {
                   ))}
                   <option value="other">Other Company / General Inquiry</option>
                 </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-bold text-[#1F2937]">Full Address *</label>
+                <input
+                  required
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder="House / Shop No., Street / Colony, Landmark, Varanasi & PIN"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8F5F0] px-3.5 py-2.5 text-sm"
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-bold text-[#1F2937]">Message / Requirement</label>

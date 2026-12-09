@@ -1,7 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, CheckCircle2, Send, Sparkles, ExternalLink, PlayCircle, Image as ImageIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  CheckCircle2,
+  Send,
+  Sparkles,
+  ExternalLink,
+  PlayCircle,
+  Image as ImageIcon,
+  Clock,
+  Layers,
+  Package,
+  MapPin,
+} from 'lucide-react';
 import { publicService, verticalsService } from '@/services/apiServices';
 
 export interface RequestTarget {
@@ -9,9 +21,14 @@ export interface RequestTarget {
   title: string;
   subtitle?: string;
   priceLabel?: string;
+  approxTime?: string;
+  serviceMode?: string;
+  productsUsed?: string;
+  whatWeDo?: string;
   details?: string;
   specs?: string[];
   metaChips?: Array<{ label: string; value: string }>;
+  imageUrl?: string;
   gallery?: string[];
   videoUrl?: string;
   externalLink?: string;
@@ -36,12 +53,24 @@ export function ServiceRequestModal({
 }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
+  useEffect(() => {
+    setSent(false);
+  }, [target?.title]);
+
   if (!target) return null;
+
+  const displayGallery =
+    target.gallery && target.gallery.length > 0
+      ? target.gallery
+      : target.imageUrl
+        ? [target.imageUrl]
+        : [];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,6 +80,8 @@ export function ServiceRequestModal({
       const fullNotes = [
         `Requested: ${target.title}`,
         target.priceLabel ? `Price/Rate: ${target.priceLabel}` : '',
+        target.approxTime ? `Approx Time: ${target.approxTime}` : '',
+        address.trim() ? `Full Address: ${address.trim()}` : '',
         preferredDate ? `Preferred Date: ${preferredDate}` : '',
         notes.trim(),
       ]
@@ -61,6 +92,7 @@ export function ServiceRequestModal({
         await verticalsService.submitSoftwareInquiry({
           clientName: name.trim(),
           phone: phone.trim(),
+          address: address.trim(),
           projectType: target.title,
           details: fullNotes,
         });
@@ -68,6 +100,7 @@ export function ServiceRequestModal({
         await publicService.createInquiry({
           customerName: name.trim(),
           customerPhone: phone.trim(),
+          address: address.trim(),
           serviceType: target.serviceType,
           serviceName: target.title,
           notes: fullNotes,
@@ -81,19 +114,19 @@ export function ServiceRequestModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1F2937]/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1F2937]/65 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="kashi-card max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6">
+      <div className="kashi-card max-h-[92vh] w-full max-w-2xl overflow-y-auto p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] pb-4">
           <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FAFAFA] px-2.5 py-0.5 text-[10.5px] font-bold uppercase text-[#09090B]">
-              <Sparkles className="h-3 w-3 text-[#18181B]" /> Full Details &amp; Request
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FAFAFA] border border-[#E5E7EB] px-2.5 py-0.5 text-[10.5px] font-bold uppercase text-[#09090B]">
+              <Sparkles className="h-3 w-3 text-[#18181B]" /> Complete Service / Plan Details &amp; Booking
             </span>
-            <h3 className="mt-2 text-lg font-extrabold text-[#09090B]">{target.title}</h3>
-            {target.subtitle && <p className="text-xs text-[#6B7280]">{target.subtitle}</p>}
+            <h3 className="mt-2 text-lg sm:text-xl font-extrabold text-[#09090B]">{target.title}</h3>
+            {target.subtitle && <p className="text-xs font-medium text-[#6B7280] mt-0.5">{target.subtitle}</p>}
           </div>
           <button
             type="button"
@@ -105,17 +138,62 @@ export function ServiceRequestModal({
         </div>
 
         {(target.priceLabel ||
+          target.approxTime ||
+          target.serviceMode ||
+          target.productsUsed ||
+          target.whatWeDo ||
           target.details ||
           (target.metaChips && target.metaChips.length > 0) ||
           (target.specs && target.specs.length > 0) ||
-          (target.gallery && target.gallery.length > 0) ||
+          displayGallery.length > 0 ||
           target.videoUrl ||
           target.externalLink) && (
-          <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-3">
-            {target.priceLabel && (
-              <p className="text-sm font-extrabold text-[#09090B] m-0">
-                Rate / Estimate: <span className="text-[#18181B]">{target.priceLabel}</span>
-              </p>
+          <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-3.5">
+            {/* Hero Cover or Photo Gallery */}
+            {displayGallery.length === 1 && (
+              <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] aspect-[16/9] bg-white">
+                <img
+                  src={displayGallery[0]}
+                  alt={target.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            )}
+
+            {/* Price + Time + Service Mode Highlight Cards */}
+            {(target.priceLabel || target.approxTime || target.serviceMode) && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {target.priceLabel && (
+                  <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                      Rate / Estimate
+                    </span>
+                    <span className="mt-0.5 block text-sm font-extrabold text-[#09090B]">
+                      {target.priceLabel}
+                    </span>
+                  </div>
+                )}
+                {target.approxTime && (
+                  <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
+                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                      <Clock className="h-3 w-3" /> Approx. Duration
+                    </span>
+                    <span className="mt-0.5 block text-xs font-extrabold text-[#09090B]">
+                      {target.approxTime}
+                    </span>
+                  </div>
+                )}
+                {target.serviceMode && (
+                  <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
+                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                      <Layers className="h-3 w-3" /> Service Type
+                    </span>
+                    <span className="mt-0.5 block text-xs font-extrabold text-[#09090B]">
+                      {target.serviceMode}
+                    </span>
+                  </div>
+                )}
+              </div>
             )}
 
             {target.metaChips && target.metaChips.length > 0 && (
@@ -129,15 +207,36 @@ export function ServiceRequestModal({
               </div>
             )}
 
-            {target.details && <p className="text-xs leading-relaxed text-[#6B7280] m-0">{target.details}</p>}
+            {target.productsUsed && (
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
+                <p className="m-0 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
+                  <Package className="h-3.5 w-3.5 text-indigo-600" /> Products / Kits / Materials Used
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#374151] m-0">{target.productsUsed}</p>
+              </div>
+            )}
 
-            {target.gallery && target.gallery.length > 0 && (
+            {(target.whatWeDo || target.details) && (
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
+                <p className="m-0 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
+                  What Is Covered &amp; Process
+                </p>
+                {target.details && (
+                  <p className="mt-1 text-xs leading-relaxed text-[#4B5563] m-0">{target.details}</p>
+                )}
+                {target.whatWeDo && target.whatWeDo !== target.details && (
+                  <p className="mt-1 text-xs leading-relaxed text-[#6B7280] m-0">{target.whatWeDo}</p>
+                )}
+              </div>
+            )}
+
+            {displayGallery.length > 1 && (
               <div>
                 <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
-                  <ImageIcon className="h-3.5 w-3.5" /> Photo Gallery ({target.gallery.length})
+                  <ImageIcon className="h-3.5 w-3.5" /> Photo Gallery ({displayGallery.length})
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  {target.gallery.slice(0, 4).map((imgUrl, idx) => (
+                  {displayGallery.slice(0, 4).map((imgUrl, idx) => (
                     <a
                       key={`${imgUrl}-${idx}`}
                       href={imgUrl}
@@ -198,13 +297,18 @@ export function ServiceRequestModal({
             )}
 
             {target.specs && target.specs.length > 0 && (
-              <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                {target.specs.map((sp) => (
-                  <li key={sp} className="flex items-center gap-1.5 text-xs font-semibold text-[#1F2937]">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#18181B]" /> {sp}
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#09090B]">
+                  Key Features &amp; Deliverables ({target.specs.length})
+                </p>
+                <ul className="grid gap-1.5 sm:grid-cols-2 pl-0 list-none m-0">
+                  {target.specs.map((sp) => (
+                    <li key={sp} className="flex items-start gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1F2937]">
+                      <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-emerald-600" /> <span>{sp}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         )}
@@ -214,7 +318,7 @@ export function ServiceRequestModal({
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
             <h4 className="mt-2 text-base font-extrabold text-emerald-900">Request Received!</h4>
             <p className="mt-1 text-xs text-emerald-700">
-              Our coordinator has received your inquiry for <strong>{target.title}</strong> and will call you shortly.
+              Our coordinator has received your inquiry &amp; address for <strong>{target.title}</strong> and will call you shortly.
             </p>
             <button
               type="button"
@@ -245,26 +349,37 @@ export function ServiceRequestModal({
                 className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
               />
             </div>
-            <input
-              type="date"
-              value={preferredDate}
-              onChange={(e) => setPreferredDate(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
-            />
-            <textarea
-              rows={2}
-              placeholder="Any specific question, date or requirement..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
-            />
+            <div className="relative">
+              <MapPin className="h-3.5 w-3.5 text-[#6B7280] absolute left-3 top-3" />
+              <input
+                required
+                placeholder="Your Full Address * (House/Shop No., Locality, Landmark, City & PIN)"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] pl-8 pr-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="date"
+                value={preferredDate}
+                onChange={(e) => setPreferredDate(e.target.value)}
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
+              />
+              <input
+                placeholder="Any specific question or requirement..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
+              />
+            </div>
             <button
               type="submit"
               disabled={submitting}
               className="kashi-btn-primary flex w-full items-center justify-center gap-2 border-0 py-3 text-xs font-bold cursor-pointer"
             >
               <Send className="h-3.5 w-3.5" />
-              {submitting ? 'Submitting...' : 'Submit Request'}
+              {submitting ? 'Submitting...' : 'Submit Request with Full Address'}
             </button>
           </form>
         )}
