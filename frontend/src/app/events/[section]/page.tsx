@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { ssrFetch } from '@/lib/api';
 import { VerticalSubPagesClient } from '@/components/VerticalSubPagesClient';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 const ALLOWED = ['packages', 'services', 'gallery', 'book'];
 

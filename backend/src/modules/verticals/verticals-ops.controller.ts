@@ -20,7 +20,7 @@ export class VerticalsOpsController {
   ) {
     const [categories, products, summary] = await Promise.all([
       this.ops.listElectronicsCategories(tenantId, { limit: 100 }),
-      this.ops.listElectronicsProducts(tenantId, { ...query, status: 'ACTIVE' }),
+      this.ops.listElectronicsProducts(tenantId, { limit: query.limit || 100, ...query, status: 'ACTIVE' }),
       this.ops.getElectronicsSummary(tenantId),
     ]);
     return {
@@ -37,7 +37,7 @@ export class VerticalsOpsController {
   @Public()
   @Get('public/electronics/products')
   async publicElectronicsProducts(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
-    const data = await this.ops.listElectronicsProducts(tenantId, { ...query, status: 'ACTIVE' });
+    const data = await this.ops.listElectronicsProducts(tenantId, { limit: query.limit || 100, ...query, status: 'ACTIVE' });
     return { success: true, ...data, data: data.items };
   }
 
@@ -294,7 +294,7 @@ export class VerticalsOpsController {
   @Public()
   @Get(['public/videography/overview', 'videography/overview'])
   async publicVideographyOverview(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
-    const packages = await this.ops.listPhotographyPackages(tenantId, query);
+    const packages = await this.ops.listPhotographyPackages(tenantId, { limit: query.limit || 100, ...query });
     return {
       success: true,
       data: {
@@ -380,7 +380,7 @@ export class VerticalsOpsController {
   async publicCarBookingOverview(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
     const [categories, vehicles] = await Promise.all([
       this.ops.listVehicleCategories(tenantId),
-      this.ops.listVehicles(tenantId, query),
+      this.ops.listVehicles(tenantId, { limit: query.limit || 100, ...query }),
     ]);
     return {
       success: true,

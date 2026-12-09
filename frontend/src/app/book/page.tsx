@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { BookingClient } from '@/components/BookingClient';
 import type { PlatformWebsiteData } from '@/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Book Appointment & Live Token',

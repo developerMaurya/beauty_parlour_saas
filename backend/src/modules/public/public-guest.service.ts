@@ -125,7 +125,7 @@ export class PublicGuestService {
         taxRate: Number(c.taxRate || 0),
       })),
     };
-    await this.cache.set(cacheKey, bundle, 120);
+    await this.cache.set(cacheKey, bundle, 10);
     return bundle;
   }
 

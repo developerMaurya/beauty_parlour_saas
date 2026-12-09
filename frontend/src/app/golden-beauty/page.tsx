@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { GoldenBeautyClient } from '@/components/GoldenBeautyClient';
 import type { PlatformWebsiteData } from '@/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Golden Beauty Parlour & Academy',

@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { EventsWebsiteClient } from '@/components/VerticalShowcaseClients';
 import type { EventCatalogRecord } from '@/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Jay Gurudev Event Decoration & Combo Packages',

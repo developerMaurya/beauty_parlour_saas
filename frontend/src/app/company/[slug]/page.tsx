@@ -4,7 +4,7 @@ import { ssrFetch } from '@/lib/api';
 import { OtherCompanyWebsiteClient } from '@/components/OtherCompanyWebsiteClient';
 import type { OtherCompanyRecord } from '@/types';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,

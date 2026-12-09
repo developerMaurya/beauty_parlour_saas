@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { PlottingWebsiteClient } from '@/components/VerticalShowcaseClients';
 import type { ColonyRecord } from '@/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'KashiPlot Real Estate Colonies & Plots',

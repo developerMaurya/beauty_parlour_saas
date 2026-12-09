@@ -171,12 +171,12 @@
     display: inline-flex !important;
   }
   .mobile-app-shell-pad {
-    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+    padding-bottom: 1.5rem !important;
   }
   .portal-main-content {
     margin-left: 0 !important;
     width: 100% !important;
-    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+    padding-bottom: 1.5rem !important;
   }
   .portal-sidebar-drawer {
     position: fixed !important;
@@ -220,20 +220,12 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Floating CTA Clearance (Avoids overlapping Mobile Bottom Navigation Bar) */
+/* Floating CTA Clearance */
 .floating-wa-btn {
   bottom: 1.25rem;
 }
 .floating-chat-btn {
   bottom: 4.75rem;
-}
-@media (max-width: 1023.98px) {
-  .floating-wa-btn {
-    bottom: calc(4.85rem + env(safe-area-inset-bottom)) !important;
-  }
-  .floating-chat-btn {
-    bottom: calc(8.35rem + env(safe-area-inset-bottom)) !important;
-  }
 }
 
 /* Futuristic Editorial Surfaces & Architectural Grid Overlays */

@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { RentWebsiteClient } from '@/components/VerticalShowcaseClients';
 import type { RentalFloorRecord } from '@/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Commercial Floor & Office Rent',

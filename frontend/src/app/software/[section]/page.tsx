@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { VerticalSubPagesClient } from '@/components/VerticalSubPagesClient';
 import type { PlatformWebsiteData } from '@/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 const ALLOWED = ['projects', 'services', 'courses', 'quote'];
 

@@ -3,6 +3,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../database/prisma.service';
+import { AppCacheService } from '../../common/cache/cache.service';
 import { AdminService } from './admin.service';
 import { buildSearchOr, executePagedQuery, parseListQuery } from '../../common/utils/query-builder';
 
@@ -12,6 +13,7 @@ export class AdminOpsController {
   constructor(
     private readonly adminService: AdminService,
     private readonly prisma: PrismaService,
+    private readonly cache: AppCacheService,
   ) {}
 
   // ── Customers CRM ────────────────────────────────────────────────────────
@@ -465,18 +467,17 @@ export class AdminOpsController {
 
   @Post('service-categories')
   async createServiceCategory(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      data: await this.prisma.serviceCategory.create({
-        data: {
-          tenantId,
-          name: body.name,
-          slug: (body.slug || body.name).toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-          icon: body.icon || 'Sparkles',
-          description: body.description || '',
-        },
-      }),
-    };
+    const cat = await this.prisma.serviceCategory.create({
+      data: {
+        tenantId,
+        name: body.name,
+        slug: (body.slug || body.name).toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+        icon: body.icon || 'Sparkles',
+        description: body.description || '',
+      },
+    });
+    await this.cache.del(`public:website:${tenantId}`);
+    return { success: true, data: cat };
   }
 
   @Get('services')
@@ -533,6 +534,7 @@ export class AdminOpsController {
       },
       include: { category: true },
     });
+    await this.cache.del(`public:website:${tenantId}`);
     return { success: true, data: { ...s, _id: s.id } };
   }
 
@@ -544,22 +546,22 @@ export class AdminOpsController {
       const cat = await this.resolveServiceCategory(tenantId, undefined, categoryName);
       if (cat) resolvedCategoryId = cat.id;
     }
-    return {
-      success: true,
-      data: await this.prisma.service.update({
-        where: { id },
-        data: {
-          ...rest,
-          ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
-        },
-        include: { category: true },
-      }),
-    };
+    const updated = await this.prisma.service.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
+      },
+      include: { category: true },
+    });
+    await this.cache.del(`public:website:${updated.tenantId}`);
+    return { success: true, data: updated };
   }
 
   @Delete('services/:id')
   async deleteService(@Param('id') id: string) {
-    await this.prisma.service.delete({ where: { id } });
+    const deleted = await this.prisma.service.delete({ where: { id } });
+    await this.cache.del(`public:website:${deleted.tenantId}`);
     return { success: true };
   }
 
@@ -585,6 +587,7 @@ export class AdminOpsController {
         validityDays: Number(body.validityDays || 90),
       },
     });
+    await this.cache.del(`public:website:${tenantId}`);
     return { success: true, data: { ...pkg, _id: pkg.id } };
   }
 
@@ -597,29 +600,31 @@ export class AdminOpsController {
 
   @Post('offers')
   async createOffer(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      data: await this.prisma.offer.create({
-        data: {
-          tenantId,
-          name: body.name,
-          description: body.description || '',
-          discountType: body.discountType || 'percentage',
-          discountValue: Number(body.discountValue || 10),
-          minimumAmount: Number(body.minimumAmount || 0),
-        },
-      }),
-    };
+    const offer = await this.prisma.offer.create({
+      data: {
+        tenantId,
+        name: body.name,
+        description: body.description || '',
+        discountType: body.discountType || 'percentage',
+        discountValue: Number(body.discountValue || 10),
+        minimumAmount: Number(body.minimumAmount || 0),
+      },
+    });
+    await this.cache.del(`public:website:${tenantId}`);
+    return { success: true, data: offer };
   }
 
   @Patch('offers/:id')
   async updateOffer(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.offer.update({ where: { id }, data: body }) };
+    const offer = await this.prisma.offer.update({ where: { id }, data: body });
+    await this.cache.del(`public:website:${offer.tenantId}`);
+    return { success: true, data: offer };
   }
 
   @Delete('offers/:id')
   async deleteOffer(@Param('id') id: string) {
-    await this.prisma.offer.delete({ where: { id } });
+    const offer = await this.prisma.offer.delete({ where: { id } });
+    await this.cache.del(`public:website:${offer.tenantId}`);
     return { success: true };
   }
 
@@ -632,25 +637,25 @@ export class AdminOpsController {
 
   @Post('coupons')
   async createCoupon(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      data: await this.prisma.coupon.create({
-        data: {
-          tenantId,
-          code: String(body.code || '').toUpperCase(),
-          description: body.description || '',
-          discountType: body.discountType || 'percentage',
-          discountValue: Number(body.discountValue || 10),
-          minimumAmount: Number(body.minimumAmount || 0),
-          maximumDiscount: Number(body.maximumDiscount || 0),
-        },
-      }),
-    };
+    const coupon = await this.prisma.coupon.create({
+      data: {
+        tenantId,
+        code: String(body.code || '').toUpperCase(),
+        description: body.description || '',
+        discountType: body.discountType || 'percentage',
+        discountValue: Number(body.discountValue || 10),
+        minimumAmount: Number(body.minimumAmount || 0),
+        maximumDiscount: Number(body.maximumDiscount || 0),
+      },
+    });
+    await this.cache.del(`public:website:${tenantId}`);
+    return { success: true, data: coupon };
   }
 
   @Delete('coupons/:id')
   async deleteCoupon(@Param('id') id: string) {
-    await this.prisma.coupon.delete({ where: { id } });
+    const coupon = await this.prisma.coupon.delete({ where: { id } });
+    await this.cache.del(`public:website:${coupon.tenantId}`);
     return { success: true };
   }
 

@@ -3,7 +3,7 @@ import { ssrFetch } from '@/lib/api';
 import { PlatformHubClient } from '@/components/PlatformHubClient';
 import type { PlatformWebsiteData } from '@/types';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Kashi Service Ecosystem — Our Businesses & Partner Companies',

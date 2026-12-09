@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ssrFetch } from '@/lib/api';
 import { SoftwareWebsiteClient } from '@/components/VerticalShowcaseClients';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'RB Software & Tech Solutions | Next.js, NestJS SaaS & Apps',

@@ -140,6 +140,8 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [filterChip, setFilterChip] = useState('ALL');
+  const [elecPage, setElecPage] = useState(1);
+  const [elecPerPage, setElecPerPage] = useState<number>(12);
   const [data, setData] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
@@ -356,7 +358,10 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                   <button
                     key={chip.id}
                     type="button"
-                    onClick={() => setFilterChip(chip.id)}
+                    onClick={() => {
+                      setFilterChip(chip.id);
+                      setElecPage(1);
+                    }}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
                       filterChip === chip.id ? 'bg-[#09090B] text-white' : 'bg-[#F8F5F0] text-zinc-600 hover:text-[#09090B]'
                     }`}
@@ -397,7 +402,10 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                   <button
                     key={chip.id}
                     type="button"
-                    onClick={() => setFilterChip(chip.id)}
+                    onClick={() => {
+                      setFilterChip(chip.id);
+                      setElecPage(1);
+                    }}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
                       filterChip === chip.id ? 'bg-[#09090B] text-white' : 'bg-[#F8F5F0] text-zinc-600 hover:text-[#09090B]'
                     }`}
@@ -465,7 +473,8 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
 
         {/* ELECTRONICS SHOWROOM */}
         {vertical === 'electronics' && (() => {
-          const filteredProducts = (data.products || []).filter((p: any) => {
+          const allProducts = data.products || [];
+          const filteredProducts = allProducts.filter((p: any) => {
             if (filterChip === 'ALL') return true;
             if (filterChip === 'SOLAR') return Boolean(p.isSolar) || /SOLAR/i.test(`${p.name} ${p.categoryName}`);
             const hay = `${p.name || ''} ${p.categoryName || ''} ${p.brand || ''}`.toUpperCase();
@@ -473,13 +482,36 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
             if (filterChip === 'COOLER') return /COOLER|FAN|BLDC/.test(hay);
             if (filterChip === 'FRIDGE') return /FRIDGE|REFRIGERATOR|FREEZER/.test(hay);
             if (filterChip === 'TV') return /\bTV\b|TELEVISION|WASHING|WASHER/.test(hay);
-            if (filterChip === 'INVERTER') return /INVERTER|BATTERY|TUBULAR|STABILIZER|UPS/.test(hay) && !p.isSolar;
+            if (filterChip === 'INVERTER') return /INVERTER|BATTERY|TUBULAR|STABILIZER|UPS|GEYSER|PURIFIER|RO /.test(hay) && !p.isSolar;
             return true;
           });
+          const totalPages = Math.max(1, Math.ceil(filteredProducts.length / elecPerPage));
+          const safePage = Math.min(elecPage, totalPages);
+          const visibleProducts = filteredProducts.slice((safePage - 1) * elecPerPage, safePage * elecPerPage);
+
           return (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+                <span>
+                  Showing <strong className="text-[#09090B]">{visibleProducts.length}</strong> of{' '}
+                  <strong className="text-[#09090B]">{filteredProducts.length}</strong> showroom products
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setElecPerPage(elecPerPage === 12 ? 100 : 12);
+                      setElecPage(1);
+                    }}
+                    className="rounded-lg border border-[#E6E0D5] bg-white px-3 py-1.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
+                  >
+                    {elecPerPage === 12 ? `Show All (${filteredProducts.length})` : 'View 12 / Page'}
+                  </button>
+                </div>
+              </div>
+
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredProducts.map((p: any) => (
+                {visibleProducts.map((p: any) => (
               <div
                 key={p.id}
                 className="group flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
@@ -501,6 +533,15 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                   <p className="mt-1.5 text-xs text-zinc-500 m-0">
                     SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}% • {parseSafeNumber(p.stockQty) > 0 ? `${parseSafeNumber(p.stockQty)} In Stock` : 'On Order'}
                   </p>
+                  {p.specs && typeof p.specs === 'object' && Object.keys(p.specs).length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {Object.values(p.specs).slice(0, 3).map((val: any, idx: number) => (
+                        <span key={idx} className="rounded-md bg-[#FAF8F5] border border-[#E6E0D5] px-2 py-0.5 text-[10.5px] font-semibold text-zinc-700">
+                          {String(val)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-5 flex items-end justify-between border-t border-zinc-100 pt-4">
@@ -537,6 +578,40 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
               </div>
             ))}
               </div>
+
+              {totalPages > 1 && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setElecPage((p) => Math.max(1, p - 1))}
+                    className="rounded-xl border border-[#E6E0D5] bg-white px-4 py-2 text-xs font-bold text-[#09090B] disabled:opacity-40 cursor-pointer"
+                  >
+                    ← Prev
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                    <button
+                      key={pg}
+                      type="button"
+                      onClick={() => setElecPage(pg)}
+                      className={`h-9 w-9 rounded-xl text-xs font-bold border-0 cursor-pointer ${
+                        safePage === pg ? 'bg-[#09090B] text-white' : 'bg-white border border-[#E6E0D5] text-[#09090B]'
+                      }`}
+                    >
+                      {pg}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setElecPage((p) => Math.min(totalPages, p + 1))}
+                    className="rounded-xl border border-[#E6E0D5] bg-white px-4 py-2 text-xs font-bold text-[#09090B] disabled:opacity-40 cursor-pointer"
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+
               {filteredProducts.length === 0 && !loading && (
                 <div className="rounded-2xl border border-[#E6E0D5] bg-white p-8 text-center text-xs font-semibold text-zinc-500">
                   No appliances match this category filter yet. Click &ldquo;All Electronics&rdquo; to view full showroom stock.

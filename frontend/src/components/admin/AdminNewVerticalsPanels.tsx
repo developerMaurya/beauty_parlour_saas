@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { verticalsOpsService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { ModernDataList } from '@/components/shell/ModernDataList';
 import { parseSafeNumber } from '@/lib/format';
 
 const inputCls =
@@ -199,94 +200,260 @@ export function AdminElectronicsPanel({
       </div>
 
       {sub === 'products' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {products.map((p) => (
-            <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{p.name}</div>
-                <div className="text-zinc-500 mt-0.5">
-                  {p.brand} • {p.categoryName} • SKU {p.sku} • Shop ₹{Number(p.shopPrice).toLocaleString('en-IN')} • Online ₹{Number(p.onlinePrice).toLocaleString('en-IN')}
+        <ModernDataList
+          title="Electronics, Appliances & Solar SKUs"
+          subtitle="Unified stock ledger — ACs, Coolers, Fridges, TVs, Inverters & Solar Kits"
+          rows={products}
+          getRowId={(p) => p.id}
+          searchKeys={(p) => `${p.name || ''} ${p.brand || ''} ${p.categoryName || ''} ${p.sku || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('product')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Product
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Product & Brand',
+              sortValue: (p) => p.name || '',
+              render: (p) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{p.name}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{p.brand} • {p.categoryName} • SKU {p.sku}</p>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-lg bg-[#FAF8F5] border border-[#E6E0D5] px-2.5 py-1 font-bold">Stock: {p.stockQty}</span>
-                <button type="button" onClick={() => { verticalsOpsService.updateElectronicsProduct(p.id, { stockQty: Number(p.stockQty) + 5 }).then(load); }} className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1 font-bold cursor-pointer">+5</button>
-                <button type="button" onClick={() => { verticalsOpsService.deleteElectronicsProduct(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'price',
+              label: 'Price & Stock',
+              sortValue: (p) => parseSafeNumber(p.onlinePrice || p.shopPrice),
+              render: (p) => (
+                <div>
+                  <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(p.onlinePrice || p.shopPrice).toLocaleString('en-IN')}</span>
+                  <span className="block text-[11px] text-zinc-500">Stock: {parseSafeNumber(p.stockQty)}</span>
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (p) => (
+                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${parseSafeNumber(p.stockQty) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                  {parseSafeNumber(p.stockQty) > 0 ? 'IN STOCK' : 'LOW STOCK'}
+                </span>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (p) => (
+                <div className="inline-flex items-center gap-1.5">
+                  <button type="button" onClick={() => { verticalsOpsService.updateElectronicsProduct(p.id, { stockQty: parseSafeNumber(p.stockQty) + 5 }).then(load); }} className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer">+5 Stock</button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteElectronicsProduct(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'orders' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {orders.map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{o.orderNumber} — {o.customerName} ({o.customerPhone})</div>
-                <div className="text-zinc-500 mt-0.5">{o.orderSource} • Total ₹{Number(o.grandTotal).toLocaleString('en-IN')} • Paid ₹{Number(o.paidAmount).toLocaleString('en-IN')} • Due ₹{Number(o.dueAmount).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={o.orderStatus} onChange={async (e) => { await verticalsOpsService.updateElectronicsOrder(o.id, { orderStatus: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Electronics Online & Counter Orders"
+          rows={orders}
+          getRowId={(o) => o.id}
+          searchKeys={(o) => `${o.orderNumber || ''} ${o.customerName || ''} ${o.customerPhone || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('order')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Quick POS Bill
+            </button>
+          }
+          columns={[
+            {
+              key: 'customer',
+              label: 'Order & Customer',
+              sortValue: (o) => o.customerName || '',
+              render: (o) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{o.orderNumber} — {o.customerName}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{o.customerPhone} • {o.orderSource}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'amount',
+              label: 'Total / Paid / Due',
+              sortValue: (o) => parseSafeNumber(o.grandTotal),
+              render: (o) => (
+                <span className="mono-num font-bold text-[#09090B]">
+                  ₹{parseSafeNumber(o.grandTotal).toLocaleString('en-IN')} <span className="text-[11px] font-normal text-zinc-500">(Due ₹{parseSafeNumber(o.dueAmount).toLocaleString('en-IN')})</span>
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (o) => (
+                <select value={o.orderStatus} onChange={async (e) => { await verticalsOpsService.updateElectronicsOrder(o.id, { orderStatus: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['PENDING', 'CONFIRMED', 'PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'INSTALLED', 'CANCELLED'].map((st) => <option key={st} value={st}>{st}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteElectronicsOrder(o.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (o) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteElectronicsOrder(o.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'repairs' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {repairs.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{r.jobNumber} • {r.deviceType} ({r.customerName})</div>
-                <div className="text-zinc-500 mt-0.5">{r.problemReported} • Est: ₹{Number(r.totalEstimate).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={r.status} onChange={async (e) => { await verticalsOpsService.updateRepairJob(r.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Appliance Repair Job Cards"
+          rows={repairs}
+          getRowId={(r) => r.id}
+          searchKeys={(r) => `${r.jobNumber || ''} ${r.deviceType || ''} ${r.customerName || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('repair')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> New Repair Job
+            </button>
+          }
+          columns={[
+            {
+              key: 'job',
+              label: 'Job & Device',
+              render: (r) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{r.jobNumber} • {r.deviceType}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{r.customerName} • {r.problemReported}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'est',
+              label: 'Estimate',
+              render: (r) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(r.totalEstimate).toLocaleString('en-IN')}</span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (r) => (
+                <select value={r.status} onChange={async (e) => { await verticalsOpsService.updateRepairJob(r.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['RECEIVED', 'DIAGNOSED', 'REPAIRING', 'WAITING_PARTS', 'READY', 'DELIVERED'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteRepairJob(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (r) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteRepairJob(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'solar' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {solar.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{s.leadNumber} • {s.customerName} ({s.capacityKw} kW {s.systemType})</div>
-                <div className="text-zinc-500 mt-0.5">{s.address} • Quote ₹{Number(s.quotedAmount).toLocaleString('en-IN')} • Subsidy ₹{Number(s.subsidyAmount).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={s.installationStatus} onChange={async (e) => { await verticalsOpsService.updateSolarProject(s.id, { installationStatus: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Rooftop Solar & PM Subsidy Projects"
+          rows={solar}
+          getRowId={(s) => s.id}
+          searchKeys={(s) => `${s.leadNumber || ''} ${s.customerName || ''} ${s.address || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('solar')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Solar Lead
+            </button>
+          }
+          columns={[
+            {
+              key: 'lead',
+              label: 'Client & Capacity',
+              render: (s) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{s.leadNumber} • {s.customerName} ({parseSafeNumber(s.capacityKw)} kW)</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{s.address}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'quote',
+              label: 'Quote / Subsidy',
+              render: (s) => (
+                <span className="mono-num font-bold text-[#09090B]">
+                  ₹{parseSafeNumber(s.quotedAmount).toLocaleString('en-IN')} <span className="text-[11px] font-normal text-emerald-700">(Subsidy ₹{parseSafeNumber(s.subsidyAmount).toLocaleString('en-IN')})</span>
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (s) => (
+                <select value={s.installationStatus} onChange={async (e) => { await verticalsOpsService.updateSolarProject(s.id, { installationStatus: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['SURVEY', 'QUOTED', 'APPROVED', 'INSTALLED', 'SUBSIDY_FILED', 'COMPLETED'].map((st) => <option key={st} value={st}>{st}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteSolarProject(s.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (s) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteSolarProject(s.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'suppliers' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {suppliers.map((sup) => (
-            <div key={sup.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{sup.name}</div>
-                <div className="text-zinc-500 mt-0.5">{sup.contactPerson} • {sup.phone} {sup.gstNumber ? `• GST ${sup.gstNumber}` : ''}</div>
-              </div>
-              <button type="button" onClick={() => { verticalsOpsService.deleteSupplier(sup.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-            </div>
-          ))}
-        </div>
+        <ModernDataList
+          title="Electronics & Electrical Suppliers"
+          rows={suppliers}
+          getRowId={(sup) => sup.id}
+          searchKeys={(sup) => `${sup.name || ''} ${sup.contactPerson || ''} ${sup.phone || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('supplier')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Supplier
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Supplier',
+              render: (sup) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{sup.name}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{sup.contactPerson} • {sup.phone}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'gst',
+              label: 'GSTIN',
+              render: (sup) => <span className="mono-num text-xs text-zinc-600">{sup.gstNumber || 'N/A'}</span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: () => <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">ACTIVE</span>,
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (sup) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteSupplier(sup.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {/* Slide-over Modals */}
@@ -488,60 +655,187 @@ export function AdminConstructionPanel({
       </div>
 
       {sub === 'projects' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {projects.map((p) => (
-            <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{p.projectCode} • {p.projectName}</div>
-                <div className="text-zinc-500 mt-0.5">{p.siteLocation} • {parseSafeNumber(p.builtUpAreaSqFt).toLocaleString('en-IN')} SqFt • Paid ₹{parseSafeNumber(p.paidAmount).toLocaleString('en-IN')} / ₹{parseSafeNumber(p.quotedAmount).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={p.currentStage} onChange={async (e) => { await verticalsOpsService.updateConstructionProject(p.id, { currentStage: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Supervised Construction Sites & BOQ"
+          rows={projects}
+          getRowId={(p) => p.id}
+          searchKeys={(p) => `${p.projectCode || ''} ${p.projectName || ''} ${p.siteLocation || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('projects')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Site Project
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Site & Location',
+              render: (p) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{p.projectCode} • {p.projectName}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{p.siteLocation} • {parseSafeNumber(p.builtUpAreaSqFt).toLocaleString('en-IN')} SqFt</p>
+                </div>
+              ),
+            },
+            {
+              key: 'budget',
+              label: 'Paid / Quoted',
+              render: (p) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(p.paidAmount).toLocaleString('en-IN')} / ₹{parseSafeNumber(p.quotedAmount).toLocaleString('en-IN')}</span>,
+            },
+            {
+              key: 'status',
+              label: 'Stage Status',
+              render: (p) => (
+                <select value={p.currentStage} onChange={async (e) => { await verticalsOpsService.updateConstructionProject(p.id, { currentStage: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['PLANNING', 'FOUNDATION', 'COLUMN', 'BEAM', 'SLAB', 'BRICKWORK', 'PLASTER', 'ELECTRICAL', 'PLUMBING', 'FLOORING', 'PAINTING', 'FINISHING', 'HANDED_OVER'].map((st) => <option key={st} value={st}>{st}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteConstructionProject(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (p) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteConstructionProject(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'rates' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {rates.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <span><strong className="text-sm text-[#09090B]">{r.materialName}</strong> ({r.unit}) — Market ₹{parseSafeNumber(r.marketRate).toLocaleString('en-IN')} → <strong>Our ₹{parseSafeNumber(r.ourRate).toLocaleString('en-IN')}</strong></span>
-              <button type="button" onClick={() => { verticalsOpsService.deleteMaterialRate(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-            </div>
-          ))}
-        </div>
+        <ModernDataList
+          title="Material Benchmark Rate Matrix"
+          rows={rates}
+          getRowId={(r) => r.id}
+          searchKeys={(r) => `${r.materialName || ''} ${r.category || ''} ${r.unit || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('rates')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Material Rate
+            </button>
+          }
+          columns={[
+            {
+              key: 'mat',
+              label: 'Material & Unit',
+              render: (r) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{r.materialName}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{r.category} • Unit: {r.unit}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'rates',
+              label: 'Market → Our Rate',
+              render: (r) => (
+                <span className="mono-num font-bold text-[#09090B]">
+                  <span className="line-through text-zinc-400 mr-1.5">₹{parseSafeNumber(r.marketRate).toLocaleString('en-IN')}</span>
+                  ₹{parseSafeNumber(r.ourRate).toLocaleString('en-IN')}
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: () => <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">LIVE RATE</span>,
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (r) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteMaterialRate(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'visits' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {visits.map((v) => (
-            <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <span><strong>{v.visitNumber}</strong> • {v.customerName} ({v.preferredDate}) — {v.assignedEngineer || 'Unassigned'}</span>
-              <div className="flex items-center gap-2">
-                <select value={v.status} onChange={async (e) => { await verticalsOpsService.updateSiteVisit(v.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Engineer Site Visits & Audits"
+          rows={visits}
+          getRowId={(v) => v.id}
+          searchKeys={(v) => `${v.visitNumber || ''} ${v.customerName || ''} ${v.assignedEngineer || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('visits')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Schedule Visit
+            </button>
+          }
+          columns={[
+            {
+              key: 'visit',
+              label: 'Client & Engineer',
+              render: (v) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{v.visitNumber} • {v.customerName}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{v.preferredDate} • {v.assignedEngineer || 'Unassigned'}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (v) => (
+                <select value={v.status} onChange={async (e) => { await verticalsOpsService.updateSiteVisit(v.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['REQUESTED', 'SCHEDULED', 'COMPLETED', 'CANCELLED'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteSiteVisit(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (v) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteSiteVisit(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'contractors' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {contractors.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <span><strong className="text-sm text-[#09090B]">{c.name}</strong> ({c.trade}) • Rate ₹{c.baseRate}/{c.rateType} • Paid ₹{Number(c.totalPaid).toLocaleString('en-IN')}</span>
-              <button type="button" onClick={() => { verticalsOpsService.deleteContractor(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-            </div>
-          ))}
-        </div>
+        <ModernDataList
+          title="Construction Contractors & Labour Ledger"
+          rows={contractors}
+          getRowId={(c) => c.id}
+          searchKeys={(c) => `${c.name || ''} ${c.trade || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('contractors')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Contractor
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Contractor & Trade',
+              render: (c) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{c.name}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{c.trade} • {c.phone || 'N/A'}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'rate',
+              label: 'Rate & Paid',
+              render: (c) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(c.baseRate)}/{c.rateType || 'SqFt'} (Paid ₹{parseSafeNumber(c.totalPaid).toLocaleString('en-IN')})</span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: () => <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">ACTIVE</span>,
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (c) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteContractor(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       <ModernModal open={modalOpen === 'projects'} onClose={() => setModalOpen(null)} title="New Construction Project & BOQ">
@@ -694,52 +988,138 @@ export function AdminVideographyPanel({
       </div>
 
       {sub === 'bookings' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {bookings.map((b) => (
-            <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{b.bookingNumber} • {b.customerName} ({b.primaryEventDate})</div>
-                <div className="text-zinc-500 mt-0.5">₹{Number(b.totalAmount).toLocaleString('en-IN')} • Due ₹{Number(b.dueAmount).toLocaleString('en-IN')} • Profit ₹{Number(b.netProfit).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={b.deliveryStatus} onChange={async (e) => { await verticalsOpsService.updatePhotographyBooking(b.id, { deliveryStatus: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Shoot Bookings & Post-Production Pipeline"
+          rows={bookings}
+          getRowId={(b) => b.id}
+          searchKeys={(b) => `${b.bookingNumber || ''} ${b.customerName || ''} ${b.primaryEventDate || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('bookings')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> New Shoot Booking
+            </button>
+          }
+          columns={[
+            {
+              key: 'booking',
+              label: 'Client & Event Date',
+              render: (b) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{b.bookingNumber} • {b.customerName}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{b.primaryEventDate} • {b.venue || 'Venue'}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'finance',
+              label: 'Total / Profit',
+              render: (b) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(b.totalAmount).toLocaleString('en-IN')} <span className="text-[11px] font-normal text-emerald-700">(Profit ₹{parseSafeNumber(b.netProfit).toLocaleString('en-IN')})</span></span>,
+            },
+            {
+              key: 'status',
+              label: 'Delivery Status',
+              render: (b) => (
+                <select value={b.deliveryStatus} onChange={async (e) => { await verticalsOpsService.updatePhotographyBooking(b.id, { deliveryStatus: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['BOOKED', 'SHOT_COMPLETE', 'EDITING', 'REVIEW', 'DELIVERED'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deletePhotographyBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (b) => (
+                <button type="button" onClick={() => { verticalsOpsService.deletePhotographyBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'packages' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {packages.map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{p.name} ({p.tier})</div>
-                <div className="text-zinc-500 mt-0.5">₹{Number(p.finalPrice).toLocaleString('en-IN')} • {p.teamSize}</div>
-              </div>
-              <button type="button" onClick={() => { verticalsOpsService.deletePhotographyPackage(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-            </div>
-          ))}
-        </div>
+        <ModernDataList
+          title="Cinema & Wedding Shoot Packages"
+          rows={packages}
+          getRowId={(p) => p.id}
+          searchKeys={(p) => `${p.name || ''} ${p.tier || ''} ${p.teamSize || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('packages')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Package
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Package & Crew',
+              render: (p) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{p.name} ({p.tier})</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{p.teamSize}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'price',
+              label: 'Package Rate',
+              render: (p) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(p.finalPrice).toLocaleString('en-IN')}</span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: () => <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">ACTIVE</span>,
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (p) => (
+                <button type="button" onClick={() => { verticalsOpsService.deletePhotographyPackage(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'equipment' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {equipment.map((eq) => (
-            <div key={eq.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <span className="font-bold text-sm text-[#09090B]">{eq.name} <span className="text-xs font-normal text-zinc-500">({eq.equipmentType})</span></span>
-              <div className="flex items-center gap-2">
-                <select value={eq.availabilityStatus} onChange={async (e) => { await verticalsOpsService.updateCameraEquipment(eq.id, { availabilityStatus: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Camera, Lens & Drone Inventory"
+          rows={equipment}
+          getRowId={(eq) => eq.id}
+          searchKeys={(eq) => `${eq.name || ''} ${eq.equipmentType || ''} ${eq.serialNumber || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('equipment')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Gear
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Gear & Type',
+              render: (eq) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{eq.name}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{eq.equipmentType} {eq.serialNumber ? `• SN: ${eq.serialNumber}` : ''}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (eq) => (
+                <select value={eq.availabilityStatus} onChange={async (e) => { await verticalsOpsService.updateCameraEquipment(eq.id, { availabilityStatus: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['AVAILABLE', 'ISSUED', 'MAINTENANCE'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteCameraEquipment(eq.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (eq) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteCameraEquipment(eq.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       <ModernModal open={modalOpen === 'bookings'} onClose={() => setModalOpen(null)} title="Quick Shoot Booking">
@@ -869,52 +1249,143 @@ export function AdminCarBookingPanel({
       </div>
 
       {sub === 'bookings' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {bookings.map((b) => (
-            <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{b.bookingNumber} • {b.customerName} ({b.eventDate})</div>
-                <div className="text-zinc-500 mt-0.5">{b.pickupLocation} → {b.dropLocation} • Total ₹{Number(b.totalAmount).toLocaleString('en-IN')} • Net Profit ₹{Number(b.netProfit).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={b.status} onChange={async (e) => { await verticalsOpsService.updateVehicleBooking(b.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Car Convoy & Wedding Fleet Bookings"
+          rows={bookings}
+          getRowId={(b) => b.id}
+          searchKeys={(b) => `${b.bookingNumber || ''} ${b.customerName || ''} ${b.pickupLocation || ''} ${b.dropLocation || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('bookings')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Book Fleet Convoy
+            </button>
+          }
+          columns={[
+            {
+              key: 'booking',
+              label: 'Client & Route',
+              render: (b) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{b.bookingNumber} • {b.customerName} ({b.eventDate})</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{b.pickupLocation} → {b.dropLocation}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'amount',
+              label: 'Total / Profit',
+              render: (b) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(b.totalAmount).toLocaleString('en-IN')} <span className="text-[11px] font-normal text-emerald-700">(Net ₹{parseSafeNumber(b.netProfit).toLocaleString('en-IN')})</span></span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (b) => (
+                <select value={b.status} onChange={async (e) => { await verticalsOpsService.updateVehicleBooking(b.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['ENQUIRY', 'QUOTED', 'CONFIRMED', 'ON_TRIP', 'COMPLETED', 'CANCELLED'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteVehicleBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (b) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteVehicleBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'vehicles' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {vehicles.map((v) => (
-            <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <div className="font-extrabold text-[#09090B] text-sm">{v.vehicleName}</div>
-                <div className="text-zinc-500 mt-0.5">{v.vehicleNumber} • Driver {v.driverName || 'Assigned'} • ₹{Number(v.ratePerEvent).toLocaleString('en-IN')}/evt</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={v.status} onChange={async (e) => { await verticalsOpsService.updateVehicle(v.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto`}>
+        <ModernDataList
+          title="Fleet Vehicles Master Registry"
+          rows={vehicles}
+          getRowId={(v) => v.id}
+          searchKeys={(v) => `${v.vehicleName || ''} ${v.vehicleNumber || ''} ${v.driverName || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('vehicles')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Fleet Vehicle
+            </button>
+          }
+          columns={[
+            {
+              key: 'veh',
+              label: 'Vehicle & Driver',
+              render: (v) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{v.vehicleName}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{v.vehicleNumber} • Driver: {v.driverName || 'Assigned'}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'rate',
+              label: 'Event Rate',
+              render: (v) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(v.ratePerEvent).toLocaleString('en-IN')}/evt</span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (v) => (
+                <select value={v.status} onChange={async (e) => { await verticalsOpsService.updateVehicle(v.id, { status: e.target.value }); load(); }} className={`${inputCls} w-auto py-1 text-[11px] font-bold`}>
                   {['AVAILABLE', 'BOOKED', 'ON_TRIP', 'MAINTENANCE'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button type="button" onClick={() => { verticalsOpsService.deleteVehicle(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (v) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteVehicle(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       {sub === 'categories' && (
-        <div className={`${cardCls} divide-y divide-zinc-100`}>
-          {categories.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-              <span><strong className="text-sm text-[#09090B]">{c.name}</strong> ({c.usageType}) — ₹{c.baseEventRate}/evt</span>
-              <button type="button" onClick={() => { verticalsOpsService.deleteVehicleCategory(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
-            </div>
-          ))}
-        </div>
+        <ModernDataList
+          title="Vehicle Fleet Categories"
+          rows={categories}
+          getRowId={(c) => c.id}
+          searchKeys={(c) => `${c.name || ''} ${c.usageType || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('categories')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Category
+            </button>
+          }
+          columns={[
+            {
+              key: 'cat',
+              label: 'Category Name & Type',
+              render: (c) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{c.name}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{c.usageType}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'rate',
+              label: 'Base Event Rate',
+              render: (c) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(c.baseEventRate).toLocaleString('en-IN')}/evt</span>,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: () => <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">ACTIVE</span>,
+            },
+            {
+              key: 'manage',
+              label: 'Manage',
+              align: 'right',
+              render: (c) => (
+                <button type="button" onClick={() => { verticalsOpsService.deleteVehicleCategory(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+              ),
+            },
+          ]}
+        />
       )}
 
       <ModernModal open={modalOpen === 'bookings'} onClose={() => setModalOpen(null)} title="Book Multi-Vehicle Convoy">
@@ -1071,28 +1542,56 @@ export function AdminAccountsPnlPanel({ setMsg }: { setMsg: (m: string) => void 
         </table>
       </div>
 
-      <div className={cardCls}>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-sm font-black text-[#09090B] m-0">Expense Ledger ({expenses.length})</h3>
-          <select value={filterVert} onChange={(e) => setFilterVert(e.target.value)} className={`${inputCls} w-auto`}>
-            <option value="">All Verticals</option>
-            {['PARLOUR', 'EVENT', 'RENT', 'SOFTWARE', 'ELECTRONICS', 'CONSTRUCTION', 'VIDEOGRAPHY', 'CAR_BOOKING'].map((v) => (
-              <option key={v} value={v}>{v}</option>
-            ))}
-          </select>
-        </div>
-        <div className="divide-y divide-zinc-100">
-          {expenses.map((ex) => (
-            <div key={ex.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+      <ModernDataList
+        title="Cross-Vertical Expense Ledger"
+        subtitle="Track operational payouts, vendor bills & staff reimbursements"
+        rows={expenses}
+        getRowId={(ex) => ex.id}
+        searchKeys={(ex) => `${ex.vertical || ''} ${ex.title || ''} ${ex.paidTo || ''}`}
+        headerRight={
+          <div className="flex items-center gap-2">
+            <select value={filterVert} onChange={(e) => setFilterVert(e.target.value)} className={`${inputCls} w-auto`}>
+              <option value="">All Verticals</option>
+              {['PARLOUR', 'EVENT', 'RENT', 'SOFTWARE', 'ELECTRONICS', 'CONSTRUCTION', 'VIDEOGRAPHY', 'CAR_BOOKING'].map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+            <button type="button" onClick={() => setExpModalOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Record Expense
+            </button>
+          </div>
+        }
+        columns={[
+          {
+            key: 'title',
+            label: 'Expense & Vendor',
+            render: (ex) => (
               <div>
-                <div className="font-bold text-[#09090B]">[{ex.vertical}] {ex.title}</div>
-                <div className="text-zinc-500">Paid to {ex.paidTo || 'Vendor'} • ₹{Number(ex.amount).toLocaleString('en-IN')}</div>
+                <p className="font-bold text-[#09090B] m-0">{ex.title}</p>
+                <p className="text-[11px] text-zinc-500 m-0">Paid to: {ex.paidTo || 'Vendor'} • {ex.vertical}</p>
               </div>
-              <button type="button" onClick={() => { verticalsOpsService.deleteVerticalExpense(ex.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button>
-            </div>
-          ))}
-        </div>
-      </div>
+            ),
+          },
+          {
+            key: 'amt',
+            label: 'Amount',
+            render: (ex) => <span className="mono-num font-bold text-rose-600">₹{parseSafeNumber(ex.amount).toLocaleString('en-IN')}</span>,
+          },
+          {
+            key: 'status',
+            label: 'Status',
+            render: () => <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">RECORDED</span>,
+          },
+          {
+            key: 'manage',
+            label: 'Manage',
+            align: 'right',
+            render: (ex) => (
+              <button type="button" onClick={() => { verticalsOpsService.deleteVerticalExpense(ex.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+            ),
+          },
+        ]}
+      />
 
       <ModernModal open={expModalOpen} onClose={() => setExpModalOpen(false)} title="Record Vertical Expense">
         <form onSubmit={async (e) => {

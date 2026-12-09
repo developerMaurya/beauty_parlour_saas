@@ -28,13 +28,68 @@ export class CustomerController {
         where: { tenantId, customerId },
         include: { branch: true, staff: true },
         orderBy: { createdAt: 'desc' },
-        take: 20,
+        take: 25,
       }),
-      this.prisma.packagePurchase.findMany({ where: { tenantId, customerId } }),
+      this.prisma.packagePurchase.findMany({ where: { tenantId, customerId }, include: { package: true } }),
       this.prisma.customerNotification.findMany({ where: { tenantId, customerId }, orderBy: { createdAt: 'desc' }, take: 10 }),
-      this.prisma.bill.findMany({ where: { tenantId, customerId }, include: { items: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
+      this.prisma.bill.findMany({ where: { tenantId, customerId }, include: { items: true }, orderBy: { createdAt: 'desc' }, take: 25 }),
     ]);
-    return { success: true, data: { customer, appointments, packages, notifications, bills } };
+
+    const phoneTail = String(customer?.phone || '').replace(/\D/g, '').slice(-10);
+    let electronicsOrders: any[] = [];
+    let inquiries: any[] = [];
+    let verticalBookings: any[] = [];
+
+    if (phoneTail.length >= 6) {
+      const [eOrders, pubInq, evBooks, carBooks, photoBooks] = await Promise.all([
+        this.prisma.electronicsOrder.findMany({
+          where: { tenantId, customerPhone: { contains: phoneTail } },
+          orderBy: { createdAt: 'desc' },
+          take: 15,
+        }),
+        this.prisma.inquiry.findMany({
+          where: { tenantId, customerPhone: { contains: phoneTail } },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        }),
+        this.prisma.eventBooking.findMany({
+          where: { tenantId, customerPhone: { contains: phoneTail } },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        }),
+        this.prisma.vehicleBooking.findMany({
+          where: { tenantId, customerPhone: { contains: phoneTail } },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        }),
+        this.prisma.photographyBooking.findMany({
+          where: { tenantId, customerPhone: { contains: phoneTail } },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        }),
+      ]);
+      electronicsOrders = eOrders;
+      inquiries = pubInq;
+      verticalBookings = [
+        ...evBooks.map((e) => ({ id: e.id, division: 'EVENTS', ref: e.bookingNumber, title: e.itemName, date: e.eventDate, amount: Number(e.totalAmount || 0), status: e.status })),
+        ...carBooks.map((c) => ({ id: c.id, division: 'CAR_FLEET', ref: c.bookingNumber, title: `${c.pickupLocation} → ${c.dropLocation}`, date: c.eventDate, amount: Number(c.totalAmount || 0), status: c.status })),
+        ...photoBooks.map((p) => ({ id: p.id, division: 'VIDEOGRAPHY', ref: p.bookingNumber, title: p.packageName || 'Cinema Shoot', date: p.primaryEventDate, amount: Number(p.totalAmount || 0), status: p.deliveryStatus })),
+      ];
+    }
+
+    return {
+      success: true,
+      data: {
+        customer,
+        appointments,
+        packages,
+        notifications,
+        bills,
+        electronicsOrders,
+        inquiries,
+        verticalBookings,
+      },
+    };
   }
 
   @Get('profile')

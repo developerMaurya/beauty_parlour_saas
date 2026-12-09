@@ -17,7 +17,7 @@ import {
 import { ssrFetch } from '@/lib/api';
 import type { PlatformWebsiteData } from '@/types';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'All 5 Dedicated Websites — Kashi Service Enterprise',

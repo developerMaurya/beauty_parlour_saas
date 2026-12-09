@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Search, ChevronLeft, ChevronRight, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, SlidersHorizontal, ArrowUpDown, Eye } from 'lucide-react';
+import { ModernModal } from '@/components/shell/ModernModal';
 
 export interface DataColumn<T> {
   key: string;
@@ -25,7 +26,22 @@ interface ModernDataListProps<T> {
   headerRight?: React.ReactNode;
   emptyText?: string;
   onRowClick?: (row: T) => void;
+  onViewRow?: (row: T) => void;
+  hideView?: boolean;
   activeRowId?: string | null;
+}
+
+function formatInspectValue(val: unknown): string {
+  if (val === null || val === undefined || val === '') return '—';
+  if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+  if (typeof val === 'number') return Number.isFinite(val) ? val.toLocaleString('en-IN') : '—';
+  if (typeof val === 'string') return val;
+  if (Array.isArray(val)) return val.map((v) => formatInspectValue(v)).join(', ');
+  try {
+    return JSON.stringify(val);
+  } catch {
+    return String(val);
+  }
 }
 
 export function ModernDataList<T>({
@@ -42,6 +58,8 @@ export function ModernDataList<T>({
   headerRight,
   emptyText = 'No matching records found.',
   onRowClick,
+  onViewRow,
+  hideView = false,
   activeRowId,
 }: ModernDataListProps<T>) {
   const [search, setSearch] = useState('');
@@ -50,6 +68,7 @@ export function ModernDataList<T>({
   const [page, setPage] = useState(1);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [inspectRow, setInspectRow] = useState<T | null>(null);
 
   const indexedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -147,16 +166,16 @@ export function ModernDataList<T>({
         </div>
       </div>
 
-      {/* Desktop Modern Indexed Table (>= 768px) */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full border-collapse text-left text-xs">
+      {/* Unified Responsive Table (Same Web Layout Across Desktop & Mobile with Horizontal Scroll) */}
+      <div className="w-full overflow-x-auto">
+        <table className="min-w-[660px] w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
               <th className="w-12 px-4 py-3 text-center">#</th>
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 ${
+                  className={`px-4 py-3 whitespace-nowrap ${
                     col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                   }`}
                 >
@@ -174,6 +193,7 @@ export function ModernDataList<T>({
                   )}
                 </th>
               ))}
+              {!hideView && <th className="w-20 px-3 py-3 text-center">View</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E5E7EB]/70">
@@ -201,12 +221,28 @@ export function ModernDataList<T>({
                       {col.render(row, startIdx + idx)}
                     </td>
                   ))}
+                  {!hideView && (
+                    <td className="px-3 py-3 text-center">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onViewRow) onViewRow(row);
+                          else setInspectRow(row);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                        title="View Full Record Details"
+                      >
+                        <Eye size={12} /> View
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
             {pagedRows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 1} className="px-4 py-10 text-center text-xs font-semibold text-[#6B7280]">
+                <td colSpan={columns.length + (hideView ? 1 : 2)} className="px-4 py-10 text-center text-xs font-semibold text-[#6B7280]">
                   {emptyText}
                 </td>
               </tr>
@@ -215,38 +251,30 @@ export function ModernDataList<T>({
         </table>
       </div>
 
-      {/* Mobile Native Card Rows (< 768px) */}
-      <div className="divide-y divide-[#E5E7EB] md:hidden">
-        {pagedRows.map((row, idx) => {
-          const rowId = getRowId(row, startIdx + idx);
-          const isSelected = activeRowId === rowId;
-          return (
-            <div
-              key={rowId}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`p-4 space-y-2 ${isSelected ? 'bg-[#F4F4F5]/80' : 'bg-white'}`}
-            >
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#6B7280]">
-                <span className="mono-num rounded bg-[#F4F4F5] px-2 py-0.5 text-[#09090B]">
-                  #{startIdx + idx + 1}
-                </span>
-                {columns[columns.length - 1] && <div>{columns[columns.length - 1].render(row, startIdx + idx)}</div>}
-              </div>
-              <div className="space-y-1.5 text-xs">
-                {columns.slice(0, -1).map((col) => (
-                  <div key={col.key} className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#6B7280]">{col.label}:</span>
-                    <div className="text-right font-medium text-[#1F2937]">{col.render(row, startIdx + idx)}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-        {pagedRows.length === 0 && (
-          <div className="p-8 text-center text-xs font-semibold text-[#6B7280]">{emptyText}</div>
+      {/* Record Details View Modal */}
+      <ModernModal
+        open={Boolean(inspectRow)}
+        onClose={() => setInspectRow(null)}
+        title={`${title} — Full Record Details`}
+        maxWidth="max-w-xl"
+      >
+        {inspectRow && (
+          <div className="grid gap-2 sm:grid-cols-2 text-xs">
+            {Object.entries(inspectRow as Record<string, unknown>)
+              .filter(([k]) => !/password|hash|secret|token|salt|_id|tenantId/i.test(k))
+              .map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-2.5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    {k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+                  </span>
+                  <span className="mt-0.5 block break-words font-semibold text-[#09090B]">
+                    {formatInspectValue(v)}
+                  </span>
+                </div>
+              ))}
+          </div>
         )}
-      </div>
+      </ModernModal>
 
       {/* Fast Pagination Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3 text-xs text-[#6B7280] sm:px-5">
