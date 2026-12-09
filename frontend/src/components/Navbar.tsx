@@ -80,6 +80,7 @@ export function Navbar() {
   if (
     pathname?.startsWith('/admin') ||
     pathname?.startsWith('/student') ||
+    pathname?.startsWith('/customer') ||
     pathname?.startsWith('/superadmin')
   ) {
     return null;

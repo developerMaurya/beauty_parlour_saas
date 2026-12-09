@@ -3210,6 +3210,383 @@ async function main() {
     });
   }
 
+  // Ensure flagship branch names never retain legacy location strings
+  await prisma.branch.updateMany({
+    where: { tenantId: tenant.id, OR: [{ code: 'BR-MAIN' }, { name: { contains: 'Bandra' } }] },
+    data: {
+      name: 'Kashi Service Head Office — Nai Bazzar, Sarnath, Varanasi',
+      phone: '+91 76519 72973',
+      email: 'info@kashiservice.in',
+      address: { city: 'Varanasi', line1: 'Nai Bazzar, Sarnath, Varanasi - 221007' },
+    },
+  });
+
+  // Backfill rich Amazon/Flipkart-style demo records for Customer Portal (Meera Kapoor)
+  const meera = await prisma.customer.findFirst({ where: { tenantId: tenant.id, phone: '9800010001' } });
+  if (meera) {
+    const meeraAddrCount = await prisma.customerAddress.count({ where: { tenantId: tenant.id, customerId: meera.id } });
+    if (meeraAddrCount === 0) {
+      await prisma.customerAddress.createMany({
+        data: [
+          {
+            tenantId: tenant.id,
+            customerId: meera.id,
+            name: 'Home (Sarnath)',
+            houseFlat: 'Plot 14, Shivpuri Colony',
+            street: 'Nai Bazzar Road',
+            area: 'Sarnath',
+            city: 'Varanasi',
+            state: 'Uttar Pradesh',
+            pincode: '221007',
+            landmark: 'Near Sarnath Museum Gate',
+            instructions: 'Call on arrival for home bridal or solar delivery.',
+            isDefault: true,
+          },
+          {
+            tenantId: tenant.id,
+            customerId: meera.id,
+            name: 'Family Venue (Lanka)',
+            houseFlat: 'B-22, Saket Nagar',
+            street: 'Ravidas Gate Lane',
+            area: 'Lanka',
+            city: 'Varanasi',
+            state: 'Uttar Pradesh',
+            pincode: '221005',
+            landmark: 'Opposite BHU Lanka Gate',
+            isDefault: false,
+          },
+        ],
+      });
+    }
+
+    const meeraOrdersCount = await prisma.electronicsOrder.count({
+      where: { tenantId: tenant.id, customerPhone: meera.phone },
+    });
+    if (meeraOrdersCount === 0) {
+      await prisma.electronicsOrder.createMany({
+        data: [
+          {
+            tenantId: tenant.id,
+            orderNumber: 'KSH-ELC-9001',
+            orderSource: 'ONLINE',
+            customerName: meera.name,
+            customerPhone: meera.phone,
+            customerEmail: meera.email,
+            shippingAddress: 'Plot 14, Shivpuri Colony, Nai Bazzar, Sarnath, Varanasi - 221007',
+            items: [{ name: 'Luminous 5kW Hybrid Solar Inverter + Lithium Bank', qty: 1, price: 68500 }],
+            subtotal: 58050,
+            gstTotal: 10450,
+            grandTotal: 68500,
+            paidAmount: 40000,
+            dueAmount: 28500,
+            paymentMode: 'UPI',
+            orderStatus: 'OUT_FOR_DELIVERY',
+            deliveryStaffName: 'Ramesh Electrical Engineer',
+            notes: 'Rooftop commissioning scheduled from Kashi Electronics Desk.',
+          },
+          {
+            tenantId: tenant.id,
+            orderNumber: 'KSH-ELC-9002',
+            orderSource: 'ONLINE',
+            customerName: meera.name,
+            customerPhone: meera.phone,
+            customerEmail: meera.email,
+            shippingAddress: 'B-22, Saket Nagar, Lanka, Varanasi - 221005',
+            items: [{ name: 'Voltas 1.5 Ton 5-Star Inverter Split AC (Copper)', qty: 1, price: 38990 }],
+            subtotal: 33042,
+            gstTotal: 5948,
+            grandTotal: 38990,
+            paidAmount: 38990,
+            dueAmount: 0,
+            paymentMode: 'UPI',
+            orderStatus: 'DELIVERED',
+            deliveryStaffName: 'Suresh AC Technician',
+            notes: 'Installed & 5-Year Compressor Warranty Registered.',
+          },
+        ],
+      });
+    }
+
+    const meeraBillsCount = await prisma.bill.count({ where: { tenantId: tenant.id, customerId: meera.id } });
+    if (meeraBillsCount === 0) {
+      const meeraAppt = await prisma.appointment.findFirst({ where: { tenantId: tenant.id, customerId: meera.id } });
+      await prisma.bill.create({
+        data: {
+          tenantId: tenant.id,
+          billNumber: 'INV-KSH-9001',
+          billType: 'SERVICE',
+          branchId: flagshipBranch.id,
+          customerId: meera.id,
+          appointmentId: meeraAppt?.id,
+          customerName: meera.name,
+          customerPhone: meera.phone,
+          billedByName: 'Priya Sharma (Senior Bridal Stylist)',
+          subtotal: 13558,
+          taxTotal: 2441,
+          grandTotal: 15999,
+          paidAmount: 15999,
+          balanceAmount: 0,
+          paymentStatus: 'paid',
+          paymentMethod: 'UPI',
+          items: {
+            create: [
+              {
+                itemType: 'service',
+                name: 'Royal HD & Airbrush Bridal Signature Package',
+                quantity: 1,
+                unitPrice: 13558,
+                taxAmount: 2441,
+                totalPrice: 15999,
+              },
+            ],
+          },
+        },
+      });
+    }
+
+    const meeraEventsCount = await prisma.eventBooking.count({
+      where: { tenantId: tenant.id, customerPhone: meera.phone },
+    });
+    if (meeraEventsCount === 0) {
+      await prisma.eventBooking.create({
+        data: {
+          tenantId: tenant.id,
+          bookingNumber: 'EVT-KSH-9001',
+          customerName: meera.name,
+          customerPhone: meera.phone,
+          customerEmail: meera.email,
+          itemName: 'Royal Haldi & Sangeet Decor + Mirror Entry',
+          itemType: 'EVENT',
+          eventDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+          venue: 'Kashi Lawn, Sarnath Ring Road, Varanasi',
+          totalAmount: 45000,
+          advancePaid: 20000,
+          balanceAmount: 25000,
+          paymentMode: 'UPI',
+          status: 'CONFIRMED',
+          notes: 'Full floral stage + cold pyro bridal entry included.',
+        },
+      });
+    }
+
+    const meeraFleetCount = await prisma.vehicleBooking.count({
+      where: { tenantId: tenant.id, customerPhone: meera.phone },
+    });
+    if (meeraFleetCount === 0) {
+      await prisma.vehicleBooking.create({
+        data: {
+          tenantId: tenant.id,
+          bookingNumber: 'FLT-KSH-9001',
+          bookingSource: 'ONLINE',
+          customerName: meera.name,
+          customerPhone: meera.phone,
+          eventDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+          pickupLocation: 'Nai Bazzar, Sarnath, Varanasi',
+          dropLocation: 'Taj Ganges & Ghat Ceremony, Varanasi',
+          bookingType: 'WEDDING',
+          totalAmount: 6500,
+          advancePaid: 2500,
+          dueAmount: 4000,
+          status: 'CONFIRMED',
+          notes: 'Chauffeur-driven Toyota Innova Crysta with Bridal Ribbon Decor.',
+        },
+      });
+    }
+
+    const meeraPkgCount = await prisma.packagePurchase.count({
+      where: { tenantId: tenant.id, customerId: meera.id },
+    });
+    if (meeraPkgCount === 0) {
+      const samplePkg = await prisma.package.findFirst({ where: { tenantId: tenant.id, isActive: true } });
+      if (samplePkg) {
+        await prisma.packagePurchase.create({
+          data: {
+            tenantId: tenant.id,
+            customerId: meera.id,
+            packageId: samplePkg.id,
+            purchaseNumber: 'PKG-KSH-9001',
+            packageName: samplePkg.name,
+            price: samplePkg.price,
+            totalServices: 6,
+            usedServices: 2,
+            remainingServices: 4,
+            totalVisits: 6,
+            validityDays: 180,
+            expiryDate: new Date(Date.now() + 150 * 86400000),
+            paymentMethod: 'UPI',
+            paymentStatus: 'COMPLETED',
+            status: 'ACTIVE',
+          },
+        });
+      }
+    }
+  }
+
+  // Backfill Student vertical separation datasets (PARLOUR vs SOFTWARE vs COMPUTER)
+  const parlourCourses = await prisma.course.findMany({ where: { tenantId: tenant.id, vertical: 'PARLOUR' }, take: 2 });
+  const softwareCourses = await prisma.course.findMany({ where: { tenantId: tenant.id, vertical: 'SOFTWARE' }, take: 2 });
+  const computerCourses = await prisma.course.findMany({ where: { tenantId: tenant.id, vertical: 'COMPUTER' }, take: 2 });
+
+  const ensureAssignments = async (courseId: string | undefined, items: Array<{ title: string; description: string }>) => {
+    if (!courseId) return;
+    const cnt = await prisma.assignment.count({ where: { tenantId: tenant.id, courseId } });
+    if (cnt === 0) {
+      for (const item of items) {
+        await prisma.assignment.create({
+          data: {
+            tenantId: tenant.id,
+            courseId,
+            title: item.title,
+            description: item.description,
+            maxMarks: 100,
+            dueDate: new Date(Date.now() + 10 * 86400000),
+            status: 'active',
+          },
+        });
+      }
+    }
+  };
+
+  await ensureAssignments(parlourCourses[0]?.id, [
+    { title: 'HD Bridal Base & Dewy Cut-Crease Practical Look', description: 'Complete full bridal face prep, color correction, and waterproof airbrush seal on live model.' },
+    { title: 'Client Skin Analysis & HydraFacial Hygiene Checklist', description: 'Prepare sterilization and pre-facial allergy patch protocol report.' },
+  ]);
+  await ensureAssignments(softwareCourses[0]?.id, [
+    { title: 'Build Multi-Tenant NestJS Auth & RBAC Middleware', description: 'Implement JWT Bearer + Cookie refresh flow with tenant isolation and unit specs.' },
+    { title: 'Responsive SaaS Order Tracker & Prisma Migration PR', description: 'Ship dark/light dashboard table component and open PR against rb-kashi-erp.' },
+  ]);
+  await ensureAssignments(computerCourses[0]?.id, [
+    { title: 'Tally Prime GSTR-1 & E-Way Bill Reconciliation Sheet', description: 'Create 25 sample GST vouchers and export GSTR-3B monthly summary.' },
+    { title: 'MS Excel Pivot Payroll & Attendance Workbook', description: 'Automate PF/ESI deductions using VLOOKUP and conditional formatting.' },
+  ]);
+
+  const parlourStudent = await prisma.student.findFirst({ where: { tenantId: tenant.id, vertical: 'PARLOUR' } });
+  if (parlourStudent) {
+    const existingQuotas = Array.isArray(parlourStudent.serviceQuotas) ? parlourStudent.serviceQuotas : [];
+    const existingProducts = Array.isArray(parlourStudent.assignedProducts) ? parlourStudent.assignedProducts : [];
+    if (existingQuotas.length === 0 || existingProducts.length === 0) {
+      await prisma.student.update({
+        where: { id: parlourStudent.id },
+        data: {
+          course: parlourStudent.course || parlourCourses[0]?.name || 'Pro Bridal Makeup & Hair Couture',
+          batch: parlourStudent.batch || 'Morning Beauty Studio Batch (10:00 AM - 01:00 PM)',
+          serviceQuotas: existingQuotas.length
+            ? existingQuotas
+            : [
+                { serviceName: 'HD Bridal Demo on Live Model', allowedCount: 6, usedCount: 3 },
+                { serviceName: 'Hair Keratin & Layer Cut Practice', allowedCount: 10, usedCount: 6 },
+                { serviceName: 'HydraFacial & De-Tan Ritual Chair', allowedCount: 8, usedCount: 5 },
+              ],
+          assignedProducts: existingProducts.length
+            ? existingProducts
+            : [
+                { name: 'PAC HD Makeup Brush Roll (24 Pcs)', qty: 1, status: 'Issued' },
+                { name: 'Kryolan Dermacolor Camouflage Wheel', qty: 1, status: 'Issued' },
+                { name: 'Sanitized Bridal Practice Kit Bag', qty: 1, status: 'Active' },
+              ],
+          liveClassLogs:
+            Array.isArray(parlourStudent.liveClassLogs) && parlourStudent.liveClassLogs.length
+              ? parlourStudent.liveClassLogs
+              : [
+                  { date: new Date(Date.now() - 86400000).toISOString().slice(0, 10), topic: 'Waterproof Reception Smokey Eye', mentor: 'Priya Sharma' },
+                  { date: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), topic: 'Saree Draping & Floral Juda Pinning', mentor: 'Anjali Verma' },
+                ],
+        },
+      });
+    }
+  }
+
+  const softwareIntern = await prisma.student.findFirst({ where: { tenantId: tenant.id, vertical: 'SOFTWARE' } });
+  if (softwareIntern) {
+    await prisma.student.update({
+      where: { id: softwareIntern.id },
+      data: {
+        course: softwareIntern.course || softwareCourses[0]?.name || 'Full-Stack Next.js & NestJS SaaS Engineering',
+        batch: softwareIntern.batch || 'RB Engineering Sprint Squad — Cohort 2026',
+        projectAssigned: softwareIntern.projectAssigned || 'Kashi Multi-Vertical SaaS ERP & Cloud Media Vault',
+        githubRepo: softwareIntern.githubRepo || 'https://github.com/rbsoftware-kashi/saas-erp-intern',
+        skills: softwareIntern.skills?.length ? softwareIntern.skills : ['TypeScript', 'Next.js 15', 'NestJS', 'Prisma PostgreSQL', 'Tailwind CSS'],
+      },
+    });
+    const contractCnt = await prisma.internContract.count({ where: { tenantId: tenant.id, email: softwareIntern.email } });
+    if (contractCnt === 0) {
+      await prisma.internContract.create({
+        data: {
+          tenantId: tenant.id,
+          internName: softwareIntern.name,
+          phone: softwareIntern.phone,
+          email: softwareIntern.email,
+          college: softwareIntern.college || 'IIT (BHU) / AKTU Engineering Partner',
+          degree: softwareIntern.degree || 'B.Tech Computer Science',
+          stipendOrFee: 12000,
+          conductRating: 'Outstanding',
+          status: 'ACTIVE',
+          notes: 'Sprint Track: Next.js App Router, NestJS APIs, and Production Deployments.',
+        },
+      });
+    }
+  }
+
+  const trackStudents = await prisma.student.findMany({ where: { tenantId: tenant.id } });
+  for (const st of trackStudents) {
+    const attCnt = await prisma.studentAttendance.count({ where: { tenantId: tenant.id, studentId: st.id } });
+    if (attCnt === 0) {
+      const days = [1, 2, 3, 4, 5].map((d) => ({
+        tenantId: tenant.id,
+        studentId: st.id,
+        branchId: st.branchId || flagshipBranch.id,
+        date: new Date(Date.now() - d * 86400000).toISOString().slice(0, 10),
+        hoursAttended: 3.5,
+        status: 'present',
+        notes: `${st.vertical} regular session verified`,
+      }));
+      await prisma.studentAttendance.createMany({ data: days });
+    }
+    const payCnt = await prisma.studentPayment.count({ where: { tenantId: tenant.id, studentId: st.id } });
+    if (payCnt === 0) {
+      const paidVal = Number(st.paidAmount || st.paidFee || 6500);
+      await prisma.studentPayment.create({
+        data: {
+          tenantId: tenant.id,
+          studentId: st.id,
+          branchId: st.branchId || flagshipBranch.id,
+          invoiceNumber: `FEE-${st.studentId}-01`,
+          courseName: st.course || `${st.vertical} Certification`,
+          planName: st.planName || 'Installment 1',
+          amount: paidVal,
+          finalAmount: paidVal,
+          paymentMethod: 'UPI',
+          paymentStatus: 'paid',
+          notes: 'Initial academy installment verified at Sarnath Head Office.',
+        },
+      });
+    }
+  }
+
+  const annCnt = await prisma.announcement.count({ where: { tenantId: tenant.id } });
+  if (annCnt === 0) {
+    await prisma.announcement.createMany({
+      data: [
+        {
+          tenantId: tenant.id,
+          branchId: flagshipBranch.id,
+          title: 'Parlour Academy: Live Bridal Shoot Practical Batch — Friday 11 AM',
+          content: 'All Golden Beauty Academy trainees must bring clean brush rolls & client consultation sheets at Nai Bazzar, Sarnath Studio.',
+          priority: 'important',
+          targetRoles: ['STUDENT', 'PARLOUR'],
+        },
+        {
+          tenantId: tenant.id,
+          branchId: flagshipBranch.id,
+          title: 'RB Software & Computer Labs: Sprint Demo & Tally GST Mock Exam',
+          content: 'Software interns submit GitHub PRs by Thursday 6 PM; Computer batch practical evaluation runs Friday morning.',
+          priority: 'info',
+          targetRoles: ['STUDENT', 'SOFTWARE', 'COMPUTER'],
+        },
+      ],
+    });
+  }
+
   console.log('✅ Seed completed successfully (All 9 Verticals + 4 Portals)!');
   console.log('   Tenant Slug      : blossom-salon');
   console.log('   SuperAdmin Login : superadmin@kashiservice.in');

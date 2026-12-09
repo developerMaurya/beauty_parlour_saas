@@ -6,16 +6,23 @@ import { useRouter } from 'next/navigation';
 import {
   Award,
   BookOpen,
-  Calendar,
+  Briefcase,
   CalendarCheck,
   CheckCircle2,
-  ClipboardList,
+  Code2,
+  ExternalLink,
+  Folder,
   GraduationCap,
   HelpCircle,
   LayoutDashboard,
   LogOut,
+  Menu,
+  Moon,
   Plus,
+  Sparkles,
+  Sun,
   Wallet,
+  X,
 } from 'lucide-react';
 import { studentService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
@@ -25,17 +32,69 @@ import { ModernModal } from '@/components/shell/ModernModal';
 type StudentTab =
   | 'overview'
   | 'courses'
+  | 'track'
   | 'attendance'
   | 'payments'
   | 'certificates'
   | 'support';
 
+type TrackKey = 'PARLOUR' | 'SOFTWARE' | 'COMPUTER';
+
+const TRACK_CONFIG: Record<
+  TrackKey,
+  {
+    portalTitle: string;
+    portalSubtitle: string;
+    heroBadge: string;
+    heroBg: string;
+    accentColor: string;
+    coursesLabel: string;
+    trackMenuLabel: string;
+    trackPageTitle: string;
+    overviewTitle: string;
+  }
+> = {
+  PARLOUR: {
+    portalTitle: 'Golden Beauty Academy',
+    portalSubtitle: 'PARLOUR & MAKEUP TRAINEE',
+    heroBadge: 'Golden Beauty Parlour Academy',
+    heroBg: 'linear-gradient(135deg, #4C0519 0%, #831843 55%, #1E293B 100%)',
+    accentColor: '#DB2777',
+    coursesLabel: 'Beauty Courses & Exams',
+    trackMenuLabel: 'Beauty Kits & Chair Logs',
+    trackPageTitle: 'Parlour Practice Quotas, Beauty Kits & Live Chair Logs',
+    overviewTitle: 'Golden Beauty Academy — Studio Practical Overview',
+  },
+  SOFTWARE: {
+    portalTitle: 'RB Software Intern Lab',
+    portalSubtitle: 'SAAS ENGINEERING INTERN',
+    heroBadge: 'RB Software Engineering Intern',
+    heroBg: 'linear-gradient(135deg, #0C4A6E 0%, #0369A1 55%, #0F172A 100%)',
+    accentColor: '#0284C7',
+    coursesLabel: 'Tech Stack & Sprints',
+    trackMenuLabel: 'GitHub, PRs & Stipend',
+    trackPageTitle: 'RB Software — Engineering Sprints, GitHub & Intern Contract',
+    overviewTitle: 'RB Software Intern — Sprints & Engineering Overview',
+  },
+  COMPUTER: {
+    portalTitle: 'Kashi Computer Institute',
+    portalSubtitle: 'DIPLOMA & TALLY SCHOLAR',
+    heroBadge: 'Computer Institute Track',
+    heroBg: 'linear-gradient(135deg, #1E1B4B 0%, #3730A3 55%, #0F172A 100%)',
+    accentColor: '#4F46E5',
+    coursesLabel: 'Diploma Courses & Mock Tests',
+    trackMenuLabel: 'Lab Practice & Assignments',
+    trackPageTitle: 'Computer Lab Assignments & Practical Submissions',
+    overviewTitle: 'Computer Institute — Academic & Lab Overview',
+  },
+};
+
 export function StudentPortalClient() {
   const router = useRouter();
   const { user, ready, logout } = useAuth();
   const [tab, setTab] = useState<StudentTab>('overview');
-  const [courseFilter, setCourseFilter] = useState<'ALL' | 'PARLOUR' | 'SOFTWARE' | 'COMPUTER'>('ALL');
   const [dash, setDash] = useState<any>(null);
+  const [selectedCourse, setSelectedCourse] = useState<any>(null);
   const [courses, setCourses] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
   const [certs, setCerts] = useState<any[]>([]);
@@ -49,6 +108,8 @@ export function StudentPortalClient() {
   });
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [darkTheme, setDarkTheme] = useState(false);
   const [leaveForm, setLeaveForm] = useState({ leaveType: 'personal', fromDate: '', toDate: '', reason: '' });
   const [helpForm, setHelpForm] = useState({ requestType: 'ACADEMIC_DOUBT', subject: '', details: '' });
   const [msg, setMsg] = useState('');
@@ -115,113 +176,423 @@ export function StudentPortalClient() {
     loadAll();
   }
 
+  const rawVertical = String(dash?.vertical || dash?.student?.vertical || 'PARLOUR').toUpperCase();
+  const vertical: TrackKey =
+    rawVertical === 'SOFTWARE' ? 'SOFTWARE' : rawVertical === 'COMPUTER' ? 'COMPUTER' : 'PARLOUR';
+  const trackMeta = TRACK_CONFIG[vertical];
+
   const totalFees = Number(dash?.student?.totalFees || 0);
   const paidFees = Number(dash?.student?.paidAmount || 0);
   const dueFees = Math.max(0, totalFees - paidFees);
   const presentDays = attendance.filter((a) => String(a.status || '').toLowerCase() === 'present').length;
-  const visibleCourses = courseFilter === 'ALL' ? courses : courses.filter((c) => c.vertical === courseFilter);
+  const visibleCourses = courses.filter((c) => !c.vertical || String(c.vertical).toUpperCase() === vertical);
+  const assignments: any[] = Array.isArray(dash?.assignments) ? dash.assignments : [];
+  const announcements: any[] = Array.isArray(dash?.announcements) ? dash.announcements : [];
+  const internContracts: any[] = Array.isArray(dash?.internContracts) ? dash.internContracts : [];
+  const quotas: any[] = Array.isArray(dash?.student?.serviceQuotas) ? dash.student.serviceQuotas : [];
+  const assignedProducts: any[] = Array.isArray(dash?.student?.assignedProducts) ? dash.student.assignedProducts : [];
+  const liveClassLogs: any[] = Array.isArray(dash?.student?.liveClassLogs) ? dash.student.liveClassLogs : [];
 
-  const navItems: Array<{ id: StudentTab; label: string; icon: React.ElementType }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'courses', label: `Courses & Exams (${courses.length})`, icon: BookOpen },
-    { id: 'attendance', label: `Attendance & Leaves (${attendance.length})`, icon: CalendarCheck },
-    { id: 'payments', label: `Fee Ledger (${paymentData.payments.length})`, icon: Wallet },
-    { id: 'certificates', label: `Certificates (${certs.length})`, icon: Award },
-    { id: 'support', label: `Help Desk (${requests.length})`, icon: HelpCircle },
+  const TrackIcon = vertical === 'PARLOUR' ? Sparkles : vertical === 'SOFTWARE' ? Code2 : Briefcase;
+
+  const sidebarSections: Array<{
+    id: string;
+    title: string;
+    items: Array<{ id: StudentTab; label: string; icon: React.ElementType }>;
+  }> = [
+    {
+      id: 'academics',
+      title: `${vertical === 'PARLOUR' ? 'Beauty Academy' : vertical === 'SOFTWARE' ? 'Engineering Desk' : 'Institute Workspace'}`,
+      items: [
+        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+        { id: 'courses', label: `${trackMeta.coursesLabel} (${visibleCourses.length})`, icon: BookOpen },
+        { id: 'track', label: trackMeta.trackMenuLabel, icon: TrackIcon },
+        { id: 'attendance', label: `Attendance & Leaves (${attendance.length})`, icon: CalendarCheck },
+      ],
+    },
+    {
+      id: 'records',
+      title: 'Fees & Credentials',
+      items: [
+        { id: 'payments', label: `${vertical === 'SOFTWARE' ? 'Stipend / Fee Ledger' : 'Fee Ledger'} (${paymentData.payments.length})`, icon: Wallet },
+        { id: 'certificates', label: `Certificates (${certs.length})`, icon: Award },
+        { id: 'support', label: `Help Desk (${requests.length})`, icon: HelpCircle },
+      ],
+    },
   ];
 
-  return (
-    <div className="kashi-admin-shell min-h-screen bg-[#F4F7FB] pb-12 text-[#1E293B]">
-      {/* Unified Header Navigation (Works Identically Across Mobile & Desktop) */}
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
-        <div className="kashi-container flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2.5 no-underline">
-              <img
-                src="/kashi-logo.png"
-                alt="Kashi"
-                className="h-9 w-auto rounded-lg border border-[#E2E8F0] bg-white p-0.5 object-contain"
-              />
-              <div className="leading-tight">
-                <p className="text-xs font-semibold tracking-tight text-[#1E293B] m-0">
-                  Kashi Academy &amp; Interns Portal
-                </p>
-                <p className="text-[11px] text-[#64748B] m-0">
-                  {user?.name || 'Student Workspace'} {dash?.student?.rollNumber ? `• ${dash.student.rollNumber}` : ''}
-                </p>
-              </div>
-            </Link>
-          </div>
+  const shellBg = darkTheme ? '#09090B' : '#F4F7FB';
+  const textPrimary = darkTheme ? '#F1F5F9' : '#1E293B';
+  const headerBg = darkTheme ? '#18181B' : '#FFFFFF';
+  const headerBorder = darkTheme ? '#27272A' : '#E2E8F0';
+  const cardAltBg = darkTheme ? '#27272A' : '#F8FAFC';
+  const sidebarBg = 'linear-gradient(180deg, #0F172A 0%, #1E293B 100%)';
+  const sidebarBorder = 'rgba(148, 163, 184, 0.16)';
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#1E293B] no-underline hover:bg-slate-100"
-            >
-              Public Hub
+  const activeTitle =
+    tab === 'overview'
+      ? trackMeta.overviewTitle
+      : tab === 'courses'
+        ? `${trackMeta.coursesLabel} & Assessments`
+        : tab === 'track'
+          ? trackMeta.trackPageTitle
+          : tab === 'attendance'
+            ? 'Daily Attendance & Academic Leave Desk'
+            : tab === 'payments'
+              ? 'Course Fee Ledger & Installments'
+              : tab === 'certificates'
+                ? 'Verified Completion Certificates'
+                : 'Academic Help Desk & Coordinator Queries';
+
+  return (
+    <div
+      className={`kashi-admin-shell flex min-h-screen lg:h-screen lg:overflow-hidden transition-colors ${darkTheme ? 'kashi-admin-dark' : ''}`}
+      style={{ background: shellBg, color: textPrimary }}
+    >
+      {drawerOpen && (
+        <div
+          onClick={() => setDrawerOpen(false)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.5)', zIndex: 55 }}
+        />
+      )}
+
+      {/* Left Menu Sidebar (Matches Admin Panel Independent Scroller & Drawer) */}
+      <aside
+        className={`portal-sidebar-drawer lg:h-screen lg:overflow-hidden flex flex-col justify-between shrink-0 ${drawerOpen ? 'drawer-open' : ''}`}
+        style={{
+          width: '272px',
+          background: sidebarBg,
+          color: '#E2E8F0',
+          borderRight: `1px solid ${sidebarBorder}`,
+          padding: '1rem 0.85rem',
+        }}
+      >
+        <div className="shrink-0">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0 6px 12px',
+              borderBottom: `1px solid ${sidebarBorder}`,
+            }}
+          >
+            <Link href="/" className="flex items-center gap-2.5 no-underline">
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #E6E0D5',
+                  borderRadius: '10px',
+                  padding: '4px 6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <img src="/kashi-logo.png" alt="Kashi" style={{ height: '26px', width: 'auto', objectFit: 'contain' }} />
+              </div>
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#F8FAFC' }}>{trackMeta.portalTitle}</div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 600, letterSpacing: '0.04em' }}>
+                  {trackMeta.portalSubtitle}
+                </div>
+              </div>
             </Link>
             <button
               type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs font-medium text-[#1E293B] cursor-pointer hover:bg-slate-100"
+              onClick={() => setDrawerOpen(false)}
+              className="show-on-tablet-down-inline"
+              style={{
+                background: 'rgba(255,255,255,0.12)',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '5px',
+                color: '#F1F5F9',
+                cursor: 'pointer',
+              }}
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
+              <X size={16} />
             </button>
           </div>
         </div>
 
-        {/* Scrollable Web Tab Bar Across All Devices */}
-        <div className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
-          <div className="kashi-container app-scroll-pills py-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium cursor-pointer transition whitespace-nowrap ${
-                    active
-                      ? 'border-0 bg-[#4F46E5] text-white shadow-xs'
-                      : 'border border-[#E2E8F0] bg-white text-[#1E293B] hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" /> {item.label}
-                </button>
-              );
-            })}
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 pt-3" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {sidebarSections.map((sec) => (
+            <div key={sec.id}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  background: 'rgba(255,255,255,0.06)',
+                  color: '#F1F5F9',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                }}
+              >
+                <Folder size={13} color="#818CF8" /> {sec.title}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', padding: '5px 0 0 6px' }}>
+                {sec.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setTab(item.id);
+                        setDrawerOpen(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '9px',
+                        padding: '8.5px 10px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: active ? '#4F46E5' : 'transparent',
+                        color: active ? '#FFFFFF' : '#CBD5E1',
+                        fontSize: '12px',
+                        fontWeight: active ? 600 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <Icon size={14} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          {/* Sidebar Quick Actions */}
+          <div style={{ paddingTop: '6px', borderTop: `1px solid ${sidebarBorder}`, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setLeaveModalOpen(true);
+                setDrawerOpen(false);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 10px',
+                borderRadius: '8px',
+                border: `1px solid ${sidebarBorder}`,
+                background: 'rgba(255,255,255,0.05)',
+                color: '#E2E8F0',
+                fontSize: '11.5px',
+                fontWeight: 500,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <Plus size={14} /> Apply Academic Leave
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHelpModalOpen(true);
+                setDrawerOpen(false);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 10px',
+                borderRadius: '8px',
+                border: `1px solid ${sidebarBorder}`,
+                background: 'rgba(255,255,255,0.05)',
+                color: '#E2E8F0',
+                fontSize: '11.5px',
+                fontWeight: 500,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <HelpCircle size={14} /> Ask Batch Coordinator
+            </button>
           </div>
         </div>
-      </header>
 
-      <div className="kashi-container pt-6 space-y-5">
-        {/* Clean Midnight Slate Identity Hero */}
+        <div
+          className="shrink-0 mt-2"
+          style={{
+            borderTop: `1px solid ${sidebarBorder}`,
+            paddingTop: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div className="min-w-0 pr-2">
+            <div className="truncate" style={{ fontSize: '12.5px', fontWeight: 600, color: '#F1F5F9' }}>
+              {user?.name || 'Academy Scholar'}
+            </div>
+            <div className="truncate" style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 500 }}>
+              {dash?.student?.rollNumber || dash?.student?.vertical || 'Active Track'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              background: 'rgba(239, 68, 68, 0.16)',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '7px',
+              color: '#f87171',
+              cursor: 'pointer',
+            }}
+            title="Sign Out"
+          >
+            <LogOut size={15} />
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content — separate workspace scroller */}
+      <div className="portal-main-content admin-outlet-shell flex-1 min-w-0 flex flex-col lg:h-screen lg:overflow-y-auto">
+        <header
+          style={{
+            background: headerBg,
+            borderBottom: `1px solid ${headerBorder}`,
+            padding: '0.75rem clamp(1rem, 2.5vw, 1.5rem)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            position: 'sticky',
+            top: 0,
+            zIndex: 40,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="show-on-tablet-down-inline"
+              style={{
+                padding: '7px 10px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: cardAltBg,
+                color: textPrimary,
+                cursor: 'pointer',
+              }}
+              aria-label="Open Student Menu"
+            >
+              <Menu size={18} />
+            </button>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 1.8vw, 1.15rem)', fontWeight: 600, color: textPrimary }}>
+                {activeTitle}
+              </h1>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Link
+              href="/"
+              className="desktop-web-only inline-flex items-center gap-1 no-underline"
+              style={{
+                padding: '6.5px 11px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: cardAltBg,
+                color: textPrimary,
+                fontSize: '11.5px',
+                fontWeight: 500,
+              }}
+            >
+              Public Hub <ExternalLink size={12} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setDarkTheme((p) => !p)}
+              title={darkTheme ? 'Switch to Light Workspace' : 'Switch to Dark Workspace'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6.5px 12px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: darkTheme ? '#334155' : '#EEF2FF',
+                color: darkTheme ? '#F8FAFC' : '#3730A3',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {darkTheme ? <Sun size={14} /> : <Moon size={14} />}
+              <span className="desktop-web-only">{darkTheme ? 'Light' : 'Dark'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6.5px 11px',
+                borderRadius: '9px',
+                border: `1px solid ${headerBorder}`,
+                background: cardAltBg,
+                color: textPrimary,
+                fontSize: '11.5px',
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              <LogOut size={13} />
+              <span className="desktop-web-only">Sign Out</span>
+            </button>
+          </div>
+        </header>
+
+        <div style={{ padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* Track-Tailored Identity Hero */}
         <div
           className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-white shadow-sm"
-          style={{ background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)' }}
+          style={{ background: trackMeta.heroBg }}
         >
           <div className="flex items-center gap-4">
-            <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-indigo-500/20 border border-indigo-400/30">
-              <GraduationCap className="h-6 w-6 text-indigo-300" />
+            <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-white/15 border border-white/25">
+              {vertical === 'PARLOUR' ? (
+                <Sparkles className="h-6 w-6 text-rose-200" />
+              ) : vertical === 'SOFTWARE' ? (
+                <Code2 className="h-6 w-6 text-sky-200" />
+              ) : (
+                <GraduationCap className="h-6 w-6 text-indigo-200" />
+              )}
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-semibold text-white m-0">{user?.name || 'Academy Scholar'}</h1>
-              <p className="text-xs text-slate-300 mt-1 m-0">
-                {dash?.student?.course || 'Certified Professional Program'}
-                {dash?.student?.rollNumber ? ` • Roll No: ${dash.student.rollNumber}` : ''}
+              <h1 className="text-lg sm:text-xl font-semibold text-white m-0">{dash?.student?.name || user?.name || 'Academy Scholar'}</h1>
+              <p className="text-xs text-slate-200 mt-1 m-0">
+                {dash?.student?.course || trackMeta.portalTitle}
+                {dash?.student?.batch ? ` • ${dash.student.batch}` : ''}
+                {dash?.student?.studentId ? ` • ID: ${dash.student.studentId}` : ''}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-indigo-400/30 bg-indigo-500/20 px-3.5 py-1.5 text-xs font-medium text-indigo-100">
-              {dash?.student?.vertical === 'COMPUTER'
-                ? 'Computer Institute Track'
-                : dash?.student?.vertical === 'SOFTWARE'
-                  ? 'RB Software Engineering Intern'
-                  : 'Golden Beauty Parlour Academy'}
+            <span className="rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white">
+              {trackMeta.heroBadge}
             </span>
+            <button
+              type="button"
+              onClick={() => setTab('track')}
+              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white border border-white/25 cursor-pointer hover:bg-white/25"
+            >
+              <TrackIcon size={13} /> {trackMeta.trackMenuLabel}
+            </button>
             <button
               type="button"
               onClick={() => setLeaveModalOpen(true)}
@@ -244,8 +615,10 @@ export function StudentPortalClient() {
         {/* KPI Cards */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
-            <p className="text-[11px] font-semibold uppercase text-[#64748B] m-0">Enrolled Courses</p>
-            <p className="mt-1 text-2xl font-semibold text-[#1E293B] m-0">{dash?.coursesCount ?? courses.length}</p>
+            <p className="text-[11px] font-semibold uppercase text-[#64748B] m-0">
+              {vertical === 'SOFTWARE' ? 'Active Tech Tracks' : 'Enrolled Courses'}
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-[#1E293B] m-0">{visibleCourses.length}</p>
           </div>
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
             <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-[#64748B] m-0">
@@ -255,7 +628,7 @@ export function StudentPortalClient() {
           </div>
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
             <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-[#64748B] m-0">
-              <Wallet className="h-3.5 w-3.5 text-emerald-600" /> Fees Paid / Due
+              <Wallet className="h-3.5 w-3.5 text-emerald-600" /> {vertical === 'SOFTWARE' ? 'Program Fee / Balance' : 'Fees Paid / Due'}
             </p>
             <p className="mt-1 text-lg font-semibold text-emerald-700 m-0">
               ₹{paidFees.toLocaleString('en-IN')}{' '}
@@ -264,37 +637,128 @@ export function StudentPortalClient() {
           </div>
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
             <p className="flex items-center gap-1 text-[11px] font-semibold uppercase text-[#64748B] m-0">
-              <Award className="h-3.5 w-3.5 text-amber-600" /> Certificates
+              <Award className="h-3.5 w-3.5 text-amber-600" /> {vertical === 'PARLOUR' ? 'Kits & Quotas' : 'Tasks & Certs'}
             </p>
-            <p className="mt-1 text-2xl font-semibold text-[#1E293B] m-0">{certs.length}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#1E293B] m-0">
+              {vertical === 'PARLOUR' ? quotas.length + assignedProducts.length : assignments.length + certs.length}
+            </p>
           </div>
         </div>
 
-        {/* Practice Quotas Bar */}
-        {tab === 'overview' && Array.isArray(dash?.student?.serviceQuotas) && dash.student.serviceQuotas.length > 0 && (
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-            <h2 className="text-sm font-semibold text-[#1E293B] m-0">
-              Practical Service Quotas ({dash.student.planName || 'Active Track'})
-            </h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {dash.student.serviceQuotas.map((q: any, idx: number) => {
-                const total = Math.max(1, Number(q.totalLimit || 1));
-                const rem = Math.max(0, Number(q.remainingLimit || 0));
-                const pct = Math.min(100, Math.round((rem / total) * 100));
-                return (
-                  <div key={idx} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
-                    <div className="flex justify-between font-semibold text-[#1E293B]">
-                      <span>{q.serviceName}</span>
-                      <span>
-                        {rem} / {total}
-                      </span>
+        {/* OVERVIEW: Track-Specific Highlight Cards */}
+        {tab === 'overview' && vertical === 'PARLOUR' && (quotas.length > 0 || assignedProducts.length > 0) && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+              <h2 className="text-sm font-semibold text-[#1E293B] m-0">
+                Beauty Parlour Practical Service Quotas
+              </h2>
+              <div className="mt-3 space-y-2.5">
+                {quotas.map((q: any, idx: number) => {
+                  const total = Math.max(1, Number(q.allowedCount ?? q.totalLimit ?? 1));
+                  const used = Number(q.usedCount ?? 0);
+                  const rem = Math.max(0, q.remainingLimit != null ? Number(q.remainingLimit) : total - used);
+                  const pct = Math.min(100, Math.round((rem / total) * 100));
+                  return (
+                    <div key={idx} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
+                      <div className="flex justify-between font-semibold text-[#1E293B]">
+                        <span>{q.serviceName}</span>
+                        <span>
+                          {rem} left / {total} sessions
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                        <div className="h-full bg-rose-600 rounded-full" style={{ width: `${pct}%` }} />
+                      </div>
                     </div>
-                    <div className="mt-2 h-2 w-full rounded-full bg-slate-200 overflow-hidden">
-                      <div className="h-full bg-[#4F46E5] rounded-full" style={{ width: `${pct}%` }} />
-                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+              <h2 className="text-sm font-semibold text-[#1E293B] m-0">
+                Issued Beauty Kits & Recent Chair Demos
+              </h2>
+              <div className="mt-3 space-y-2">
+                {assignedProducts.map((p: any, idx: number) => (
+                  <div key={idx} className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFF1F2]/50 px-3 py-2 text-xs">
+                    <span className="font-semibold text-[#1E293B]">{p.name} (Qty {p.qty || 1})</span>
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">{p.status || 'Issued'}</span>
                   </div>
-                );
-              })}
+                ))}
+                {liveClassLogs.map((l: any, idx: number) => (
+                  <div key={`log-${idx}`} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs">
+                    <div className="font-semibold text-[#1E293B]">{l.topic}</div>
+                    <div className="text-[11px] text-[#64748B]">{l.date} • Mentor: {l.mentor}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'overview' && vertical === 'SOFTWARE' && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+              <h2 className="text-sm font-semibold text-[#1E293B] m-0">Assigned Engineering Project & Stack</h2>
+              <p className="mt-2 text-xs font-semibold text-sky-700 m-0">
+                {dash?.student?.projectAssigned || 'Kashi Multi-Vertical SaaS ERP & Cloud Media Vault'}
+              </p>
+              <p className="mt-1 text-xs text-[#64748B] m-0">
+                College / Degree: {dash?.student?.college || 'Engineering Track'} {dash?.student?.degree ? `(${dash.student.degree})` : ''}
+              </p>
+              {dash?.student?.githubRepo && (
+                <a
+                  href={dash.student.githubRepo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-semibold text-sky-800 no-underline"
+                >
+                  Open GitHub Repository <ExternalLink size={11} />
+                </a>
+              )}
+              {Array.isArray(dash?.student?.skills) && dash.student.skills.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {dash.student.skills.map((sk: string, i: number) => (
+                    <span key={i} className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      {sk}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+              <h2 className="text-sm font-semibold text-[#1E293B] m-0">Active Sprint Assignments ({assignments.length})</h2>
+              <div className="mt-3 space-y-2">
+                {assignments.length === 0 ? (
+                  <p className="text-xs text-[#64748B] m-0">No active sprint assignments assigned yet.</p>
+                ) : (
+                  assignments.slice(0, 3).map((a: any) => (
+                    <div key={a.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
+                      <div className="flex justify-between font-semibold text-[#1E293B]">
+                        <span>{a.title}</span>
+                        <span className="text-sky-700">Max {a.maxMarks}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#64748B] m-0">{a.description}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'overview' && announcements.length > 0 && (
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] m-0">Academy Notices</h3>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              {announcements.map((ann: any) => (
+                <div key={ann.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
+                  <div className="font-semibold text-[#1E293B]">{ann.title}</div>
+                  <div className="mt-1 text-[11px] text-[#64748B]">{ann.content}</div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -303,29 +767,12 @@ export function StudentPortalClient() {
         {(tab === 'overview' || tab === 'courses') && (
           <div className="space-y-4">
             <ModernDataList
-              title="Curriculum, Courses & Study Modules"
-              subtitle="Click View on any course to inspect syllabus modules and study materials"
+              title={`${trackMeta.coursesLabel} (${visibleCourses.length})`}
+              subtitle={`Strictly filtered for ${trackMeta.portalTitle} — Click View on any course for syllabus & study modules`}
               rows={visibleCourses}
               getRowId={(c) => c.id}
-              searchKeys={(c) => `${c.name || ''} ${c.vertical || ''} ${c.category || ''}`}
-              headerRight={
-                <div className="flex flex-wrap gap-1.5">
-                  {(['ALL', 'PARLOUR', 'SOFTWARE', 'COMPUTER'] as const).map((trk) => (
-                    <button
-                      key={trk}
-                      type="button"
-                      onClick={() => setCourseFilter(trk)}
-                      className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium border cursor-pointer ${
-                        courseFilter === trk
-                          ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
-                          : 'border-[#E2E8F0] bg-white text-[#64748B]'
-                      }`}
-                    >
-                      {trk === 'COMPUTER' ? 'Computer' : trk}
-                    </button>
-                  ))}
-                </div>
-              }
+              searchKeys={(c) => `${c.name || ''} ${c.category || ''}`}
+              onViewRow={(c) => setSelectedCourse(c)}
               columns={[
                 {
                   key: 'name',
@@ -433,6 +880,101 @@ export function StudentPortalClient() {
                 />
               </div>
             )}
+          </div>
+        )}
+
+        {/* TRACK WORKSPACE (Separated for Parlour vs Software vs Computer) */}
+        {tab === 'track' && (
+          <div className="space-y-4">
+            {vertical === 'PARLOUR' && (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                  <h2 className="text-sm font-semibold text-[#1E293B] m-0">Issued Beauty Kit & Tools Inventory</h2>
+                  <div className="mt-3 space-y-2.5">
+                    {assignedProducts.length === 0 ? (
+                      <p className="text-xs text-[#64748B] m-0">Starter beauty kit details will appear once issued.</p>
+                    ) : (
+                      assignedProducts.map((p: any, idx: number) => (
+                        <div key={idx} className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFF1F2]/50 p-3 text-xs">
+                          <span className="font-semibold text-[#1E293B]">{p.name} (Qty {p.qty || 1})</span>
+                          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-semibold text-rose-800">{p.status || 'Issued'}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                  <h2 className="text-sm font-semibold text-[#1E293B] m-0">Salon Chair Practical Demo Logs</h2>
+                  <div className="mt-3 space-y-2.5">
+                    {liveClassLogs.length === 0 ? (
+                      <p className="text-xs text-[#64748B] m-0">Live salon demonstration logs will appear here.</p>
+                    ) : (
+                      liveClassLogs.map((l: any, idx: number) => (
+                        <div key={idx} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
+                          <div className="font-semibold text-[#1E293B]">{l.topic}</div>
+                          <div className="mt-1 text-[11px] text-[#64748B]">{l.date} • Senior Stylist: {l.mentor}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {vertical === 'SOFTWARE' && internContracts.length > 0 && (
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                <h2 className="text-sm font-semibold text-[#1E293B] m-0">RB Software Internship Contract & Stipend</h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {internContracts.map((ct: any) => (
+                    <div key={ct.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs space-y-1">
+                      <div className="flex justify-between font-semibold text-[#1E293B]">
+                        <span>{ct.program?.title || 'SaaS Engineering Internship'}</span>
+                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">{ct.status}</span>
+                      </div>
+                      <p className="text-[#64748B] m-0">Stipend / Package: ₹{Number(ct.stipendOrFee || 0).toLocaleString('en-IN')}/mo • Conduct: {ct.conductRating}</p>
+                      {ct.notes && <p className="text-[#64748B] m-0">{ct.notes}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <ModernDataList
+              title={`${trackMeta.portalTitle} — Practical Tasks & Assignments (${assignments.length})`}
+              rows={assignments}
+              getRowId={(a) => a.id}
+              searchKeys={(a) => `${a.title || ''} ${a.description || ''}`}
+              columns={[
+                {
+                  key: 'title',
+                  label: 'Assignment & Brief',
+                  render: (a) => (
+                    <div>
+                      <p className="font-semibold text-[#1E293B] m-0">{a.title}</p>
+                      <p className="text-[11px] text-[#64748B] m-0">{a.description}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'due',
+                  label: 'Due & Max Marks',
+                  render: (a) => (
+                    <span className="mono-num text-xs font-semibold text-[#1E293B]">
+                      {a.dueDate ? String(a.dueDate).slice(0, 10) : 'Ongoing'} • {a.maxMarks || 100} Marks
+                    </span>
+                  ),
+                },
+                {
+                  key: 'status',
+                  label: 'Status',
+                  render: (a) => (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
+                      {a.submissions?.[0]?.status || a.status || 'ACTIVE'}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           </div>
         )}
 
@@ -667,6 +1209,7 @@ export function StudentPortalClient() {
             ]}
           />
         )}
+        </div>
       </div>
 
       {/* Apply Leave Modal */}
@@ -702,6 +1245,45 @@ export function StudentPortalClient() {
             Submit Leave Request
           </button>
         </form>
+      </ModernModal>
+
+      {/* Course Syllabus & Modules Modal */}
+      <ModernModal
+        open={Boolean(selectedCourse)}
+        onClose={() => setSelectedCourse(null)}
+        title={selectedCourse ? `${selectedCourse.name} — Course Syllabus` : 'Course Details'}
+      >
+        {selectedCourse && (
+          <div className="space-y-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-800">
+                {selectedCourse.vertical}
+              </span>
+              <span className="text-[#64748B]">
+                Duration: {selectedCourse.duration} Months • {selectedCourse.totalClasses} Sessions
+              </span>
+              <span className="font-semibold text-emerald-700">
+                Fee: ₹{Number(selectedCourse.fee || 0).toLocaleString('en-IN')}
+              </span>
+            </div>
+            <p className="text-[#475569] m-0">{selectedCourse.description || 'Structured hands-on certification module.'}</p>
+            <div>
+              <h4 className="text-xs font-semibold text-[#1E293B] mb-1.5">Study Modules ({selectedCourse.modules?.length || 0})</h4>
+              {Array.isArray(selectedCourse.modules) && selectedCourse.modules.length > 0 ? (
+                <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                  {selectedCourse.modules.map((m: any, i: number) => (
+                    <div key={m.id || i} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                      <div className="font-semibold text-[#1E293B]">{i + 1}. {m.title || m.name}</div>
+                      {m.description && <div className="text-[11px] text-[#64748B]">{m.description}</div>}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[#64748B] m-0">Syllabus sessions are delivered live at {trackMeta.portalTitle}.</p>
+              )}
+            </div>
+          </div>
+        )}
       </ModernModal>
 
       {/* Ask Coordinator Modal */}

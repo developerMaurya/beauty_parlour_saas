@@ -17,23 +17,53 @@ export class StudentController {
     return this.prisma.student.findFirst({ where: { tenantId, userId: String(user?.sub || user?._id || '') } });
   }
 
+  private resolveVertical(student: any, user: Record<string, any>): string {
+    const raw = String(student?.vertical || user?.targetBusiness || '').trim().toUpperCase();
+    if (raw === 'PARLOUR' || raw === 'BEAUTY') return 'PARLOUR';
+    if (raw === 'SOFTWARE' || raw === 'COMPUTER') return raw;
+    return '';
+  }
+
   @Get(['dashboard/overview', 'dashboard'])
   async getDashboard(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
     const student = await this.resolveStudent(tenantId, user);
-    const [coursesCount, materialsCount, enrollments, payments] = await Promise.all([
-      this.prisma.course.count({ where: { tenantId, status: 'active' } }),
-      this.prisma.courseMaterial.count({ where: { tenantId } }),
-      student ? this.prisma.enrollment.findMany({ where: { studentId: student.id }, include: { plan: true } }) : [],
-      student ? this.prisma.studentPayment.findMany({ where: { studentId: student.id }, orderBy: { paymentDate: 'desc' } }) : [],
-    ]);
+    const vertical = this.resolveVertical(student, user);
+    const phoneTail = String(student?.phone || '').replace(/\D/g, '').slice(-8);
+
+    const [coursesCount, materialsCount, enrollments, payments, assignments, announcements, internContracts] =
+      await Promise.all([
+        this.prisma.course.count({
+          where: { tenantId, status: 'active', ...(vertical ? { vertical } : {}) },
+        }),
+        this.prisma.courseMaterial.count({
+          where: { tenantId, ...(vertical ? { course: { vertical } } : {}) },
+        }),
+        student ? this.prisma.enrollment.findMany({ where: { studentId: student.id }, include: { plan: true } }) : [],
+        student ? this.prisma.studentPayment.findMany({ where: { studentId: student.id }, orderBy: { paymentDate: 'desc' } }) : [],
+        this.prisma.assignment.findMany({
+          where: { tenantId, ...(vertical ? { course: { vertical } } : {}) },
+          include: { course: true },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        }),
+        this.prisma.announcement.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' }, take: 5 }),
+        vertical === 'SOFTWARE' && phoneTail.length >= 6
+          ? this.prisma.internContract.findMany({ where: { tenantId, phone: { contains: phoneTail } }, take: 5 })
+          : [],
+      ]);
+
     return {
       success: true,
       data: {
         student: student ? { ...student, _id: student.id } : null,
+        vertical: vertical || 'PARLOUR',
         coursesCount,
         materialsCount,
         enrollments,
         recentPayments: payments.slice(0, 5),
+        assignments,
+        announcements,
+        internContracts,
       },
     };
   }
@@ -50,12 +80,15 @@ export class StudentController {
   }
 
   @Get('courses')
-  async getCourses(@CurrentTenantId() tenantId: string) {
+  async getCourses(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
+    const student = await this.resolveStudent(tenantId, user);
+    const vertical = this.resolveVertical(student, user);
     return {
       success: true,
       data: await this.prisma.course.findMany({
-        where: { tenantId, status: 'active' },
+        where: { tenantId, status: 'active', ...(vertical ? { vertical } : {}) },
         include: { modules: true, materials: true },
+        orderBy: { createdAt: 'desc' },
       }),
     };
   }
@@ -72,8 +105,16 @@ export class StudentController {
   }
 
   @Get('materials')
-  async getMaterials(@CurrentTenantId() tenantId: string) {
-    return { success: true, data: await this.prisma.courseMaterial.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } }) };
+  async getMaterials(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
+    const student = await this.resolveStudent(tenantId, user);
+    const vertical = this.resolveVertical(student, user);
+    return {
+      success: true,
+      data: await this.prisma.courseMaterial.findMany({
+        where: { tenantId, ...(vertical ? { course: { vertical } } : {}) },
+        orderBy: { createdAt: 'desc' },
+      }),
+    };
   }
 
   @Get('enrollments')
@@ -88,8 +129,16 @@ export class StudentController {
   }
 
   @Get(['schedule', 'calendar'])
-  async getSchedule(@CurrentTenantId() tenantId: string) {
-    return { success: true, data: await this.prisma.classSchedule.findMany({ where: { tenantId }, include: { course: true, trainer: true } }) };
+  async getSchedule(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
+    const student = await this.resolveStudent(tenantId, user);
+    const vertical = this.resolveVertical(student, user);
+    return {
+      success: true,
+      data: await this.prisma.classSchedule.findMany({
+        where: { tenantId, ...(vertical ? { course: { vertical } } : {}) },
+        include: { course: true, trainer: true },
+      }),
+    };
   }
 
   @Get('attendance')
@@ -102,13 +151,29 @@ export class StudentController {
   }
 
   @Get('assignments')
-  async getAssignments(@CurrentTenantId() tenantId: string) {
-    return { success: true, data: await this.prisma.assignment.findMany({ where: { tenantId }, include: { course: true } }) };
+  async getAssignments(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
+    const student = await this.resolveStudent(tenantId, user);
+    const vertical = this.resolveVertical(student, user);
+    return {
+      success: true,
+      data: await this.prisma.assignment.findMany({
+        where: { tenantId, ...(vertical ? { course: { vertical } } : {}) },
+        include: { course: true },
+      }),
+    };
   }
 
   @Get(['tests', 'exams'])
-  async getTests(@CurrentTenantId() tenantId: string) {
-    return { success: true, data: await this.prisma.test.findMany({ where: { tenantId }, include: { course: true } }) };
+  async getTests(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
+    const student = await this.resolveStudent(tenantId, user);
+    const vertical = this.resolveVertical(student, user);
+    return {
+      success: true,
+      data: await this.prisma.test.findMany({
+        where: { tenantId, ...(vertical ? { course: { vertical } } : {}) },
+        include: { course: true },
+      }),
+    };
   }
 
   @Get(['payments', 'invoices', 'payments/invoices', 'installments'])
