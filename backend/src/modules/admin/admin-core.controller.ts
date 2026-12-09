@@ -22,6 +22,24 @@ export class AdminCoreController {
     return { success: true, data: await this.adminService.getDashboardOverview(tenantId) };
   }
 
+  @Get('dashboard/master-analytics')
+  async getMasterAnalytics(
+    @CurrentTenantId() tenantId: string,
+    @Query('vertical') vertical?: string,
+    @Query('period') period?: string,
+    @Query('date') date?: string,
+  ) {
+    return {
+      success: true,
+      data: await this.adminService.getMasterAnalytics(tenantId, { vertical, period, date }),
+    };
+  }
+
+  @Post('birthdays/wish')
+  async sendBirthdayWish(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    return await this.adminService.wishBirthday(tenantId, body);
+  }
+
   @Get(['dashboard/operations-queue', 'dashboard/live-queue'])
   async getOperationsQueue(@CurrentTenantId() tenantId: string) {
     const today = new Date().toISOString().split('T')[0];
@@ -537,6 +555,9 @@ export class AdminCoreController {
   @Patch('staff/:id')
   async updateStaff(@Param('id') id: string, @Body() body: Record<string, any>) {
     const { id: _i, _id: _mi, ...safe } = body;
+    if (safe.dateOfBirth !== undefined) {
+      safe.dateOfBirth = safe.dateOfBirth ? new Date(safe.dateOfBirth) : null;
+    }
     return { success: true, data: await this.prisma.staff.update({ where: { id }, data: safe }) };
   }
 

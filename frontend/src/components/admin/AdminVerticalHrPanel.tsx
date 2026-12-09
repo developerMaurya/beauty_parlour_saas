@@ -104,6 +104,7 @@ export function AdminVerticalHrPanel({
     name: '',
     email: '',
     phone: '',
+    dateOfBirth: '',
     password: 'Staff@123',
     designation: vertical === 'SOFTWARE' ? 'Full-Stack Developer' : 'Operations Executive',
     department: verticalLabel,
@@ -137,6 +138,7 @@ export function AdminVerticalHrPanel({
       await adminService.updateStaff(empForm.id, {
         name: empForm.name,
         phone: empForm.phone,
+        dateOfBirth: empForm.dateOfBirth || null,
         designation: empForm.designation,
         department: empForm.department,
         salary: Number(empForm.salary || 0),
@@ -148,6 +150,7 @@ export function AdminVerticalHrPanel({
         name: empForm.name,
         email: empForm.email,
         phone: empForm.phone,
+        dateOfBirth: empForm.dateOfBirth || undefined,
         password: empForm.password || 'Staff@123',
         designation: empForm.designation,
         department: empForm.department,
@@ -164,6 +167,7 @@ export function AdminVerticalHrPanel({
       name: '',
       email: '',
       phone: '',
+      dateOfBirth: '',
       password: 'Staff@123',
       designation: vertical === 'SOFTWARE' ? 'Full-Stack Developer' : 'Operations Executive',
       department: verticalLabel,
@@ -284,6 +288,15 @@ export function AdminVerticalHrPanel({
                   className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
                 />
               </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Employee Birthday (for Master Wishes)</label>
+                <input
+                  type="date"
+                  value={empForm.dateOfBirth}
+                  onChange={(e) => setEmpForm({ ...empForm, dateOfBirth: e.target.value })}
+                  className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
+                />
+              </div>
               <div className="flex gap-2">
                 <button type="submit" className="flex-1 rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
                   {empForm.id ? 'Update Employee' : 'Create Employee & Login'}
@@ -297,6 +310,7 @@ export function AdminVerticalHrPanel({
                         name: '',
                         email: '',
                         phone: '',
+                        dateOfBirth: '',
                         password: 'Staff@123',
                         designation: 'Operations Executive',
                         department: verticalLabel,
@@ -357,6 +371,7 @@ export function AdminVerticalHrPanel({
                               name: s.name || '',
                               email: s.email || '',
                               phone: s.phone || '',
+                              dateOfBirth: s.dateOfBirth ? String(s.dateOfBirth).slice(0, 10) : '',
                               password: '',
                               designation: s.designation || '',
                               department: s.department || verticalLabel,

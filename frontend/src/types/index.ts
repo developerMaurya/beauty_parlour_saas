@@ -278,9 +278,15 @@ export interface SoftwareProjectRecord {
   services?: string[];
   description?: string;
   features?: string[];
+  licenseType?: string;
   price: number;
   discount?: number;
+  amcFee?: number;
   clientIndustry?: string;
+  domainName?: string;
+  hostingProvider?: string;
+  redirectUrl?: string;
+  imageUrl?: string;
   status: string;
 }
 

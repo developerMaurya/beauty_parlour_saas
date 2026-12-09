@@ -1016,7 +1016,7 @@ export function AdminAcademyFullPanel({
   const [selectedId, setSelectedId] = useState<string>(students[0]?.id || '');
   const [stuModal, setStuModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);
-  const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
+  const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
   const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6, Bridal Makeup:4', description: '', imageUrl: '', features: [] as string[] });
   const [assignPlanId, setAssignPlanId] = useState('');
   const [assignProductForm, setAssignProductForm] = useState({ productId: '', qty: '1', notes: 'Practical Student Kit' });
@@ -1374,7 +1374,7 @@ export function AdminAcademyFullPanel({
               totalAmount: Number(stuForm.totalAmount || 0),
               paidAmount: Number(stuForm.paidAmount || 0),
             });
-            setStuForm({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
+            setStuForm({ name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
             setStuModal(false);
             setMsg('Student enrolled!');
             onRefresh();
@@ -1391,6 +1391,13 @@ export function AdminAcademyFullPanel({
             </select>
           </div>
           <input required placeholder="Course Name *" value={stuForm.course} onChange={(e) => setStuForm({ ...stuForm, course: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="email" placeholder="Student Email" value={stuForm.email} onChange={(e) => setStuForm({ ...stuForm, email: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Date of Birth</label>
+              <input type="date" value={stuForm.dateOfBirth} onChange={(e) => setStuForm({ ...stuForm, dateOfBirth: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs" />
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <input type="number" placeholder="Total Fee ₹" value={stuForm.totalAmount} onChange={(e) => setStuForm({ ...stuForm, totalAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <input type="number" placeholder="Advance Paid ₹" value={stuForm.paidAmount} onChange={(e) => setStuForm({ ...stuForm, paidAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />

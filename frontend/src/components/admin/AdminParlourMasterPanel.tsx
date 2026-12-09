@@ -318,7 +318,7 @@ export function AdminStudentsPlansPanel({
 }) {
   const [stuModal, setStuModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);
-  const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Royal Bridal Pro Certification', totalAmount: '25000', paidAmount: '10000' });
+  const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Royal Bridal Pro Certification', totalAmount: '25000', paidAmount: '10000' });
   const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:6, Cleanups & Facial:5, Bridal Makeup:4', imageUrl: '', features: [] as string[] });
 
   async function handleEnroll(e: React.FormEvent) {
@@ -328,7 +328,7 @@ export function AdminStudentsPlansPanel({
       totalAmount: Number(stuForm.totalAmount || 0),
       paidAmount: Number(stuForm.paidAmount || 0),
     });
-    setStuForm({ name: '', phone: '', email: '', vertical: 'PARLOUR', course: 'Royal Bridal Pro Certification', totalAmount: '25000', paidAmount: '10000' });
+    setStuForm({ name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Royal Bridal Pro Certification', totalAmount: '25000', paidAmount: '10000' });
     setStuModal(false);
     setMsg('Student enrolled!');
     onRefresh();
@@ -465,6 +465,13 @@ export function AdminStudentsPlansPanel({
           </div>
           <input required placeholder="Course Name" value={stuForm.course} onChange={(e) => setStuForm({ ...stuForm, course: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
           <div className="grid grid-cols-2 gap-3">
+            <input type="email" placeholder="Student Email" value={stuForm.email} onChange={(e) => setStuForm({ ...stuForm, email: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+            <div>
+              <label className="block text-[10px] font-bold text-[#6B7280] mb-0.5">Date of Birth (for Birthday Wishes)</label>
+              <input type="date" value={stuForm.dateOfBirth} onChange={(e) => setStuForm({ ...stuForm, dateOfBirth: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <input type="number" placeholder="Total Fee ₹" value={stuForm.totalAmount} onChange={(e) => setStuForm({ ...stuForm, totalAmount: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
             <input type="number" placeholder="Paid ₹" value={stuForm.paidAmount} onChange={(e) => setStuForm({ ...stuForm, paidAmount: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
           </div>
@@ -514,7 +521,7 @@ export function AdminStaffInquiriesPanel({
   setMsg: (m: string) => void;
 }) {
   const [staffModal, setStaffModal] = useState(false);
-  const [staffForm, setStaffForm] = useState({ name: '', phone: '', email: '', designation: 'Senior Stylist', businessVertical: 'BEAUTY', salary: '30000' });
+  const [staffForm, setStaffForm] = useState({ name: '', phone: '', email: '', dateOfBirth: '', designation: 'Senior Stylist', businessVertical: 'BEAUTY', salary: '30000' });
 
   async function handleAddStaff(e: React.FormEvent) {
     e.preventDefault();
@@ -523,7 +530,7 @@ export function AdminStaffInquiriesPanel({
       salary: Number(staffForm.salary || 0),
       targetBusiness: staffForm.businessVertical === 'BEAUTY' ? 'PARLOUR' : 'SOFTWARE',
     });
-    setStaffForm({ name: '', phone: '', email: '', designation: 'Senior Stylist', businessVertical: 'BEAUTY', salary: '30000' });
+    setStaffForm({ name: '', phone: '', email: '', dateOfBirth: '', designation: 'Senior Stylist', businessVertical: 'BEAUTY', salary: '30000' });
     setStaffModal(false);
     setMsg('Team member created! Default password: Staff@123');
     onRefresh();
@@ -646,7 +653,13 @@ export function AdminStaffInquiriesPanel({
             </select>
             <input placeholder="Designation" value={staffForm.designation} onChange={(e) => setStaffForm({ ...staffForm, designation: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
           </div>
-          <input type="number" placeholder="Monthly Salary ₹" value={staffForm.salary} onChange={(e) => setStaffForm({ ...staffForm, salary: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+          <div className="grid grid-cols-2 gap-3">
+            <input type="number" placeholder="Monthly Salary ₹" value={staffForm.salary} onChange={(e) => setStaffForm({ ...staffForm, salary: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+            <div>
+              <label className="block text-[10px] font-bold text-[#6B7280] mb-0.5">Employee Birthday</label>
+              <input type="date" value={staffForm.dateOfBirth} onChange={(e) => setStaffForm({ ...staffForm, dateOfBirth: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2 text-xs" />
+            </div>
+          </div>
           <button type="submit" className="kashi-btn-primary w-full border-0 py-2.5 text-xs cursor-pointer">Save Employee</button>
         </form>
       </ModernModal>

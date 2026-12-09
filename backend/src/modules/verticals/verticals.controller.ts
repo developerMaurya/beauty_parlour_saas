@@ -756,24 +756,45 @@ export class VerticalsController {
     };
   }
 
+  private normalizeUrl(raw?: string): string {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (/^https?:\/\//i.test(val) || val.startsWith('/')) return val;
+    return `https://${val}`;
+  }
+
+  private normalizeStringList(raw: unknown): string[] {
+    if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean);
+    if (typeof raw === 'string') return raw.split(',').map((s) => s.trim()).filter(Boolean);
+    return [];
+  }
+
   @Post(['software/projects', 'platform/software/projects', 'kashi/software/projects'])
   async createSoftwareProject(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const redirectUrl = this.normalizeUrl(body.redirectUrl || body.domainName);
+    const domainName =
+      String(body.domainName || '').trim() ||
+      redirectUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
     return {
       success: true,
       data: await this.prisma.softwareProject.create({
         data: {
           tenantId,
-          name: body.name,
+          name: String(body.name || 'Custom Software Project').trim(),
           categoryId: body.categoryId || null,
-          categoryName: body.categoryName || 'SaaS Platform',
-          services: body.services || [],
+          categoryName: body.categoryName || 'Enterprise SaaS',
+          services: this.normalizeStringList(body.services),
           description: body.description || '',
-          features: body.features || [],
+          features: this.normalizeStringList(body.features),
           licenseType: body.licenseType || 'SaaS Subscription',
           price: Number(body.price || 0),
           discount: Number(body.discount || 0),
+          amcFee: Number(body.amcFee || 0),
           clientIndustry: body.clientIndustry || '',
-          redirectUrl: body.redirectUrl || '',
+          domainName,
+          hostingProvider: body.hostingProvider || 'Cloud Next.js + PostgreSQL',
+          status: body.status || 'LIVE_PRODUCTION',
+          redirectUrl,
           imageUrl: body.imageUrl || '',
         },
       }),
@@ -783,7 +804,14 @@ export class VerticalsController {
   @Put(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])
   @Patch(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])
   async updateSoftwareProject(@Param('id') id: string, @Body() body: Record<string, any>) {
-    const { id: _id, _id: _mi, category: _c, ...safe } = body;
+    const { id: _id, _id: _mi, category: _c, tenant: _t, tenantId: _tid, ...rest } = body;
+    const safe: Record<string, any> = { ...rest };
+    if (safe.price !== undefined) safe.price = Number(safe.price || 0);
+    if (safe.discount !== undefined) safe.discount = Number(safe.discount || 0);
+    if (safe.amcFee !== undefined) safe.amcFee = Number(safe.amcFee || 0);
+    if (safe.services !== undefined) safe.services = this.normalizeStringList(safe.services);
+    if (safe.features !== undefined) safe.features = this.normalizeStringList(safe.features);
+    if (safe.redirectUrl !== undefined) safe.redirectUrl = this.normalizeUrl(safe.redirectUrl);
     return { success: true, data: await this.prisma.softwareProject.update({ where: { id }, data: safe }) };
   }
 

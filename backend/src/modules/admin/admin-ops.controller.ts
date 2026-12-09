@@ -38,7 +38,11 @@ export class AdminOpsController {
 
   @Patch('customers/:id')
   async updateCustomer(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.customer.update({ where: { id }, data: body }) };
+    const { id: _i, _id: _mi, ...safe } = body;
+    if (safe.dateOfBirth !== undefined) {
+      safe.dateOfBirth = safe.dateOfBirth ? new Date(safe.dateOfBirth) : null;
+    }
+    return { success: true, data: await this.prisma.customer.update({ where: { id }, data: safe }) };
   }
 
   @Get('customers/:id/history')
@@ -88,7 +92,11 @@ export class AdminOpsController {
 
   @Patch('students/:id')
   async updateStudent(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.student.update({ where: { id }, data: body }) };
+    const { id: _i, _id: _mi, ...safe } = body;
+    if (safe.dateOfBirth !== undefined) {
+      safe.dateOfBirth = safe.dateOfBirth ? String(safe.dateOfBirth).slice(0, 10) : null;
+    }
+    return { success: true, data: await this.prisma.student.update({ where: { id }, data: safe }) };
   }
 
   @Delete('students/:id')

@@ -3164,12 +3164,35 @@ async function main() {
 
   const allSwProjs = await prisma.softwareProject.findMany({ where: { tenantId: tenant.id } });
   for (const swp of allSwProjs) {
-    if (!swp.imageUrl) {
-      await prisma.softwareProject.update({
-        where: { id: swp.id },
-        data: { imageUrl: '/images/verticals/software-studio.jpg' },
-      });
-    }
+    const low = swp.name.toLowerCase();
+    const isParlour = low.includes('kashi') || low.includes('parlour') || low.includes('salon');
+    const isMedcare = low.includes('medcare') || low.includes('clinic');
+    await prisma.softwareProject.update({
+      where: { id: swp.id },
+      data: {
+        imageUrl:
+          swp.imageUrl ||
+          (isParlour
+            ? '/images/verticals/parlour-studio.jpg'
+            : '/images/verticals/software-studio.jpg'),
+        domainName:
+          swp.domainName ||
+          (isParlour
+            ? 'goldenbeauty.kashiservice.in'
+            : isMedcare
+              ? 'medcare.rbsoftware.in'
+              : 'billing.rbsoftware.in'),
+        hostingProvider: swp.hostingProvider || 'Next.js 15 + Tailwind CSS + NestJS Cloud',
+        amcFee: Number(swp.amcFee || 0) > 0 ? swp.amcFee : 12000,
+        redirectUrl:
+          swp.redirectUrl ||
+          (isParlour
+            ? 'https://kashiservice.in/golden-beauty'
+            : isMedcare
+              ? 'https://kashiservice.in/software/projects'
+              : 'https://kashiservice.in/software'),
+      },
+    });
   }
 
   const allElectronics = await prisma.electronicsProduct.findMany({ where: { tenantId: tenant.id } });
@@ -3585,6 +3608,154 @@ async function main() {
         },
       ],
     });
+  }
+
+  // Backfill Birthdays & Portraits across Staff, Students & Customers + Today's Revenue & Check-In/Out Activity
+  const nowRef = new Date();
+  const makeBirthdayForOffset = (dayOffset: number, birthYear: number) => {
+    const dt = new Date(Date.UTC(nowRef.getUTCFullYear(), nowRef.getUTCMonth(), nowRef.getUTCDate() + dayOffset));
+    dt.setUTCFullYear(birthYear);
+    return dt;
+  };
+
+  const allStaffMembers = await prisma.staff.findMany({ where: { tenantId: tenant.id, status: 'active' }, orderBy: { createdAt: 'asc' } });
+  for (let i = 0; i < allStaffMembers.length; i++) {
+    const st = allStaffMembers[i];
+    await prisma.staff.update({
+      where: { id: st.id },
+      data: {
+        photo: st.photo || '/images/avatars/staff-stylist.jpg',
+        // Guarantee Staff #1 has today's birthday and others upcoming days so Master Birthday Slider shines
+        dateOfBirth: i < 2 ? makeBirthdayForOffset(i === 0 ? 0 : i + 1, 1995 + (i % 4)) : st.dateOfBirth || makeBirthdayForOffset(i + 2, 1996),
+      },
+    });
+  }
+
+  for (let i = 0; i < trackStudents.length; i++) {
+    const stu = trackStudents[i];
+    const bDate = makeBirthdayForOffset(i === 0 ? 0 : (i % 5) + 1, 2002 + (i % 3));
+    await prisma.student.update({
+      where: { id: stu.id },
+      data: {
+        photo: stu.photo || '/images/avatars/student-scholar.jpg',
+        dateOfBirth: i < 3 ? bDate.toISOString().slice(0, 10) : stu.dateOfBirth || bDate.toISOString().slice(0, 10),
+      },
+    });
+  }
+
+  const allCusts = await prisma.customer.findMany({ where: { tenantId: tenant.id }, orderBy: { createdAt: 'asc' } });
+  for (let i = 0; i < allCusts.length; i++) {
+    const c = allCusts[i];
+    await prisma.customer.update({
+      where: { id: c.id },
+      data: {
+        profilePhoto: c.profilePhoto || '/images/avatars/customer-vip.jpg',
+        dateOfBirth: i < 2 ? makeBirthdayForOffset(i === 0 ? 0 : i + 2, 1993 + (i % 4)) : c.dateOfBirth || makeBirthdayForOffset(i + 3, 1994),
+      },
+    });
+  }
+
+  const todayIso = nowRef.toISOString().slice(0, 10);
+  const startTodayUtc = new Date(`${todayIso}T00:00:00.000Z`);
+  if (allStaffMembers.length > 0) {
+    for (let i = 0; i < Math.min(allStaffMembers.length, 3); i++) {
+      const st = allStaffMembers[i];
+      await prisma.attendance.upsert({
+        where: { tenantId_staffId_date: { tenantId: tenant.id, staffId: st.id, date: todayIso } },
+        update: {},
+        create: {
+          tenantId: tenant.id,
+          staffId: st.id,
+          branchId: st.branchId,
+          date: todayIso,
+          checkIn: new Date(Date.now() - (5 - i) * 3600000),
+          checkOut: i === 2 ? new Date(Date.now() - 1800000) : null,
+          workingHours: i === 2 ? 4.5 : 5,
+          status: i === 2 ? 'checked_out' : 'present',
+          notes: 'Seeded daily studio shift',
+        },
+      });
+    }
+    const leaveCnt = await prisma.leave.count({ where: { tenantId: tenant.id } });
+    if (leaveCnt === 0) {
+      await prisma.leave.create({
+        data: {
+          tenantId: tenant.id,
+          staffId: allStaffMembers[0].id,
+          branchId: allStaffMembers[0].branchId,
+          leaveType: 'casual',
+          fromDate: new Date(Date.now() + 2 * 86400000),
+          toDate: new Date(Date.now() + 3 * 86400000),
+          days: 2,
+          reason: 'Family ceremony in Varanasi',
+          status: 'pending',
+        },
+      });
+    }
+  }
+
+  // Ensure at least 1 today-dated salon appointment & paid bill so Today's Revenue & Customers always show live numbers
+  if (meera && allStaffMembers.length > 0) {
+    const todayApptCount = await prisma.appointment.count({ where: { tenantId: tenant.id, date: todayIso } });
+    if (todayApptCount === 0) {
+      await prisma.appointment.create({
+        data: {
+          tenantId: tenant.id,
+          appointmentNumber: `APT-${todayIso.replace(/-/g, '')}-01`,
+          tokenNumber: 105,
+          tokenDisplay: 'B-105',
+          customerId: meera.id,
+          staffId: allStaffMembers[0].id,
+          branchId: flagshipBranch.id,
+          date: todayIso,
+          scheduledStartTime: '11:30',
+          scheduledEndTime: '13:00',
+          actualStartTime: new Date(Date.now() - 3600000),
+          totalAmount: 4500,
+          paidAmount: 4500,
+          status: 'working',
+          queueStatus: 'IN_SERVICE',
+          serviceMode: 'IN_SALON',
+          notes: 'Bridal Glow HydraFacial + Hair Spa (Today Visit)',
+        },
+      });
+    }
+    const todayBillCount = await prisma.bill.count({
+      where: { tenantId: tenant.id, createdAt: { gte: startTodayUtc } },
+    });
+    if (todayBillCount === 0) {
+      await prisma.bill.create({
+        data: {
+          tenantId: tenant.id,
+          billNumber: `INV-TODAY-${todayIso.slice(5).replace('-', '')}`,
+          billType: 'SERVICE',
+          branchId: flagshipBranch.id,
+          customerId: meera.id,
+          customerName: meera.name,
+          customerPhone: meera.phone,
+          billedByName: allStaffMembers[0].name,
+          subtotal: 3814,
+          taxTotal: 686,
+          grandTotal: 4500,
+          paidAmount: 4500,
+          balanceAmount: 0,
+          paymentStatus: 'paid',
+          paymentMethod: 'UPI',
+          items: {
+            create: [
+              {
+                itemType: 'service',
+                name: '24K Gold HydraFacial & Botanical Hair Spa',
+                quantity: 1,
+                unitPrice: 3814,
+                taxAmount: 686,
+                totalPrice: 4500,
+              },
+            ],
+          },
+        },
+      });
+    }
   }
 
   console.log('✅ Seed completed successfully (All 9 Verticals + 4 Portals)!');

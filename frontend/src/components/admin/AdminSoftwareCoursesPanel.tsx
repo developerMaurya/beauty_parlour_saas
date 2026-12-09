@@ -63,12 +63,36 @@ export function AdminSoftwareCoursesPanel({
     name: '',
     categoryName: 'Enterprise SaaS',
     clientIndustry: '',
-    price: '95000',
+    domainName: '',
     redirectUrl: '',
+    hostingProvider: 'Next.js 15 + Tailwind CSS + NestJS Cloud',
+    licenseType: 'SaaS Subscription',
+    status: 'LIVE_PRODUCTION',
+    price: '95000',
+    amcFee: '12000',
     imageUrl: '',
+    services: [] as string[],
     features: [] as string[],
     description: '',
   });
+
+  const EMPTY_PROJ_FORM = {
+    id: '',
+    name: '',
+    categoryName: 'Enterprise SaaS',
+    clientIndustry: '',
+    domainName: '',
+    redirectUrl: '',
+    hostingProvider: 'Next.js 15 + Tailwind CSS + NestJS Cloud',
+    licenseType: 'SaaS Subscription',
+    status: 'LIVE_PRODUCTION',
+    price: '95000',
+    amcFee: '12000',
+    imageUrl: '',
+    services: [] as string[],
+    features: [] as string[],
+    description: '',
+  };
 
   const [srvForm, setSrvForm] = useState({
     id: '',
@@ -94,24 +118,31 @@ export function AdminSoftwareCoursesPanel({
 
   async function handleSaveProject(e: React.FormEvent) {
     e.preventDefault();
+    const cleanRedirect = projForm.redirectUrl.trim() || projForm.domainName.trim();
     const payload = {
       name: projForm.name,
       categoryName: projForm.categoryName,
       clientIndustry: projForm.clientIndustry,
+      domainName: projForm.domainName.trim(),
+      redirectUrl: cleanRedirect,
+      hostingProvider: projForm.hostingProvider.trim(),
+      licenseType: projForm.licenseType,
+      status: projForm.status,
       price: Number(projForm.price || 0),
-      redirectUrl: projForm.redirectUrl.trim(),
+      amcFee: Number(projForm.amcFee || 0),
       imageUrl: projForm.imageUrl,
+      services: projForm.services,
       features: projForm.features,
       description: projForm.description,
     };
     if (projForm.id) {
       await verticalsService.updateSoftwareProject(projForm.id, payload);
-      setMsg('Software project updated!');
+      setMsg('Software project updated & synced to public website!');
     } else {
       await verticalsService.createSoftwareProject(payload);
-      setMsg('Software project published!');
+      setMsg('Software project published with live domain redirect!');
     }
-    setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', imageUrl: '', features: [], description: '' });
+    setProjForm(EMPTY_PROJ_FORM);
     setModalKind(null);
     onRefresh();
   }
@@ -191,7 +222,7 @@ export function AdminSoftwareCoursesPanel({
             <button
               type="button"
               onClick={() => {
-                setProjForm({ id: '', name: '', categoryName: 'Enterprise SaaS', clientIndustry: '', price: '95000', redirectUrl: '', imageUrl: '', features: [], description: '' });
+                setProjForm(EMPTY_PROJ_FORM);
                 setModalKind('project');
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
@@ -209,9 +240,10 @@ export function AdminSoftwareCoursesPanel({
                   <p className="font-bold text-[#09090B] m-0">{p.name}</p>
                   <p className="text-[11px] text-zinc-500 m-0">
                     {p.categoryName} {p.clientIndustry ? `• ${p.clientIndustry}` : ''}
+                    {p.domainName ? ` • ${p.domainName}` : ''}
                     {p.redirectUrl && (
                       <a href={p.redirectUrl} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center gap-0.5 font-bold text-indigo-700 underline">
-                        Live URL <ExternalLink size={10} />
+                        Open Live Domain <ExternalLink size={10} />
                       </a>
                     )}
                   </p>
@@ -247,9 +279,15 @@ export function AdminSoftwareCoursesPanel({
                         name: p.name || '',
                         categoryName: p.categoryName || 'Enterprise SaaS',
                         clientIndustry: p.clientIndustry || '',
-                        price: String(Number(p.price || 0)),
+                        domainName: p.domainName || '',
                         redirectUrl: p.redirectUrl || '',
+                        hostingProvider: p.hostingProvider || 'Next.js 15 + Tailwind CSS + NestJS Cloud',
+                        licenseType: p.licenseType || 'SaaS Subscription',
+                        status: p.status || 'LIVE_PRODUCTION',
+                        price: String(Number(p.price || 0)),
+                        amcFee: String(Number(p.amcFee || 0)),
                         imageUrl: p.imageUrl || '',
+                        services: Array.isArray(p.services) ? p.services : [],
                         features: Array.isArray(p.features) ? p.features : [],
                         description: p.description || '',
                       });
@@ -489,15 +527,35 @@ export function AdminSoftwareCoursesPanel({
       )}
 
       {/* ADD / EDIT SOFTWARE MODALS */}
-      <ModernModal open={modalKind === 'project'} onClose={() => setModalKind(null)} title={projForm.id ? 'Edit Software Project' : 'Add RB Software Project'}>
+      <ModernModal open={modalKind === 'project'} onClose={() => setModalKind(null)} title={projForm.id ? 'Edit Software Project & Domain Redirect' : 'Create Software Project & Domain'}>
         <form onSubmit={handleSaveProject} className="space-y-3">
-          <input required placeholder="Project Name *" value={projForm.name} onChange={(e) => setProjForm({ ...projForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <input required placeholder="Project Name * (e.g. Golden Beauty Parlour SaaS / Billing POS)" value={projForm.name} onChange={(e) => setProjForm({ ...projForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           <div className="grid grid-cols-2 gap-2">
-            <input placeholder="Industry (Retail/Medical)" value={projForm.clientIndustry} onChange={(e) => setProjForm({ ...projForm, clientIndustry: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <input type="number" placeholder="Price ₹" value={projForm.price} onChange={(e) => setProjForm({ ...projForm, price: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input placeholder="Category (e.g. Enterprise SaaS / Billing)" value={projForm.categoryName} onChange={(e) => setProjForm({ ...projForm, categoryName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input placeholder="Industry (Salon / Retail / Medical)" value={projForm.clientIndustry} onChange={(e) => setProjForm({ ...projForm, clientIndustry: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           </div>
-          <input placeholder="Category (Enterprise SaaS / ERP)" value={projForm.categoryName} onChange={(e) => setProjForm({ ...projForm, categoryName: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-          <input type="url" placeholder="Live Project Redirect URL (https://...)" value={projForm.redirectUrl} onChange={(e) => setProjForm({ ...projForm, redirectUrl: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="grid grid-cols-2 gap-2">
+            <input placeholder="Live Domain (e.g. salon.yourdomain.com)" value={projForm.domainName} onChange={(e) => setProjForm({ ...projForm, domainName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input type="text" placeholder="Redirect URL (https://...)" value={projForm.redirectUrl} onChange={(e) => setProjForm({ ...projForm, redirectUrl: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input type="number" placeholder="Base Price ₹" value={projForm.price} onChange={(e) => setProjForm({ ...projForm, price: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input type="number" placeholder="Annual AMC / Cloud Fee ₹" value={projForm.amcFee} onChange={(e) => setProjForm({ ...projForm, amcFee: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select value={projForm.licenseType} onChange={(e) => setProjForm({ ...projForm, licenseType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              <option value="SaaS Subscription">SaaS Subscription</option>
+              <option value="One-Time White Label">One-Time White Label</option>
+              <option value="Custom Enterprise">Custom Enterprise Build</option>
+            </select>
+            <select value={projForm.status} onChange={(e) => setProjForm({ ...projForm, status: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+              <option value="LIVE_PRODUCTION">LIVE PRODUCTION</option>
+              <option value="WHITE_LABEL_READY">WHITE-LABEL READY</option>
+              <option value="STAGING">STAGING / DEMO</option>
+              <option value="IN_DEVELOPMENT">IN DEVELOPMENT</option>
+            </select>
+          </div>
+          <input placeholder="UI/CSS Theme & Hosting Stack (e.g. Tailwind CSS Dark/Light + Next.js Cloud)" value={projForm.hostingProvider} onChange={(e) => setProjForm({ ...projForm, hostingProvider: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           <CloudinaryImagePicker
             label="Project Preview Screenshot (Cloudinary)"
             folder="rb-software-projects"
@@ -505,14 +563,20 @@ export function AdminSoftwareCoursesPanel({
             onChange={(url) => setProjForm({ ...projForm, imageUrl: url })}
           />
           <MultiFeatureInput
+            label="Tech Stack, CSS UI & Capabilities Tags"
+            values={projForm.services}
+            onChange={(next) => setProjForm({ ...projForm, services: next })}
+            suggestions={['Next.js 15 SSR', 'Tailwind CSS UI', 'NestJS REST API', 'PostgreSQL DB', 'GST Billing POS', 'Razorpay/UPI']}
+          />
+          <MultiFeatureInput
             label="Project Features & Modules"
             values={projForm.features}
             onChange={(next) => setProjForm({ ...projForm, features: next })}
-            suggestions={['Multi-Tenant Auth', 'Live Analytics', 'Payment Gateway', 'Role-Based Dashboard']}
+            suggestions={['Multi-Tenant Auth', 'Live Analytics', 'Payment Gateway', 'Role-Based Dashboard', 'Queue Engine']}
           />
-          <textarea rows={2} placeholder="Short description..." value={projForm.description} onChange={(e) => setProjForm({ ...projForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <textarea rows={2} placeholder="Detailed project scope, workflow & deployment highlights..." value={projForm.description} onChange={(e) => setProjForm({ ...projForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
-            {projForm.id ? 'Update Project' : 'Save Project'}
+            {projForm.id ? 'Update Project & Live Redirect' : 'Publish Project to Software Website'}
           </button>
         </form>
       </ModernModal>

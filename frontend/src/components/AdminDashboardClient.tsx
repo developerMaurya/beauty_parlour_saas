@@ -70,6 +70,7 @@ import {
   AdminMasterUsersPanel,
   AdminMasterSettingsPanel,
 } from '@/components/admin/AdminMasterSuitePanel';
+import { AdminMasterOverviewPanel } from '@/components/admin/AdminMasterOverviewPanel';
 import { AdminCredentialsVaultPanel } from '@/components/admin/AdminCredentialsVaultPanel';
 import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
 import { AdminMakeWebsitePanel } from '@/components/admin/AdminMakeWebsitePanel';
@@ -207,7 +208,7 @@ export function AdminDashboardClient() {
   const [selectedWebsiteCompanyId, setSelectedWebsiteCompanyId] = useState<string | undefined>(undefined);
   const [msg, setMsg] = useState('');
 
-  const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '' });
+  const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '', dateOfBirth: '' });
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [customerHistoryModal, setCustomerHistoryModal] = useState<any | null>(null);
 
@@ -634,6 +635,7 @@ export function AdminDashboardClient() {
 
   const verticalsSummary = [
     {
+      verticalKey: 'EVENT',
       tabKey: 'events-plans' as AdminTab,
       name: 'Jay Gurudev Events',
       type: 'Bridal & Stage Entry Only',
@@ -642,6 +644,7 @@ export function AdminDashboardClient() {
       sub: `${eventCatalog.length} Bridal/Stage Plans & Services`,
     },
     {
+      verticalKey: 'PARLOUR',
       tabKey: 'appointments' as AdminTab,
       name: 'Golden Beauty Parlour',
       type: 'Salon, POS, Offers, Academy & HR',
@@ -650,6 +653,7 @@ export function AdminDashboardClient() {
       sub: `${customers.length} Clients • ${products.length} SKUs • ${students.length} Students`,
     },
     {
+      verticalKey: 'PLOTTING',
       tabKey: 'plotting' as AdminTab,
       name: 'Plotting & Lands',
       type: 'Residential Townships',
@@ -658,6 +662,7 @@ export function AdminDashboardClient() {
       sub: `${colonies[0]?.availablePlots ?? 0} Available Plots`,
     },
     {
+      verticalKey: 'RENT',
       tabKey: 'rent' as AdminTab,
       name: 'Office Rent & Bijli',
       type: 'Commercial Leasing',
@@ -666,6 +671,7 @@ export function AdminDashboardClient() {
       sub: 'Monthly Sub-Meter Electricity',
     },
     {
+      verticalKey: 'SOFTWARE',
       tabKey: 'software-projects' as AdminTab,
       name: 'RB Software & Training',
       type: 'SaaS & Computer Courses',
@@ -674,6 +680,7 @@ export function AdminDashboardClient() {
       sub: `${softwareInquiries.length} Software Inquiries`,
     },
     {
+      verticalKey: 'DYNAMIC',
       tabKey: 'other-companies' as AdminTab,
       name: 'Other Companies (Dynamic)',
       type: 'Partner Services & Websites',
@@ -682,6 +689,7 @@ export function AdminDashboardClient() {
       sub: 'Auto-synced to Homepage Services',
     },
     {
+      verticalKey: 'ELECTRONICS',
       tabKey: 'electronics' as AdminTab,
       name: 'Electronics, Electrical & Solar',
       type: 'POS, E-Commerce, Repairs & Solar',
@@ -690,6 +698,7 @@ export function AdminDashboardClient() {
       sub: 'Indexed store & GST invoicing',
     },
     {
+      verticalKey: 'CONSTRUCTION',
       tabKey: 'construction' as AdminTab,
       name: 'Building Construction Consultancy',
       type: '2D/3D Plans, BOQ, Rates & Site Visits',
@@ -698,6 +707,7 @@ export function AdminDashboardClient() {
       sub: 'Built-up estimator & NOC checklist',
     },
     {
+      verticalKey: 'VIDEOGRAPHY',
       tabKey: 'videography' as AdminTab,
       name: 'Photography & 4K Videography',
       type: 'Wedding Cinema, Drone & Camera Gear',
@@ -706,6 +716,7 @@ export function AdminDashboardClient() {
       sub: 'Conflict calendar & crew P&L',
     },
     {
+      verticalKey: 'CAR_BOOKING',
       tabKey: 'car-booking' as AdminTab,
       name: 'Car Booking & Baraat Fleet',
       type: 'Dulha Luxury, SUVs & Loading Pickups',
@@ -714,6 +725,7 @@ export function AdminDashboardClient() {
       sub: 'Conflict checker & driver ledger',
     },
     {
+      verticalKey: 'ACCOUNTS',
       tabKey: 'accounts-pnl' as AdminTab,
       name: 'Cross-Vertical Accounts & P&L',
       type: 'Revenue, Expenses & Net Profit',
@@ -1200,196 +1212,31 @@ export function AdminDashboardClient() {
             </div>
           )}
 
-              {/* MASTER DASHBOARD OVERVIEW */}
+          {/* MASTER DASHBOARD OVERVIEW */}
           {tab === 'overview' && (
-            <>
-              <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#4F46E5', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Master Executive Hub • {user?.role || 'TENANT_ADMIN'}
-                  </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: textPrimary, marginTop: '2px' }}>
-                    {user?.name || 'Master Admin'} ({user?.email || 'admin@gmail.com'})
-                  </div>
-                  <div style={{ fontSize: '12px', color: textSecondary, marginTop: '2px' }}>
-                    Branches: <strong>{overview?.stats?.branchesCount ?? 1}</strong> • Customers: <strong>{customers.length}</strong> • Products: <strong>{products.length}</strong> • Academy: <strong>{students.length}</strong> • Staff: <strong>{staffList.length}</strong>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button type="button" onClick={() => setTab('appointments')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 500, cursor: 'pointer' }}>
-                    Parlour Desk ({appointments.length})
-                  </button>
-                  <button type="button" onClick={() => setTab('bills')} style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardAltBg, color: textPrimary, fontSize: '11.5px', fontWeight: 500, cursor: 'pointer' }}>
-                    Invoices ({bills.length})
-                  </button>
-                  <button type="button" onClick={() => setTab('other-companies')} style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: accentBtnBg, color: accentBtnText, fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}>
-                    + Dynamic Company ({otherCompanies.length})
-                  </button>
-                </div>
-              </div>
-
-              <div className="admin-kpi-grid">
-                {[
-                  { label: 'Total Portal Users', value: usersList.length || overview?.stats?.staffCount || 0 },
-                  { label: 'Active Bookings (Salon+Events)', value: appointments.length + eventBookings.length },
-                  { label: 'Pending Auto-Enquiries', value: inquiries.length + softwareInquiries.length },
-                  { label: 'Combined Platform Revenue', value: `₹${Number(overview?.stats?.totalRevenue || 0).toLocaleString('en-IN')}` },
-                ].map((k) => (
-                  <div key={k.label} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '14px', padding: '16px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
-                    <div style={{ marginTop: '4px', fontSize: 'clamp(1.2rem, 2.2vw, 1.5rem)', fontWeight: 600, color: textPrimary }}>
-                      {k.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ background: darkTheme ? 'linear-gradient(135deg, #1E293B 0%, #27324B 100%)' : 'linear-gradient(135deg, #EEF2FF 0%, #ECFEFF 100%)', border: `1px solid ${darkTheme ? '#3B4866' : '#C7D2FE'}`, color: textPrimary, borderRadius: '16px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: accentBtnBg, color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <ShieldCheck size={20} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 600, color: textPrimary }}>
-                      Master Settings &amp; Shared Platform APIs Active
-                    </div>
-                    <div style={{ fontSize: '11.5px', color: textSecondary }}>
-                      SMS Provider: {masterSettings?.smsProvider || 'MSG91'} • Auto-Enquiry: {masterSettings?.autoEnquiryEnabled !== false ? 'ENABLED' : 'OFF'} • Brand: {masterSettings?.brandName || 'Kashi Service'}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setTab('users')}
-                    style={{ padding: '7px 12px', borderRadius: '9px', border: `1px solid ${cardBorder}`, background: cardBg, color: textPrimary, fontSize: '11.5px', fontWeight: 500, cursor: 'pointer' }}
-                  >
-                    User Details ({usersList.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTab('settings')}
-                    style={{ padding: '7px 12px', borderRadius: '9px', border: 'none', background: accentBtnBg, color: accentBtnText, fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    Open Master Settings
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.35rem' }}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: 600, padding: '3px 10px', borderRadius: '999px', background: darkTheme ? '#263348' : '#EEF2FF', color: darkTheme ? '#C7D2FE' : '#4338CA', textTransform: 'uppercase' }}>
-                    Select Any Division To Open Its Dedicated Dashboard
-                  </span>
-                  <h2 style={{ margin: '6px 0 0', fontSize: '1.15rem', fontWeight: 600, color: textPrimary }}>
-                    All Business Vertical Dashboards &amp; Live Metrics
-                  </h2>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
-                  {verticalsSummary.map((v) => {
-                    const Icon = v.icon;
-                    return (
-                      <button
-                        key={v.name}
-                        type="button"
-                        onClick={() => setTab(v.tabKey)}
-                        style={{
-                          textAlign: 'left',
-                          background: cardAltBg,
-                          border: `1px solid ${cardBorder}`,
-                          borderRadius: '14px',
-                          padding: '1.15rem',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between',
-                          gap: '10px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: darkTheme ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF', color: darkTheme ? '#A5B4FC' : '#4F46E5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Icon size={18} />
-                          </div>
-                          <ArrowRight size={15} color={textSecondary} />
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '11px', fontWeight: 500, color: textSecondary }}>{v.type}</div>
-                          <div style={{ fontSize: '14.5px', fontWeight: 600, color: textPrimary }}>{v.name}</div>
-                          <div style={{ fontSize: '12px', fontWeight: 500, color: textPrimary, marginTop: '4px' }}>{v.metric}</div>
-                          <div style={{ fontSize: '11px', color: textSecondary }}>{v.sub}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Essential Cross-Company Action Feed (Enquiries & Recent POS Bills) */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1rem' }}>
-                <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.15rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '13.5px', fontWeight: 600, color: textPrimary }}>
-                      Incoming Enquiries ({inquiries.length + softwareInquiries.length})
-                    </h3>
-                    <button type="button" onClick={() => setTab('team')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 600, color: '#4F46E5', cursor: 'pointer' }}>
-                      Open Desk →
-                    </button>
-                  </div>
-                  <div style={{ display: 'grid', gap: '8px' }}>
-                    {inquiries.length === 0 ? (
-                      <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No pending enquiries.</p>
-                    ) : (
-                      inquiries.slice(0, 5).map((inq: any) => (
-                        <div key={inq.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: cardAltBg, border: `1px solid ${cardBorder}`, fontSize: '12px' }}>
-                          <div>
-                            <div style={{ fontWeight: 600, color: textPrimary }}>
-                              {inq.customerName} ({inq.customerPhone})
-                            </div>
-                            <div style={{ fontSize: '11px', color: textSecondary }}>
-                              {inq.serviceType?.toUpperCase()} • {inq.serviceName}
-                            </div>
-                          </div>
-                          <span style={{ fontSize: '10.5px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, color: textPrimary, textTransform: 'uppercase' }}>
-                            {inq.status || 'new'}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '1.15rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h3 style={{ margin: 0, fontSize: '13.5px', fontWeight: 600, color: textPrimary }}>
-                      Recent Invoices ({bills.length}) &amp; Stock Alerts
-                    </h3>
-                    <button type="button" onClick={() => setTab('bills')} style={{ background: 'none', border: 'none', fontSize: '11.5px', fontWeight: 600, color: '#4F46E5', cursor: 'pointer' }}>
-                      Billing Ledger →
-                    </button>
-                  </div>
-                  <div style={{ display: 'grid', gap: '8px' }}>
-                    {bills.slice(0, 4).map((b: any) => (
-                      <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '10px', background: cardAltBg, border: `1px solid ${cardBorder}`, fontSize: '12px' }}>
-                        <div>
-                          <div style={{ fontWeight: 600, color: textPrimary }}>{b.billNumber} • {b.customerName}</div>
-                          <div style={{ fontSize: '11px', color: textSecondary }}>{b.billType} • {b.paymentMethod}</div>
-                        </div>
-                        <span style={{ fontSize: '12px', fontWeight: 600, color: darkTheme ? '#34D399' : '#059669' }}>
-                          ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    ))}
-                    {(overview?.lowStockProducts || []).slice(0, 2).map((p: any) => (
-                      <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', borderRadius: '10px', background: darkTheme ? 'rgba(239, 68, 68, 0.16)' : '#FEF2F2', border: `1px solid ${darkTheme ? 'rgba(239, 68, 68, 0.35)' : '#FECACA'}`, fontSize: '11.5px', color: darkTheme ? '#FCA5A5' : '#991B1B' }}>
-                        <strong>Low Stock: {p.name}</strong>
-                        <span style={{ fontWeight: 600 }}>{p.stockQuantity} left</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </>
+            <AdminMasterOverviewPanel
+              userName={user?.name}
+              userEmail={user?.email}
+              branchesCount={overview?.stats?.branchesCount ?? 1}
+              darkTheme={darkTheme}
+              verticalsSummary={verticalsSummary}
+              fallback={{
+                staffList,
+                students,
+                customers,
+                bills,
+                appointments,
+                eventBookings,
+                plotBookings,
+                leases,
+                projects,
+                inquiries,
+                softwareInquiries,
+                overviewRevenue: Number(overview?.stats?.totalRevenue || 0),
+              }}
+              onNavigateTab={(nextTab) => setTab(nextTab as AdminTab)}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'users' && (
@@ -1523,7 +1370,7 @@ export function AdminDashboardClient() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     await adminService.createCustomer(newCustomer);
-                    setNewCustomer({ name: '', phone: '', email: '' });
+                    setNewCustomer({ name: '', phone: '', email: '', dateOfBirth: '' });
                     setCustomerModalOpen(false);
                     setMsg('Customer created!');
                     loadAll();
@@ -1533,6 +1380,10 @@ export function AdminDashboardClient() {
                   <input required placeholder="Full Name" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
                   <input required placeholder="Phone Number" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
                   <input type="email" placeholder="Email (Optional)" value={newCustomer.email} onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
+                  <div>
+                    <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Customer Date of Birth (for Birthday Wishes)</label>
+                    <input type="date" value={newCustomer.dateOfBirth} onChange={(e) => setNewCustomer({ ...newCustomer, dateOfBirth: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs" />
+                  </div>
                   <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Customer</button>
                 </form>
               </ModernModal>

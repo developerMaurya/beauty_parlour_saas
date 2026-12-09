@@ -19,6 +19,7 @@ import {
   Users,
   Camera,
   ExternalLink,
+  Globe,
   PlayCircle,
 } from 'lucide-react';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
@@ -27,7 +28,7 @@ import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaG
 import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
 import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 import { verticalsService } from '@/services/apiServices';
-import type { ColonyRecord, EventCatalogRecord, RentalFloorRecord } from '@/types';
+import type { ColonyRecord, EventCatalogRecord, RentalFloorRecord, SoftwareProjectRecord } from '@/types';
 
 const EVENT_GALLERY = [
   {
@@ -980,22 +981,44 @@ export function RentWebsiteClient({
   );
 }
 
+function normalizeExternalUrl(raw?: string, domainFallback?: string): string | undefined {
+  const val = String(raw || domainFallback || '').trim();
+  if (!val) return undefined;
+  if (/^https?:\/\//i.test(val) || val.startsWith('/')) return val;
+  return `https://${val}`;
+}
+
+function buildProjectRequestTarget(proj: SoftwareProjectRecord): RequestTarget {
+  const liveUrl = normalizeExternalUrl(proj.redirectUrl, proj.domainName);
+  const metaChips: Array<{ label: string; value: string }> = [];
+  if (proj.domainName) metaChips.push({ label: 'Live Domain', value: proj.domainName });
+  if (proj.licenseType) metaChips.push({ label: 'License Model', value: proj.licenseType });
+  if (proj.hostingProvider) metaChips.push({ label: 'UI / Cloud Stack', value: proj.hostingProvider });
+  if (Number(proj.amcFee || 0) > 0) {
+    metaChips.push({ label: 'Annual AMC / Cloud', value: formatOptionalPrice(proj.amcFee) || `₹${proj.amcFee}` });
+  }
+  return {
+    serviceType: 'software',
+    title: proj.name,
+    subtitle: `${proj.categoryName || 'Enterprise SaaS'}${proj.clientIndustry ? ` • ${proj.clientIndustry}` : ''}`,
+    priceLabel: formatOptionalPrice(proj.price) || 'Custom Estimate',
+    approxTime: proj.licenseType || 'Live Ready-to-Deploy SaaS',
+    serviceMode: (proj.status || 'LIVE_PRODUCTION').replace(/_/g, ' '),
+    productsUsed: (proj.services || []).join(', ') || proj.hostingProvider || 'Next.js, NestJS & PostgreSQL',
+    details: proj.description,
+    metaChips: metaChips.length ? metaChips : undefined,
+    imageUrl: proj.imageUrl || '/images/verticals/software-studio.jpg',
+    externalLink: liveUrl,
+    externalLinkLabel: proj.domainName ? `Open Live Website (${proj.domainName})` : 'Open Live Project Website',
+    specs: proj.features?.length ? proj.features : proj.services,
+  };
+}
+
 export function SoftwareWebsiteClient({
   projects,
   services,
 }: {
-  projects: Array<{
-    id: string;
-    name: string;
-    categoryName: string;
-    description: string;
-    services: string[];
-    features: string[];
-    price: number;
-    redirectUrl?: string;
-    imageUrl?: string;
-    status: string;
-  }>;
+  projects: SoftwareProjectRecord[];
   services: Array<{ id: string; name: string; priceRange: string; description: string; imageUrl?: string; features?: string[]; approxTime?: string; techStack?: string }>;
 }) {
   const [target, setTarget] = useState<RequestTarget | null>(null);
@@ -1084,8 +1107,115 @@ export function SoftwareWebsiteClient({
       </section>
 
       <section className="kashi-container py-8 sm:py-10">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#09090B] sm:text-2xl">
-          <Cpu className="h-5 w-5" /> Engineering Capabilities
+        {/* LIVE SOFTWARE PROJECTS FIRST — Parlour SaaS, Billing Software & Custom Builds */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#09090B] sm:text-2xl m-0">
+              <Layers className="h-5 w-5" /> Live Software Projects &amp; SaaS Builds ({projects.length})
+            </h2>
+            <p className="mt-1 text-xs text-zinc-600 m-0">
+              Click any project card to view full architecture details, visit its live domain URL, or book/inquire immediately.
+            </p>
+          </div>
+          <Link
+            href="/software/projects"
+            className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] no-underline hover:bg-zinc-100"
+          >
+            All Projects Catalog <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid gap-5 md:grid-cols-2">
+          {projects.map((proj) => {
+            const liveUrl = normalizeExternalUrl(proj.redirectUrl, proj.domainName);
+            const domainLabel =
+              proj.domainName || (liveUrl ? liveUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') : '');
+            return (
+              <div key={proj.id} className="kashi-card flex flex-col justify-between overflow-hidden hover:border-indigo-400 transition">
+                <div>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setTarget(buildProjectRequestTarget(proj))}
+                    onKeyDown={(e) => e.key === 'Enter' && setTarget(buildProjectRequestTarget(proj))}
+                    className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 cursor-pointer group"
+                  >
+                    <img
+                      src={proj.imageUrl || '/images/verticals/software-studio.jpg'}
+                      alt={proj.name}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="rounded-full border border-zinc-200 bg-white/95 px-3 py-0.5 text-[11px] font-bold text-[#09090B]">
+                        {proj.categoryName || 'Enterprise SaaS'}
+                      </span>
+                      <span className="rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        {(proj.status || 'LIVE_PRODUCTION').replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                    {domainLabel && (
+                      <div className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 rounded-lg bg-[#09090B]/85 px-2.5 py-1 text-[10.5px] font-semibold text-white backdrop-blur-xs">
+                        <Globe className="h-3 w-3 text-sky-400" /> {domainLabel}
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-5 sm:p-6 pb-0">
+                    <button
+                      type="button"
+                      onClick={() => setTarget(buildProjectRequestTarget(proj))}
+                      className="border-0 bg-transparent p-0 text-left cursor-pointer"
+                    >
+                      <h3 className="text-lg font-extrabold text-[#09090B] hover:text-indigo-700 m-0">{proj.name}</h3>
+                    </button>
+                    {proj.hostingProvider && (
+                      <p className="mt-1 text-[11px] font-semibold text-indigo-700 m-0">{proj.hostingProvider}</p>
+                    )}
+                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{proj.description}</p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {(proj.services || []).map((tag) => (
+                        <span key={tag} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-[#09090B]">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="mx-5 sm:mx-6 mb-5 sm:mb-6 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
+                  <div>
+                    <span className="mono-num block text-sm font-extrabold text-[#09090B]">
+                      {formatOptionalPrice(proj.price) ? `Starts ${formatOptionalPrice(proj.price)}` : 'Custom Plan'}
+                    </span>
+                    {Number(proj.amcFee || 0) > 0 && (
+                      <span className="text-[10.5px] text-zinc-500">AMC: {formatOptionalPrice(proj.amcFee)}/yr</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {liveUrl && (
+                      <a
+                        href={liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-600 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800 no-underline hover:bg-indigo-600 hover:text-white transition"
+                      >
+                        Go to Live Site <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setTarget(buildProjectRequestTarget(proj))}
+                      className="rounded-lg bg-[#09090B] border-0 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
+                    >
+                      Details &amp; Book / Inquire
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <h2 className="mt-10 flex items-center gap-2 text-lg font-extrabold text-[#09090B] sm:text-2xl">
+          <Cpu className="h-5 w-5" /> Engineering Capabilities &amp; Custom Build Services
         </h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {services.map((srv) => (
@@ -1138,81 +1268,6 @@ export function SoftwareWebsiteClient({
                 >
                   Get Details &amp; Request Quote
                 </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <h2 className="mt-9 flex items-center gap-2 text-lg font-extrabold text-[#09090B] sm:text-2xl">
-          <Layers className="h-5 w-5" /> Live Production Showcase
-        </h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {projects.map((proj) => (
-            <div key={proj.id} className="kashi-card flex flex-col justify-between overflow-hidden">
-              <div>
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
-                  <img
-                    src={proj.imageUrl || '/images/verticals/software-studio.jpg'}
-                    alt={proj.name}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="rounded-full border border-zinc-200 bg-white/95 px-3 py-0.5 text-[11px] font-bold text-[#09090B]">
-                      {proj.categoryName || 'SaaS'}
-                    </span>
-                    <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{proj.status}</span>
-                  </div>
-                </div>
-                <div className="p-5 sm:p-6 pb-0">
-                  <h3 className="text-lg font-extrabold text-[#09090B] m-0">{proj.name}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{proj.description}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {(proj.services || []).map((tag) => (
-                      <span key={tag} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-[#09090B]">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="mx-5 sm:mx-6 mb-5 sm:mb-6 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3">
-                <span className="mono-num text-sm font-extrabold text-[#09090B]">
-                  {formatOptionalPrice(proj.price) ? `Starts ${formatOptionalPrice(proj.price)}` : 'Custom Plan'}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {proj.redirectUrl && (
-                    <a
-                      href={proj.redirectUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#09090B] bg-white px-3 py-1.5 text-xs font-bold text-[#09090B] no-underline hover:bg-zinc-100"
-                    >
-                      Open Live Project <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTarget({
-                        serviceType: 'software',
-                        title: proj.name,
-                        subtitle: proj.categoryName,
-                        priceLabel: formatOptionalPrice(proj.price) || 'Custom Estimate',
-                        approxTime: 'Live Ready-to-Deploy SaaS',
-                        serviceMode: 'White-Label / Custom License',
-                        productsUsed: (proj.services || []).join(', ') || 'Next.js, NestJS & PostgreSQL',
-                        details: proj.description,
-                        imageUrl: proj.imageUrl || '/images/verticals/software-studio.jpg',
-                        externalLink: proj.redirectUrl || undefined,
-                        externalLinkLabel: 'Open Live Project Website',
-                        specs: proj.features?.length ? proj.features : proj.services,
-                      })
-                    }
-                    className="rounded-lg bg-[#09090B] border-0 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800"
-                  >
-                    Request Demo &amp; Details
-                  </button>
-                </div>
               </div>
             </div>
           ))}

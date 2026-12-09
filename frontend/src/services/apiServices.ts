@@ -202,6 +202,19 @@ export const verticalsService = {
 
 export const adminService = {
   getOverview: () => apiRequest('/admin/dashboard/overview'),
+  getMasterAnalytics: (params?: { vertical?: string; period?: string; date?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.vertical) qs.set('vertical', params.vertical);
+    if (params?.period) qs.set('period', params.period);
+    if (params?.date) qs.set('date', params.date);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<any>(`/admin/dashboard/master-analytics${suffix}`);
+  },
+  wishBirthday: (payload: { id: string; role: string; name: string; phone?: string; message?: string }) =>
+    apiRequest<{ success: boolean; message: string; whatsappUrl?: string | null }>('/admin/birthdays/wish', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   getLiveQueue: () => apiRequest<AppointmentRecord[]>('/admin/dashboard/live-queue'),
   getAppointments: () => apiRequest<AppointmentRecord[]>('/admin/appointments'),
   createAppointment: (payload: Record<string, unknown>) =>

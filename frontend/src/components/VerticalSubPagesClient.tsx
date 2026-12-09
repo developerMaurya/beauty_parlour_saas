@@ -12,6 +12,8 @@ import {
   Code2,
   Compass,
   Cpu,
+  ExternalLink,
+  Globe,
   GraduationCap,
   HardHat,
   Home,
@@ -959,43 +961,105 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
         {/* ==================== 5. RB SOFTWARE & ACADEMY ==================== */}
         {vertical === 'software' && section === 'projects' && (
           <div className="grid gap-5 md:grid-cols-2">
-            {(data?.overview?.projects || []).map((proj: any) => (
-              <div key={proj.id} className="flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-xs" style={{ borderColor: theme.borderTintHex }}>
-                <div>
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="rounded-full px-3 py-0.5 text-[10px] text-white" style={{ background: theme.accentHex }}>{proj.categoryName || 'SaaS'}</span>
-                    <span className="text-zinc-500">{proj.status}</span>
+            {(data?.overview?.projects || []).map((proj: any) => {
+              const rawUrl = String(proj.redirectUrl || proj.domainName || '').trim();
+              const liveUrl = rawUrl
+                ? /^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('/')
+                  ? rawUrl
+                  : `https://${rawUrl}`
+                : undefined;
+              const domainLabel =
+                proj.domainName || (liveUrl ? liveUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') : '');
+              const openProjectModal = () => {
+                const metaChips: Array<{ label: string; value: string }> = [];
+                if (proj.domainName) metaChips.push({ label: 'Live Domain', value: proj.domainName });
+                if (proj.licenseType) metaChips.push({ label: 'License Model', value: proj.licenseType });
+                if (proj.hostingProvider) metaChips.push({ label: 'UI & Cloud Stack', value: proj.hostingProvider });
+                if (Number(proj.amcFee || 0) > 0) {
+                  metaChips.push({ label: 'Annual AMC / Cloud', value: formatOptionalPrice(proj.amcFee) || `₹${proj.amcFee}` });
+                }
+                setTarget({
+                  serviceType: 'software',
+                  title: proj.name,
+                  subtitle: `${proj.categoryName || 'Enterprise SaaS'}${proj.clientIndustry ? ` • ${proj.clientIndustry}` : ''}`,
+                  priceLabel: formatOptionalPrice(proj.price) || 'Custom SaaS Licensing',
+                  approxTime: proj.licenseType || 'Live Ready-to-Deploy SaaS',
+                  serviceMode: (proj.status || 'LIVE_PRODUCTION').replace(/_/g, ' '),
+                  productsUsed: (proj.services || []).join(', ') || proj.hostingProvider || 'Next.js, NestJS & PostgreSQL',
+                  details: proj.description,
+                  metaChips: metaChips.length ? metaChips : undefined,
+                  imageUrl: proj.imageUrl || '/images/verticals/software-studio.jpg',
+                  externalLink: liveUrl,
+                  externalLinkLabel: proj.domainName ? `Open Live Website (${proj.domainName})` : 'Open Live Project Website',
+                  specs: Array.isArray(proj.features) && proj.features.length ? proj.features : proj.services,
+                });
+              };
+              return (
+                <div key={proj.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
+                  <div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={openProjectModal}
+                      onKeyDown={(e) => e.key === 'Enter' && openProjectModal()}
+                      className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 cursor-pointer group"
+                    >
+                      <img src={proj.imageUrl || '/images/verticals/software-studio.jpg'} alt={proj.name} className="h-full w-full object-cover transition group-hover:scale-105" />
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs font-bold">
+                        <span className="rounded-full px-3 py-0.5 text-[10px] text-white" style={{ background: theme.accentHex }}>
+                          {proj.categoryName || 'SaaS'}
+                        </span>
+                        <span className="rounded-full bg-[#09090B]/85 px-2.5 py-0.5 text-[10px] text-white">
+                          {(proj.status || 'LIVE_PRODUCTION').replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      {domainLabel && (
+                        <div className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 rounded-lg bg-[#09090B]/85 px-2.5 py-1 text-[10.5px] font-semibold text-white">
+                          <Globe size={11} className="text-sky-400" /> {domainLabel}
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-6 pb-0">
+                      <button type="button" onClick={openProjectModal} className="border-0 bg-transparent p-0 text-left cursor-pointer">
+                        <h3 className="font-display text-xl font-bold text-[#09090B] hover:text-indigo-700 m-0">{proj.name}</h3>
+                      </button>
+                      {proj.hostingProvider && <p className="mt-1 text-[11px] font-semibold text-indigo-700 m-0">{proj.hostingProvider}</p>}
+                      <p className="mt-1.5 text-xs text-zinc-600 m-0">{proj.description}</p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {(proj.services || []).map((t: string) => (
+                          <span key={t} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-semibold">{t}</span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="font-display mt-3 text-xl font-bold text-[#09090B] m-0">{proj.name}</h3>
-                  <p className="mt-1.5 text-xs text-zinc-600 m-0">{proj.description}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {(proj.services || []).map((t: string) => (
-                      <span key={t} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-semibold">{t}</span>
-                    ))}
-                  </div>
-                </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
-                  <span className="mono-num text-sm font-extrabold text-[#09090B]">
-                    {formatOptionalPrice(proj.price) ? `Starts ${formatOptionalPrice(proj.price)}` : 'Custom SaaS Licensing'}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {proj.redirectUrl && (
-                      <a
-                        href={proj.redirectUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] no-underline hover:bg-zinc-50"
+                  <div className="m-6 mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+                    <span className="mono-num text-sm font-extrabold text-[#09090B]">
+                      {formatOptionalPrice(proj.price) ? `Starts ${formatOptionalPrice(proj.price)}` : 'Custom SaaS Licensing'}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {liveUrl && (
+                        <a
+                          href={liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-xl border border-indigo-600 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-800 no-underline hover:bg-indigo-600 hover:text-white transition"
+                        >
+                          Go to Live Site <ExternalLink size={12} />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={openProjectModal}
+                        className="rounded-xl border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                        style={{ background: theme.accentHex }}
                       >
-                        Visit Live Project ↗
-                      </a>
-                    )}
-                    <Link href="/software/quote" className="rounded-xl px-4 py-2 text-xs font-bold text-white no-underline" style={{ background: theme.accentHex }}>
-                      Request Demo
-                    </Link>
+                        Details &amp; Book / Inquire
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
