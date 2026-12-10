@@ -687,15 +687,19 @@ export function AdminDashboardClient() {
       metric: `${projects.length} Builds • ${courses.length} Courses`,
       sub: `${softwareInquiries.length} Software Inquiries`,
     },
-    {
-      verticalKey: 'DYNAMIC',
-      tabKey: 'other-companies' as AdminTab,
-      name: 'Other Companies (Dynamic)',
-      type: 'Partner Services & Websites',
-      icon: Building,
-      metric: `${otherCompanies.length} Published Companies`,
-      sub: 'Auto-synced to Homepage Services',
-    },
+    ...(otherCompanies.length > 0
+      ? [
+          {
+            verticalKey: 'DYNAMIC',
+            tabKey: 'other-companies' as AdminTab,
+            name: 'Other Companies (Dynamic)',
+            type: 'Partner Services & Websites',
+            icon: Building,
+            metric: `${otherCompanies.length} Published Companies`,
+            sub: 'Auto-synced to Homepage Services',
+          },
+        ]
+      : []),
     {
       verticalKey: 'ELECTRONICS',
       tabKey: 'electronics' as AdminTab,
@@ -731,15 +735,6 @@ export function AdminDashboardClient() {
       icon: Car,
       metric: 'Multi-Vehicle Convoys & Dispatch',
       sub: 'Conflict checker & driver ledger',
-    },
-    {
-      verticalKey: 'ACCOUNTS',
-      tabKey: 'accounts-pnl' as AdminTab,
-      name: 'Cross-Vertical Accounts & P&L',
-      type: 'Revenue, Expenses & Net Profit',
-      icon: TrendingUp,
-      metric: 'Live 9-Business P&L Consolidated',
-      sub: 'Filterable expense ledger',
     },
   ];
 
@@ -1050,7 +1045,7 @@ export function AdminDashboardClient() {
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="desktop-web-only inline-flex items-center gap-1 no-underline"
+              className="hidden lg:inline-flex items-center gap-1.5 no-underline whitespace-nowrap shrink-0"
               style={{
                 padding: '6.5px 11px',
                 borderRadius: '9px',
@@ -1061,12 +1056,14 @@ export function AdminDashboardClient() {
                 fontWeight: 500,
               }}
             >
-              Live Hub <ExternalLink size={12} />
+              <span>Live Hub</span>
+              <ExternalLink size={12} />
             </a>
             <button
               type="button"
               onClick={() => setDarkTheme((p) => !p)}
               title={darkTheme ? 'Switch to Soft Light Workspace' : 'Switch to Dark Workspace'}
+              className="whitespace-nowrap shrink-0"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',

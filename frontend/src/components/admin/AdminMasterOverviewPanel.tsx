@@ -15,6 +15,8 @@ import {
   IndianRupee,
   List,
   MessageSquare,
+  PhoneCall,
+  Search,
   Send,
   SlidersHorizontal,
   Sparkles,
@@ -182,6 +184,7 @@ export function AdminMasterOverviewPanel({
   const [wishedLocal, setWishedLocal] = useState<Record<string, string | null>>({});
 
   const [opsTab, setOpsTab] = useState<'checkin' | 'customers' | 'leaves' | 'inquiries'>('checkin');
+  const [opsSearch, setOpsSearch] = useState('');
   const [attFilter, setAttFilter] = useState<'ALL' | 'STAFF' | 'CUSTOMER' | 'CHECKED_IN' | 'CHECKED_OUT'>('ALL');
   const [leaveFilter, setLeaveFilter] = useState<'ALL' | 'pending' | 'approved' | 'rejected'>('ALL');
   const [inqFilter, setInqFilter] = useState<'ALL' | 'NEW' | 'CONTACTED' | 'CONVERTED'>('ALL');
@@ -283,23 +286,46 @@ export function AdminMasterOverviewPanel({
   }, [bdayRole, filteredBirthdays.length]);
 
   const filteredAttendance = useMemo(() => {
+    const q = opsSearch.trim().toLowerCase();
     return attendanceFeed.filter((a) => {
-      if (attFilter === 'STAFF') return a.kind === 'STAFF';
-      if (attFilter === 'CUSTOMER') return a.kind === 'CUSTOMER';
-      if (attFilter === 'CHECKED_IN') return ['CHECKED_IN', 'PRESENT', 'IN_SERVICE'].includes(a.status);
-      if (attFilter === 'CHECKED_OUT') return ['CHECKED_OUT', 'COMPLETED'].includes(a.status);
-      return true;
+      if (attFilter === 'STAFF' && a.kind !== 'STAFF') return false;
+      if (attFilter === 'CUSTOMER' && a.kind !== 'CUSTOMER') return false;
+      if (attFilter === 'CHECKED_IN' && !['CHECKED_IN', 'PRESENT', 'IN_SERVICE'].includes(a.status)) return false;
+      if (attFilter === 'CHECKED_OUT' && !['CHECKED_OUT', 'COMPLETED'].includes(a.status)) return false;
+      if (!q) return true;
+      return `${a.name || ''} ${a.sub || ''} ${a.kind || ''} ${a.status || ''}`.toLowerCase().includes(q);
     });
-  }, [attendanceFeed, attFilter]);
+  }, [attendanceFeed, attFilter, opsSearch]);
 
-  const filteredLeaves = useMemo(
-    () => leavesFeed.filter((l) => leaveFilter === 'ALL' || l.status === leaveFilter),
-    [leavesFeed, leaveFilter],
-  );
+  const filteredTodayCustomers = useMemo(() => {
+    const q = opsSearch.trim().toLowerCase();
+    if (!q) return todayCustomers;
+    return todayCustomers.filter((c) =>
+      `${c.name || ''} ${c.phone || ''} ${c.vertical || ''} ${c.service || ''} ${c.status || ''}`.toLowerCase().includes(q),
+    );
+  }, [todayCustomers, opsSearch]);
 
-  const filteredInquiries = useMemo(
-    () => inquiriesFeed.filter((i) => inqFilter === 'ALL' || i.status === inqFilter),
-    [inquiriesFeed, inqFilter],
+  const filteredLeaves = useMemo(() => {
+    const q = opsSearch.trim().toLowerCase();
+    return leavesFeed.filter((l) => {
+      if (leaveFilter !== 'ALL' && l.status !== leaveFilter) return false;
+      if (!q) return true;
+      return `${l.name || ''} ${l.sub || ''} ${l.reason || ''} ${l.kind || ''}`.toLowerCase().includes(q);
+    });
+  }, [leavesFeed, leaveFilter, opsSearch]);
+
+  const filteredInquiries = useMemo(() => {
+    const q = opsSearch.trim().toLowerCase();
+    return inquiriesFeed.filter((i) => {
+      if (inqFilter !== 'ALL' && i.status !== inqFilter) return false;
+      if (!q) return true;
+      return `${i.name || ''} ${i.phone || ''} ${i.vertical || ''} ${i.subject || ''} ${i.notes || ''}`.toLowerCase().includes(q);
+    });
+  }, [inquiriesFeed, inqFilter, opsSearch]);
+
+  const sortedRevenueByVertical = useMemo(
+    () => [...revenueByVertical].sort((a, b) => Number(b.collected || 0) - Number(a.collected || 0)),
+    [revenueByVertical],
   );
 
   const totalCollectedNum = revenueByVertical.reduce((s, r) => s + Number(r.collected || 0), 0);
@@ -556,10 +582,10 @@ export function AdminMasterOverviewPanel({
       </div>
 
       {/* CIRCLE DONUT GRAPH FOR REVENUE SOURCES + BIRTHDAY SLIDER WITH PORTRAIT IMAGES */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-4 lg:grid-cols-12 items-stretch">
         {/* CIRCLE / DONUT GRAPH + NUMBERS LEGEND (7 cols) */}
         <div
-          className="lg:col-span-7"
+          className="lg:col-span-7 h-full"
           style={{
             background: cardBg,
             border: `1px solid ${cardBorder}`,
@@ -567,21 +593,22 @@ export function AdminMasterOverviewPanel({
             padding: '16px 18px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '14px',
+            gap: '12px',
           }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
             <div>
               <h2 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: textPrimary }}>
-                Total Earnings &amp; Service Revenue Circle Graph {loading ? '(Syncing...)' : ''}
+                Total Earnings &amp; Division Revenue {loading ? '(Syncing...)' : ''}
               </h2>
               <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: textSecondary }}>
-                Exact ₹ collected &amp; transaction count per division ({period.toUpperCase()} • {selectedVertical})
+                Collected vs billed by division ({period.toUpperCase()} • {selectedVertical})
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigateTab('accounts-pnl')}
+              className="whitespace-nowrap"
               style={{
                 border: `1px solid ${cardBorder}`,
                 background: cardAltBg,
@@ -597,10 +624,10 @@ export function AdminMasterOverviewPanel({
             </button>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-12 items-center">
+          <div className="grid gap-4 sm:grid-cols-12 flex-1 items-stretch">
             {/* Circular Donut Chart SVG */}
-            <div className="sm:col-span-5 flex flex-col items-center justify-center rounded-2xl p-3" style={{ background: cardAltBg, border: `1px solid ${cardBorder}` }}>
-              <div className="relative w-44 h-44 flex items-center justify-center">
+            <div className="sm:col-span-5 flex flex-col items-center justify-center rounded-2xl p-3.5" style={{ background: cardAltBg, border: `1px solid ${cardBorder}` }}>
+              <div className="relative w-40 h-40 flex items-center justify-center">
                 <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90" role="img" aria-label="Service Revenue Donut Graph">
                   <circle cx="80" cy="80" r="64" fill="none" stroke={darkTheme ? '#27272A' : '#E2E8F0'} strokeWidth="18" />
                   {donutSegments.map((seg) => (
@@ -625,18 +652,28 @@ export function AdminMasterOverviewPanel({
                     {formatCompactInr(totalCollectedNum)}
                   </span>
                   <span style={{ fontSize: '10px', fontWeight: 600, color: '#4F46E5' }}>
-                    {totalTxnsNum} Total Txns
+                    {totalTxnsNum} Txns
                   </span>
                 </div>
               </div>
-              <div className="mt-1 text-[10.5px] font-semibold" style={{ color: textSecondary }}>
-                Click any ring slice to filter division
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5 w-full text-center">
+                <div className="rounded-lg px-2 py-1" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+                  <span className="block text-[9.5px] font-bold uppercase" style={{ color: textSecondary }}>Collected</span>
+                  <span className="mono-num text-[11px] font-bold text-emerald-600">{formatCompactInr(totalCollectedNum)}</span>
+                </div>
+                <div className="rounded-lg px-2 py-1" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+                  <span className="block text-[9.5px] font-bold uppercase" style={{ color: textSecondary }}>Billed</span>
+                  <span className="mono-num text-[11px] font-bold" style={{ color: textPrimary }}>{formatCompactInr(Number(summary.periodBilled || totalCollectedNum))}</span>
+                </div>
+              </div>
+              <div className="mt-1.5 text-[10px] font-medium" style={{ color: textSecondary }}>
+                Click any slice or row to filter
               </div>
             </div>
 
-            {/* Service Revenue Numbers Table */}
-            <div className="sm:col-span-7 space-y-2">
-              {revenueByVertical.map((rv) => {
+            {/* Scrollable Service Revenue Breakdown List */}
+            <div className="sm:col-span-7 max-h-[268px] overflow-y-auto pr-1 space-y-1.5">
+              {sortedRevenueByVertical.map((rv) => {
                 const colVal = Number(rv.collected || 0);
                 const pct = Math.round((colVal / totalCollectedDenom) * 100);
                 return (
@@ -647,33 +684,33 @@ export function AdminMasterOverviewPanel({
                     style={{
                       width: '100%',
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      padding: '7px 10px',
+                      flexDirection: 'column',
+                      gap: '5px',
+                      padding: '8px 10px',
                       borderRadius: '10px',
                       border: `1px solid ${rv.vertical === selectedVertical ? rv.color : cardBorder}`,
-                      background: cardAltBg,
+                      background: rv.vertical === selectedVertical ? `${rv.color}12` : cardAltBg,
                       textAlign: 'left',
                       cursor: 'pointer',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                      <span style={{ width: '9px', height: '9px', borderRadius: '999px', background: rv.color, shrink: 0 } as any} />
-                      <div className="truncate">
-                        <div style={{ fontSize: '11.5px', fontWeight: 700, color: textPrimary }} className="truncate">{rv.label}</div>
-                        <div style={{ fontSize: '10px', color: textSecondary }}>{rv.count} bookings/txns • {pct}% share</div>
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span style={{ width: '8px', height: '8px', borderRadius: '999px', background: rv.color }} className="shrink-0" />
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: textPrimary }} className="truncate">{rv.label}</span>
                       </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="mono-num" style={{ fontSize: '12px', fontWeight: 800, color: textPrimary }}>
+                      <span className="mono-num shrink-0" style={{ fontSize: '12px', fontWeight: 800, color: textPrimary }}>
                         ₹{colVal.toLocaleString('en-IN')}
-                      </div>
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 w-full text-[10px]" style={{ color: textSecondary }}>
+                      <span>{rv.count} bookings • {pct}% share</span>
                       {Number(rv.billed || 0) > colVal && (
-                        <div className="mono-num" style={{ fontSize: '9.5px', color: textSecondary }}>
-                          Billed: ₹{Number(rv.billed).toLocaleString('en-IN')}
-                        </div>
+                        <span className="mono-num">Billed ₹{Number(rv.billed).toLocaleString('en-IN')}</span>
                       )}
+                    </div>
+                    <div className="h-1 w-full rounded-full overflow-hidden" style={{ background: darkTheme ? '#334155' : '#E2E8F0' }}>
+                      <div className="h-full rounded-full" style={{ width: `${Math.max(colVal > 0 ? 4 : 0, pct)}%`, background: rv.color }} />
                     </div>
                   </button>
                 );
@@ -684,7 +721,7 @@ export function AdminMasterOverviewPanel({
 
         {/* BIRTHDAYS CAROUSEL SLIDER & LIST WITH PORTRAIT IMAGES (5 cols) */}
         <div
-          className="lg:col-span-5"
+          className="lg:col-span-5 h-full"
           style={{
             background: cardBg,
             border: `1px solid ${cardBorder}`,
@@ -692,7 +729,7 @@ export function AdminMasterOverviewPanel({
             padding: '16px 18px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: '10px',
           }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
@@ -941,7 +978,7 @@ export function AdminMasterOverviewPanel({
               );
             })()
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', maxHeight: '280px', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', maxHeight: '268px', overflowY: 'auto', paddingRight: '2px' }}>
               {filteredBirthdays.map((b) => {
                 const isWished = b.wishedToday || Boolean(wishedLocal[b.personKey]);
                 const avatarSrc = b.photo || getDefaultAvatar(b.role);
@@ -1054,10 +1091,10 @@ export function AdminMasterOverviewPanel({
               )}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-12 items-center">
-              {/* Single Central Speedometer Dial (5 cols) */}
+            <div className="grid gap-4 lg:grid-cols-12 items-stretch">
+              {/* Single Central Speedometer Dial (4 cols) */}
               <div
-                className="lg:col-span-5 flex flex-col items-center justify-center rounded-2xl p-4"
+                className="lg:col-span-4 flex flex-col items-center justify-center rounded-2xl p-4"
                 style={{ background: cardAltBg, border: `1px solid ${cardBorder}` }}
               >
                 <span
@@ -1083,14 +1120,19 @@ export function AdminMasterOverviewPanel({
                 />
 
                 {activeVerticalCard && (
-                  <div style={{ marginTop: '8px', fontSize: '11px', fontWeight: 600, color: textSecondary, textAlign: 'center' }}>
-                    {activeVerticalCard.metric}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab(activeVerticalCard.tabKey)}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                    style={{ background: gaugeColor }}
+                  >
+                    Manage Division <ArrowRight size={12} />
+                  </button>
                 )}
               </div>
 
-              {/* Compact Unified Verticals Switcher Grid (7 cols) */}
-              <div className="lg:col-span-7 grid gap-2 sm:grid-cols-2">
+              {/* Scrollable Unified Verticals Switcher Grid (8 cols) */}
+              <div className="lg:col-span-8 max-h-[260px] overflow-y-auto pr-1 grid gap-2 sm:grid-cols-2 content-start">
                 <button
                   type="button"
                   onClick={() => setGaugeVerticalKey('ALL')}
@@ -1224,6 +1266,35 @@ export function AdminMasterOverviewPanel({
             })}
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search size={12} className="pointer-events-none absolute left-2.5 top-2 text-slate-400" />
+              <input
+                value={opsSearch}
+                onChange={(e) => setOpsSearch(e.target.value)}
+                placeholder="Filter rows..."
+                style={{
+                  borderRadius: '8px',
+                  border: `1px solid ${cardBorder}`,
+                  background: cardAltBg,
+                  color: textPrimary,
+                  padding: '4.5px 22px 4.5px 26px',
+                  fontSize: '11px',
+                  outline: 'none',
+                  width: '150px',
+                }}
+              />
+              {opsSearch && (
+                <button
+                  type="button"
+                  onClick={() => setOpsSearch('')}
+                  style={{ position: 'absolute', right: '6px', top: '5px', border: 'none', background: 'none', color: textSecondary, cursor: 'pointer', padding: 0 }}
+                >
+                  <X size={11} />
+                </button>
+              )}
+            </div>
+
           {opsTab === 'checkin' && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {(['ALL', 'STAFF', 'CUSTOMER', 'CHECKED_IN', 'CHECKED_OUT'] as const).map((f) => (
@@ -1296,14 +1367,16 @@ export function AdminMasterOverviewPanel({
               ))}
             </div>
           )}
+          </div>
         </div>
 
+        <div className="max-h-[320px] overflow-y-auto pr-1">
         {opsTab === 'checkin' && (
           <div style={{ display: 'grid', gap: '8px' }}>
             {filteredAttendance.length === 0 ? (
               <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No check-in / check-out entries match the filter.</p>
             ) : (
-              filteredAttendance.slice(0, 10).map((row) => (
+              filteredAttendance.map((row) => (
                 <div
                   key={row.id}
                   style={{
@@ -1342,10 +1415,10 @@ export function AdminMasterOverviewPanel({
 
         {opsTab === 'customers' && (
           <div style={{ display: 'grid', gap: '8px' }}>
-            {todayCustomers.length === 0 ? (
-              <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No customer transactions recorded for the selected date &amp; vertical filter.</p>
+            {filteredTodayCustomers.length === 0 ? (
+              <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No customer transactions recorded for the selected date &amp; filter.</p>
             ) : (
-              todayCustomers.slice(0, 12).map((c) => (
+              filteredTodayCustomers.map((c) => (
                 <div
                   key={c.id}
                   style={{
@@ -1363,7 +1436,14 @@ export function AdminMasterOverviewPanel({
                 >
                   <div>
                     <div style={{ fontWeight: 700, color: textPrimary }}>
-                      {c.name} <span style={{ fontSize: '11px', color: textSecondary }}>({c.phone || 'Walk-in'})</span>
+                      {c.name}{' '}
+                      {c.phone ? (
+                        <a href={`tel:${String(c.phone).replace(/[^+\d]/g, '')}`} className="text-[11px] font-semibold text-indigo-600 no-underline hover:underline">
+                          ({c.phone})
+                        </a>
+                      ) : (
+                        <span style={{ fontSize: '11px', color: textSecondary }}>(Walk-in)</span>
+                      )}
                     </div>
                     <div style={{ fontSize: '11px', color: textSecondary }}>
                       {c.vertical} • {c.service} • {c.date}
@@ -1388,7 +1468,7 @@ export function AdminMasterOverviewPanel({
             {filteredLeaves.length === 0 ? (
               <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No leave applications match this filter.</p>
             ) : (
-              filteredLeaves.slice(0, 10).map((lv) => (
+              filteredLeaves.map((lv) => (
                 <div
                   key={lv.id}
                   style={{
@@ -1481,7 +1561,7 @@ export function AdminMasterOverviewPanel({
             {filteredInquiries.length === 0 ? (
               <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No inquiries match the selected vertical or status filter.</p>
             ) : (
-              filteredInquiries.slice(0, 12).map((iq) => (
+              filteredInquiries.map((iq) => (
                 <div
                   key={iq.id}
                   style={{
@@ -1497,11 +1577,16 @@ export function AdminMasterOverviewPanel({
                     fontSize: '12px',
                   }}
                 >
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div style={{ fontWeight: 700, color: textPrimary }}>
-                      {iq.name} <span style={{ fontSize: '11px', color: textSecondary }}>({iq.phone})</span>
+                      {iq.name}{' '}
+                      {iq.phone && (
+                        <a href={`tel:${String(iq.phone).replace(/[^+\d]/g, '')}`} className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 no-underline hover:underline ml-1">
+                          <PhoneCall size={10} /> {iq.phone}
+                        </a>
+                      )}
                     </div>
-                    <div style={{ fontSize: '11px', color: textSecondary }}>
+                    <div style={{ fontSize: '11px', color: textSecondary }} className="truncate">
                       {iq.vertical} • {iq.subject} {iq.notes ? `— ${iq.notes}` : ''}
                     </div>
                   </div>
@@ -1537,6 +1622,7 @@ export function AdminMasterOverviewPanel({
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );
