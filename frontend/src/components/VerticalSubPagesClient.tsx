@@ -33,6 +33,7 @@ import { publicService, verticalsOpsService, verticalsService } from '@/services
 import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
 import { VERTICAL_THEMES, type VerticalThemeId } from '@/lib/verticalThemes';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
+import { ElectronicsStorefrontClient } from '@/components/ElectronicsStorefrontClient';
 import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaGalleryShowcase';
 import { ModernModal } from '@/components/shell/ModernModal';
 
@@ -302,46 +303,41 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
 
   return (
     <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: theme.canvasBgHex }}>
-      {/* Futuristic Gradient Hero Strip Specific to Vertical + Section */}
+      {/* Compact Sub-Page Banner Strip */}
       <section className="relative overflow-hidden text-white" style={{ background: theme.heroGradient }}>
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-70" />
-        <div className="kashi-container relative z-10 py-8 sm:py-11">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="kashi-container relative z-10 py-4 sm:py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-white/75">
-                <Link href="/" className="text-white/75 hover:text-white no-underline">Kashi Hub</Link>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-white/75">
+                <Link href="/" className="text-white/75 hover:text-white no-underline">Hub</Link>
                 <span>/</span>
                 <Link href={theme.basePath} className="text-white/90 hover:text-white no-underline">{theme.brandName}</Link>
                 <span>/</span>
                 <span className="text-white">{sectionLabel}</span>
               </div>
-              <h1 className="font-display mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-4xl m-0">
-                {theme.brandName} — {sectionLabel}
+              <h1 className="font-display mt-1 text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
+                {sectionLabel}
               </h1>
-              <p className="mt-1.5 max-w-2xl text-xs sm:text-sm text-white/80 m-0">
-                {theme.tagline} • Head Office: {KASHI_HQ.shortAddress} • {KASHI_HQ.phoneDisplay}
-              </p>
             </div>
 
             <Link
               href={theme.ctaHref}
-              className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white no-underline shadow-lg transition hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white no-underline shadow-md transition hover:opacity-90"
               style={{ background: theme.accentHex }}
             >
-              <Calendar size={15} /> {theme.ctaLabel} <ArrowRight size={14} />
+              <Calendar size={13} /> {theme.ctaLabel} <ArrowRight size={13} />
             </Link>
           </div>
 
-          {/* Interactive Division Sub-Page Navigation Pills */}
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {theme.menuItems.map((m) => {
               const active = m.href === `/${vertical}/${section}`;
               return (
                 <Link
                   key={m.href}
                   href={m.href}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-bold no-underline transition ${
-                    active ? 'bg-white text-[#09090B] shadow-md' : 'kashi-glass-dark text-white hover:bg-white/20'
+                  className={`rounded-lg px-3 py-1.5 text-[11.5px] font-bold no-underline transition ${
+                    active ? 'bg-white text-[#09090B] shadow-sm' : 'kashi-glass-dark text-white hover:bg-white/20'
                   }`}
                 >
                   {m.label}
@@ -1163,57 +1159,29 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
 
         {/* ==================== 6. ELECTRONICS & SOLAR ==================== */}
         {vertical === 'electronics' && section === 'products' && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {(data?.overview?.products || []).map((p: any) => {
-              const priceStr = formatOptionalPrice(p.onlinePrice, p.shopPrice);
-              return (
-                <div key={p.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
-                  <div>
-                    <img src={p.imageUrl || '/images/verticals/solar-electronics.jpg'} alt={p.name} className="aspect-[16/9] w-full object-cover" />
-                    <div className="p-6 pb-0">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500">
-                        <span>{p.brand || 'KashiVolt'} • {p.category?.name}</span>
-                        {p.warrantyMonths > 0 && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{p.warrantyMonths}m Warranty</span>}
-                      </div>
-                      <h3 className="font-display mt-2 text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
-                      <p className="mt-1 text-xs text-zinc-500 m-0">SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}%</p>
-                    </div>
-                  </div>
-                  <div className="mx-6 mb-6 mt-5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
-                    {priceStr ? <span className="mono-num text-lg font-black text-[#09090B]">{priceStr}</span> : <span className="text-xs text-zinc-500">Showroom Quote</span>}
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTarget({
-                            serviceType: 'electronics',
-                            title: p.name,
-                            subtitle: `${p.brand || 'KashiVolt'} • ${p.categoryName || 'Electronics'}`,
-                            priceLabel: priceStr || 'Showroom Quote',
-                            approxTime: `Warranty: ${p.warrantyMonths || 12} Months`,
-                            productsUsed: `Brand: ${p.brand} • SKU: ${p.sku}`,
-                            imageUrl: p.imageUrl || '/images/verticals/solar-electronics.jpg',
-                            specs: p.specs && typeof p.specs === 'object' ? Object.entries(p.specs).map(([k, v]) => `${k}: ${String(v)}`) : [],
-                          })
-                        }
-                        className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
-                      >
-                        Details
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFormState({ ...formState, selection: p.name })}
-                        className="rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer"
-                        style={{ background: theme.accentHex }}
-                      >
-                        Order
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ElectronicsStorefrontClient
+            products={data?.overview?.products || []}
+            onOpenRepair={() =>
+              setTarget({
+                serviceType: 'electronics',
+                title: 'Appliance Repair Technician Dispatch',
+                subtitle: 'AC, Inverter, TV, Fridge & Solar Service',
+                priceLabel: 'Visit ₹199 (Adjusted in repair)',
+                details: 'Book same-day doorstep repair from Kashi Electronics Desk, Nai Bazzar, Sarnath, Varanasi.',
+              })
+            }
+            onOpenSolar={() =>
+              setTarget({
+                serviceType: 'electronics',
+                title: 'Free Rooftop Solar & PM Subsidy Survey',
+                subtitle: 'Up to ₹78,000 Govt Subsidy',
+                priceLabel: 'Free Site Evaluation',
+                details: 'Net-metering & hybrid rooftop solar load assessment for homes, clinics & commercial spaces.',
+              })
+            }
+            onOpenInquiry={(t) => setTarget(t)}
+            onOrderSuccess={(m) => setToast(m)}
+          />
         )}
 
         {vertical === 'electronics' && section === 'repairs' && (

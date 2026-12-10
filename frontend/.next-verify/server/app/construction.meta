@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/construction/layout,_N_T_/construction/page,_N_T_/construction"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/fbaa920f520014bbc4f536caafbe91a9e1d0d8e3888520715b70caca1186b387/$/construction",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/construction/page"
+    },
+    "isFallback": false
+  }
+}

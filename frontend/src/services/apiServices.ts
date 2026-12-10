@@ -230,6 +230,9 @@ export const adminService = {
   getCustomerHistory: (id: string) => apiRequest<any>(`/admin/customers/${id}/history`),
   createCustomer: (payload: Record<string, unknown>) =>
     apiRequest<CustomerRecord>('/admin/customers', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCustomer: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<CustomerRecord>(`/admin/customers/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteCustomer: (id: string) => apiRequest(`/admin/customers/${id}`, { method: 'DELETE' }),
   getStaff: () => apiRequest<StaffMember[]>('/admin/staff'),
   createStaff: (payload: Record<string, unknown>) =>
     apiRequest<StaffMember>('/admin/staff', { method: 'POST', body: JSON.stringify(payload) }),

@@ -3197,12 +3197,27 @@ async function main() {
 
   const allElectronics = await prisma.electronicsProduct.findMany({ where: { tenantId: tenant.id } });
   for (const el of allElectronics) {
-    if (!el.imageUrl) {
-      await prisma.electronicsProduct.update({
-        where: { id: el.id },
-        data: { imageUrl: '/images/verticals/solar-electronics.jpg' },
-      });
-    }
+    const hay = `${el.name} ${el.categoryName} ${el.brand}`.toUpperCase();
+    const matchedImage =
+      el.isSolar || /SOLAR|INVERTER|BATTERY|UPS|PANEL/.test(hay)
+        ? '/images/electronics/solar-hybrid.jpg'
+        : /AC|AIR CONDITIONER|COOLER/.test(hay)
+          ? '/images/electronics/ac-split.jpg'
+          : /\bTV\b|TELEVISION|QLED|LED TV/.test(hay)
+            ? '/images/electronics/smart-tv.jpg'
+            : /FRIDGE|REFRIGERATOR|WASHING|WASHER|FREEZER/.test(hay)
+              ? '/images/electronics/fridge-washer.jpg'
+              : '/images/electronics/ro-fan.jpg';
+    const currentOnline = Number(el.onlinePrice || el.shopPrice || 12000);
+    const currentMrp = Number(el.mrpPrice || 0);
+    const shouldRefreshImg = !el.imageUrl || el.imageUrl === '/images/verticals/solar-electronics.jpg';
+    await prisma.electronicsProduct.update({
+      where: { id: el.id },
+      data: {
+        imageUrl: shouldRefreshImg ? matchedImage : el.imageUrl,
+        mrpPrice: currentMrp > currentOnline ? currentMrp : Math.round(currentOnline * 1.25),
+      },
+    });
   }
 
   const allPhotoPkgs = await prisma.photographyPackage.findMany({ where: { tenantId: tenant.id } });

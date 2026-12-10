@@ -25,6 +25,7 @@ import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
 import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
+import { ElectronicsStorefrontClient } from '@/components/ElectronicsStorefrontClient';
 
 type VerticalSlug = 'electronics' | 'construction' | 'videography' | 'car-booking';
 
@@ -237,92 +238,69 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
 
   return (
     <div className="min-h-screen pb-24 lg:pb-16 text-[#09090B]" style={{ background: theme.canvasBgHex }}>
-      {/* Futuristic Signature Gradient & Editorial Split Hero */}
+      {/* Sleek Compact Header Strip (Mobile-First & User-Friendly) */}
       <section className="relative overflow-hidden text-white" style={{ background: theme.heroGradient }}>
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
-        <div className="kashi-container relative z-10 py-8 sm:py-12">
-          <div className="mb-6 flex items-center justify-between gap-3">
-            <Link
-              href="/"
-              className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
-            >
-              <ArrowLeft size={13} /> Kashi Service Ecosystem
-            </Link>
-            <span className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold text-white">
-              <Icon size={13} /> {cfg.badge}
-            </span>
-          </div>
-
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/75 m-0">
-                {cfg.eyebrow}
-              </p>
-              <h1 className="font-display mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.85rem] lg:leading-[1.08] m-0">
+        <div className="kashi-container relative z-10 py-4 sm:py-6">
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-8 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold text-white">
+                  <Icon size={12} /> {cfg.badge}
+                </span>
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-white/80 hover:text-white no-underline"
+                >
+                  <ArrowLeft size={11} /> All Services
+                </Link>
+              </div>
+              <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
                 {cfg.headline}
               </h1>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15.5px] m-0">
+              <p className="hidden sm:block max-w-2xl text-xs sm:text-sm text-white/80 m-0">
                 {cfg.subtitle}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={primaryActionClick}
-                  className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg transition hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer shadow-md hover:opacity-90"
                   style={{ background: theme.accentHex }}
                 >
                   <span>{cfg.primaryCta}</span>
-                  <ArrowRight size={15} />
+                  <ArrowRight size={13} />
                 </button>
                 {cfg.secondaryCta && (
                   <button
                     type="button"
                     onClick={secondaryActionClick}
-                    className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-xs sm:text-sm font-bold text-white cursor-pointer transition hover:bg-white/20"
+                    className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-white/20"
                   >
                     <span>{cfg.secondaryCta}</span>
                   </button>
                 )}
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-2">
                 {theme.menuItems.map((m) => (
                   <Link
                     key={m.href}
                     href={m.href}
-                    className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
+                    className="hidden sm:inline-block rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
                   >
                     {m.label}
                   </Link>
                 ))}
               </div>
-
-              {/* Curated Pillar Strip */}
-              <div className="mt-7 grid gap-3 sm:grid-cols-3 border-t border-white/15 pt-5">
-                {cfg.pillars.map((p) => (
-                  <div key={p.title}>
-                    <p className="text-xs font-extrabold text-white m-0">{p.title}</p>
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-white/75 m-0">{p.desc}</p>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="lg:col-span-6">
-              <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#09090B] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
+            <div className="hidden lg:block lg:col-span-4">
+              <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#09090B]">
                 <img
                   src={cfg.heroImage}
                   alt={cfg.badge}
-                  className="h-[280px] sm:h-[380px] lg:h-[430px] w-full object-cover"
+                  className="h-36 w-full object-cover"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-5 text-white">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold tracking-wide text-zinc-200">{cfg.heroCaption}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-sm px-2.5 py-1 text-[10.5px] font-bold">
-                      <ShieldCheck size={12} /> Verified Kashi Service
-                    </span>
-                  </div>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 py-2 text-white">
+                  <span className="text-[10.5px] font-bold text-zinc-200">{cfg.heroCaption}</span>
                 </div>
               </div>
             </div>
@@ -343,43 +321,10 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
           </div>
         )}
 
-        {/* Architectural Search, Filter & Sort Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-white p-3.5 shadow-2xs">
+        {/* Architectural Search, Filter & Sort Toolbar (shown for non-electronics verticals; electronics uses dedicated Amazon-style storefront toolbar) */}
+        {vertical !== 'electronics' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-white p-3.5 shadow-2xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            {vertical === 'electronics' && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { id: 'ALL', label: 'All Electronics' },
-                  { id: 'AC', label: 'Split AC' },
-                  { id: 'COOLER', label: 'Coolers & Fans' },
-                  { id: 'FRIDGE', label: 'Fridge' },
-                  { id: 'TV', label: 'TV & Washing' },
-                  { id: 'INVERTER', label: 'Inverter & Stabilizer' },
-                  { id: 'SOLAR', label: 'PM Subsidy Solar' },
-                ].map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => {
-                      setFilterChip(chip.id);
-                      setElecPage(1);
-                    }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
-                      filterChip === chip.id ? 'bg-[#09090B] text-white' : 'bg-[#F8F5F0] text-zinc-600 hover:text-[#09090B]'
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setActionModal('solar')}
-                  className="rounded-lg border border-[#E6E0D5] bg-white px-3 py-1.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#F8F5F0]"
-                >
-                  <Sun size={12} className="inline mr-1" /> Free Roof Survey
-                </button>
-              </div>
-            )}
             {vertical === 'videography' &&
               ['ALL', 'WEDDING', 'PRE_WEDDING', 'HALDI_MEHNDI'].map((chip) => (
                 <button
@@ -448,13 +393,13 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
             >
               <option value="createdAt:desc">Newest First</option>
               <option value="createdAt:asc">Oldest First</option>
-              {vertical === 'electronics' && <option value="onlinePrice:asc">Price: Low to High</option>}
-              {vertical === 'electronics' && <option value="onlinePrice:desc">Price: High to Low</option>}
+              <option value="videography:finalPrice:asc">Price</option>
               {vertical === 'videography' && <option value="finalPrice:asc">Package: Low to High</option>}
               {vertical === 'car-booking' && <option value="ratePerEvent:asc">Rate: Low to High</option>}
             </select>
           </div>
         </div>
+        )}
 
         {/* Floating Convoy Action Strip when vehicles selected */}
         {vertical === 'car-booking' && carForm.vehicleIds.length > 0 && (
@@ -473,189 +418,19 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
           </div>
         )}
 
-        {/* ELECTRONICS SHOWROOM */}
-        {vertical === 'electronics' && (() => {
-          const allProducts = data.products || [];
-          const filteredProducts = allProducts.filter((p: any) => {
-            if (filterChip === 'ALL') return true;
-            if (filterChip === 'SOLAR') return Boolean(p.isSolar) || /SOLAR/i.test(`${p.name} ${p.categoryName}`);
-            const hay = `${p.name || ''} ${p.categoryName || ''} ${p.brand || ''}`.toUpperCase();
-            if (filterChip === 'AC') return /SPLIT AC|WINDOW AC|\bAC\b|AIR CONDITIONER|INVERTER AC/.test(hay);
-            if (filterChip === 'COOLER') return /COOLER|FAN|BLDC/.test(hay);
-            if (filterChip === 'FRIDGE') return /FRIDGE|REFRIGERATOR|FREEZER/.test(hay);
-            if (filterChip === 'TV') return /\bTV\b|TELEVISION|WASHING|WASHER/.test(hay);
-            if (filterChip === 'INVERTER') return /INVERTER|BATTERY|TUBULAR|STABILIZER|UPS|GEYSER|PURIFIER|RO /.test(hay) && !p.isSolar;
-            return true;
-          });
-          const totalPages = Math.max(1, Math.ceil(filteredProducts.length / elecPerPage));
-          const safePage = Math.min(elecPage, totalPages);
-          const visibleProducts = filteredProducts.slice((safePage - 1) * elecPerPage, safePage * elecPerPage);
-
-          return (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
-                <span>
-                  Showing <strong className="text-[#09090B]">{visibleProducts.length}</strong> of{' '}
-                  <strong className="text-[#09090B]">{filteredProducts.length}</strong> showroom products
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setElecPerPage(elecPerPage === 12 ? 100 : 12);
-                      setElecPage(1);
-                    }}
-                    className="rounded-lg border border-[#E6E0D5] bg-white px-3 py-1.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
-                  >
-                    {elecPerPage === 12 ? `Show All (${filteredProducts.length})` : 'View 12 / Page'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleProducts.map((p: any) => (
-              <div
-                key={p.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E0D5] bg-white transition hover:-translate-y-0.5 hover:border-[#09090B] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.14)]"
-              >
-                <div>
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
-                    <img
-                      src={p.imageUrl || '/images/verticals/solar-electronics.jpg'}
-                      alt={p.name}
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
-                      <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[#09090B]">{p.brand} • {p.categoryName}</span>
-                      {p.isSolar ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-white">
-                          <Sun size={10} /> PM Subsidy
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-white">
-                          {p.warrantyMonths}m Warranty
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="p-5 pb-0">
-                    <h3 className="font-display text-lg font-bold text-[#09090B] m-0">{p.name}</h3>
-                    <p className="mt-1.5 text-xs text-zinc-500 m-0">
-                      SKU {p.sku} • GST {parseSafeNumber(p.gstRate || 18)}% • {parseSafeNumber(p.stockQty) > 0 ? `${parseSafeNumber(p.stockQty)} In Stock` : 'On Order'}
-                    </p>
-                    {p.specs && typeof p.specs === 'object' && Object.keys(p.specs).length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {Object.values(p.specs).slice(0, 3).map((val: any, idx: number) => (
-                          <span key={idx} className="rounded-md bg-[#FAF8F5] border border-[#E6E0D5] px-2 py-0.5 text-[10.5px] font-semibold text-zinc-700">
-                            {String(val)}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mx-5 mb-5 mt-4 flex items-end justify-between gap-2 border-t border-zinc-100 pt-4">
-                  <div>
-                    {formatOptionalPrice(p.onlinePrice, p.shopPrice) ? (
-                      <div className="mono-num text-xl font-black text-[#09090B]">
-                        {formatOptionalPrice(p.onlinePrice, p.shopPrice)}
-                      </div>
-                    ) : (
-                      <div className="text-xs font-semibold text-zinc-500">Showroom Quote ({KASHI_HQ.shortAddress})</div>
-                    )}
-                    {parseSafeNumber(p.mrpPrice) > parseSafeNumber(p.onlinePrice || p.shopPrice) && formatOptionalPrice(p.mrpPrice) && (
-                      <div className="text-[11px] text-zinc-400 line-through">
-                        MRP {formatOptionalPrice(p.mrpPrice)}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDetailTarget({
-                          serviceType: 'electronics',
-                          title: p.name,
-                          subtitle: `${p.brand} • ${p.categoryName}`,
-                          priceLabel: formatOptionalPrice(p.onlinePrice, p.shopPrice) || 'Showroom Quote',
-                          approxTime: `Warranty: ${p.warrantyMonths || 12} Months`,
-                          serviceMode: p.isSolar ? 'PM Surya Ghar Subsidy Eligible + Installation' : 'GST Showroom Billing & Home Delivery',
-                          productsUsed: `Brand: ${p.brand} • SKU: ${p.sku} • GST ${parseSafeNumber(p.gstRate || 18)}%`,
-                          details: `Genuine ${p.brand} product with official GST invoice, serial warranty registration, and local Varanasi technician support.`,
-                          imageUrl: p.imageUrl || '/images/verticals/solar-electronics.jpg',
-                          specs:
-                            p.specs && typeof p.specs === 'object' && Object.keys(p.specs).length > 0
-                              ? Object.entries(p.specs).map(([k, v]) => `${k}: ${String(v)}`)
-                              : [`${p.warrantyMonths || 12} Months Warranty`, `Stock: ${parseSafeNumber(p.stockQty)} Units`],
-                        })
-                      }
-                      className="rounded-xl border border-[#D4CFC5] bg-white px-2.5 py-2 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#FAF8F5]"
-                    >
-                      Details
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOrderForm({
-                          ...orderForm,
-                          productId: p.id,
-                          productName: p.name,
-                          unitPrice: parseSafeNumber(p.onlinePrice || p.shopPrice),
-                        });
-                        setActionModal('order');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer transition hover:bg-zinc-800"
-                    >
-                      <ShoppingBag size={13} /> Order
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-              </div>
-
-              {totalPages > 1 && (
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setElecPage((p) => Math.max(1, p - 1))}
-                    className="rounded-xl border border-[#E6E0D5] bg-white px-4 py-2 text-xs font-bold text-[#09090B] disabled:opacity-40 cursor-pointer"
-                  >
-                    ← Prev
-                  </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-                    <button
-                      key={pg}
-                      type="button"
-                      onClick={() => setElecPage(pg)}
-                      className={`h-9 w-9 rounded-xl text-xs font-bold border-0 cursor-pointer ${
-                        safePage === pg ? 'bg-[#09090B] text-white' : 'bg-white border border-[#E6E0D5] text-[#09090B]'
-                      }`}
-                    >
-                      {pg}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => setElecPage((p) => Math.min(totalPages, p + 1))}
-                    className="rounded-xl border border-[#E6E0D5] bg-white px-4 py-2 text-xs font-bold text-[#09090B] disabled:opacity-40 cursor-pointer"
-                  >
-                    Next →
-                  </button>
-                </div>
-              )}
-
-              {filteredProducts.length === 0 && !loading && (
-                <div className="rounded-2xl border border-[#E6E0D5] bg-white p-8 text-center text-xs font-semibold text-zinc-500">
-                  No appliances match this category filter yet. Click &ldquo;All Electronics&rdquo; to view full showroom stock.
-                </div>
-              )}
-            </div>
-          );
-        })()}
+        {/* ELECTRONICS SHOWROOM — AMAZON-STYLE QUAD CARDS + LEFT FILTERS + CART/ORDER/BOOK */}
+        {vertical === 'electronics' && (
+          <ElectronicsStorefrontClient
+            products={data.products || []}
+            onOpenRepair={() => setActionModal('repair')}
+            onOpenSolar={() => setActionModal('solar')}
+            onOpenInquiry={(t) => setDetailTarget(t)}
+            onOrderSuccess={(m) => {
+              setMsg(m);
+              load();
+            }}
+          />
+        )}
 
         {/* CONSTRUCTION CONSULTANCY */}
         {vertical === 'construction' && (

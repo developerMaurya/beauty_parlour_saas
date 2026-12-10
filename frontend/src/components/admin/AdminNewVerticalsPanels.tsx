@@ -4,8 +4,10 @@ import React, { useEffect, useState } from 'react';
 import {
   Camera,
   Car,
+  Edit3,
   HardHat,
   IndianRupee,
+  PhoneCall,
   Plus,
   Search,
   Sun,
@@ -105,7 +107,27 @@ export function AdminElectronicsPanel({
   const [suppliers, setSuppliers] = useState<any[]>([]);
 
   const [newCat, setNewCat] = useState({ name: '', verticalTag: 'ELECTRONICS' });
-  const [newProd, setNewProd] = useState({ name: '', brand: '', categoryId: '', shopPrice: '', onlinePrice: '', stockQty: '10', gstRate: '18', warrantyMonths: '12', imageUrl: '', features: [] as string[], isSolar: false });
+  const EMPTY_PROD = {
+    id: '',
+    name: '',
+    brand: '',
+    modelNo: '',
+    categoryId: '',
+    mrpPrice: '',
+    shopPrice: '',
+    onlinePrice: '',
+    stockQty: '10',
+    gstRate: '18',
+    warrantyMonths: '12',
+    deliveryCharge: '0',
+    installationCharge: '0',
+    solarCapacityKw: '0',
+    imageUrl: '',
+    features: [] as string[],
+    isSolar: false,
+    subsidyEligible: false,
+  };
+  const [newProd, setNewProd] = useState(EMPTY_PROD);
   const [newOrder, setNewOrder] = useState({ customerName: '', customerPhone: '', shippingAddress: '', productId: '', qty: '1', orderSource: 'POS_SHOP' });
   const [newRepair, setNewRepair] = useState({ customerName: '', customerPhone: '', deviceType: '', problemReported: '', labourCharge: '500' });
   const [newSolar, setNewSolar] = useState({ customerName: '', customerPhone: '', address: '', capacityKw: '3', quotedAmount: '175000', subsidyAmount: '78000' });
@@ -150,6 +172,7 @@ export function AdminElectronicsPanel({
             : 'Add Supplier';
 
   const openPrimaryModal = () => {
+    if (sub === 'products') setNewProd(EMPTY_PROD);
     setModalOpen(sub === 'products' ? 'product' : sub === 'orders' ? 'order' : sub === 'repairs' ? 'repair' : sub === 'solar' ? 'solar' : 'supplier');
   };
 
@@ -209,7 +232,7 @@ export function AdminElectronicsPanel({
           getRowId={(p) => p.id}
           searchKeys={(p) => `${p.name || ''} ${p.brand || ''} ${p.categoryName || ''} ${p.sku || ''}`}
           headerRight={
-            <button type="button" onClick={() => setModalOpen('product')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+            <button type="button" onClick={() => { setNewProd(EMPTY_PROD); setModalOpen('product'); }} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
               <Plus size={14} /> Add Product
             </button>
           }
@@ -219,22 +242,35 @@ export function AdminElectronicsPanel({
               label: 'Product & Brand',
               sortValue: (p) => p.name || '',
               render: (p) => (
-                <div>
-                  <p className="font-bold text-[#09090B] m-0">{p.name}</p>
-                  <p className="text-[11px] text-zinc-500 m-0">{p.brand} • {p.categoryName} • SKU {p.sku}</p>
+                <div className="flex items-center gap-2.5">
+                  <img src={p.imageUrl || '/images/electronics/ac-split.jpg'} alt={p.name} className="h-10 w-10 rounded-lg border border-zinc-200 object-cover shrink-0" />
+                  <div>
+                    <p className="font-bold text-[#09090B] m-0">{p.name}</p>
+                    <p className="text-[11px] text-zinc-500 m-0">{p.brand} • {p.categoryName} • SKU {p.sku} • {p.warrantyMonths || 12}m Warranty</p>
+                  </div>
                 </div>
               ),
             },
             {
               key: 'price',
-              label: 'Price & Stock',
+              label: 'MRP / Online / Stock',
               sortValue: (p) => parseSafeNumber(p.onlinePrice || p.shopPrice),
-              render: (p) => (
-                <div>
-                  <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(p.onlinePrice || p.shopPrice).toLocaleString('en-IN')}</span>
-                  <span className="block text-[11px] text-zinc-500">Stock: {parseSafeNumber(p.stockQty)}</span>
-                </div>
-              ),
+              render: (p) => {
+                const sell = parseSafeNumber(p.onlinePrice || p.shopPrice);
+                const mrp = parseSafeNumber(p.mrpPrice);
+                const offPct = mrp > sell && sell > 0 ? Math.round(((mrp - sell) / mrp) * 100) : 0;
+                return (
+                  <div>
+                    <span className="mono-num font-bold text-[#09090B]">
+                      ₹{sell.toLocaleString('en-IN')}
+                      {offPct > 0 && <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-rose-700">-{offPct}%</span>}
+                    </span>
+                    <span className="block text-[11px] text-zinc-500">
+                      {mrp > sell ? `MRP ₹${mrp.toLocaleString('en-IN')} • ` : ''}Stock: {parseSafeNumber(p.stockQty)}
+                    </span>
+                  </div>
+                );
+              },
             },
             {
               key: 'status',
@@ -251,7 +287,37 @@ export function AdminElectronicsPanel({
               align: 'right',
               render: (p) => (
                 <div className="inline-flex items-center gap-1.5">
-                  <button type="button" onClick={() => { verticalsOpsService.updateElectronicsProduct(p.id, { stockQty: parseSafeNumber(p.stockQty) + 5 }).then(load); }} className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer">+5 Stock</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const feats = p.specs && typeof p.specs === 'object' ? Object.values(p.specs).map((v) => String(v)) : [];
+                      setNewProd({
+                        id: p.id,
+                        name: p.name || '',
+                        brand: p.brand || '',
+                        modelNo: p.modelNo || '',
+                        categoryId: p.categoryId || '',
+                        mrpPrice: String(parseSafeNumber(p.mrpPrice)),
+                        shopPrice: String(parseSafeNumber(p.shopPrice)),
+                        onlinePrice: String(parseSafeNumber(p.onlinePrice || p.shopPrice)),
+                        stockQty: String(parseSafeNumber(p.stockQty)),
+                        gstRate: String(parseSafeNumber(p.gstRate || 18)),
+                        warrantyMonths: String(parseSafeNumber(p.warrantyMonths || 12)),
+                        deliveryCharge: String(parseSafeNumber(p.deliveryCharge || 0)),
+                        installationCharge: String(parseSafeNumber(p.installationCharge || 0)),
+                        solarCapacityKw: String(parseSafeNumber(p.solarCapacityKw || 0)),
+                        imageUrl: p.imageUrl || '',
+                        features: feats,
+                        isSolar: Boolean(p.isSolar),
+                        subsidyEligible: Boolean(p.subsidyEligible),
+                      });
+                      setModalOpen('product');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.updateElectronicsProduct(p.id, { stockQty: parseSafeNumber(p.stockQty) + 5 }).then(load); }} className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer">+5</button>
                   <button type="button" onClick={() => { verticalsOpsService.deleteElectronicsProduct(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
                 </div>
               ),
@@ -274,14 +340,23 @@ export function AdminElectronicsPanel({
           columns={[
             {
               key: 'customer',
-              label: 'Order & Customer',
+              label: 'Order & Items',
               sortValue: (o) => o.customerName || '',
-              render: (o) => (
-                <div>
-                  <p className="font-bold text-[#09090B] m-0">{o.orderNumber} — {o.customerName}</p>
-                  <p className="text-[11px] text-zinc-500 m-0">{o.customerPhone} • {o.orderSource}</p>
-                </div>
-              ),
+              render: (o) => {
+                const items: any[] = Array.isArray(o.items) ? o.items : [];
+                return (
+                  <div>
+                    <p className="font-bold text-[#09090B] m-0">{o.orderNumber} — {o.customerName} ({o.customerPhone})</p>
+                    <p className="text-[11px] text-zinc-600 m-0">
+                      {items.map((it) => `${it.name || 'Item'} ×${it.qty || 1}`).join(', ') || 'Electronics Order'}
+                    </p>
+                    <p className="text-[10.5px] text-zinc-500 m-0">
+                      {o.orderSource} • {o.shippingAddress || 'Showroom Pickup'}
+                      {o.deliveryStaffName ? ` • Staff: ${o.deliveryStaffName}` : ''}
+                    </p>
+                  </div>
+                );
+              },
             },
             {
               key: 'amount',
@@ -469,7 +544,7 @@ export function AdminElectronicsPanel({
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'product'} onClose={() => setModalOpen(null)} title="Add Electronics / Solar SKU">
+      <ModernModal open={modalOpen === 'product'} onClose={() => setModalOpen(null)} title={newProd.id ? 'Edit Electronics / Solar SKU' : 'Add Electronics / Solar SKU'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
           const cat = categories.find((c) => c.id === newProd.categoryId);
@@ -477,35 +552,56 @@ export function AdminElectronicsPanel({
             acc[`Feature ${idx + 1}`] = f;
             return acc;
           }, {});
-          await verticalsOpsService.createElectronicsProduct({
+          const payload = {
             name: newProd.name,
-            brand: newProd.brand,
-            categoryId: newProd.categoryId,
+            brand: newProd.brand || 'KashiTech',
+            modelNo: newProd.modelNo,
+            categoryId: newProd.categoryId || null,
             categoryName: cat?.name || 'General Electronics',
+            mrpPrice: Number(newProd.mrpPrice || newProd.onlinePrice || newProd.shopPrice || 0),
             shopPrice: Number(newProd.shopPrice || 0),
             onlinePrice: Number(newProd.onlinePrice || newProd.shopPrice || 0),
             stockQty: Number(newProd.stockQty || 0),
             gstRate: Number(newProd.gstRate || 18),
             warrantyMonths: Number(newProd.warrantyMonths || 12),
+            deliveryCharge: Number(newProd.deliveryCharge || 0),
+            installationCharge: Number(newProd.installationCharge || 0),
+            solarCapacityKw: Number(newProd.solarCapacityKw || 0),
             imageUrl: newProd.imageUrl,
             specs: specsObj,
             isSolar: newProd.isSolar,
-          });
-          setNewProd({ name: '', brand: '', categoryId: '', shopPrice: '', onlinePrice: '', stockQty: '10', gstRate: '18', warrantyMonths: '12', imageUrl: '', features: [], isSolar: false });
+            subsidyEligible: newProd.subsidyEligible,
+          };
+          if (newProd.id) {
+            await verticalsOpsService.updateElectronicsProduct(newProd.id, payload);
+            setMsg('Product SKU updated & synced to storefront!');
+          } else {
+            await verticalsOpsService.createElectronicsProduct(payload);
+            setMsg('Product SKU published to Electronics storefront!');
+          }
+          setNewProd(EMPTY_PROD);
           setModalOpen(null);
-          setMsg('Product SKU created');
           load();
         }} className="space-y-3">
           <select value={newProd.categoryId} onChange={(e) => setNewProd({ ...newProd, categoryId: e.target.value })} className={inputCls}>
             <option value="">Select Category</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <input required placeholder="Product Name" value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} className={inputCls} />
-          <div className="grid grid-cols-2 gap-2.5">
+          <input required placeholder="Product Title * (e.g. Voltas 1.5T 5-Star Inverter Split AC)" value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} className={inputCls} />
+          <div className="grid grid-cols-3 gap-2">
             <input placeholder="Brand" value={newProd.brand} onChange={(e) => setNewProd({ ...newProd, brand: e.target.value })} className={inputCls} />
-            <input type="number" placeholder="Initial Stock" value={newProd.stockQty} onChange={(e) => setNewProd({ ...newProd, stockQty: e.target.value })} className={inputCls} />
-            <input required type="number" placeholder="Shop Price ₹" value={newProd.shopPrice} onChange={(e) => setNewProd({ ...newProd, shopPrice: e.target.value })} className={inputCls} />
+            <input placeholder="Model No." value={newProd.modelNo} onChange={(e) => setNewProd({ ...newProd, modelNo: e.target.value })} className={inputCls} />
+            <input type="number" placeholder="Stock Qty" value={newProd.stockQty} onChange={(e) => setNewProd({ ...newProd, stockQty: e.target.value })} className={inputCls} />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <input type="number" placeholder="M.R.P ₹ (for % Off)" value={newProd.mrpPrice} onChange={(e) => setNewProd({ ...newProd, mrpPrice: e.target.value })} className={inputCls} />
+            <input required type="number" placeholder="Shop Price ₹ *" value={newProd.shopPrice} onChange={(e) => setNewProd({ ...newProd, shopPrice: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Online Price ₹" value={newProd.onlinePrice} onChange={(e) => setNewProd({ ...newProd, onlinePrice: e.target.value })} className={inputCls} />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <input type="number" placeholder="Warranty (Months)" value={newProd.warrantyMonths} onChange={(e) => setNewProd({ ...newProd, warrantyMonths: e.target.value })} className={inputCls} />
+            <input type="number" placeholder="GST %" value={newProd.gstRate} onChange={(e) => setNewProd({ ...newProd, gstRate: e.target.value })} className={inputCls} />
+            <input type="number" placeholder="Install Fee ₹" value={newProd.installationCharge} onChange={(e) => setNewProd({ ...newProd, installationCharge: e.target.value })} className={inputCls} />
           </div>
           <CloudinaryImagePicker
             label="Product Photo (Cloudinary)"
@@ -518,10 +614,13 @@ export function AdminElectronicsPanel({
             values={newProd.features}
             onChange={(next) => setNewProd({ ...newProd, features: next })}
             placeholder="e.g. 5-Star Copper Condenser, 10-Yr Compressor Warranty"
-            suggestions={['100% Copper Coil', 'GST Invoice Included', 'Free Installation Support', 'Voltage Stabilizer Free']}
+            suggestions={['100% Copper Coil', 'GST Invoice Included', 'Free Installation Support', 'PM Surya Ghar Eligible']}
           />
-          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={newProd.isSolar} onChange={(e) => setNewProd({ ...newProd, isSolar: e.target.checked })} /> Solar / Subsidy Eligible</label>
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Product SKU</button>
+          <div className="flex flex-wrap gap-4">
+            <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={newProd.isSolar} onChange={(e) => setNewProd({ ...newProd, isSolar: e.target.checked })} /> Solar Product</label>
+            <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={newProd.subsidyEligible} onChange={(e) => setNewProd({ ...newProd, subsidyEligible: e.target.checked })} /> PM Subsidy Eligible</label>
+          </div>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newProd.id ? 'Update Product SKU' : 'Save Product SKU'}</button>
         </form>
       </ModernModal>
 
@@ -633,10 +732,10 @@ export function AdminConstructionPanel({
   const [visits, setVisits] = useState<any[]>([]);
   const [contractors, setContractors] = useState<any[]>([]);
 
-  const [newProj, setNewProj] = useState({ projectName: '', customerName: '', customerPhone: '', siteLocation: '', builtUpAreaSqFt: '1500', floorsCount: '2' });
-  const [newRate, setNewRate] = useState({ materialName: '', category: 'CEMENT', unit: 'Bag', marketRate: '', ourRate: '' });
-  const [newVisit, setNewVisit] = useState({ customerName: '', customerPhone: '', siteLocation: '', preferredDate: '', assignedEngineer: '' });
-  const [newContractor, setNewContractor] = useState({ name: '', phone: '', trade: 'MASON', baseRate: '240' });
+  const [newProj, setNewProj] = useState<{ id?: string; projectName: string; customerName: string; customerPhone: string; siteLocation: string; builtUpAreaSqFt: string; floorsCount: string }>({ projectName: '', customerName: '', customerPhone: '', siteLocation: '', builtUpAreaSqFt: '1500', floorsCount: '2' });
+  const [newRate, setNewRate] = useState<{ id?: string; materialName: string; category: string; unit: string; marketRate: string; ourRate: string }>({ materialName: '', category: 'CEMENT', unit: 'Bag', marketRate: '', ourRate: '' });
+  const [newVisit, setNewVisit] = useState<{ id?: string; customerName: string; customerPhone: string; siteLocation: string; preferredDate: string; assignedEngineer: string }>({ customerName: '', customerPhone: '', siteLocation: '', preferredDate: '', assignedEngineer: '' });
+  const [newContractor, setNewContractor] = useState<{ id?: string; name: string; phone: string; trade: string; baseRate: string }>({ name: '', phone: '', trade: 'MASON', baseRate: '240' });
 
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
 
@@ -727,7 +826,32 @@ export function AdminConstructionPanel({
               label: 'Manage',
               align: 'right',
               render: (p) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteConstructionProject(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  {p.customerPhone && (
+                    <a href={`tel:${String(p.customerPhone).replace(/[^+\d]/g, '')}`} className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-emerald-700 hover:bg-emerald-50 no-underline">
+                      <PhoneCall size={12} />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewProj({
+                        id: p.id,
+                        projectName: p.projectName || '',
+                        customerName: p.customerName || '',
+                        customerPhone: p.customerPhone || '',
+                        siteLocation: p.siteLocation || '',
+                        builtUpAreaSqFt: String(parseSafeNumber(p.builtUpAreaSqFt || 1500)),
+                        floorsCount: String(parseSafeNumber(p.floorsCount || 1)),
+                      });
+                      setModalOpen('projects');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteConstructionProject(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -776,7 +900,26 @@ export function AdminConstructionPanel({
               label: 'Manage',
               align: 'right',
               render: (r) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteMaterialRate(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewRate({
+                        id: r.id,
+                        materialName: r.materialName || '',
+                        category: r.category || 'CEMENT',
+                        unit: r.unit || 'Bag',
+                        marketRate: String(parseSafeNumber(r.marketRate)),
+                        ourRate: String(parseSafeNumber(r.ourRate)),
+                      });
+                      setModalOpen('rates');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteMaterialRate(r.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -819,7 +962,31 @@ export function AdminConstructionPanel({
               label: 'Manage',
               align: 'right',
               render: (v) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteSiteVisit(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  {v.customerPhone && (
+                    <a href={`tel:${String(v.customerPhone).replace(/[^+\d]/g, '')}`} className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-emerald-700 hover:bg-emerald-50 no-underline">
+                      <PhoneCall size={12} />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewVisit({
+                        id: v.id,
+                        customerName: v.customerName || '',
+                        customerPhone: v.customerPhone || '',
+                        siteLocation: v.siteLocation || '',
+                        preferredDate: v.preferredDate ? String(v.preferredDate).slice(0, 10) : '',
+                        assignedEngineer: v.assignedEngineer || '',
+                      });
+                      setModalOpen('visits');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteSiteVisit(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -863,19 +1030,50 @@ export function AdminConstructionPanel({
               label: 'Manage',
               align: 'right',
               render: (c) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteContractor(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  {c.phone && (
+                    <a href={`tel:${String(c.phone).replace(/[^+\d]/g, '')}`} className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-emerald-700 hover:bg-emerald-50 no-underline">
+                      <PhoneCall size={12} />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewContractor({
+                        id: c.id,
+                        name: c.name || '',
+                        phone: c.phone || '',
+                        trade: c.trade || 'MASON',
+                        baseRate: String(parseSafeNumber(c.baseRate || 240)),
+                      });
+                      setModalOpen('contractors');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteContractor(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
         />
       )}
 
-      <ModernModal open={modalOpen === 'projects'} onClose={() => setModalOpen(null)} title="New Construction Project & BOQ">
+      <ModernModal open={modalOpen === 'projects'} onClose={() => { setNewProj({ projectName: '', customerName: '', customerPhone: '', siteLocation: '', builtUpAreaSqFt: '1500', floorsCount: '2' }); setModalOpen(null); }} title={newProj.id ? 'Edit Construction Project & BOQ' : 'New Construction Project & BOQ'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createConstructionProject({ ...newProj, builtUpAreaSqFt: Number(newProj.builtUpAreaSqFt || 1500), floorsCount: Number(newProj.floorsCount || 1) });
+          const { id, ...rest } = newProj;
+          const payload = { ...rest, builtUpAreaSqFt: Number(rest.builtUpAreaSqFt || 1500), floorsCount: Number(rest.floorsCount || 1) };
+          if (id) {
+            await verticalsOpsService.updateConstructionProject(id, payload);
+            setMsg('Project updated');
+          } else {
+            await verticalsOpsService.createConstructionProject(payload);
+            setMsg('Project & BOQ created');
+          }
           setNewProj({ projectName: '', customerName: '', customerPhone: '', siteLocation: '', builtUpAreaSqFt: '1500', floorsCount: '2' });
-          setModalOpen(null); setMsg('Project & BOQ created'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Project Title" value={newProj.projectName} onChange={(e) => setNewProj({ ...newProj, projectName: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">
@@ -885,16 +1083,24 @@ export function AdminConstructionPanel({
             <input type="number" placeholder="Floors" value={newProj.floorsCount} onChange={(e) => setNewProj({ ...newProj, floorsCount: e.target.value })} className={inputCls} />
           </div>
           <input placeholder="Site Location" value={newProj.siteLocation} onChange={(e) => setNewProj({ ...newProj, siteLocation: e.target.value })} className={inputCls} />
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Create Project</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newProj.id ? 'Save Changes' : 'Create Project'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'rates'} onClose={() => setModalOpen(null)} title="Add Material Benchmark Rate">
+      <ModernModal open={modalOpen === 'rates'} onClose={() => { setNewRate({ materialName: '', category: 'CEMENT', unit: 'Bag', marketRate: '', ourRate: '' }); setModalOpen(null); }} title={newRate.id ? 'Edit Material Benchmark Rate' : 'Add Material Benchmark Rate'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createMaterialRate({ ...newRate, marketRate: Number(newRate.marketRate || 0), ourRate: Number(newRate.ourRate || newRate.marketRate || 0) });
+          const { id, ...rest } = newRate;
+          const payload = { ...rest, marketRate: Number(rest.marketRate || 0), ourRate: Number(rest.ourRate || rest.marketRate || 0) };
+          if (id) {
+            await verticalsOpsService.updateMaterialRate(id, payload);
+            setMsg('Material rate updated');
+          } else {
+            await verticalsOpsService.createMaterialRate(payload);
+            setMsg('Material rate saved');
+          }
           setNewRate({ materialName: '', category: 'CEMENT', unit: 'Bag', marketRate: '', ourRate: '' });
-          setModalOpen(null); setMsg('Material rate saved'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Material Name" value={newRate.materialName} onChange={(e) => setNewRate({ ...newRate, materialName: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">
@@ -905,16 +1111,23 @@ export function AdminConstructionPanel({
             <input required type="number" placeholder="Market Rate ₹" value={newRate.marketRate} onChange={(e) => setNewRate({ ...newRate, marketRate: e.target.value })} className={inputCls} />
             <input required type="number" placeholder="Our Rate ₹" value={newRate.ourRate} onChange={(e) => setNewRate({ ...newRate, ourRate: e.target.value })} className={inputCls} />
           </div>
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Rate</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newRate.id ? 'Update Rate' : 'Save Rate'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'visits'} onClose={() => setModalOpen(null)} title="Schedule Engineer Site Visit">
+      <ModernModal open={modalOpen === 'visits'} onClose={() => { setNewVisit({ customerName: '', customerPhone: '', siteLocation: '', preferredDate: '', assignedEngineer: '' }); setModalOpen(null); }} title={newVisit.id ? 'Edit Engineer Site Visit' : 'Schedule Engineer Site Visit'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createSiteVisit(newVisit);
+          const { id, ...rest } = newVisit;
+          if (id) {
+            await verticalsOpsService.updateSiteVisit(id, rest);
+            setMsg('Site visit updated');
+          } else {
+            await verticalsOpsService.createSiteVisit(rest);
+            setMsg('Site visit scheduled');
+          }
           setNewVisit({ customerName: '', customerPhone: '', siteLocation: '', preferredDate: '', assignedEngineer: '' });
-          setModalOpen(null); setMsg('Site visit scheduled'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Client Name" value={newVisit.customerName} onChange={(e) => setNewVisit({ ...newVisit, customerName: e.target.value })} className={inputCls} />
           <input required placeholder="Phone" value={newVisit.customerPhone} onChange={(e) => setNewVisit({ ...newVisit, customerPhone: e.target.value })} className={inputCls} />
@@ -923,16 +1136,24 @@ export function AdminConstructionPanel({
             <input required type="date" value={newVisit.preferredDate} onChange={(e) => setNewVisit({ ...newVisit, preferredDate: e.target.value })} className={inputCls} />
             <input placeholder="Assigned Engineer" value={newVisit.assignedEngineer} onChange={(e) => setNewVisit({ ...newVisit, assignedEngineer: e.target.value })} className={inputCls} />
           </div>
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Visit</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newVisit.id ? 'Save Visit Changes' : 'Save Visit'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'contractors'} onClose={() => setModalOpen(null)} title="Add Labour Contractor">
+      <ModernModal open={modalOpen === 'contractors'} onClose={() => { setNewContractor({ name: '', phone: '', trade: 'MASON', baseRate: '240' }); setModalOpen(null); }} title={newContractor.id ? 'Edit Labour Contractor' : 'Add Labour Contractor'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createContractor({ ...newContractor, baseRate: Number(newContractor.baseRate || 0) });
+          const { id, ...rest } = newContractor;
+          const payload = { ...rest, baseRate: Number(rest.baseRate || 0) };
+          if (id) {
+            await verticalsOpsService.updateContractor(id, payload);
+            setMsg('Contractor updated');
+          } else {
+            await verticalsOpsService.createContractor(payload);
+            setMsg('Contractor added');
+          }
           setNewContractor({ name: '', phone: '', trade: 'MASON', baseRate: '240' });
-          setModalOpen(null); setMsg('Contractor added'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Contractor Name" value={newContractor.name} onChange={(e) => setNewContractor({ ...newContractor, name: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">
@@ -942,7 +1163,7 @@ export function AdminConstructionPanel({
             </select>
           </div>
           <input type="number" placeholder="Base Rate ₹" value={newContractor.baseRate} onChange={(e) => setNewContractor({ ...newContractor, baseRate: e.target.value })} className={inputCls} />
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Contractor</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newContractor.id ? 'Save Contractor Changes' : 'Save Contractor'}</button>
         </form>
       </ModernModal>
     </div>
@@ -969,9 +1190,9 @@ export function AdminVideographyPanel({
   const [bookings, setBookings] = useState<any[]>([]);
   const [equipment, setEquipment] = useState<any[]>([]);
 
-  const [newBooking, setNewBooking] = useState({ customerName: '', customerPhone: '', packageName: '', primaryEventDate: '', venue: '', totalAmount: '45000', advancePaid: '15000' });
-  const [newPkg, setNewPkg] = useState({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone', albumDetails: '40 Sheet Canvera Luxury Album', imageUrl: '', deliverables: [] as string[], description: '' });
-  const [newEq, setNewEq] = useState({ name: '', equipmentType: 'CAMERA', serialNumber: '' });
+  const [newBooking, setNewBooking] = useState<{ id?: string; customerName: string; customerPhone: string; packageName: string; primaryEventDate: string; venue: string; totalAmount: string; advancePaid: string }>({ customerName: '', customerPhone: '', packageName: '', primaryEventDate: '', venue: '', totalAmount: '45000', advancePaid: '15000' });
+  const [newPkg, setNewPkg] = useState<{ id?: string; name: string; basePrice: string; discount: string; teamSize: string; albumDetails: string; imageUrl: string; deliverables: string[]; description: string }>({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone', albumDetails: '40 Sheet Canvera Luxury Album', imageUrl: '', deliverables: [] as string[], description: '' });
+  const [newEq, setNewEq] = useState<{ id?: string; name: string; equipmentType: string; serialNumber: string }>({ name: '', equipmentType: 'CAMERA', serialNumber: '' });
 
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
 
@@ -1060,7 +1281,33 @@ export function AdminVideographyPanel({
               label: 'Manage',
               align: 'right',
               render: (b) => (
-                <button type="button" onClick={() => { verticalsOpsService.deletePhotographyBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  {b.customerPhone && (
+                    <a href={`tel:${String(b.customerPhone).replace(/[^+\d]/g, '')}`} className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-emerald-700 hover:bg-emerald-50 no-underline">
+                      <PhoneCall size={12} />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewBooking({
+                        id: b.id,
+                        customerName: b.customerName || '',
+                        customerPhone: b.customerPhone || '',
+                        packageName: b.packageName || '',
+                        primaryEventDate: b.primaryEventDate ? String(b.primaryEventDate).slice(0, 10) : '',
+                        venue: b.venue || '',
+                        totalAmount: String(parseSafeNumber(b.totalAmount || 0)),
+                        advancePaid: String(parseSafeNumber(b.advancePaid || 0)),
+                      });
+                      setModalOpen('bookings');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deletePhotographyBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -1104,7 +1351,29 @@ export function AdminVideographyPanel({
               label: 'Manage',
               align: 'right',
               render: (p) => (
-                <button type="button" onClick={() => { verticalsOpsService.deletePhotographyPackage(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewPkg({
+                        id: p.id,
+                        name: p.name || '',
+                        basePrice: String(parseSafeNumber(p.basePrice || p.finalPrice || 0)),
+                        discount: String(parseSafeNumber(p.discount || 0)),
+                        teamSize: p.teamSize || '',
+                        albumDetails: p.albumDetails || '',
+                        imageUrl: p.imageUrl || '',
+                        deliverables: Array.isArray(p.deliverables) ? p.deliverables : [],
+                        description: p.description || '',
+                      });
+                      setModalOpen('packages');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deletePhotographyPackage(p.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -1147,19 +1416,44 @@ export function AdminVideographyPanel({
               label: 'Manage',
               align: 'right',
               render: (eq) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteCameraEquipment(eq.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewEq({
+                        id: eq.id,
+                        name: eq.name || '',
+                        equipmentType: eq.equipmentType || 'CAMERA',
+                        serialNumber: eq.serialNumber || '',
+                      });
+                      setModalOpen('equipment');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteCameraEquipment(eq.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
         />
       )}
 
-      <ModernModal open={modalOpen === 'bookings'} onClose={() => setModalOpen(null)} title="Quick Shoot Booking">
+      <ModernModal open={modalOpen === 'bookings'} onClose={() => { setNewBooking({ customerName: '', customerPhone: '', packageName: '', primaryEventDate: '', venue: '', totalAmount: '45000', advancePaid: '15000' }); setModalOpen(null); }} title={newBooking.id ? 'Edit Shoot Booking' : 'Quick Shoot Booking'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createPhotographyBooking({ ...newBooking, totalAmount: Number(newBooking.totalAmount || 0), advancePaid: Number(newBooking.advancePaid || 0) });
+          const { id, ...rest } = newBooking;
+          const payload = { ...rest, totalAmount: Number(rest.totalAmount || 0), advancePaid: Number(rest.advancePaid || 0) };
+          if (id) {
+            await verticalsOpsService.updatePhotographyBooking(id, payload);
+            setMsg('Shoot booking updated');
+          } else {
+            await verticalsOpsService.createPhotographyBooking(payload);
+            setMsg('Shoot booking confirmed');
+          }
           setNewBooking({ customerName: '', customerPhone: '', packageName: '', primaryEventDate: '', venue: '', totalAmount: '45000', advancePaid: '15000' });
-          setModalOpen(null); setMsg('Shoot booking confirmed'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Client / Bride-Groom Name" value={newBooking.customerName} onChange={(e) => setNewBooking({ ...newBooking, customerName: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">
@@ -1170,16 +1464,24 @@ export function AdminVideographyPanel({
             <input type="number" placeholder="Total ₹" value={newBooking.totalAmount} onChange={(e) => setNewBooking({ ...newBooking, totalAmount: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Advance ₹" value={newBooking.advancePaid} onChange={(e) => setNewBooking({ ...newBooking, advancePaid: e.target.value })} className={inputCls} />
           </div>
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Booking</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newBooking.id ? 'Save Booking Changes' : 'Save Booking'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'packages'} onClose={() => setModalOpen(null)} title="Create Wedding / Film Package">
+      <ModernModal open={modalOpen === 'packages'} onClose={() => { setNewPkg({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone', albumDetails: '40 Sheet Canvera Luxury Album', imageUrl: '', deliverables: [], description: '' }); setModalOpen(null); }} title={newPkg.id ? 'Edit Wedding / Film Package' : 'Create Wedding / Film Package'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createPhotographyPackage({ ...newPkg, basePrice: Number(newPkg.basePrice || 0), discount: Number(newPkg.discount || 0) });
+          const { id, ...rest } = newPkg;
+          const payload = { ...rest, basePrice: Number(rest.basePrice || 0), discount: Number(rest.discount || 0) };
+          if (id) {
+            await verticalsOpsService.updatePhotographyPackage(id, payload);
+            setMsg('Package updated');
+          } else {
+            await verticalsOpsService.createPhotographyPackage(payload);
+            setMsg('Package added');
+          }
           setNewPkg({ name: '', basePrice: '35000', discount: '5000', teamSize: '2 Photo + 1 Drone', albumDetails: '40 Sheet Canvera Luxury Album', imageUrl: '', deliverables: [], description: '' });
-          setModalOpen(null); setMsg('Package added'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Package Name" value={newPkg.name} onChange={(e) => setNewPkg({ ...newPkg, name: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">
@@ -1201,23 +1503,30 @@ export function AdminVideographyPanel({
             suggestions={['4K Full Wedding Film', '3-Min Drone Teaser', '5 Instagram Reels', 'Canvera Velvet Album']}
           />
           <textarea rows={2} placeholder="What events are covered..." value={newPkg.description} onChange={(e) => setNewPkg({ ...newPkg, description: e.target.value })} className={inputCls} />
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Package</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newPkg.id ? 'Update Package' : 'Save Package'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'equipment'} onClose={() => setModalOpen(null)} title="Add Studio Gear">
+      <ModernModal open={modalOpen === 'equipment'} onClose={() => { setNewEq({ name: '', equipmentType: 'CAMERA', serialNumber: '' }); setModalOpen(null); }} title={newEq.id ? 'Edit Studio Gear' : 'Add Studio Gear'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createCameraEquipment(newEq);
+          const { id, ...rest } = newEq;
+          if (id) {
+            await verticalsOpsService.updateCameraEquipment(id, rest);
+            setMsg('Gear updated');
+          } else {
+            await verticalsOpsService.createCameraEquipment(rest);
+            setMsg('Gear added');
+          }
           setNewEq({ name: '', equipmentType: 'CAMERA', serialNumber: '' });
-          setModalOpen(null); setMsg('Gear added'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Gear Name" value={newEq.name} onChange={(e) => setNewEq({ ...newEq, name: e.target.value })} className={inputCls} />
           <select value={newEq.equipmentType} onChange={(e) => setNewEq({ ...newEq, equipmentType: e.target.value })} className={inputCls}>
             {['CAMERA', 'LENS', 'DRONE', 'GIMBAL', 'LIGHT', 'MIC', 'TRIPOD'].map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
           <input placeholder="Serial Number" value={newEq.serialNumber} onChange={(e) => setNewEq({ ...newEq, serialNumber: e.target.value })} className={inputCls} />
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Equipment</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newEq.id ? 'Save Gear Changes' : 'Save Equipment'}</button>
         </form>
       </ModernModal>
     </div>
@@ -1244,9 +1553,9 @@ export function AdminCarBookingPanel({
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
 
-  const [newVehicle, setNewVehicle] = useState({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [] as string[], decorationIncluded: true });
-  const [newCat, setNewCat] = useState({ name: '', usageType: 'DULHA_LUXURY', baseEventRate: '8500' });
-  const [newBooking, setNewBooking] = useState({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [] as string[], totalAmount: '12500', advancePaid: '5000' });
+  const [newVehicle, setNewVehicle] = useState<{ id?: string; vehicleName: string; vehicleNumber: string; driverName: string; seatingCapacity: string; ratePerEvent: string; ratePerDay: string; categoryId: string; imageUrl: string; features: string[]; decorationIncluded: boolean }>({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [] as string[], decorationIncluded: true });
+  const [newCat, setNewCat] = useState<{ id?: string; name: string; usageType: string; baseEventRate: string }>({ name: '', usageType: 'DULHA_LUXURY', baseEventRate: '8500' });
+  const [newBooking, setNewBooking] = useState<{ id?: string; customerName: string; customerPhone: string; eventDate: string; pickupLocation: string; dropLocation: string; vehicleIds: string[]; totalAmount: string; advancePaid: string }>({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [] as string[], totalAmount: '12500', advancePaid: '5000' });
 
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
 
@@ -1335,7 +1644,34 @@ export function AdminCarBookingPanel({
               label: 'Manage',
               align: 'right',
               render: (b) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteVehicleBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  {b.customerPhone && (
+                    <a href={`tel:${String(b.customerPhone).replace(/[^+\d]/g, '')}`} className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-emerald-700 hover:bg-emerald-50 no-underline">
+                      <PhoneCall size={12} />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewBooking({
+                        id: b.id,
+                        customerName: b.customerName || '',
+                        customerPhone: b.customerPhone || '',
+                        eventDate: b.eventDate ? String(b.eventDate).slice(0, 10) : '',
+                        pickupLocation: b.pickupLocation || '',
+                        dropLocation: b.dropLocation || '',
+                        vehicleIds: Array.isArray(b.vehicleIds) ? b.vehicleIds : [],
+                        totalAmount: String(parseSafeNumber(b.totalAmount || 0)),
+                        advancePaid: String(parseSafeNumber(b.advancePaid || 0)),
+                      });
+                      setModalOpen('bookings');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteVehicleBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -1383,7 +1719,31 @@ export function AdminCarBookingPanel({
               label: 'Manage',
               align: 'right',
               render: (v) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteVehicle(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewVehicle({
+                        id: v.id,
+                        vehicleName: v.vehicleName || '',
+                        vehicleNumber: v.vehicleNumber || '',
+                        driverName: v.driverName || '',
+                        seatingCapacity: String(parseSafeNumber(v.seatingCapacity || 7)),
+                        ratePerEvent: String(parseSafeNumber(v.ratePerEvent || 0)),
+                        ratePerDay: String(parseSafeNumber(v.ratePerDay || 0)),
+                        categoryId: v.categoryId || '',
+                        imageUrl: v.imageUrl || '',
+                        features: Array.isArray(v.features) ? v.features : [],
+                        decorationIncluded: v.decorationIncluded !== false,
+                      });
+                      setModalOpen('vehicles');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteVehicle(v.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
@@ -1427,20 +1787,45 @@ export function AdminCarBookingPanel({
               label: 'Manage',
               align: 'right',
               render: (c) => (
-                <button type="button" onClick={() => { verticalsOpsService.deleteVehicleCategory(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewCat({
+                        id: c.id,
+                        name: c.name || '',
+                        usageType: c.usageType || 'DULHA_LUXURY',
+                        baseEventRate: String(parseSafeNumber(c.baseEventRate || 0)),
+                      });
+                      setModalOpen('categories');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button type="button" onClick={() => { verticalsOpsService.deleteVehicleCategory(c.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                </div>
               ),
             },
           ]}
         />
       )}
 
-      <ModernModal open={modalOpen === 'bookings'} onClose={() => setModalOpen(null)} title="Book Multi-Vehicle Convoy">
+      <ModernModal open={modalOpen === 'bookings'} onClose={() => { setNewBooking({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [], totalAmount: '12500', advancePaid: '5000' }); setModalOpen(null); }} title={newBooking.id ? 'Edit Multi-Vehicle Convoy' : 'Book Multi-Vehicle Convoy'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
           try {
-            await verticalsOpsService.createVehicleBooking({ ...newBooking, bookingSource: 'OFFICE_DESK', totalAmount: Number(newBooking.totalAmount || 0), advancePaid: Number(newBooking.advancePaid || 0) });
+            const { id, ...rest } = newBooking;
+            const payload = { ...rest, totalAmount: Number(rest.totalAmount || 0), advancePaid: Number(rest.advancePaid || 0) };
+            if (id) {
+              await verticalsOpsService.updateVehicleBooking(id, payload);
+              setMsg('Fleet booking updated');
+            } else {
+              await verticalsOpsService.createVehicleBooking({ ...payload, bookingSource: 'OFFICE_DESK' });
+              setMsg('Fleet booking saved');
+            }
             setNewBooking({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [], totalAmount: '12500', advancePaid: '5000' });
-            setModalOpen(null); setMsg('Fleet booking saved'); load();
+            setModalOpen(null); load();
           } catch (err: any) { setMsg(err?.message || 'Double-booking conflict'); }
         }} className="space-y-3">
           <input required placeholder="Customer Name" value={newBooking.customerName} onChange={(e) => setNewBooking({ ...newBooking, customerName: e.target.value })} className={inputCls} />
@@ -1462,16 +1847,24 @@ export function AdminCarBookingPanel({
               );
             })}
           </div>
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Confirm Convoy Booking</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newBooking.id ? 'Save Convoy Changes' : 'Confirm Convoy Booking'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'vehicles'} onClose={() => setModalOpen(null)} title="Add Fleet Vehicle">
+      <ModernModal open={modalOpen === 'vehicles'} onClose={() => { setNewVehicle({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true }); setModalOpen(null); }} title={newVehicle.id ? 'Edit Fleet Vehicle' : 'Add Fleet Vehicle'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createVehicle({ ...newVehicle, seatingCapacity: Number(newVehicle.seatingCapacity || 5), ratePerEvent: Number(newVehicle.ratePerEvent || 0), ratePerDay: Number(newVehicle.ratePerDay || 0) });
+          const { id, ...rest } = newVehicle;
+          const payload = { ...rest, seatingCapacity: Number(rest.seatingCapacity || 5), ratePerEvent: Number(rest.ratePerEvent || 0), ratePerDay: Number(rest.ratePerDay || 0) };
+          if (id) {
+            await verticalsOpsService.updateVehicle(id, payload);
+            setMsg('Vehicle updated');
+          } else {
+            await verticalsOpsService.createVehicle(payload);
+            setMsg('Vehicle added');
+          }
           setNewVehicle({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true });
-          setModalOpen(null); setMsg('Vehicle added'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <select value={newVehicle.categoryId} onChange={(e) => setNewVehicle({ ...newVehicle, categoryId: e.target.value })} className={inputCls}>
             <option value="">Select Category</option>
@@ -1496,23 +1889,31 @@ export function AdminCarBookingPanel({
             onChange={(next) => setNewVehicle({ ...newVehicle, features: next })}
             suggestions={['Dual-Zone Climate AC', 'Floral Dulha Ribbon Decor', 'Uniformed Chauffeur', 'Bluetooth Music System']}
           />
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Vehicle</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newVehicle.id ? 'Save Vehicle Changes' : 'Save Vehicle'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'categories'} onClose={() => setModalOpen(null)} title="Add Vehicle Category">
+      <ModernModal open={modalOpen === 'categories'} onClose={() => { setNewCat({ name: '', usageType: 'DULHA_LUXURY', baseEventRate: '8500' }); setModalOpen(null); }} title={newCat.id ? 'Edit Vehicle Category' : 'Add Vehicle Category'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
-          await verticalsOpsService.createVehicleCategory({ ...newCat, baseEventRate: Number(newCat.baseEventRate || 0) });
+          const { id, ...rest } = newCat;
+          const payload = { ...rest, baseEventRate: Number(rest.baseEventRate || 0) };
+          if (id) {
+            await verticalsOpsService.updateVehicleCategory(id, payload);
+            setMsg('Category updated');
+          } else {
+            await verticalsOpsService.createVehicleCategory(payload);
+            setMsg('Category created');
+          }
           setNewCat({ name: '', usageType: 'DULHA_LUXURY', baseEventRate: '8500' });
-          setModalOpen(null); setMsg('Category created'); load();
+          setModalOpen(null); load();
         }} className="space-y-3">
           <input required placeholder="Category Name" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} className={inputCls} />
           <select value={newCat.usageType} onChange={(e) => setNewCat({ ...newCat, usageType: e.target.value })} className={inputCls}>
             {['DULHA_LUXURY', 'DULHAN_CAR', 'BARAAT_SUV', 'BARAAT_BUS', 'LOADING_PICKUP'].map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
           <input type="number" placeholder="Base Rate ₹" value={newCat.baseEventRate} onChange={(e) => setNewCat({ ...newCat, baseEventRate: e.target.value })} className={inputCls} />
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Category</button>
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newCat.id ? 'Save Category Changes' : 'Save Category'}</button>
         </form>
       </ModernModal>
     </div>

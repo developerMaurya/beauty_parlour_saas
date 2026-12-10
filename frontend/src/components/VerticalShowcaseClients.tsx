@@ -89,21 +89,17 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
 
   return (
     <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: eventsTheme.canvasBgHex }}>
-      {/* Jay Gurudev Futuristic Imperial Sapphire & Gold Hero */}
+      {/* Compact Imperial Sapphire & Gold Header */}
       <section className="relative overflow-hidden text-white" style={{ background: eventsTheme.heroGradient }}>
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
-        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-6">
-            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-              <Calendar className="h-3.5 w-3.5" /> Jay Gurudev Event &amp; Management
-            </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1] m-0">
+        <div className="kashi-container relative z-10 grid gap-4 py-4 sm:py-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8 space-y-2.5">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
               Turnkey Wedding Stages, Mandaps &amp; Concert Audio
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-200 sm:text-base">
-              Inspired by classic Varanasi hospitality — bespoke Aadiyogi stages, floral bridal arch tunnels, cold pyro, trained hospitality servers &amp; JBL concert rigs.
+            <p className="hidden sm:block max-w-2xl text-xs sm:text-sm text-zinc-200 m-0">
+              Bespoke Aadiyogi stages, floral bridal arch tunnels, cold pyro &amp; JBL concert rigs.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -114,42 +110,32 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                     details: 'Share your wedding date, venue & guest count to receive a custom stage, mandap & DJ decor proposal.',
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer shadow-md hover:opacity-90 transition"
                 style={{ background: eventsTheme.accentHex }}
               >
-                Request Event Quote <ArrowRight className="h-4 w-4" />
+                Request Event Quote <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <a
                 href="tel:+917651972973"
-                className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold text-white no-underline hover:bg-white/20"
+                className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white no-underline hover:bg-white/20"
               >
-                <Phone className="h-4 w-4" /> +91 76519 72973
+                <Phone className="h-3.5 w-3.5" /> +91 76519 72973
               </a>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
               {eventsTheme.menuItems.map((m) => (
-                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                <Link key={m.href} href={m.href} className="hidden sm:inline-block rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
                   {m.label}
                 </Link>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#09090B] shadow-xl">
+          <div className="hidden lg:block lg:col-span-4">
+            <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#09090B]">
               <img
                 src="/images/events/jay_gurudev_banner.jpg"
                 alt="Jay Gurudev Event Decor Banner"
-                className="h-64 sm:h-80 w-full object-cover opacity-95"
+                className="h-36 w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5 text-white">
-                <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#09090B]">
-                  Kashi Flagship Event Desk
-                </span>
-                <p className="mt-1.5 text-sm font-bold text-white m-0">
-                  Aadiyogi Themes • Vedic Crystal Mandaps • Trained Crew &amp; Servers
-                </p>
-              </div>
             </div>
           </div>
         </div>
@@ -339,26 +325,17 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
 
   return (
     <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: plotTheme.canvasBgHex }}>
-      {/* Futuristic Emerald Architectural Real Estate Hero */}
+      {/* Compact Plotting & EMI Header */}
       <section className="relative overflow-hidden text-white" style={{ background: plotTheme.heroGradient }}>
-        <img
-          src="/images/verticals/plotting-colony.jpg"
-          alt="KashiPlot Township Colony"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
-        />
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-55" />
-        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-              <MapPin className="h-3.5 w-3.5" /> KashiPlot Approved Freehold Colonies
-            </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] m-0">
+        <div className="kashi-container relative z-10 grid gap-5 py-4 sm:py-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-2.5">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
               Verified Residential &amp; Commercial Plots
             </h1>
-            <p className="mt-2.5 max-w-2xl text-sm text-emerald-50/85 sm:text-base">
-              Wide 30–40 Ft pitch blacktop roads, immediate Registry &amp; Dakhil-Kharij mutation clarity, gated perimeter security, and interest-free monthly EMI options.
+            <p className="hidden sm:block max-w-2xl text-xs sm:text-sm text-emerald-50/85 m-0">
+              30–40 Ft pitch roads, immediate Registry &amp; Dakhil-Kharij clarity, and interest-free monthly EMI.
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -369,10 +346,10 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                     details: `Schedule a complimentary site cab visit from our Head Office (${KASHI_HQ.shortAddress}) across RERA-verified colonies.`,
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer shadow-md hover:opacity-90"
                 style={{ background: plotTheme.accentHex }}
               >
-                Schedule Site Visit <ArrowRight className="h-4 w-4" />
+                Schedule Site Visit <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <div className="inline-flex rounded-xl kashi-glass-dark p-1">
                 {(['ALL', 'AVAILABLE', 'BOOKED'] as const).map((st) => (
@@ -380,7 +357,7 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                     key={st}
                     type="button"
                     onClick={() => setStatusFilter(st)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border-0 cursor-pointer transition ${
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border-0 cursor-pointer transition ${
                       statusFilter === st ? 'bg-white text-[#09090B]' : 'bg-transparent text-white/80'
                     }`}
                   >
@@ -388,10 +365,8 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                   </button>
                 ))}
               </div>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
               {plotTheme.menuItems.map((m) => (
-                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                <Link key={m.href} href={m.href} className="hidden sm:inline-block rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
                   {m.label}
                 </Link>
               ))}
@@ -399,19 +374,7 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
           </div>
 
           {/* Interactive Built-In Plot EMI Calculator */}
-          <div className="lg:col-span-5 space-y-3">
-            <div className="relative overflow-hidden rounded-2xl border border-white/20 shadow-xl aspect-[21/9]">
-              <img
-                src="/images/verticals/plotting-colony.jpg"
-                alt="Approved Freehold Residential & Commercial Township"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-white">
-                <span className="text-xs font-extrabold">30–40 Ft Blacktop Colony Roads</span>
-                <span className="rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-[10px] font-bold">Registry Ready</span>
-              </div>
-            </div>
+          <div className="lg:col-span-5">
             <div className="rounded-3xl border border-white/15 bg-white/95 p-5 sm:p-6 text-[#09090B] shadow-2xl">
               <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
                 <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#09090B] m-0">
@@ -688,26 +651,17 @@ export function RentWebsiteClient({
 
   return (
     <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: rentTheme.canvasBgHex }}>
-      {/* Futuristic Cyber Slate & Smart Bijli Hero */}
+      {/* Compact Commercial Leasing Header */}
       <section className="relative overflow-hidden text-white" style={{ background: rentTheme.heroGradient }}>
-        <img
-          src="/images/verticals/commercial-rent.jpg"
-          alt="Kashi Commercial Showrooms & IT Suites"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
-        />
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-55" />
-        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-              <Building2 className="h-3.5 w-3.5" /> Commercial Floors, Showrooms &amp; IT Suites
-            </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] m-0">
+        <div className="kashi-container relative z-10 grid gap-4 py-4 sm:py-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8 space-y-2.5">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
               Prime Business Floors &amp; Sub-Metered Leasing
             </h1>
-            <p className="mt-2.5 max-w-2xl text-sm text-cyan-50/85 sm:text-base">
-              Glass-facade highway showrooms, fiber-ready IT office suites, transparent monthly rent contracts, and exact digital bijli meter reading records.
+            <p className="hidden sm:block max-w-2xl text-xs sm:text-sm text-cyan-50/85 m-0">
+              Highway showrooms, fiber-ready IT office suites &amp; transparent digital bijli meter reading records.
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -718,32 +672,25 @@ export function RentWebsiteClient({
                     details: 'Book a guided walkthrough of available ground-floor showrooms & IT suites.',
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer shadow-md hover:opacity-90"
                 style={{ background: rentTheme.accentHex }}
               >
-                Book Property Inspection <ArrowRight className="h-4 w-4" />
+                Book Property Inspection <ArrowRight className="h-3.5 w-3.5" />
               </button>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
               {rentTheme.menuItems.map((m) => (
-                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                <Link key={m.href} href={m.href} className="hidden sm:inline-block rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
                   {m.label}
                 </Link>
               ))}
             </div>
           </div>
-          <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl aspect-[16/10]">
+          <div className="hidden lg:block lg:col-span-4">
+            <div className="relative overflow-hidden rounded-2xl border border-white/20">
               <img
                 src="/images/verticals/commercial-rent.jpg"
                 alt="Highway Commercial Showrooms & Smart Office Floors"
-                className="h-full w-full object-cover"
+                className="h-36 w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-              <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
-                <span className="text-xs font-extrabold">Showroom &amp; IT Floors</span>
-                <span className="rounded-full bg-cyan-500/90 px-2.5 py-0.5 text-[10px] font-bold">Digital Bijli Logs</span>
-              </div>
             </div>
           </div>
         </div>
@@ -1027,26 +974,17 @@ export function SoftwareWebsiteClient({
 
   return (
     <div className="min-h-screen pb-24 lg:pb-14 text-[#09090B]" style={{ background: swTheme.canvasBgHex }}>
-      {/* Futuristic Neon Cyber Indigo Hero */}
+      {/* Compact Neon Cyber Indigo Header */}
       <section className="relative overflow-hidden text-white" style={{ background: swTheme.heroGradient }}>
-        <img
-          src="/images/verticals/software-studio.jpg"
-          alt="RB Software & Computer Academy Engineering Lab"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
-        />
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
-        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <span className="kashi-glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-300">
-              <Code2 className="h-3.5 w-3.5" /> RB Software &amp; Computer Academy
-            </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] m-0">
+        <div className="kashi-container relative z-10 grid gap-4 py-4 sm:py-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8 space-y-2.5">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
               Enterprise SaaS, Web Platforms &amp; Mobile Apps
             </h1>
-            <p className="mt-2.5 max-w-2xl text-sm text-indigo-100/85 sm:text-base">
-              Custom Next.js TypeScript web platforms, scalable NestJS + PostgreSQL cloud APIs, Android/iOS mobile engineering, and certified B.Tech/BCA coding cohorts.
+            <p className="hidden sm:block max-w-2xl text-xs sm:text-sm text-indigo-100/85 m-0">
+              Custom Next.js TypeScript platforms, NestJS PostgreSQL cloud APIs, mobile apps &amp; live internship cohorts.
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -1057,32 +995,25 @@ export function SoftwareWebsiteClient({
                     details: 'Tell us about your business workflow, app idea, or SaaS requirement for a detailed architecture & cost proposal.',
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-bold text-white border-0 cursor-pointer shadow-lg hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer shadow-md hover:opacity-90"
                 style={{ background: swTheme.accentHex }}
               >
-                Request Software Quote <ArrowRight className="h-4 w-4" />
+                Request Software Quote <ArrowRight className="h-3.5 w-3.5" />
               </button>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
               {swTheme.menuItems.map((m) => (
-                <Link key={m.href} href={m.href} className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
+                <Link key={m.href} href={m.href} className="hidden sm:inline-block rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition">
                   {m.label}
                 </Link>
               ))}
             </div>
           </div>
-          <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-white/20 shadow-2xl aspect-[16/10]">
+          <div className="hidden lg:block lg:col-span-4">
+            <div className="relative overflow-hidden rounded-2xl border border-white/20">
               <img
                 src="/images/verticals/software-studio.jpg"
                 alt="Modern Full-Stack Software Studio & Training Hub"
-                className="h-full w-full object-cover"
+                className="h-36 w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-              <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
-                <span className="text-xs font-extrabold">Cloud Engineering &amp; Coding Lab</span>
-                <span className="rounded-full bg-indigo-500/90 px-2.5 py-0.5 text-[10px] font-bold">SaaS + Academy</span>
-              </div>
             </div>
           </div>
         </div>

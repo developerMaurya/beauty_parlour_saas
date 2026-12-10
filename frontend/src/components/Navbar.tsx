@@ -213,28 +213,15 @@ export function Navbar() {
           borderBottom: `1px solid ${theme.borderTintHex}`,
         }}
       >
-        <div className="kashi-container flex h-14 sm:h-[68px] items-center justify-between gap-3">
-          {/* Brand Identity (Vertical Brand when inside a vertical; Kashi Service when on Hub) */}
-          <div className="flex items-center gap-2.5 shrink-0 min-w-0">
-            <Link href={isVerticalSite ? theme.basePath : '/'} className="flex items-center gap-2.5 shrink-0 no-underline">
+        <div className="kashi-container flex h-13 sm:h-15 items-center justify-between gap-3">
+          {/* Clean Master Logo Only (no dynamic service name clutter next to logo) */}
+          <div className="flex items-center shrink-0">
+            <Link href="/" className="flex items-center shrink-0 no-underline" title="Kashi Service Home">
               <img
                 src="/kashi-logo.png"
                 alt="Kashi Service Logo"
-                className="h-8 sm:h-10 w-auto max-w-[116px] object-contain block"
+                className="h-8 sm:h-9 w-auto max-w-[116px] object-contain block"
               />
-              {isVerticalSite && (
-                <div className="border-l pl-2.5" style={{ borderColor: theme.borderTintHex }}>
-                  <span className="block text-xs sm:text-sm font-extrabold leading-tight text-[#09090B]">
-                    {theme.brandName}
-                  </span>
-                  <span
-                    className="hidden sm:block text-[9.5px] font-extrabold uppercase tracking-widest"
-                    style={{ color: theme.accentHex }}
-                  >
-                    {theme.shortTag}
-                  </span>
-                </div>
-              )}
             </Link>
           </div>
 

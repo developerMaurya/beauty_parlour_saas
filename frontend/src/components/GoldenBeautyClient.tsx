@@ -101,41 +101,38 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
 
   return (
     <div className="min-h-screen text-[#09090B] pb-20 lg:pb-12" style={{ background: theme.canvasBgHex }}>
-      {/* Futuristic Rose-Champagne Editorial Split Hero */}
+      {/* Compact Rose-Champagne Header Strip */}
       <section className="relative overflow-hidden text-white" style={{ background: theme.heroGradient }}>
-        <div className="kashi-mesh-grid pointer-events-none absolute inset-0 opacity-65" />
-        <div className="kashi-container relative z-10 grid gap-8 py-9 sm:py-14 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-6">
-            <span className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-rose-200">
-              <Crown size={13} className="text-amber-300" /> Golden Beauty Parlour &amp; Academy
+        <div className="kashi-container relative z-10 grid gap-4 py-4 sm:py-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8 space-y-2.5">
+            <span className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold text-rose-200">
+              <Crown size={12} className="text-amber-300" /> Bridal Couture, Hair Studio &amp; Academy
             </span>
-            <h1 className="font-display mt-3.5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.95rem] lg:leading-[1.08] m-0">
-              Bridal Couture, Hair Studio &amp; Accredited Beauty Academy
+            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white m-0">
+              Luxury Salon Treatments &amp; Bridal Artistry
             </h1>
-            <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-rose-100/85 sm:text-[15.5px] m-0">
-              Flagship bridal artistry, keratin hair treatments, sterilized skincare rituals, and hands-on beauty academy courses at <strong className="text-white">{KASHI_HQ.shortAddress}</strong>.
+            <p className="hidden sm:block max-w-2xl text-xs sm:text-sm text-rose-100/85 m-0">
+              In-studio sessions &amp; verified home visits across Varanasi • {KASHI_HQ.shortAddress}.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <Link
                 href="/book"
-                className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-xs sm:text-sm font-bold text-white no-underline shadow-lg transition hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white no-underline shadow-md hover:opacity-90"
                 style={{ background: theme.accentHex }}
               >
-                <Calendar size={15} /> Book Salon Slot <ArrowRight size={14} />
+                <Calendar size={13} /> Book Salon Slot <ArrowRight size={13} />
               </Link>
               <Link
                 href="/golden-beauty/academy"
-                className="kashi-glass-dark inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-xs sm:text-sm font-bold text-white no-underline hover:bg-white/20"
+                className="kashi-glass-dark inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white no-underline hover:bg-white/20"
               >
-                <GraduationCap size={15} /> Beauty Academy Courses
+                <GraduationCap size={13} /> Beauty Academy
               </Link>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
               {theme.menuItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-lg bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
+                  className="hidden sm:inline-block rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white/90 hover:bg-white hover:text-[#09090B] no-underline transition"
                 >
                   {item.label}
                 </Link>
@@ -143,18 +140,13 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#09090B] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]">
+          <div className="hidden lg:block lg:col-span-4">
+            <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#09090B]">
               <img
                 src="/images/verticals/parlour-studio.jpg"
                 alt="Golden Beauty Parlour Studio"
-                className="h-[260px] sm:h-[360px] lg:h-[410px] w-full object-cover"
+                className="h-36 w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-5 text-white">
-                <p className="text-xs font-bold tracking-wide text-zinc-200 m-0">
-                  {KASHI_HQ.shortAddress} • Call / WhatsApp {KASHI_HQ.phoneDisplay}
-                </p>
-              </div>
             </div>
           </div>
         </div>

@@ -238,30 +238,6 @@ export function PlatformHubClient({
               ))}
             </div>
           </div>
-
-          {/* Mobile Quick Tiles (< 1024px) */}
-          <div className="mobile-app-only mt-7 grid grid-cols-4 gap-2">
-            {[
-              { href: '/book', label: 'Book Now', icon: Calendar },
-              { href: '/explore', label: 'Divisions', icon: Scissors },
-              { href: '/live-queue', label: 'Live Track', icon: Tv },
-              { href: '/contact', label: 'Contact', icon: Phone },
-            ].map((tile) => {
-              const TileIcon = tile.icon;
-              return (
-                <Link
-                  key={tile.href}
-                  href={tile.href}
-                  className="kashi-glass-dark flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 px-1 text-center no-underline active:scale-95"
-                >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 text-[#09090B]">
-                    <TileIcon size={15} />
-                  </div>
-                  <span className="text-[10.5px] font-bold text-white">{tile.label}</span>
-                </Link>
-              );
-            })}
-          </div>
         </div>
       </section>
 

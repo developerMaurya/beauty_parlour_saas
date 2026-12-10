@@ -127,6 +127,8 @@ export class VerticalsOpsService {
       subsidyEligible: true,
       solarCapacityKw: true,
       imageUrl: true,
+      images: true,
+      specs: true,
       status: true,
       createdAt: true,
     });
@@ -247,6 +249,8 @@ export class VerticalsOpsService {
       paymentMode: true,
       orderStatus: true,
       deliveryStaffName: true,
+      customerEmail: true,
+      notes: true,
       createdAt: true,
     });
   }
@@ -344,6 +348,7 @@ export class VerticalsOpsService {
       data: {
         ...(body.orderStatus !== undefined ? { orderStatus: String(body.orderStatus).toUpperCase() } : {}),
         ...(body.deliveryStaffName !== undefined ? { deliveryStaffName: body.deliveryStaffName } : {}),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
         paidAmount,
         dueAmount: Math.max(0, grandTotal - paidAmount),
       },

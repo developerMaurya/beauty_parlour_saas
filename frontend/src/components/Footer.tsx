@@ -22,7 +22,7 @@ export function Footer() {
 
   return (
     <footer
-      className="desktop-web-only relative overflow-hidden border-t text-white transition-colors"
+      className="relative overflow-hidden border-t text-white transition-colors"
       style={{ background: theme.headerBgHex, borderColor: 'rgba(255,255,255,0.12)' }}
     >
       <div className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${theme.accentHex}, ${theme.accentSecondaryHex})` }} />

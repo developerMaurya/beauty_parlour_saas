@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/superadmin/layout,_N_T_/superadmin/login/layout,_N_T_/superadmin/login/page,_N_T_/superadmin/login"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/c758112a133e961833a72939643c9d02a3c13b59eee6138dcfbc86e23d7d5e98/$/superadmin/login",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/superadmin/login/page"
+    },
+    "isFallback": false
+  }
+}

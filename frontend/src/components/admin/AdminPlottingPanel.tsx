@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MapPin, Plus, Trash2, CheckCircle2, Users, Compass, IndianRupee } from 'lucide-react';
+import { MapPin, Plus, Trash2, CheckCircle2, Users, Compass, IndianRupee, PhoneCall } from 'lucide-react';
 import { verticalsService, verticalsOpsService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ModernDataList } from '@/components/shell/ModernDataList';
@@ -392,6 +392,15 @@ export function AdminPlottingPanel({ colonies, plotBookings, onRefresh, setMsg }
               render: (b) => (
                 <div className="inline-flex items-center gap-1.5">
                   <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{b.status}</span>
+                  {b.buyerPhone && (
+                    <a
+                      href={`tel:${String(b.buyerPhone).replace(/[^+\d]/g, '')}`}
+                      title="Call Buyer"
+                      className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1 text-emerald-700 hover:bg-emerald-50 no-underline"
+                    >
+                      <PhoneCall size={11} />
+                    </a>
+                  )}
                   {b.status !== 'SOLD' && (
                     <>
                       <button

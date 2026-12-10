@@ -48,6 +48,11 @@ import {
   Car,
   TrendingUp,
   ExternalLink,
+  Edit3,
+  Trash2,
+  PhoneCall,
+  Search,
+  RefreshCw,
 } from 'lucide-react';
 import {
   AdminElectronicsPanel,
@@ -155,11 +160,13 @@ export function AdminDashboardClient() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [darkTheme, setDarkTheme] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [sidebarFilter, setSidebarFilter] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     master: true,
-    events: true,
-    parlour: true,
+    events: false,
+    parlour: false,
     plotting: false,
     rent: false,
     software: false,
@@ -167,7 +174,7 @@ export function AdminDashboardClient() {
     construction: false,
     videography: false,
     carbooking: false,
-    accounts: true,
+    accounts: false,
   });
 
   const [overview, setOverview] = useState<any>(null);
@@ -210,6 +217,7 @@ export function AdminDashboardClient() {
 
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '', dateOfBirth: '' });
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
   const [customerHistoryModal, setCustomerHistoryModal] = useState<any | null>(null);
 
   const isAdminSession =
@@ -804,118 +812,129 @@ export function AdminDashboardClient() {
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: '6px', padding: '10px 4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 4px 8px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <Search size={13} color="#94A3B8" style={{ position: 'absolute', left: '9px', top: '8px', pointerEvents: 'none' }} />
+              <input
+                value={sidebarFilter}
+                onChange={(e) => setSidebarFilter(e.target.value)}
+                placeholder="Quick find..."
+                style={{
+                  width: '100%',
+                  padding: '6px 24px 6px 28px',
+                  borderRadius: '8px',
+                  border: `1px solid ${sidebarBorder}`,
+                  background: 'rgba(255,255,255,0.06)',
+                  color: '#F8FAFC',
+                  fontSize: '11.5px',
+                  outline: 'none',
+                }}
+              />
+              {sidebarFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarFilter('')}
+                  style={{ position: 'absolute', right: '6px', top: '6px', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0 }}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
             <button
               type="button"
-              onClick={() =>
-                setOpenSections({
-                  master: true,
-                  accounts: true,
-                  events: true,
-                  parlour: true,
-                  plotting: true,
-                  rent: true,
-                  software: true,
-                  electronics: true,
-                  construction: true,
-                  videography: true,
-                  carbooking: true,
-                })
-              }
-              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'rgba(255,255,255,0.04)', color: sidebarMuted, fontSize: '10.5px', fontWeight: 500, cursor: 'pointer' }}
+              onClick={() => {
+                const anyClosed = sidebarSections.some((s) => !openSections[s.id]);
+                const next: Record<string, boolean> = {};
+                sidebarSections.forEach((s) => {
+                  next[s.id] = anyClosed ? true : s.id === 'master';
+                });
+                setOpenSections(next);
+              }}
+              title="Toggle All Folders"
+              style={{ padding: '6px 9px', borderRadius: '8px', border: `1px solid ${sidebarBorder}`, background: 'rgba(255,255,255,0.05)', color: sidebarMuted, fontSize: '10.5px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
             >
-              Expand All
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setOpenSections({
-                  master: true,
-                  accounts: false,
-                  events: false,
-                  parlour: false,
-                  plotting: false,
-                  rent: false,
-                  software: false,
-                  electronics: false,
-                  construction: false,
-                  videography: false,
-                  carbooking: false,
-                })
-              }
-              style={{ flex: 1, padding: '5px', borderRadius: '7px', border: `1px solid ${sidebarBorder}`, background: 'rgba(255,255,255,0.04)', color: sidebarMuted, fontSize: '10.5px', fontWeight: 500, cursor: 'pointer' }}
-            >
-              Collapse All
+              {sidebarSections.some((s) => !openSections[s.id]) ? 'All +' : 'Min -'}
             </button>
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto pr-1" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          {sidebarSections.map((sec) => {
-            const isOpen = openSections[sec.id];
-            return (
-              <div key={sec.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 10px',
-                    borderRadius: '9px',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                    background: 'rgba(255,255,255,0.07)',
-                    color: '#F1F5F9',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                    <Folder size={13} color="#818CF8" /> {sec.title}
-                  </span>
-                  {isOpen ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
-                </button>
-                {isOpen && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '4px 0 4px 8px' }}>
-                    {sec.items.map((item) => {
-                      const Icon = item.icon;
-                      const active = tab === item.key;
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => {
-                            setTab(item.key);
-                            setDrawerOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '9px',
-                            padding: '7.5px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            background: active ? '#4F46E5' : 'transparent',
-                            color: active ? '#FFFFFF' : '#CBD5E1',
-                            fontSize: '11.5px',
-                            fontWeight: active ? 600 : 500,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                          }}
-                        >
-                          <Icon size={14} />
-                          <span>{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {sidebarSections
+            .map((sec) => {
+              const q = sidebarFilter.trim().toLowerCase();
+              const filteredItems = q
+                ? sec.items.filter((it) => it.label.toLowerCase().includes(q) || sec.title.toLowerCase().includes(q))
+                : sec.items;
+              return { ...sec, items: filteredItems, forceOpen: Boolean(q && filteredItems.length > 0) };
+            })
+            .filter((sec) => sec.items.length > 0)
+            .map((sec) => {
+              const hasActiveChild = sec.items.some((i) => i.key === tab);
+              const isOpen = sec.forceOpen || Boolean(openSections[sec.id]);
+              return (
+                <div key={sec.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '8px 10px',
+                      borderRadius: '9px',
+                      border: `1px solid ${hasActiveChild ? 'rgba(99, 102, 241, 0.45)' : 'rgba(255,255,255,0.06)'}`,
+                      background: hasActiveChild ? 'rgba(79, 70, 229, 0.18)' : 'rgba(255,255,255,0.07)',
+                      color: '#F1F5F9',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                      <Folder size={13} color="#818CF8" /> {sec.title}
+                    </span>
+                    {isOpen ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+                  </button>
+                  {isOpen && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '4px 0 4px 8px' }}>
+                      {sec.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = tab === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              setTab(item.key);
+                              setOpenSections((prev) => ({ ...prev, [sec.id]: true }));
+                              setDrawerOpen(false);
+                            }}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '9px',
+                              padding: '7.5px 10px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              background: active ? '#4F46E5' : 'transparent',
+                              color: active ? '#FFFFFF' : '#CBD5E1',
+                              fontSize: '11.5px',
+                              fontWeight: active ? 600 : 500,
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
+                          >
+                            <Icon size={14} />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
 
         <div className="shrink-0 mt-2" style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1003,11 +1022,18 @@ export function AdminDashboardClient() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
             <button
               type="button"
-              onClick={() => setTab('settings')}
-              title="Open Master Settings & Env Vault"
-              className="desktop-web-only"
+              onClick={async () => {
+                setRefreshing(true);
+                await loadAll();
+                setRefreshing(false);
+                setMsg('Dashboard synced with latest database records');
+              }}
+              title="Refresh All Live Data"
               style={{
-                padding: '6.5px 11px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6.5px 10px',
                 borderRadius: '9px',
                 border: `1px solid ${headerBorder}`,
                 background: cardAltBg,
@@ -1017,25 +1043,8 @@ export function AdminDashboardClient() {
                 cursor: 'pointer',
               }}
             >
-              Env Vault
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('accounts-pnl')}
-              title="Open 9-Vertical Profit & Loss Ledger"
-              className="desktop-web-only"
-              style={{
-                padding: '6.5px 11px',
-                borderRadius: '9px',
-                border: `1px solid ${headerBorder}`,
-                background: cardAltBg,
-                color: textPrimary,
-                fontSize: '11.5px',
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              9-Vertical P&amp;L
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              <span className="hidden md:inline">Sync</span>
             </button>
             <a
               href="/"
@@ -1347,23 +1356,91 @@ export function AdminDashboardClient() {
                   { key: 'spend', label: 'Total Spend', align: 'right', sortValue: (c) => Number(c.totalSpend || 0), render: (c) => <span className="mono-num font-extrabold text-emerald-700">₹{Number(c.totalSpend || 0).toLocaleString('en-IN')}</span> },
                   {
                     key: 'hist',
-                    label: 'Record',
+                    label: 'Manage & History',
                     align: 'right',
                     render: (c) => (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const res = await adminService.getCustomerHistory(c.id);
-                          setCustomerHistoryModal(res.data || { customer: c, appointments: [], bills: [] });
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
-                      >
-                        <Eye size={12} /> Full History
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        {c.phone && (
+                          <a
+                            href={`tel:${String(c.phone).replace(/[^+\d]/g, '')}`}
+                            title="Call Customer"
+                            className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-emerald-700 hover:bg-emerald-50 no-underline"
+                          >
+                            <PhoneCall size={12} />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingCustomer({
+                              id: c.id,
+                              name: c.name || '',
+                              phone: c.phone || '',
+                              email: c.email || '',
+                              dateOfBirth: c.dateOfBirth ? String(c.dateOfBirth).slice(0, 10) : '',
+                            })
+                          }
+                          title="Edit Customer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                        >
+                          <Edit3 size={11} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await adminService.getCustomerHistory(c.id);
+                            setCustomerHistoryModal(res.data || { customer: c, appointments: [], bills: [] });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                        >
+                          <Eye size={12} /> History
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminService.deleteCustomer(c.id);
+                            setMsg(`Removed customer ${c.name}`);
+                            loadAll();
+                          }}
+                          title="Delete Customer"
+                          className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer hover:text-rose-700"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     ),
                   },
                 ]}
               />
+
+              <ModernModal open={Boolean(editingCustomer)} onClose={() => setEditingCustomer(null)} title="Edit Customer Profile">
+                {editingCustomer && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await adminService.updateCustomer(editingCustomer.id, {
+                        name: editingCustomer.name,
+                        phone: editingCustomer.phone,
+                        email: editingCustomer.email || null,
+                        dateOfBirth: editingCustomer.dateOfBirth || null,
+                      });
+                      setEditingCustomer(null);
+                      setMsg('Customer updated!');
+                      loadAll();
+                    }}
+                    className="space-y-3"
+                  >
+                    <input required placeholder="Full Name" value={editingCustomer.name} onChange={(e) => setEditingCustomer({ ...editingCustomer, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
+                    <input required placeholder="Phone Number" value={editingCustomer.phone} onChange={(e) => setEditingCustomer({ ...editingCustomer, phone: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
+                    <input type="email" placeholder="Email (Optional)" value={editingCustomer.email} onChange={(e) => setEditingCustomer({ ...editingCustomer, email: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs" />
+                    <div>
+                      <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Date of Birth</label>
+                      <input type="date" value={editingCustomer.dateOfBirth} onChange={(e) => setEditingCustomer({ ...editingCustomer, dateOfBirth: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs" />
+                    </div>
+                    <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Changes</button>
+                  </form>
+                )}
+              </ModernModal>
 
               <ModernModal open={customerModalOpen} onClose={() => setCustomerModalOpen(false)} title="Add Customer" subtitle="Register a new client into Kashi CRM">
                 <form
@@ -1484,6 +1561,27 @@ export function AdminDashboardClient() {
                       {Number(b.balanceAmount) > 0 && <div className="text-[10.5px] font-bold text-rose-600">Bal ₹{Number(b.balanceAmount)}</div>}
                     </div>
                   ),
+                },
+                {
+                  key: 'wa',
+                  label: 'Share',
+                  align: 'right',
+                  render: (b) => {
+                    const msgText = encodeURIComponent(
+                      `Hello ${b.customerName || 'Customer'}, Kashi Service Invoice ${b.billNumber}: Paid ₹${Number(b.paidAmount || 0).toLocaleString('en-IN')}${Number(b.balanceAmount || 0) > 0 ? ` (Balance ₹${Number(b.balanceAmount).toLocaleString('en-IN')})` : ' (Settled)'}. Thank you!`,
+                    );
+                    const phone = String(b.customerPhone || b.customer?.phone || '').replace(/\D/g, '');
+                    return (
+                      <a
+                        href={`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${msgText}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 no-underline hover:bg-emerald-100"
+                      >
+                        <MessageSquare size={11} /> Receipt
+                      </a>
+                    );
+                  },
                 },
               ]}
             />

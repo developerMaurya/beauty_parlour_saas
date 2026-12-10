@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Search, ChevronLeft, ChevronRight, SlidersHorizontal, ArrowUpDown, Eye } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, SlidersHorizontal, ArrowUpDown, Eye, X, PhoneCall, Mail } from 'lucide-react';
 import { ModernModal } from '@/components/shell/ModernModal';
 
 export interface DataColumn<T> {
@@ -29,6 +29,7 @@ interface ModernDataListProps<T> {
   onViewRow?: (row: T) => void;
   hideView?: boolean;
   activeRowId?: string | null;
+  renderInspectActions?: (row: T, close: () => void) => React.ReactNode;
 }
 
 function formatInspectValue(val: unknown): string {
@@ -61,6 +62,7 @@ export function ModernDataList<T>({
   onViewRow,
   hideView = false,
   activeRowId,
+  renderInspectActions,
 }: ModernDataListProps<T>) {
   const [search, setSearch] = useState('');
   const [filterVal, setFilterVal] = useState('ALL');
@@ -99,10 +101,11 @@ export function ModernDataList<T>({
     return filtered;
   }, [rows, search, filterVal, getFilterValue, searchKeys, sortCol, sortDir, columns]);
 
-  const totalPages = Math.max(1, Math.ceil(indexedRows.length / pageSize));
+  const effectivePageSize = pageSize === 0 ? Math.max(1, indexedRows.length) : pageSize;
+  const totalPages = Math.max(1, Math.ceil(indexedRows.length / effectivePageSize));
   const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * pageSize;
-  const pagedRows = indexedRows.slice(startIdx, startIdx + pageSize);
+  const startIdx = (safePage - 1) * effectivePageSize;
+  const pagedRows = indexedRows.slice(startIdx, startIdx + effectivePageSize);
 
   function toggleSort(key: string) {
     if (sortCol === key) {
@@ -127,8 +130,8 @@ export function ModernDataList<T>({
           {subtitle && <p className="mt-0.5 text-xs text-[#6B7280]">{subtitle}</p>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 sm:flex-none">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 min-w-[170px] sm:flex-none">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#6B7280]" />
             <input
               value={search}
@@ -137,8 +140,21 @@ export function ModernDataList<T>({
                 setPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="w-full sm:w-56 rounded-xl border border-[#E5E7EB] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#1F2937] outline-none transition focus:border-[#09090B] focus:ring-2 focus:ring-[#09090B]/10"
+              className={`w-full sm:w-56 rounded-xl border border-[#E5E7EB] bg-white py-2 pl-8 ${search ? 'pr-7' : 'pr-3'} text-xs font-medium text-[#1F2937] outline-none transition focus:border-[#09090B] focus:ring-2 focus:ring-[#09090B]/10`}
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setPage(1);
+                }}
+                aria-label="Clear search"
+                className="absolute right-2 top-2 rounded p-0.5 text-zinc-400 hover:text-[#09090B] border-0 bg-transparent cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           {filterOptions && filterOptions.length > 0 && (
@@ -259,19 +275,49 @@ export function ModernDataList<T>({
         maxWidth="max-w-xl"
       >
         {inspectRow && (
-          <div className="grid gap-2 sm:grid-cols-2 text-xs">
-            {Object.entries(inspectRow as Record<string, unknown>)
-              .filter(([k]) => !/password|hash|secret|token|salt|_id|tenantId/i.test(k))
-              .map(([k, v]) => (
-                <div key={k} className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-2.5">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                    {k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
-                  </span>
-                  <span className="mt-0.5 block break-words font-semibold text-[#09090B]">
-                    {formatInspectValue(v)}
-                  </span>
-                </div>
-              ))}
+          <div className="space-y-3">
+            <div className="grid gap-2 sm:grid-cols-2 text-xs">
+              {Object.entries(inspectRow as Record<string, unknown>)
+                .filter(([k]) => !/password|hash|secret|token|salt|_id|tenantId/i.test(k))
+                .map(([k, v]) => {
+                  const strVal = typeof v === 'string' ? v.trim() : '';
+                  const isPhone = /phone|mobile|whatsapp/i.test(k) && strVal.replace(/\D/g, '').length >= 10;
+                  const isEmail = /email/i.test(k) && strVal.includes('@');
+                  const isImg = /image|photo|avatar|logo/i.test(k) && (strVal.startsWith('http') || strVal.startsWith('/images/'));
+                  return (
+                    <div key={k} className="rounded-xl border border-zinc-200 bg-[#F8FAFC] p-2.5">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                        {k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+                      </span>
+                      {isImg ? (
+                        <div className="mt-1 flex items-center gap-2">
+                          <img src={strVal} alt={k} className="h-12 w-12 rounded-lg border border-zinc-200 object-cover" />
+                          <a href={strVal} target="_blank" rel="noopener noreferrer" className="truncate text-[11px] font-semibold text-indigo-700 underline">
+                            Open Media
+                          </a>
+                        </div>
+                      ) : isPhone ? (
+                        <a href={`tel:${strVal.replace(/[^+\d]/g, '')}`} className="mt-0.5 inline-flex items-center gap-1 font-bold text-indigo-700 no-underline hover:underline">
+                          <PhoneCall size={11} /> {strVal}
+                        </a>
+                      ) : isEmail ? (
+                        <a href={`mailto:${strVal}`} className="mt-0.5 inline-flex items-center gap-1 font-bold text-indigo-700 no-underline hover:underline break-all">
+                          <Mail size={11} /> {strVal}
+                        </a>
+                      ) : (
+                        <span className="mt-0.5 block break-words font-semibold text-[#09090B]">
+                          {formatInspectValue(v)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+            {renderInspectActions && (
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 pt-3">
+                {renderInspectActions(inspectRow, () => setInspectRow(null))}
+              </div>
+            )}
           </div>
         )}
       </ModernModal>
@@ -281,7 +327,7 @@ export function ModernDataList<T>({
         <div className="flex items-center gap-2">
           <span>
             Showing <strong className="text-[#1F2937]">{indexedRows.length === 0 ? 0 : startIdx + 1}</strong>–
-            <strong className="text-[#1F2937]">{Math.min(startIdx + pageSize, indexedRows.length)}</strong> of{' '}
+            <strong className="text-[#1F2937]">{Math.min(startIdx + effectivePageSize, indexedRows.length)}</strong> of{' '}
             <strong className="text-[#1F2937]">{indexedRows.length}</strong>
           </span>
           <select
@@ -292,9 +338,9 @@ export function ModernDataList<T>({
             }}
             className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
           >
-            {[5, 8, 15, 25, 50].map((sz) => (
+            {[5, 8, 15, 25, 50, 0].map((sz) => (
               <option key={sz} value={sz}>
-                {sz} / page
+                {sz === 0 ? 'Show All' : `${sz} / page`}
               </option>
             ))}
           </select>
