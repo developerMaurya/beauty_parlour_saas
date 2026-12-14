@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Calendar,
-  Car,
   CheckCircle2,
   ExternalLink,
   Folder,
   GraduationCap,
+  Heart,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -18,7 +18,6 @@ import {
   Moon,
   Package,
   Plus,
-  Receipt,
   Search,
   ShoppingBag,
   Sparkles,
@@ -37,7 +36,7 @@ import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ALL_SERVICE_VERTICALS } from '@/lib/format';
 
-type CustomerTab = 'overview' | 'orders' | 'bookings' | 'verticals' | 'packages' | 'training' | 'requests';
+type CustomerTab = 'overview' | 'orders' | 'bookings' | 'wishlist' | 'packages' | 'training' | 'requests';
 
 const ORDER_STEPS = [
   { key: 'CONFIRMED', label: 'Confirmed' },
@@ -56,6 +55,12 @@ function getOrderStepIndex(status?: string): number {
 
 function formatAddressLine(ad: any): string {
   return [ad.houseFlat, ad.street, ad.area, ad.city, ad.pincode].filter(Boolean).join(', ');
+}
+
+function isCompletedStatus(status?: string): boolean {
+  return /^(CLOSED|COMPLETE|COMPLETED|DONE|FULFILLED|RESOLVED|DELIVERED|CANCELLED|REJECTED)$/i.test(
+    String(status || '').replace(/[\s-]+/g, '_'),
+  );
 }
 
 function OrderTrackingCard({ order }: { order: any }) {
@@ -137,6 +142,8 @@ export function CustomerPortalClient() {
   const [packages, setPackages] = useState<any[]>([]);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
+  const [wishlist, setWishlist] = useState<any[]>([]);
+  const [requestFilter, setRequestFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED'>('ALL');
   const [courseFilter, setCourseFilter] = useState<'ALL' | 'PARLOUR' | 'COMPUTER' | 'SOFTWARE'>('ALL');
   const [tab, setTab] = useState<CustomerTab>('overview');
   const [quickQuery, setQuickQuery] = useState('');
@@ -144,7 +151,7 @@ export function CustomerPortalClient() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [darkTheme, setDarkTheme] = useState(false);
 
-  const [modalOpen, setModalOpen] = useState<null | 'ticket' | 'inquiry' | 'address' | 'profile'>(null);
+  const [modalOpen, setModalOpen] = useState<null | 'ticket' | 'inquiry' | 'address' | 'profile' | 'wishlist'>(null);
   const [reqForm, setReqForm] = useState({ subject: '', description: '' });
   const [inqForm, setInqForm] = useState({ serviceType: 'parlour', serviceName: '', notes: '' });
   const [addrForm, setAddrForm] = useState({
@@ -157,6 +164,7 @@ export function CustomerPortalClient() {
     landmark: '',
   });
   const [profForm, setProfForm] = useState({ name: '', email: '' });
+  const [wishForm, setWishForm] = useState({ itemType: 'parlour', title: '', description: '', url: '' });
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
@@ -171,12 +179,13 @@ export function CustomerPortalClient() {
   }, [ready, user, router]);
 
   async function loadPortal() {
-    const [res, crs, pkgRes, addrRes, reqRes] = await Promise.allSettled([
+    const [res, crs, pkgRes, addrRes, reqRes, wishRes] = await Promise.allSettled([
       customerService.getDashboard(),
       publicService.getCourses(),
       customerService.getPackages(),
       customerService.getAddresses(),
       customerService.getRequests(),
+      customerService.getWishlist(),
     ]);
     if (crs.status === 'fulfilled' && crs.value?.data?.courses) {
       setCourses(Array.isArray(crs.value.data.courses) ? crs.value.data.courses : []);
@@ -184,6 +193,7 @@ export function CustomerPortalClient() {
     if (pkgRes.status === 'fulfilled') setPackages(Array.isArray(pkgRes.value?.data) ? pkgRes.value.data : []);
     if (addrRes.status === 'fulfilled') setAddresses(Array.isArray(addrRes.value?.data) ? addrRes.value.data : []);
     if (reqRes.status === 'fulfilled') setRequests(Array.isArray(reqRes.value?.data) ? reqRes.value.data : []);
+    if (wishRes.status === 'fulfilled') setWishlist(Array.isArray(wishRes.value?.data) ? wishRes.value.data : []);
     if (res.status === 'fulfilled' && res.value?.data) {
       setDash(res.value.data);
       setProfForm({
@@ -247,16 +257,29 @@ export function CustomerPortalClient() {
     loadPortal();
   }
 
+  async function addWishlistItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!wishForm.title.trim()) return;
+    await customerService.addWishlistItem(wishForm);
+    setWishForm({ itemType: 'parlour', title: '', description: '', url: '' });
+    setModalOpen(null);
+    setMsg('Saved to your wishlist.');
+    loadPortal();
+  }
+
   function handleQuickSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = quickQuery.trim().toLowerCase();
     if (!q) return;
     if (q.includes('order') || q.includes('solar') || q.includes('ac') || q.includes('bill') || q.includes('invoice')) {
       setTab('orders');
-    } else if (q.includes('parlour') || q.includes('bridal') || q.includes('salon') || q.includes('slot')) {
+    } else if (q.includes('wish') || q.includes('save') || q.includes('favorite')) {
+      setTab('wishlist');
+    } else if (
+      ['book', 'parlour', 'bridal', 'salon', 'slot', 'event', 'car', 'vehicle', 'plot', 'rent', 'house', 'property', 'repair', 'solar', 'construction', 'software', 'video', 'photo']
+        .some((keyword) => q.includes(keyword))
+    ) {
       setTab('bookings');
-    } else if (q.includes('car') || q.includes('event') || q.includes('plot') || q.includes('rent')) {
-      setTab('verticals');
     } else if (q.includes('addr') || q.includes('pack')) {
       setTab('packages');
     } else if (q.includes('course') || q.includes('academy') || q.includes('intern')) {
@@ -271,11 +294,59 @@ export function CustomerPortalClient() {
   const electronicsOrders: any[] = Array.isArray(dash?.electronicsOrders) ? dash.electronicsOrders : [];
   const verticalBookings: any[] = Array.isArray(dash?.verticalBookings) ? dash.verticalBookings : [];
   const inquiries: any[] = Array.isArray(dash?.inquiries) ? dash.inquiries : [];
+  const allBookings: any[] = [
+    ...appointments.map((a) => ({
+      id: `appointment-${a.id}`,
+      division: 'PARLOUR',
+      ref: a.tokenDisplay || a.appointmentNumber,
+      title: Array.isArray(a.servicesJson)
+        ? a.servicesJson.map((service: any) => service.name || service.serviceName).filter(Boolean).join(', ') || 'Service appointment'
+        : 'Service appointment',
+      date: `${a.date || ''} ${a.scheduledStartTime || ''}`.trim(),
+      amount: Number(a.totalAmount || 0),
+      paidAmount: Number(a.paidAmount || 0),
+      dueAmount: Math.max(0, Number(a.totalAmount || 0) - Number(a.paidAmount || 0)),
+      status: a.queueStatus || a.status || 'CONFIRMED',
+      details: [a.branch?.name, a.staff?.name ? `Staff: ${a.staff.name}` : ''].filter(Boolean).join(' • '),
+    })),
+    ...verticalBookings,
+    ...electronicsOrders.map((order) => ({
+      id: `order-${order.id}`,
+      division: 'PRODUCT ORDER',
+      ref: order.orderNumber,
+      title: Array.isArray(order.items)
+        ? order.items.map((item: any) => item.name).filter(Boolean).join(', ') || 'Product order'
+        : 'Product order',
+      date: order.createdAt,
+      amount: Number(order.grandTotal || 0),
+      paidAmount: Number(order.paidAmount || 0),
+      dueAmount: Number(order.dueAmount || 0),
+      status: order.orderStatus || 'CONFIRMED',
+      details: order.shippingAddress || '',
+    })),
+  ].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
+  const appointmentPaymentsNotBilled = appointments.reduce(
+    (sum: number, appointment: any) =>
+      bills.some((bill: any) => bill.appointmentId === appointment.id) ? sum : sum + Number(appointment.paidAmount || 0),
+    0,
+  );
   const totalPaid =
     bills.reduce((sum: number, b: any) => sum + Number(b.paidAmount || 0), 0) +
     electronicsOrders.reduce((sum: number, o: any) => sum + Number(o.paidAmount || 0), 0) +
-    verticalBookings.reduce((sum: number, v: any) => sum + Number(v.advancePaid || v.paidAmount || 0), 0);
+    appointmentPaymentsNotBilled +
+    verticalBookings.reduce((sum: number, v: any) => sum + Number(v.paidAmount || 0), 0);
+  const totalDue =
+    bills.reduce((sum: number, bill: any) => sum + Number(bill.balanceAmount || 0), 0) +
+    electronicsOrders.reduce((sum: number, order: any) => sum + Number(order.dueAmount || 0), 0) +
+    appointments.reduce(
+      (sum: number, appointment: any) =>
+        bills.some((bill: any) => bill.appointmentId === appointment.id)
+          ? sum
+          : sum + Math.max(0, Number(appointment.totalAmount || 0) - Number(appointment.paidAmount || 0)),
+      0,
+    ) +
+    verticalBookings.reduce((sum: number, booking: any) => sum + Number(booking.dueAmount || 0), 0);
 
   const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
 
@@ -289,16 +360,16 @@ export function CustomerPortalClient() {
       title: 'Your Account Hub',
       items: [
         { id: 'overview', label: 'Account Command Hub', icon: LayoutDashboard },
-        { id: 'orders', label: `Your Orders & Bills (${electronicsOrders.length + bills.length})`, icon: Package },
-        { id: 'bookings', label: `Parlour Appointments (${appointments.length})`, icon: Calendar },
+        { id: 'orders', label: `Bills & Product Orders (${electronicsOrders.length + bills.length})`, icon: Package },
+        { id: 'bookings', label: `All Service Bookings (${allBookings.length})`, icon: Calendar },
       ],
     },
     {
       id: 'divisions',
       title: 'Services & Benefits',
       items: [
-        { id: 'verticals', label: `Events, Fleet & Plots (${verticalBookings.length})`, icon: Car },
         { id: 'packages', label: `Addresses & Packages (${addresses.length + packages.length})`, icon: MapPin },
+        { id: 'wishlist', label: `Wishlist (${wishlist.length})`, icon: Heart },
         { id: 'training', label: `Academy Courses (${courses.length})`, icon: GraduationCap },
       ],
     },
@@ -323,11 +394,11 @@ export function CustomerPortalClient() {
     tab === 'overview'
       ? 'Your Account — Kashi Client Command Hub'
       : tab === 'orders'
-        ? 'Your Orders, Delivery Tracking & GST Invoices'
+        ? 'Bills, Payments & Product Orders'
         : tab === 'bookings'
-          ? 'My Parlour Appointments & Live Queue Tokens'
-          : tab === 'verticals'
-            ? 'Events, Car Fleet, Plots, Rentals & Repairs'
+          ? 'All Bookings Across Every Service'
+          : tab === 'wishlist'
+            ? 'Services & Products Saved for Later'
             : tab === 'packages'
               ? 'Saved Delivery Addresses & Service Packages'
               : tab === 'training'
@@ -482,10 +553,7 @@ export function CustomerPortalClient() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', paddingLeft: '6px', marginTop: '5px' }}>
               {[
-                { href: '/book', label: 'Book Salon / Bridal Slot' },
-                { href: '/electronics', label: 'Shop Electronics & Solar' },
-                { href: '/events', label: 'Explore Wedding Events' },
-                { href: '/vehicles', label: 'Rent Wedding Cars' },
+                ...ALL_SERVICE_VERTICALS.map((vertical) => ({ href: vertical.href, label: vertical.label })),
               ].map((lnk) => (
                 <Link
                   key={lnk.href}
@@ -711,7 +779,9 @@ export function CustomerPortalClient() {
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-300 m-0">
-                Live Parlour Queue: <strong className="text-white">{liveTokenInfo?.currentServing || 'Next Available'}</strong>
+                {appointments.length > 0
+                  ? `Next parlour queue: ${liveTokenInfo?.currentServing || 'Check your booking status'}`
+                  : 'Manage bookings and requests across all our services'}
                 {defaultAddr ? ` • Deliver to: ${defaultAddr.area || defaultAddr.city} (${defaultAddr.pincode})` : ' • Head Office: Nai Bazzar, Sarnath, Varanasi'}
               </p>
             </div>
@@ -733,11 +803,12 @@ export function CustomerPortalClient() {
           </div>
 
           {/* Client KPI Strip */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
-              { label: 'Parlour Appointments', value: appointments.length, onClick: () => setTab('bookings') },
-              { label: 'Orders & Verticals', value: electronicsOrders.length + verticalBookings.length, onClick: () => setTab('orders') },
+              { label: 'All Bookings', value: allBookings.length, onClick: () => setTab('bookings') },
+              { label: 'Bills & Product Orders', value: electronicsOrders.length + bills.length, onClick: () => setTab('orders') },
               { label: 'Total Paid Volume', value: `₹${totalPaid.toLocaleString('en-IN')}`, onClick: () => setTab('orders') },
+              { label: 'Outstanding Balance', value: `₹${totalDue.toLocaleString('en-IN')}`, onClick: () => setTab('orders') },
               { label: 'Requests & Tickets', value: requests.length + inquiries.length, onClick: () => setTab('requests') },
             ].map((k) => (
               <button
@@ -768,28 +839,28 @@ export function CustomerPortalClient() {
                 {[
                   {
                     id: 'orders' as CustomerTab,
-                    title: 'Your Orders & GST Invoices',
-                    desc: `${electronicsOrders.length} active product orders • ${bills.length} salon & service GST bills`,
+                    title: 'Bills & Product Orders',
+                    desc: `${bills.length} service bills • ${electronicsOrders.length} product orders`,
                     icon: Package,
                     accent: 'text-indigo-600 bg-indigo-50 border-indigo-200',
                   },
                   {
                     id: 'bookings' as CustomerTab,
-                    title: 'Parlour Appointments & Queue',
-                    desc: `${appointments.length} salon visits at Nai Bazzar, Sarnath & Lanka`,
+                    title: 'All Service Bookings',
+                    desc: `${allBookings.length} bookings across appointments, events, property, vehicles and more`,
                     icon: Calendar,
                     accent: 'text-rose-600 bg-rose-50 border-rose-200',
                   },
                   {
-                    id: 'verticals' as CustomerTab,
-                    title: 'Events, Fleet, Plots & Services',
-                    desc: `${verticalBookings.length} wedding events, car bookings, plots, repairs & rentals`,
-                    icon: Car,
+                    id: 'wishlist' as CustomerTab,
+                    title: 'Your Wishlist',
+                    desc: `${wishlist.length} services, products or properties saved for later`,
+                    icon: Heart,
                     accent: 'text-amber-600 bg-amber-50 border-amber-200',
                   },
                   {
                     id: 'packages' as CustomerTab,
-                    title: 'Your Addresses & Packages',
+                    title: 'Addresses & Packages',
                     desc: `${addresses.length} saved Varanasi addresses • ${packages.length} active value packs`,
                     icon: MapPin,
                     accent: 'text-emerald-600 bg-emerald-50 border-emerald-200',
@@ -797,14 +868,14 @@ export function CustomerPortalClient() {
                   {
                     id: 'training' as CustomerTab,
                     title: 'Academy & Career Courses',
-                    desc: `${courses.length} Beauty Parlour, Computer & Software Tech cohorts`,
+                    desc: `${courses.length} courses and training programs available`,
                     icon: GraduationCap,
                     accent: 'text-sky-600 bg-sky-50 border-sky-200',
                   },
                   {
                     id: 'requests' as CustomerTab,
                     title: '24×7 Support & Callbacks',
-                    desc: `${inquiries.length + requests.length} direct requests synced to Kashi Admin Desk`,
+                    desc: `${inquiries.length + requests.length} service inquiries and support tickets`,
                     icon: MessageSquarePlus,
                     accent: 'text-violet-600 bg-violet-50 border-violet-200',
                   },
@@ -829,24 +900,7 @@ export function CustomerPortalClient() {
                 })}
               </div>
 
-              {/* Latest Active Order Live Tracker */}
-              {electronicsOrders.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-[#1E293B] m-0">Latest Order Shipment & Status</h3>
-                    <button
-                      type="button"
-                      onClick={() => setTab('orders')}
-                      className="border-0 bg-transparent text-xs font-semibold text-[#4F46E5] cursor-pointer"
-                    >
-                      View All Orders →
-                    </button>
-                  </div>
-                  <OrderTrackingCard order={electronicsOrders[0]} />
-                </div>
-              )}
-
-              {/* Default Delivery Address + Latest Appointment Side-by-Side */}
+              {/* Saved addresses and latest bookings */}
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
                   <div className="flex items-center justify-between">
@@ -882,27 +936,24 @@ export function CustomerPortalClient() {
 
                 <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-[#1E293B] m-0">Upcoming & Recent Salon Tokens</h3>
+                    <h3 className="text-sm font-semibold text-[#1E293B] m-0">Upcoming & Recent Bookings</h3>
                     <Link href="/book" className="text-xs font-semibold text-[#4F46E5] no-underline">
-                      + Book Slot
+                      + Book a Service
                     </Link>
                   </div>
                   <div className="mt-3 space-y-2">
-                    {appointments.length === 0 ? (
-                      <p className="text-xs text-[#64748B] m-0">No parlour appointments booked yet.</p>
+                    {allBookings.length === 0 ? (
+                      <p className="text-xs text-[#64748B] m-0">No bookings yet. Explore a service to get started.</p>
                     ) : (
-                      appointments.slice(0, 2).map((a) => (
-                        <div key={a.id} className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
+                      allBookings.slice(0, 3).map((booking) => (
+                        <div key={booking.id} className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
                           <div>
-                            <div className="font-semibold text-[#1E293B]">
-                              {a.tokenDisplay || a.appointmentNumber} • {a.branch?.name || 'Sarnath Head Office'}
-                            </div>
-                            <div className="text-[11px] text-[#64748B]">
-                              {a.date} {a.scheduledStartTime} • Stylist: {a.staff?.name || 'Senior Artist'}
-                            </div>
+                            <div className="font-semibold text-[#1E293B]">{booking.title}</div>
+                            <div className="text-[11px] text-[#64748B]">{booking.division} • {booking.date || 'Date to be confirmed'}</div>
+                            {booking.details && <div className="text-[11px] text-[#64748B]">{booking.details}</div>}
                           </div>
                           <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                            {(a.queueStatus || a.status || 'CONFIRMED').replace(/_/g, ' ')}
+                            {String(booking.status || 'REQUESTED').replace(/_/g, ' ')}
                           </span>
                         </div>
                       ))
@@ -919,9 +970,9 @@ export function CustomerPortalClient() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold text-[#1E293B] m-0">
-                    Electronics & Solar Shop Orders ({electronicsOrders.length})
+                    Product Orders ({electronicsOrders.length})
                   </h2>
-                  <p className="text-xs text-[#64748B] m-0">Live order fulfillment & doorstep installation status</p>
+                  <p className="text-xs text-[#64748B] m-0">Order status, delivery, payment and installation details</p>
                 </div>
                 <Link
                   href="/electronics"
@@ -944,7 +995,7 @@ export function CustomerPortalClient() {
               )}
 
               <ModernDataList
-                title="Salon & Product GST Invoices"
+                title="Bills & Invoices"
                 rows={bills}
                 getRowId={(b) => b.id}
                 searchKeys={(b) => `${b.billNumber || ''} ${b.billType || ''}`}
@@ -962,9 +1013,17 @@ export function CustomerPortalClient() {
                     ),
                   },
                   {
-                    key: 'paid',
-                    label: 'Paid',
-                    render: (b) => <span className="mono-num font-semibold text-emerald-700">₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}</span>,
+                    key: 'amount',
+                    label: 'Total / Paid / Due',
+                    render: (b) => (
+                      <div className="text-xs">
+                        <div className="font-semibold text-[#1E293B]">Total ₹{Number(b.grandTotal || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-[11px] text-emerald-700">Paid ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}</div>
+                        {Number(b.balanceAmount || 0) > 0 && (
+                          <div className="text-[11px] font-semibold text-rose-600">Due ₹{Number(b.balanceAmount).toLocaleString('en-IN')}</div>
+                        )}
+                      </div>
+                    ),
                   },
                   {
                     key: 'status',
@@ -980,47 +1039,71 @@ export function CustomerPortalClient() {
             </div>
           )}
 
-          {/* PARLOUR APPOINTMENTS & LIVE QUEUE */}
+          {/* ALL BOOKINGS ACROSS CUSTOMER SERVICES */}
           {tab === 'bookings' && (
             <ModernDataList
-              title="My Parlour Appointments & Live Queue Tokens"
-              rows={appointments}
-              getRowId={(a) => a.id}
-              searchKeys={(a) => `${a.tokenDisplay || ''} ${a.appointmentNumber || ''} ${a.date || ''}`}
+              title={`All Service Bookings (${allBookings.length})`}
+              subtitle="Track appointments, products, events, vehicles, property, repairs, solar and other services."
+              rows={allBookings}
+              getRowId={(booking) => booking.id}
+              searchKeys={(booking) => `${booking.division || ''} ${booking.ref || ''} ${booking.title || ''} ${booking.details || ''} ${booking.status || ''}`}
               headerRight={
                 <Link
-                  href="/book"
+                  href="/explore"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-medium text-white no-underline"
                 >
-                  <Plus size={13} /> Book Appointment
+                  <Plus size={13} /> Explore Services
                 </Link>
               }
               columns={[
                 {
-                  key: 'token',
-                  label: 'Token & Schedule',
-                  render: (a) => (
+                  key: 'booking',
+                  label: 'Service & Booking',
+                  render: (booking) => (
                     <div>
-                      <p className="font-semibold text-[#1E293B] m-0">
-                        {a.tokenDisplay || a.appointmentNumber} • {a.branch?.name || 'Kashi Service Head Office — Nai Bazzar, Sarnath'}
-                      </p>
-                      <p className="text-[11px] text-[#64748B] m-0">
-                        {a.date} {a.scheduledStartTime} • Stylist: {a.staff?.name || 'Assigned Senior Artist'}
-                      </p>
+                      <p className="font-semibold text-[#1E293B] m-0">{booking.title || 'Service booking'}</p>
+                      <p className="text-[11px] text-[#64748B] m-0">{booking.division} • {booking.ref || 'Reference pending'}</p>
+                      {booking.details && <p className="text-[11px] text-[#64748B] m-0">{booking.details}</p>}
                     </div>
                   ),
                 },
                 {
-                  key: 'amt',
-                  label: 'Amount',
-                  render: (a) => <span className="mono-num font-semibold">₹{Number(a.totalAmount || 0).toLocaleString('en-IN')}</span>,
+                  key: 'date',
+                  label: 'Date / Period',
+                  render: (booking) => (
+                    <span className="text-xs">
+                      {booking.date || 'To be confirmed'}
+                      {booking.endDate ? ` – ${booking.endDate}` : ''}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'payment',
+                  label: 'Amount & Payment',
+                  render: (booking) => (
+                    <div className="text-xs">
+                      <div className="font-semibold text-[#1E293B]">
+                        {booking.amountLabel ? `${booking.amountLabel}: ` : ''}
+                        ₹{Number(booking.amount || 0).toLocaleString('en-IN')}
+                      </div>
+                      {booking.paidAmount !== null && booking.paidAmount !== undefined && (
+                        <div className="text-[11px] text-[#64748B]">
+                          Paid ₹{Number(booking.paidAmount || 0).toLocaleString('en-IN')}
+                          {booking.dueAmount !== null && booking.dueAmount !== undefined && Number(booking.dueAmount) > 0 && (
+                            <span className="font-semibold text-rose-600"> • Due ₹{Number(booking.dueAmount).toLocaleString('en-IN')}</span>
+                          )}
+                        </div>
+                      )}
+                      {booking.paymentMode && <div className="text-[11px] text-[#64748B]">{booking.paymentMode}</div>}
+                    </div>
+                  ),
                 },
                 {
                   key: 'status',
                   label: 'Status',
-                  render: (a) => (
+                  render: (booking) => (
                     <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-700">
-                      {(a.queueStatus || a.status || 'CONFIRMED').replace(/_/g, ' ')}
+                      {String(booking.status || 'REQUESTED').replace(/_/g, ' ')}
                     </span>
                   ),
                 },
@@ -1028,46 +1111,56 @@ export function CustomerPortalClient() {
             />
           )}
 
-          {/* VERTICALS BOOKINGS */}
-          {tab === 'verticals' && (
+          {tab === 'wishlist' && (
             <ModernDataList
-              title="Events, Car Fleet, Plots, Rentals, Repairs & Solar Bookings"
-              subtitle="All bookings placed across Kashi Service Ecosystem"
-              rows={verticalBookings}
-              getRowId={(vb) => vb.id}
-              searchKeys={(vb) => `${vb.division || ''} ${vb.ref || ''} ${vb.title || ''}`}
+              title={`Your Wishlist (${wishlist.length})`}
+              subtitle="Keep products, services, properties and other items together to revisit later."
+              rows={wishlist}
+              getRowId={(item) => item.id}
+              searchKeys={(item) => `${item.itemType || ''} ${item.title || ''} ${item.description || ''}`}
               headerRight={
                 <button
                   type="button"
-                  onClick={() => setModalOpen('inquiry')}
+                  onClick={() => setModalOpen('wishlist')}
                   className="inline-flex items-center gap-1 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-medium text-white border-0 cursor-pointer"
                 >
-                  <Plus size={13} /> Book Another Service
+                  <Plus size={13} /> Save an Item
                 </button>
               }
               columns={[
                 {
                   key: 'item',
-                  label: 'Division & Booking',
-                  render: (vb) => (
+                  label: 'Saved Item',
+                  render: (item) => (
                     <div>
-                      <p className="font-semibold text-[#1E293B] m-0">{vb.ref} • {vb.title}</p>
-                      <p className="text-[11px] text-[#64748B] m-0">{vb.division} • Date: {vb.date}</p>
+                      <p className="font-semibold text-[#1E293B] m-0">{item.title}</p>
+                      <p className="text-[11px] text-[#64748B] m-0">{String(item.itemType || 'SERVICE').replace(/_/g, ' ')}</p>
+                      {item.description && <p className="text-[11px] text-[#64748B] m-0">{item.description}</p>}
+                      {item.url && <p className="text-[11px] text-[#4F46E5] break-all m-0">{item.url}</p>}
                     </div>
                   ),
                 },
                 {
-                  key: 'amount',
-                  label: 'Amount',
-                  render: (vb) => <span className="mono-num font-semibold">₹{Number(vb.amount || 0).toLocaleString('en-IN')}</span>,
+                  key: 'saved',
+                  label: 'Saved',
+                  render: (item) => <span className="text-xs">{item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN') : '—'}</span>,
                 },
                 {
-                  key: 'status',
-                  label: 'Status',
-                  render: (vb) => (
-                    <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-700">
-                      {vb.status}
-                    </span>
+                  key: 'remove',
+                  label: 'Remove',
+                  align: 'right',
+                  render: (item) => (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await customerService.deleteWishlistItem(item.id);
+                        loadPortal();
+                      }}
+                      className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
+                      title="Remove from wishlist"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   ),
                 },
               ]}
@@ -1224,9 +1317,29 @@ export function CustomerPortalClient() {
           {/* SUPPORT TICKETS & SERVICE INQUIRIES */}
           {tab === 'requests' && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#1E293B] m-0">Requests & Support</p>
+                  <p className="text-[11px] text-[#64748B] m-0">Review new, in-progress and completed requests.</p>
+                </div>
+                <div className="flex gap-1.5">
+                  {(['ALL', 'OPEN', 'COMPLETED'] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      onClick={() => setRequestFilter(filter)}
+                      className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium border cursor-pointer ${
+                        requestFilter === filter ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-[#E2E8F0] bg-white text-[#64748B]'
+                      }`}
+                    >
+                      {filter === 'OPEN' ? 'Active' : filter === 'COMPLETED' ? 'Completed' : 'All'}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <ModernDataList
                 title="All-Vertical Service Inquiries & Callback Requests"
-                rows={inquiries}
+                rows={inquiries.filter((iq) => requestFilter === 'ALL' || (requestFilter === 'COMPLETED' ? isCompletedStatus(iq.status) : !isCompletedStatus(iq.status)))}
                 getRowId={(iq) => iq.id}
                 searchKeys={(iq) => `${iq.serviceType || ''} ${iq.serviceName || ''} ${iq.inquiryNumber || ''}`}
                 headerRight={
@@ -1263,7 +1376,7 @@ export function CustomerPortalClient() {
 
               <ModernDataList
                 title="Support & Customization Tickets"
-                rows={requests}
+                rows={requests.filter((request) => requestFilter === 'ALL' || (requestFilter === 'COMPLETED' ? isCompletedStatus(request.status) : !isCompletedStatus(request.status)))}
                 getRowId={(r) => r.id}
                 searchKeys={(r) => `${r.ticketNumber || ''} ${r.subject || ''} ${r.status || ''}`}
                 headerRight={
@@ -1354,6 +1467,45 @@ export function CustomerPortalClient() {
           />
           <button type="submit" className="w-full rounded-xl bg-[#4F46E5] border-0 py-2.5 text-xs font-semibold text-white cursor-pointer">
             Send Ticket
+          </button>
+        </form>
+      </ModernModal>
+
+      <ModernModal open={modalOpen === 'wishlist'} onClose={() => setModalOpen(null)} title="Save an Item to Your Wishlist">
+        <form onSubmit={addWishlistItem} className="space-y-3">
+          <select
+            value={wishForm.itemType}
+            onChange={(e) => setWishForm({ ...wishForm, itemType: e.target.value })}
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs"
+          >
+            {ALL_SERVICE_VERTICALS.map((vertical) => (
+              <option key={vertical.value} value={vertical.value}>{vertical.label}</option>
+            ))}
+            <option value="other">Other product or service</option>
+          </select>
+          <input
+            required
+            placeholder="Product, service or property name *"
+            value={wishForm.title}
+            onChange={(e) => setWishForm({ ...wishForm, title: e.target.value })}
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs"
+          />
+          <textarea
+            rows={3}
+            placeholder="Details or notes (optional)"
+            value={wishForm.description}
+            onChange={(e) => setWishForm({ ...wishForm, description: e.target.value })}
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs"
+          />
+          <input
+            type="url"
+            placeholder="Link (optional)"
+            value={wishForm.url}
+            onChange={(e) => setWishForm({ ...wishForm, url: e.target.value })}
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs"
+          />
+          <button type="submit" className="w-full rounded-xl bg-[#4F46E5] border-0 py-2.5 text-xs font-semibold text-white cursor-pointer">
+            Save to Wishlist
           </button>
         </form>
       </ModernModal>

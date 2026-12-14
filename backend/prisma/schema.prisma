@@ -2144,6 +2144,7 @@ model Customer {
   addresses              CustomerAddress[]
   reviews                CustomerReview[]
   requests               CustomerRequest[]
+  wishlistItems          CustomerWishlistItem[]
   refundRequests         RefundRequest[]
   packagePurchases       PackagePurchase[]
   documents              CustomerDocument[]
@@ -2278,6 +2279,23 @@ model CustomerRequest {
 
   @@index([tenantId, customerId, status])
   @@map("customer_requests")
+}
+
+model CustomerWishlistItem {
+  id          String   @id @default(cuid())
+  tenantId    String
+  customerId  String
+  itemType    String   @default("SERVICE")
+  title       String
+  description String   @default("")
+  url         String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, customerId, createdAt])
+  @@map("customer_wishlist_items")
 }
 
 model RefundRequest {

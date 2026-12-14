@@ -652,6 +652,10 @@ export const customerService = {
   getRequests: () => apiRequest('/customer/requests'),
   createRequest: (payload: Record<string, unknown>) =>
     apiRequest('/customer/requests', { method: 'POST', body: JSON.stringify(payload) }),
+  getWishlist: () => apiRequest('/customer/wishlist'),
+  addWishlistItem: (payload: Record<string, unknown>) =>
+    apiRequest('/customer/wishlist', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteWishlistItem: (id: string) => apiRequest(`/customer/wishlist/${id}`, { method: 'DELETE' }),
 };
 
 export const superAdminService = {

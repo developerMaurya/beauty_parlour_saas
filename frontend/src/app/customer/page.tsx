@@ -3,7 +3,7 @@ import { CustomerPortalClient } from '@/components/CustomerPortalClient';
 
 export const metadata: Metadata = {
   title: 'Customer Portal',
-  description: 'Manage your salon appointments, active bridal packages, loyalty points and invoices.',
+  description: 'Manage bookings, bills, service requests, support and your wishlist across every service.',
 };
 
 export default function CustomerPage() {

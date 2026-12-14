@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -114,14 +114,106 @@ export class CustomerController {
         })),
       ];
       verticalBookings = [
-        ...evBooks.map((e) => ({ id: e.id, division: 'EVENTS', ref: e.bookingNumber, title: e.itemName, date: e.eventDate, amount: Number(e.totalAmount || 0), status: e.status, venue: e.venue })),
-        ...carBooks.map((c) => ({ id: c.id, division: 'CAR_FLEET', ref: c.bookingNumber, title: `${c.pickupLocation} → ${c.dropLocation}`, date: c.eventDate, amount: Number(c.totalAmount || 0), status: c.status })),
-        ...photoBooks.map((p) => ({ id: p.id, division: 'VIDEOGRAPHY', ref: p.bookingNumber, title: p.packageName || 'Cinema Shoot', date: p.primaryEventDate, amount: Number(p.totalAmount || 0), status: p.deliveryStatus })),
-        ...plotBooks.map((pl) => ({ id: pl.id, division: 'PLOTTING', ref: `PLOT-${pl.plot?.number || 'UNIT'}`, title: `${pl.plot?.colonyName || 'Residential Colony'} — Plot #${pl.plot?.number || ''}`, date: String(pl.createdAt).slice(0, 10), amount: Number(pl.totalPrice || 0), status: pl.status })),
-        ...leases.map((rl) => ({ id: rl.id, division: 'RENT', ref: rl.propertyType, title: rl.houseName, date: rl.bookingDate || String(rl.createdAt).slice(0, 10), amount: Number(rl.monthlyRent || 0), status: rl.status })),
-        ...repairs.map((rp) => ({ id: rp.id, division: 'REPAIR', ref: rp.jobNumber, title: `${rp.deviceType} — ${rp.problemReported}`, date: String(rp.createdAt).slice(0, 10), amount: Number(rp.totalEstimate || 0), status: rp.status })),
-        ...solarLeads.map((sl) => ({ id: sl.id, division: 'SOLAR', ref: sl.leadNumber, title: `${Number(sl.capacityKw || 3)} kW Rooftop Solar`, date: sl.surveyDate || String(sl.createdAt).slice(0, 10), amount: Number(sl.quotedAmount || 0), status: sl.installationStatus })),
-        ...siteVisits.map((sv) => ({ id: sv.id, division: 'CONSTRUCTION', ref: sv.visitNumber, title: `${sv.visitType} — ${sv.siteLocation}`, date: sv.preferredDate, amount: Number(sv.visitFee || 0), status: sv.status })),
+        ...evBooks.map((e) => ({
+          id: e.id,
+          division: 'EVENTS',
+          ref: e.bookingNumber,
+          title: e.itemName,
+          date: e.eventDate,
+          amount: Number(e.totalAmount || 0),
+          paidAmount: Number(e.advancePaid || 0),
+          dueAmount: Number(e.balanceAmount || 0),
+          status: e.status,
+          details: [e.venue, e.notes].filter(Boolean).join(' • '),
+          paymentMode: e.paymentMode,
+        })),
+        ...carBooks.map((c) => ({
+          id: c.id,
+          division: 'CAR_FLEET',
+          ref: c.bookingNumber,
+          title: `${c.pickupLocation} → ${c.dropLocation}`,
+          date: c.eventDate,
+          endDate: c.returnDate,
+          amount: Number(c.totalAmount || 0),
+          paidAmount: Number(c.advancePaid || 0),
+          dueAmount: Number(c.dueAmount || 0),
+          status: c.status,
+          details: c.bookingType,
+        })),
+        ...photoBooks.map((p) => ({
+          id: p.id,
+          division: 'VIDEOGRAPHY',
+          ref: p.bookingNumber,
+          title: p.packageName || 'Cinema Shoot',
+          date: p.primaryEventDate,
+          amount: Number(p.totalAmount || 0),
+          paidAmount: Number(p.advancePaid || 0),
+          dueAmount: Number(p.dueAmount || 0),
+          status: p.deliveryStatus || p.status,
+          details: p.venue,
+          paymentMode: p.paymentMode,
+        })),
+        ...plotBooks.map((pl) => ({
+          id: pl.id,
+          division: 'PLOTTING',
+          ref: `PLOT-${pl.plot?.number || 'UNIT'}`,
+          title: `${pl.plot?.colonyName || 'Residential Colony'} — Plot #${pl.plot?.number || ''}`,
+          date: String(pl.createdAt).slice(0, 10),
+          amount: Number(pl.totalPrice || 0),
+          paidAmount: Number(pl.tokenPaid || 0),
+          dueAmount: Number(pl.balanceAmount || 0),
+          status: pl.status,
+          details: [pl.plot?.location, pl.emiMonths ? `${pl.emiMonths} month payment plan` : ''].filter(Boolean).join(' • '),
+        })),
+        ...leases.map((rl) => ({
+          id: rl.id,
+          division: 'RENT',
+          ref: rl.propertyType,
+          title: rl.houseName,
+          date: rl.checkInDate || rl.bookingDate || String(rl.createdAt).slice(0, 10),
+          amount: Number(rl.monthlyRent || 0),
+          paidAmount: Number(rl.advancePaid || 0),
+          dueAmount: null,
+          amountLabel: 'Monthly rent',
+          status: rl.status,
+          details: [rl.location, rl.bookingMonth ? `Lease: ${rl.bookingMonth}` : ''].filter(Boolean).join(' • '),
+        })),
+        ...repairs.map((rp) => ({
+          id: rp.id,
+          division: 'REPAIR',
+          ref: rp.jobNumber,
+          title: `${rp.deviceType} — ${rp.problemReported}`,
+          date: String(rp.createdAt).slice(0, 10),
+          amount: Number(rp.totalEstimate || 0),
+          paidAmount: Number(rp.paidAmount || 0),
+          dueAmount: Math.max(0, Number(rp.totalEstimate || 0) - Number(rp.paidAmount || 0)),
+          status: rp.status,
+          details: [rp.brand, rp.technicianName ? `Technician: ${rp.technicianName}` : ''].filter(Boolean).join(' • '),
+        })),
+        ...solarLeads.map((sl) => ({
+          id: sl.id,
+          division: 'SOLAR',
+          ref: sl.leadNumber,
+          title: `${Number(sl.capacityKw || 3)} kW Rooftop Solar`,
+          date: sl.surveyDate || String(sl.createdAt).slice(0, 10),
+          amount: Number(sl.quotedAmount || 0),
+          paidAmount: Number(sl.paidAmount || 0),
+          dueAmount: Math.max(0, Number(sl.quotedAmount || 0) - Number(sl.paidAmount || 0)),
+          status: sl.installationStatus,
+          details: [sl.address, sl.systemType].filter(Boolean).join(' • '),
+        })),
+        ...siteVisits.map((sv) => ({
+          id: sv.id,
+          division: 'CONSTRUCTION',
+          ref: sv.visitNumber,
+          title: `${sv.visitType} — ${sv.siteLocation}`,
+          date: sv.preferredDate,
+          amount: Number(sv.visitFee || 0),
+          paidAmount: null,
+          dueAmount: null,
+          status: sv.status,
+          details: sv.assignedEngineer ? `Engineer: ${sv.assignedEngineer}` : '',
+        })),
       ];
     }
 
@@ -242,6 +334,55 @@ export class CustomerController {
   async getRequests(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
     const customerId = await this.resolveCustomerId(tenantId, user);
     return { success: true, data: await this.prisma.customerRequest.findMany({ where: { tenantId, customerId }, orderBy: { createdAt: 'desc' } }) };
+  }
+
+  @Get('wishlist')
+  async getWishlist(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>) {
+    const customerId = await this.resolveCustomerId(tenantId, user);
+    return {
+      success: true,
+      data: await this.prisma.customerWishlistItem.findMany({
+        where: { tenantId, customerId },
+        orderBy: { createdAt: 'desc' },
+      }),
+    };
+  }
+
+  @Post('wishlist')
+  async addWishlistItem(
+    @CurrentTenantId() tenantId: string,
+    @CurrentUser() user: Record<string, any>,
+    @Body() body: Record<string, any>,
+  ) {
+    const customerId = await this.resolveCustomerId(tenantId, user);
+    const title = String(body.title || '').trim();
+    if (!title) {
+      throw new BadRequestException('A wishlist item name is required.');
+    }
+    return {
+      success: true,
+      data: await this.prisma.customerWishlistItem.create({
+        data: {
+          tenantId,
+          customerId,
+          itemType: String(body.itemType || 'SERVICE').trim(),
+          title,
+          description: String(body.description || '').trim(),
+          url: String(body.url || '').trim(),
+        },
+      }),
+    };
+  }
+
+  @Delete('wishlist/:id')
+  async deleteWishlistItem(
+    @Param('id') id: string,
+    @CurrentTenantId() tenantId: string,
+    @CurrentUser() user: Record<string, any>,
+  ) {
+    const customerId = await this.resolveCustomerId(tenantId, user);
+    const result = await this.prisma.customerWishlistItem.deleteMany({ where: { id, tenantId, customerId } });
+    return { success: true, deleted: result.count > 0 };
   }
 
   @Post('requests')
