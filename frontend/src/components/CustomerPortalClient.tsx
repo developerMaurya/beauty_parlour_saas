@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Calendar,
+  BadgePercent,
   CheckCircle2,
   ExternalLink,
   Folder,
-  GraduationCap,
+  Gift,
   Heart,
   LayoutDashboard,
   LogOut,
@@ -20,7 +21,6 @@ import {
   Plus,
   Search,
   ShoppingBag,
-  Sparkles,
   Sun,
   Trash2,
   Truck,
@@ -36,7 +36,7 @@ import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ALL_SERVICE_VERTICALS } from '@/lib/format';
 
-type CustomerTab = 'overview' | 'orders' | 'bookings' | 'wishlist' | 'packages' | 'training' | 'requests';
+type CustomerTab = 'overview' | 'orders' | 'bookings' | 'wishlist' | 'packages' | 'offers' | 'requests';
 
 const ORDER_STEPS = [
   { key: 'CONFIRMED', label: 'Confirmed' },
@@ -138,13 +138,13 @@ export function CustomerPortalClient() {
   const router = useRouter();
   const { user, ready, logout } = useAuth();
   const [dash, setDash] = useState<any>(null);
-  const [courses, setCourses] = useState<any[]>([]);
+  const [offers, setOffers] = useState<any[]>([]);
+  const [coupons, setCoupons] = useState<any[]>([]);
   const [packages, setPackages] = useState<any[]>([]);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
   const [wishlist, setWishlist] = useState<any[]>([]);
   const [requestFilter, setRequestFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED'>('ALL');
-  const [courseFilter, setCourseFilter] = useState<'ALL' | 'PARLOUR' | 'COMPUTER' | 'SOFTWARE'>('ALL');
   const [tab, setTab] = useState<CustomerTab>('overview');
   const [quickQuery, setQuickQuery] = useState('');
   const [liveTokenInfo, setLiveTokenInfo] = useState<{ currentServing: string | null } | null>(null);
@@ -179,16 +179,17 @@ export function CustomerPortalClient() {
   }, [ready, user, router]);
 
   async function loadPortal() {
-    const [res, crs, pkgRes, addrRes, reqRes, wishRes] = await Promise.allSettled([
+    const [res, offerRes, pkgRes, addrRes, reqRes, wishRes] = await Promise.allSettled([
       customerService.getDashboard(),
-      publicService.getCourses(),
+      publicService.getOffers(),
       customerService.getPackages(),
       customerService.getAddresses(),
       customerService.getRequests(),
       customerService.getWishlist(),
     ]);
-    if (crs.status === 'fulfilled' && crs.value?.data?.courses) {
-      setCourses(Array.isArray(crs.value.data.courses) ? crs.value.data.courses : []);
+    if (offerRes.status === 'fulfilled') {
+      setOffers(Array.isArray(offerRes.value?.data?.offers) ? offerRes.value.data.offers : []);
+      setCoupons(Array.isArray(offerRes.value?.data?.coupons) ? offerRes.value.data.coupons : []);
     }
     if (pkgRes.status === 'fulfilled') setPackages(Array.isArray(pkgRes.value?.data) ? pkgRes.value.data : []);
     if (addrRes.status === 'fulfilled') setAddresses(Array.isArray(addrRes.value?.data) ? addrRes.value.data : []);
@@ -280,10 +281,10 @@ export function CustomerPortalClient() {
         .some((keyword) => q.includes(keyword))
     ) {
       setTab('bookings');
+    } else if (q.includes('offer') || q.includes('coupon') || q.includes('discount')) {
+      setTab('offers');
     } else if (q.includes('addr') || q.includes('pack')) {
       setTab('packages');
-    } else if (q.includes('course') || q.includes('academy') || q.includes('intern')) {
-      setTab('training');
     } else {
       setTab('orders');
     }
@@ -360,24 +361,22 @@ export function CustomerPortalClient() {
       title: 'Your Account Hub',
       items: [
         { id: 'overview', label: 'Account Command Hub', icon: LayoutDashboard },
-        { id: 'orders', label: `Bills & Product Orders (${electronicsOrders.length + bills.length})`, icon: Package },
-        { id: 'bookings', label: `All Service Bookings (${allBookings.length})`, icon: Calendar },
+        { id: 'orders', label: 'Bills & Product Orders', icon: Package },
+        { id: 'bookings', label: 'All Service Bookings', icon: Calendar },
+        { id: 'packages', label: 'Addresses & Packages', icon: MapPin },
+        { id: 'wishlist', label: 'Wishlist', icon: Heart },
       ],
     },
     {
-      id: 'divisions',
-      title: 'Services & Benefits',
-      items: [
-        { id: 'packages', label: `Addresses & Packages (${addresses.length + packages.length})`, icon: MapPin },
-        { id: 'wishlist', label: `Wishlist (${wishlist.length})`, icon: Heart },
-        { id: 'training', label: `Academy Courses (${courses.length})`, icon: GraduationCap },
-      ],
+      id: 'offers',
+      title: 'Offers',
+      items: [{ id: 'offers', label: 'Offers & Coupons', icon: BadgePercent }],
     },
     {
       id: 'help',
       title: 'Support & Callbacks',
       items: [
-        { id: 'requests', label: `Requests & Inquiries (${requests.length + inquiries.length})`, icon: MessageSquarePlus },
+        { id: 'requests', label: 'Requests & Inquiries', icon: MessageSquarePlus },
       ],
     },
   ];
@@ -399,11 +398,11 @@ export function CustomerPortalClient() {
           ? 'All Bookings Across Every Service'
           : tab === 'wishlist'
             ? 'Services & Products Saved for Later'
+            : tab === 'offers'
+              ? 'Offers & Coupons'
             : tab === 'packages'
               ? 'Saved Delivery Addresses & Service Packages'
-              : tab === 'training'
-                ? 'Kashi Academy & Skill Certification Programs'
-                : 'Service Callbacks & 24×7 Support Tickets';
+              : 'Service Callbacks & 24×7 Support Tickets';
 
   return (
     <div
@@ -534,65 +533,26 @@ export function CustomerPortalClient() {
             </div>
           ))}
 
-          {/* Quick Shop & Booking Shortcuts inside Sidebar */}
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px',
-                padding: '6px 10px',
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.06)',
-                color: '#F1F5F9',
-                fontSize: '11.5px',
-                fontWeight: 600,
-              }}
-            >
-              <Sparkles size={13} color="#F59E0B" /> Quick Explore
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', paddingLeft: '6px', marginTop: '5px' }}>
-              {[
-                ...ALL_SERVICE_VERTICALS.map((vertical) => ({ href: vertical.href, label: vertical.label })),
-              ].map((lnk) => (
-                <Link
-                  key={lnk.href}
-                  href={lnk.href}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '7px 10px',
-                    borderRadius: '8px',
-                    fontSize: '11.5px',
-                    color: '#CBD5E1',
-                    textDecoration: 'none',
-                  }}
-                >
-                  <span>{lnk.label}</span>
-                  <ExternalLink size={11} />
-                </Link>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Bottom Identity & Profile Trigger */}
         <div className="shrink-0" style={{ paddingTop: '12px', borderTop: `1px solid ${sidebarBorder}` }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
-            <button
-              type="button"
-              onClick={() => setModalOpen('profile')}
-              style={{ border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', padding: 0 }}
-              title="Edit Profile"
-            >
-              <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#F8FAFC' }}>
-                {dash?.customer?.name || user?.name || 'Registered Client'}
-              </div>
-              <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-                {dash?.customer?.loyaltyPoints ?? 0} Loyalty Pts • Edit Profile
-              </div>
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: tab === 'overview' ? 'space-between' : 'flex-end', padding: '0 4px' }}>
+            {tab === 'overview' && (
+              <button
+                type="button"
+                onClick={() => setModalOpen('profile')}
+                style={{ border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', padding: 0 }}
+                title="Edit Profile"
+              >
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#F8FAFC' }}>
+                  {dash?.customer?.name || user?.name || 'Registered Client'}
+                </div>
+                <div style={{ fontSize: '11px', color: '#94A3B8' }}>
+                  {dash?.customer?.loyaltyPoints ?? 0} Loyalty Pts • Edit Profile
+                </div>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -764,11 +724,13 @@ export function CustomerPortalClient() {
         </header>
 
         <div style={{ padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {/* Client Account Banner */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-white shadow-sm"
-            style={{ background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)' }}
-          >
+          {tab === 'overview' && (
+            <>
+              {/* Client Account Banner */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-white shadow-sm"
+                style={{ background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)' }}
+              >
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg sm:text-xl font-semibold text-white m-0">
@@ -800,10 +762,10 @@ export function CustomerPortalClient() {
                 <Tv className="h-3.5 w-3.5" /> Track Live Queue
               </Link>
             </div>
-          </div>
+              </div>
 
-          {/* Client KPI Strip */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {/* Client KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
               { label: 'All Bookings', value: allBookings.length, onClick: () => setTab('bookings') },
               { label: 'Bills & Product Orders', value: electronicsOrders.length + bills.length, onClick: () => setTab('orders') },
@@ -821,7 +783,9 @@ export function CustomerPortalClient() {
                 <p className="mt-1 text-2xl font-semibold text-[#1E293B] m-0">{k.value}</p>
               </button>
             ))}
-          </div>
+              </div>
+            </>
+          )}
 
           {msg && (
             <div className="rounded-xl bg-[#4F46E5] px-4 py-3 text-xs font-medium text-white flex justify-between items-center">
@@ -866,10 +830,10 @@ export function CustomerPortalClient() {
                     accent: 'text-emerald-600 bg-emerald-50 border-emerald-200',
                   },
                   {
-                    id: 'training' as CustomerTab,
-                    title: 'Academy & Career Courses',
-                    desc: `${courses.length} courses and training programs available`,
-                    icon: GraduationCap,
+                    id: 'offers' as CustomerTab,
+                    title: 'Offers & Coupons',
+                    desc: `${offers.length + coupons.length} current promotions available`,
+                    icon: BadgePercent,
                     accent: 'text-sky-600 bg-sky-50 border-sky-200',
                   },
                   {
@@ -899,6 +863,45 @@ export function CustomerPortalClient() {
                   );
                 })}
               </div>
+
+              <section className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-[#1E293B] m-0">Offers for You</h3>
+                    <button
+                      type="button"
+                      onClick={() => setTab('offers')}
+                      className="border-0 bg-transparent text-xs font-semibold text-[#4F46E5] cursor-pointer"
+                    >
+                      View all offers →
+                    </button>
+                  </div>
+                  {offers.length + coupons.length === 0 ? (
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-xs text-[#64748B]">
+                      No current offers. Please check back soon for new promotions.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {[...offers, ...coupons].slice(0, 3).map((offer) => {
+                        const discount = Number(offer.discountValue || 0);
+                        const isPercentage = String(offer.discountType || '').toLowerCase().includes('percent');
+                        return (
+                          <article key={offer.id || offer.code || offer.name} className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4">
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-semibold text-[#1E293B] m-0">{offer.name || offer.code}</p>
+                                <p className="mt-1 text-xs text-[#64748B] m-0">{offer.description || 'Special offer available now.'}</p>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                                {isPercentage ? `${discount}% OFF` : `₹${discount.toLocaleString('en-IN')} OFF`}
+                              </span>
+                            </div>
+                            {offer.code && <p className="mt-3 text-[11px] font-semibold text-[#4F46E5] m-0">Code: {offer.code}</p>}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+              </section>
 
               {/* Saved addresses and latest bookings */}
               <div className="grid gap-4 lg:grid-cols-2">
@@ -1248,70 +1251,81 @@ export function CustomerPortalClient() {
             </div>
           )}
 
-          {/* ACADEMY COURSES */}
-          {tab === 'training' && (
-            <ModernDataList
-              title="Skill & Career Training Programs"
-              subtitle="Beauty Parlour Academy, Computer Institute & Software Internships"
-              rows={courseFilter === 'ALL' ? courses : courses.filter((c) => c.vertical === courseFilter)}
-              getRowId={(c) => c.id}
-              searchKeys={(c) => `${c.name || ''} ${c.vertical || ''}`}
-              headerRight={
-                <div className="flex flex-wrap gap-1.5">
-                  {(['ALL', 'PARLOUR', 'COMPUTER', 'SOFTWARE'] as const).map((trk) => (
-                    <button
-                      key={trk}
-                      type="button"
-                      onClick={() => setCourseFilter(trk)}
-                      className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium border cursor-pointer ${
-                        courseFilter === trk ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-[#E2E8F0] bg-white text-[#64748B]'
-                      }`}
-                    >
-                      {trk}
-                    </button>
-                  ))}
+          {tab === 'offers' && (
+            <div className="space-y-5">
+              <section className="space-y-3">
+                <div>
+                  <h2 className="text-base font-semibold text-[#1E293B] m-0">Current Offers ({offers.length})</h2>
+                  <p className="text-xs text-[#64748B] m-0">Promotions available across our services.</p>
                 </div>
-              }
-              columns={[
-                {
-                  key: 'course',
-                  label: 'Course & Track',
-                  render: (c) => (
-                    <div>
-                      <p className="font-semibold text-[#1E293B] m-0">{c.name}</p>
-                      <p className="text-[11px] text-[#64748B] m-0">{c.vertical} • {c.duration} Months • {c.totalClasses} Sessions</p>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'fee',
-                  label: 'Course Fee',
-                  render: (c) => <span className="mono-num font-semibold">₹{Number(c.fee || 0).toLocaleString('en-IN')}</span>,
-                },
-                {
-                  key: 'act',
-                  label: 'Enroll',
-                  align: 'right',
-                  render: (c) => (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await customerService.createRequest({
-                          requestType: 'TRAINING_INQUIRY',
-                          subject: `Course Inquiry: ${c.name}`,
-                          description: `Interested in ${c.vertical} course "${c.name}" (₹${c.fee}).`,
-                        });
-                        setMsg(`Admission request sent for "${c.name}"!`);
-                        loadPortal();
-                      }}
-                      className="rounded-lg bg-[#4F46E5] px-3 py-1.5 text-[11px] font-medium text-white border-0 cursor-pointer"
-                    >
-                      Apply Now
-                    </button>
-                  ),
-                },
-              ]}
-            />
+                {offers.length === 0 ? (
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center">
+                    <Gift className="mx-auto text-[#94A3B8]" size={24} />
+                    <p className="mt-2 text-sm font-medium text-[#1E293B]">No current offers</p>
+                    <p className="text-xs text-[#64748B] m-0">Please check back soon for new promotions.</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {offers.map((offer) => {
+                      const discount = Number(offer.discountValue || 0);
+                      const isPercentage = String(offer.discountType || '').toLowerCase().includes('percent');
+                      return (
+                        <article key={offer.id} className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-semibold text-[#1E293B] m-0">{offer.name}</h3>
+                              <p className="mt-1 text-xs text-[#64748B] m-0">{offer.description || 'Special offer available now.'}</p>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                              {isPercentage ? `${discount}% OFF` : `₹${discount.toLocaleString('en-IN')} OFF`}
+                            </span>
+                          </div>
+                          {Number(offer.minimumAmount || 0) > 0 && (
+                            <p className="mt-3 text-[11px] text-[#64748B] m-0">Minimum purchase: ₹{Number(offer.minimumAmount).toLocaleString('en-IN')}</p>
+                          )}
+                          {offer.validUntil && (
+                            <p className="mt-1 text-[11px] text-[#64748B] m-0">
+                              Valid until {new Date(offer.validUntil).toLocaleDateString('en-IN')}
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {coupons.length > 0 && (
+                <section className="space-y-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#1E293B] m-0">Coupons ({coupons.length})</h2>
+                    <p className="text-xs text-[#64748B] m-0">Use a coupon code when making an eligible purchase.</p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {coupons.map((coupon) => {
+                      const discount = Number(coupon.discountValue || 0);
+                      const isPercentage = String(coupon.discountType || '').toLowerCase().includes('percent');
+                      return (
+                        <article key={coupon.id || coupon.code} className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="rounded-lg border border-dashed border-indigo-300 bg-white px-3 py-1.5 font-mono text-sm font-bold text-indigo-800">
+                              {coupon.code}
+                            </span>
+                            <span className="text-xs font-bold text-indigo-700">
+                              {isPercentage ? `${discount}% OFF` : `₹${discount.toLocaleString('en-IN')} OFF`}
+                            </span>
+                          </div>
+                          <p className="mt-3 text-xs text-[#64748B] m-0">{coupon.description || 'Apply at checkout.'}</p>
+                          {Number(coupon.minimumAmount || 0) > 0 && (
+                            <p className="mt-2 text-[11px] text-[#64748B] m-0">Minimum purchase: ₹{Number(coupon.minimumAmount).toLocaleString('en-IN')}</p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
           )}
 
           {/* SUPPORT TICKETS & SERVICE INQUIRIES */}
