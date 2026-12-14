@@ -1,11 +1,32 @@
-import { Body, Controller, Delete, Get, Param, Post, Req, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { AuthService } from './auth.service';
-import { AdminRegisterDto, ChangePasswordDto, CustomerRegisterDto, GoogleLoginDto, LoginDto, RefreshTokenDto } from './dto/auth.dto';
+import {
+  AdminRegisterDto,
+  ChangePasswordDto,
+  CustomerRegisterDto,
+  GoogleLoginDto,
+  LoginDto,
+  RefreshTokenDto,
+  UpdateAdminProfileDto,
+} from './dto/auth.dto';
 import { PrismaService } from '../../database/prisma.service';
 import * as bcrypt from 'bcrypt';
 
@@ -133,6 +154,66 @@ export class AuthController {
       data: { branchId: body.branchId || null },
     });
     return { success: true, message: 'Active branch updated', data: { branchId: body.branchId } };
+  }
+
+  @Patch('admin/auth/profile')
+  async updateAdminProfile(
+    @CurrentUser() user: Record<string, unknown>,
+    @Body() dto: UpdateAdminProfileDto,
+  ) {
+    const userType = String(user.userType || '').toUpperCase();
+    const role = String(user.role || '').toUpperCase();
+    if (
+      userType !== 'ADMIN' &&
+      !['ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(role)
+    ) {
+      throw new ForbiddenException('Administrator account required');
+    }
+
+    const updatedUser = await this.prisma.tenantUser.update({
+      where: { id: String(user.sub || user._id) },
+      data: {
+        name: dto.name.trim(),
+        ...(dto.email !== undefined ? { email: dto.email.trim().toLowerCase() } : {}),
+      },
+      select: { id: true, name: true, email: true, phone: true, username: true, role: true, userType: true },
+    });
+    return { success: true, data: updatedUser };
+  }
+
+  @Post('auth/change-password')
+  async changePassword(
+    @CurrentUser() user: Record<string, unknown>,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    const userType = String(user.userType || '').toUpperCase();
+    const id = String(user.sub || user._id || '');
+    const role = String(user.role || '').toUpperCase();
+    const customerAccount = userType === 'CUSTOMER' || role === 'CUSTOMER';
+    const adminAccount =
+      userType === 'ADMIN' ||
+      ['ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(role);
+    const account = customerAccount
+      ? await this.prisma.customer.findUnique({ where: { id } })
+      : adminAccount
+        ? await this.prisma.tenantUser.findUnique({ where: { id } })
+        : null;
+
+    if (!account) throw new ForbiddenException('Customer or administrator account required');
+    if (!account.passwordHash) {
+      throw new BadRequestException('This account does not have a password. Sign in with Google.');
+    }
+    if (!(await bcrypt.compare(dto.currentPassword, account.passwordHash))) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    if (customerAccount) {
+      await this.prisma.customer.update({ where: { id }, data: { passwordHash } });
+    } else {
+      await this.prisma.tenantUser.update({ where: { id }, data: { passwordHash } });
+    }
+    return { success: true, message: 'Password changed successfully' };
   }
 
   // ── Student Auth ─────────────────────────────────────────────────────────

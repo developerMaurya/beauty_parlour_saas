@@ -64,6 +64,12 @@ export const authService = {
     }),
 
   me: () => apiRequest<AuthUser>('/auth/me'),
+
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
+
+  updateAdminProfile: (payload: { name: string; email?: string }) =>
+    apiRequest('/admin/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
 };
 
 export const publicService = {

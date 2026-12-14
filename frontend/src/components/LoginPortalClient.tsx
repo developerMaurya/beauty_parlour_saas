@@ -48,7 +48,7 @@ export function LoginPortalClient() {
         setSession({
           accessToken: res.data.accessToken,
           refreshToken: res.data.refreshToken,
-          user: res.data.user,
+          user: { ...res.data.user, profilePhoto: res.data.user.profilePhoto },
         });
         router.push('/customer');
       } else {
@@ -64,7 +64,7 @@ export function LoginPortalClient() {
         setSession({
           accessToken: res.data.accessToken,
           refreshToken: res.data.refreshToken,
-          user: res.data.user,
+          user: { ...res.data.user, profilePhoto: res.data.user.profilePhoto },
         });
         router.push('/customer');
       }
@@ -575,7 +575,7 @@ export function LoginPortalClient() {
                         setSession({
                           accessToken: res.data.accessToken,
                           refreshToken: res.data.refreshToken,
-                          user: res.data.user,
+                          user: { ...res.data.user, profilePhoto: res.data.user.profilePhoto },
                         });
                         router.push('/customer');
                       } catch (err: any) {

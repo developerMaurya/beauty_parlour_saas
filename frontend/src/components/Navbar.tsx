@@ -32,12 +32,17 @@ import {
   HardHat,
   Camera,
   Car,
+  KeyRound,
+  LogOut,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '@/components/Providers';
-import { resolvePortalHome } from '@/lib/auth';
+import { loadAuthSession, resolvePortalHome } from '@/lib/auth';
 import { KASHI_HQ } from '@/lib/format';
 import { getVerticalTheme } from '@/lib/verticalThemes';
 import { MobileBottomNav, type MobileTabItem } from '@/components/shell/MobileBottomNav';
+import { ModernModal } from '@/components/shell/ModernModal';
+import { authService, customerService } from '@/services/apiServices';
 
 const CORE_SERVICES = [
   { href: '/golden-beauty', label: 'Beauty Parlour', sub: 'Bridal Studio, Hair & Skin Care', icon: Scissors },
@@ -54,17 +59,28 @@ const CORE_SERVICES = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, openCustomerAuthModal } = useAuth();
+  const { user, accessToken, setSession, logout, openCustomerAuthModal } = useAuth();
   const [servicesDropdownOpen, setServicesDropdownOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [accountDialog, setAccountDialog] = useState<'profile' | 'password' | null>(null);
+  const [profileForm, setProfileForm] = useState({ name: '', email: '' });
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '' });
+  const [accountError, setAccountError] = useState('');
+  const [accountMessage, setAccountMessage] = useState('');
+  const [savingAccount, setSavingAccount] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setServicesDropdownOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
       }
     }
     document.addEventListener('mousedown', handleOutsideClick);
@@ -74,8 +90,15 @@ export function Navbar() {
   // Close dropdown cleanly on route change
   useEffect(() => {
     setServicesDropdownOpen(false);
+    setAccountMenuOpen(false);
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!accountMessage) return;
+    const timeout = window.setTimeout(() => setAccountMessage(''), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [accountMessage]);
 
   if (
     pathname?.startsWith('/admin') ||
@@ -143,6 +166,75 @@ export function Navbar() {
     } else {
       router.push('/explore');
     }
+  }
+
+  function openAccountDialog(dialog: 'profile' | 'password') {
+    setAccountMenuOpen(false);
+    setAccountError('');
+    setAccountMessage('');
+    if (dialog === 'profile') {
+      setProfileForm({ name: user?.name || '', email: user?.email || '' });
+    } else {
+      setPasswordForm({ currentPassword: '', newPassword: '' });
+    }
+    setAccountDialog(dialog);
+  }
+
+  async function saveAccountProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!user || !accessToken) {
+      setAccountError('Please sign in again before updating your profile.');
+      return;
+    }
+    setAccountError('');
+    setSavingAccount(true);
+    try {
+      const payload = {
+        name: profileForm.name.trim(),
+        ...(profileForm.email.trim() ? { email: profileForm.email.trim() } : {}),
+      };
+      const isCustomer =
+        String(user.userType || '').toUpperCase() === 'CUSTOMER' ||
+        String(user.role || '').toUpperCase() === 'CUSTOMER';
+      if (isCustomer) {
+        await customerService.updateProfile(payload);
+      } else {
+        await authService.updateAdminProfile(payload);
+      }
+      setSession({
+        accessToken,
+        refreshToken: loadAuthSession()?.refreshToken,
+        user: { ...user, ...payload },
+      });
+      setAccountMessage('Profile updated successfully.');
+      setAccountDialog(null);
+    } catch (error: any) {
+      setAccountError(error?.message || 'Unable to update your profile.');
+    } finally {
+      setSavingAccount(false);
+    }
+  }
+
+  async function saveAccountPassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setAccountError('');
+    setSavingAccount(true);
+    try {
+      await authService.changePassword(passwordForm);
+      setAccountDialog(null);
+      setPasswordForm({ currentPassword: '', newPassword: '' });
+      setAccountMessage('Password changed successfully.');
+    } catch (error: any) {
+      setAccountError(error?.message || 'Unable to change your password.');
+    } finally {
+      setSavingAccount(false);
+    }
+  }
+
+  function handleAccountLogout() {
+    logout();
+    setAccountMenuOpen(false);
+    router.push('/');
   }
 
   return (
@@ -403,18 +495,70 @@ export function Navbar() {
             </Link>
 
             {user ? (
-              <Link
-                href={resolvePortalHome(user)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white py-1 pl-1.5 pr-3 text-xs font-semibold text-[#09090B] no-underline"
-              >
-                <span
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-white"
-                  style={{ background: theme.ctaBgHex }}
+              <div className="relative" ref={accountRef}>
+                <button
+                  type="button"
+                  aria-label="Open account menu"
+                  aria-expanded={accountMenuOpen}
+                  onClick={() => setAccountMenuOpen((open) => !open)}
+                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-zinc-900 text-xs font-bold text-white shadow-sm ring-1 ring-zinc-300 transition hover:ring-zinc-500"
                 >
-                  <User size={13} />
-                </span>
-                <span>{user.name.split(' ')[0]}</span>
-              </Link>
+                  {user.profilePhoto ? (
+                    <img src={user.profilePhoto} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    user.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part[0])
+                      .join('')
+                      .toUpperCase() || <UserRound size={17} />
+                  )}
+                </button>
+                {accountMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-[80] mt-2 w-60 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl"
+                  >
+                    <div className="border-b border-zinc-100 px-3 py-2.5">
+                      <p className="m-0 truncate text-sm font-bold text-zinc-900">{user.name}</p>
+                      <p className="m-0 truncate text-xs text-zinc-500">{user.email || user.phone || 'Signed in'}</p>
+                    </div>
+                    <Link
+                      role="menuitem"
+                      href={resolvePortalHome(user)}
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 no-underline hover:bg-zinc-50"
+                    >
+                      <UserRound size={16} /> My dashboard
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => openAccountDialog('profile')}
+                      className="flex w-full items-center gap-2 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                    >
+                      <UserRound size={16} /> Update profile
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => openAccountDialog('password')}
+                      className="flex w-full items-center gap-2 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                    >
+                      <KeyRound size={16} /> Change password
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleAccountLogout}
+                      className="flex w-full items-center gap-2 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-sm font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      <LogOut size={16} /> Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
@@ -468,6 +612,81 @@ export function Navbar() {
           </div>
         )}
       </header>
+
+      <ModernModal
+        open={accountDialog !== null}
+        onClose={() => {
+          setAccountDialog(null);
+          setAccountError('');
+        }}
+        title={accountDialog === 'profile' ? 'Update profile' : 'Change password'}
+        subtitle={accountDialog === 'profile' ? 'Keep your account details up to date.' : 'Enter your current password and choose a new one.'}
+        maxWidth="max-w-md"
+      >
+        {accountDialog === 'profile' ? (
+          <form onSubmit={saveAccountProfile} className="grid gap-3">
+            <label className="grid gap-1 text-xs font-semibold text-zinc-700">
+              Full name
+              <input
+                required
+                minLength={2}
+                value={profileForm.name}
+                onChange={(e) => setProfileForm((form) => ({ ...form, name: e.target.value }))}
+                className="rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-zinc-900"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-zinc-700">
+              Email
+              <input
+                type="email"
+                value={profileForm.email}
+                onChange={(e) => setProfileForm((form) => ({ ...form, email: e.target.value }))}
+                className="rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-zinc-900"
+              />
+            </label>
+            {accountError && <p role="alert" className="m-0 rounded-lg bg-rose-50 p-2.5 text-xs font-medium text-rose-700">{accountError}</p>}
+            <button disabled={savingAccount} className="rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+              {savingAccount ? 'Saving...' : 'Save profile'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={saveAccountPassword} className="grid gap-3">
+            <label className="grid gap-1 text-xs font-semibold text-zinc-700">
+              Current password
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={passwordForm.currentPassword}
+                onChange={(e) => setPasswordForm((form) => ({ ...form, currentPassword: e.target.value }))}
+                className="rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-zinc-900"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-zinc-700">
+              New password
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={passwordForm.newPassword}
+                onChange={(e) => setPasswordForm((form) => ({ ...form, newPassword: e.target.value }))}
+                className="rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-zinc-900"
+              />
+            </label>
+            {accountError && <p role="alert" className="m-0 rounded-lg bg-rose-50 p-2.5 text-xs font-medium text-rose-700">{accountError}</p>}
+            <button disabled={savingAccount} className="rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+              {savingAccount ? 'Updating...' : 'Change password'}
+            </button>
+          </form>
+        )}
+      </ModernModal>
+
+      {accountMessage && (
+        <div role="status" className="fixed bottom-5 right-5 z-[90] rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white shadow-lg">
+          {accountMessage}
+        </div>
+      )}
 
       {/* Mobile Native Bottom Navigation */}
       <MobileBottomNav items={mobileTabs} />

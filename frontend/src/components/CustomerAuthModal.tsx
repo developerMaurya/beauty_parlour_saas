@@ -49,7 +49,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
         onAuthenticated({
           accessToken: res.data.accessToken,
           refreshToken: res.data.refreshToken,
-          user: res.data.user,
+          user: { ...res.data.user, profilePhoto: res.data.user.profilePhoto },
         });
         onClose();
         finishAuthRedirect(res.data.user);
@@ -66,7 +66,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
         onAuthenticated({
           accessToken: res.data.accessToken,
           refreshToken: res.data.refreshToken,
-          user: res.data.user,
+          user: { ...res.data.user, profilePhoto: res.data.user.profilePhoto },
         });
         onClose();
         finishAuthRedirect(res.data.user);
@@ -292,7 +292,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
                       onAuthenticated({
                         accessToken: res.data.accessToken,
                         refreshToken: res.data.refreshToken,
-                        user: res.data.user,
+                        user: { ...res.data.user, profilePhoto: res.data.user.profilePhoto },
                       });
                       onClose();
                       router.push('/customer');
