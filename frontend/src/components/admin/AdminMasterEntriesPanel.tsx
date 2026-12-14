@@ -15,8 +15,14 @@ import { adminService } from '@/services/apiServices';
 
 type EntryTab = 'branches' | 'departments' | 'designations' | 'skills' | 'roles' | 'holidays';
 
-export function AdminMasterEntriesPanel({ setMsg }: { setMsg: (m: string) => void }) {
-  const [sub, setSub] = useState<EntryTab>('branches');
+export function AdminMasterEntriesPanel({
+  initialTab = 'branches',
+  setMsg,
+}: {
+  initialTab?: EntryTab;
+  setMsg: (m: string) => void;
+}) {
+  const [sub, setSub] = useState<EntryTab>(initialTab);
   const [branches, setBranches] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [designations, setDesignations] = useState<any[]>([]);
@@ -59,6 +65,10 @@ export function AdminMasterEntriesPanel({ setMsg }: { setMsg: (m: string) => voi
   useEffect(() => {
     loadEntries();
   }, []);
+
+  useEffect(() => {
+    setSub(initialTab);
+  }, [initialTab]);
 
   return (
     <div className="space-y-4">
@@ -268,6 +278,10 @@ export function AdminMasterEntriesPanel({ setMsg }: { setMsg: (m: string) => voi
               <option value="PLOTTING">Plotting &amp; Lands</option>
               <option value="RENT">Office Rent</option>
               <option value="SOFTWARE">RB Software</option>
+              <option value="ELECTRONICS">Electronics &amp; Solar</option>
+              <option value="CONSTRUCTION">Building Construction</option>
+              <option value="VIDEOGRAPHY">Photo &amp; Videography</option>
+              <option value="CAR_BOOKING">Car Booking &amp; Fleet</option>
             </select>
             <input placeholder="Permissions (comma-separated)" value={roleForm.permissionsText} onChange={(e) => setRoleForm({ ...roleForm, permissionsText: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Role</button>

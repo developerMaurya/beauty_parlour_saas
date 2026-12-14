@@ -157,6 +157,7 @@ export function AdminDashboardClient() {
   const router = useRouter();
   const { user, ready, logout } = useAuth();
   const [tab, setTab] = useState<AdminTab>('overview');
+  const [masterEntriesInitialTab, setMasterEntriesInitialTab] = useState<'branches' | 'roles'>('branches');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [darkTheme, setDarkTheme] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -235,6 +236,10 @@ export function AdminDashboardClient() {
     }
     loadAll();
   }, [ready, user, isAdminSession, router]);
+
+  useEffect(() => {
+    if (tab !== 'master-entries') setMasterEntriesInitialTab('branches');
+  }, [tab]);
 
   async function loadAll() {
     try {
@@ -990,7 +995,12 @@ export function AdminDashboardClient() {
                 softwareInquiries,
                 overviewRevenue: Number(overview?.stats?.totalRevenue || 0),
               }}
-              onNavigateTab={(nextTab) => setTab(nextTab as AdminTab)}
+              onNavigateTab={(nextTab, initialSubTab) => {
+                if (nextTab === 'master-entries' && initialSubTab === 'roles') {
+                  setMasterEntriesInitialTab('roles');
+                }
+                setTab(nextTab as AdminTab);
+              }}
               setMsg={setMsg}
             />
           )}
@@ -1004,7 +1014,7 @@ export function AdminDashboardClient() {
           )}
 
           {tab === 'master-entries' && (
-            <AdminMasterEntriesPanel setMsg={setMsg} />
+            <AdminMasterEntriesPanel initialTab={masterEntriesInitialTab} setMsg={setMsg} />
           )}
 
           {tab === 'settings' && (
