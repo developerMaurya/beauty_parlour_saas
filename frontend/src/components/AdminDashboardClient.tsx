@@ -76,6 +76,7 @@ import {
   AdminMasterSettingsPanel,
 } from '@/components/admin/AdminMasterSuitePanel';
 import { AdminMasterOverviewPanel } from '@/components/admin/AdminMasterOverviewPanel';
+import { AdminQuickEntryPanel } from '@/components/admin/AdminQuickEntryPanel';
 import { AdminCredentialsVaultPanel } from '@/components/admin/AdminCredentialsVaultPanel';
 import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
 import { AdminMakeWebsitePanel } from '@/components/admin/AdminMakeWebsitePanel';
@@ -96,6 +97,7 @@ type AdminTab =
   | 'overview'
   | 'users'
   | 'master-entries'
+  | 'quick-add'
   | 'settings'
   | 'env-vault'
   | 'other-companies'
@@ -241,6 +243,13 @@ export function AdminDashboardClient() {
     if (tab !== 'master-entries') setMasterEntriesInitialTab('branches');
   }, [tab]);
 
+  function navigateAdminTab(nextTab: string, initialSubTab?: string) {
+    if (nextTab === 'master-entries' && initialSubTab === 'roles') {
+      setMasterEntriesInitialTab('roles');
+    }
+    setTab(nextTab as AdminTab);
+  }
+
   async function loadAll() {
     try {
       const results = await Promise.allSettled([
@@ -340,6 +349,7 @@ export function AdminDashboardClient() {
       title: 'Master Folder',
       items: [
         { key: 'overview' as AdminTab, label: 'Master Dashboard', icon: LayoutDashboard },
+        { key: 'quick-add' as AdminTab, label: 'Quick Add by Vertical', icon: Plus },
         { key: 'users' as AdminTab, label: 'User Details & Roles', icon: UserCog },
         { key: 'master-entries' as AdminTab, label: 'Master Entries (Branches/Depts/Roles)', icon: ShieldCheck },
         { key: 'settings' as AdminTab, label: 'Master Settings (SMS/Logo)', icon: Settings },
@@ -832,6 +842,8 @@ export function AdminDashboardClient() {
                   ? 'Master Dashboard — Common Hub & Services'
                   : tab === 'users'
                     ? 'Master Folder — User Details & Credentials'
+                    : tab === 'quick-add'
+                      ? 'Master Folder — Quick Add by Business Vertical'
                     : tab === 'master-entries'
                       ? 'Master Folder — Branches, Departments, Designations, Skills & Holidays'
                       : tab === 'settings'
@@ -995,14 +1007,13 @@ export function AdminDashboardClient() {
                 softwareInquiries,
                 overviewRevenue: Number(overview?.stats?.totalRevenue || 0),
               }}
-              onNavigateTab={(nextTab, initialSubTab) => {
-                if (nextTab === 'master-entries' && initialSubTab === 'roles') {
-                  setMasterEntriesInitialTab('roles');
-                }
-                setTab(nextTab as AdminTab);
-              }}
+              onNavigateTab={navigateAdminTab}
               setMsg={setMsg}
             />
+          )}
+
+          {tab === 'quick-add' && (
+            <AdminQuickEntryPanel darkTheme={darkTheme} onNavigateTab={navigateAdminTab} />
           )}
 
           {tab === 'users' && (
