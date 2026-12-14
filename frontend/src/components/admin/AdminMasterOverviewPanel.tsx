@@ -4,8 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Cake,
-  Calendar,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -176,9 +174,8 @@ export function AdminMasterOverviewPanel({
   const [bdayIdx, setBdayIdx] = useState(0);
   const [wishedLocal, setWishedLocal] = useState<Record<string, string | null>>({});
 
-  const [opsTab, setOpsTab] = useState<'customers' | 'leaves' | 'inquiries'>('customers');
+  const [opsTab, setOpsTab] = useState<'customers' | 'inquiries'>('customers');
   const [opsSearch, setOpsSearch] = useState('');
-  const [leaveFilter, setLeaveFilter] = useState<'ALL' | 'pending' | 'approved' | 'rejected'>('ALL');
   const [inqFilter, setInqFilter] = useState<'ALL' | 'NEW' | 'CONTACTED' | 'CONVERTED'>('ALL');
 
   async function fetchMaster(v = selectedVertical, p = period, d = targetDate) {
@@ -229,7 +226,6 @@ export function AdminMasterOverviewPanel({
     periodCollected: fallbackRevenueList.reduce((s, r) => s + r.collected, 0) || Number(fallback?.overviewRevenue || 0),
     periodBilled: fallbackRevenueList.reduce((s, r) => s + r.billed, 0),
     totalTransactions: fallbackRevenueList.reduce((s, r) => s + r.count, 0),
-    pendingLeavesCount: 0,
     pendingInquiriesCount: (fallback?.inquiries?.length || 0) + (fallback?.softwareInquiries?.length || 0),
   };
 
@@ -261,7 +257,6 @@ export function AdminMasterOverviewPanel({
     return items;
   }, [analytics, fallback]);
 
-  const leavesFeed: any[] = Array.isArray(analytics?.leavesFeed) ? analytics.leavesFeed : [];
   const todayCustomers: any[] = Array.isArray(analytics?.todayCustomers) ? analytics.todayCustomers : [];
   const inquiriesFeed: any[] = Array.isArray(analytics?.inquiriesFeed) ? analytics.inquiriesFeed : [];
 
@@ -281,15 +276,6 @@ export function AdminMasterOverviewPanel({
       `${c.name || ''} ${c.phone || ''} ${c.vertical || ''} ${c.service || ''} ${c.status || ''}`.toLowerCase().includes(q),
     );
   }, [todayCustomers, opsSearch]);
-
-  const filteredLeaves = useMemo(() => {
-    const q = opsSearch.trim().toLowerCase();
-    return leavesFeed.filter((l) => {
-      if (leaveFilter !== 'ALL' && l.status !== leaveFilter) return false;
-      if (!q) return true;
-      return `${l.name || ''} ${l.sub || ''} ${l.reason || ''} ${l.kind || ''}`.toLowerCase().includes(q);
-    });
-  }, [leavesFeed, leaveFilter, opsSearch]);
 
   const filteredInquiries = useMemo(() => {
     const q = opsSearch.trim().toLowerCase();
@@ -523,12 +509,12 @@ export function AdminMasterOverviewPanel({
             onClick: () => onNavigateTab('accounts-pnl'),
           },
           {
-            label: 'Pending Desk',
-            value: `${summary.pendingLeavesCount ?? 0}L / ${summary.pendingInquiriesCount ?? 0}I`,
-            sub: 'Leaves & Open Inquiries',
+            label: 'Open Inquiries',
+            value: summary.pendingInquiriesCount ?? 0,
+            sub: 'Website & customer requests',
             icon: Clock,
             accent: '#D97706',
-            onClick: () => setOpsTab((summary.pendingLeavesCount || 0) > 0 ? 'leaves' : 'inquiries'),
+            onClick: () => setOpsTab('inquiries'),
           },
         ].map((k) => {
           const KIcon = k.icon;
@@ -1205,13 +1191,12 @@ export function AdminMasterOverviewPanel({
         );
       })()}
 
-      {/* LIVE OPERATIONS DESK: Today's Customers, Leaves & Inquiries */}
+      {/* LIVE OPERATIONS DESK: Today's Customers & Inquiries */}
       <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '16px 18px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '12px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             {([
               { id: 'customers', label: `Today's Customers & Bills (${todayCustomers.length})`, icon: Users },
-              { id: 'leaves', label: `Leave Desk (${leavesFeed.length})`, icon: Calendar },
               { id: 'inquiries', label: `Inquiries (${inquiriesFeed.length})`, icon: MessageSquare },
             ] as const).map((t) => {
               const TIcon = t.icon;
@@ -1269,31 +1254,6 @@ export function AdminMasterOverviewPanel({
                 </button>
               )}
             </div>
-
-          {opsTab === 'leaves' && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-              {(['ALL', 'pending', 'approved', 'rejected'] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setLeaveFilter(f)}
-                  style={{
-                    borderRadius: '8px',
-                    padding: '4.5px 9px',
-                    fontSize: '10.5px',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    cursor: 'pointer',
-                    border: `1px solid ${leaveFilter === f ? '#4F46E5' : cardBorder}`,
-                    background: leaveFilter === f ? '#EEF2FF' : 'transparent',
-                    color: leaveFilter === f ? '#3730A3' : textSecondary,
-                  }}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-          )}
 
           {opsTab === 'inquiries' && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
@@ -1365,99 +1325,6 @@ export function AdminMasterOverviewPanel({
                     <span style={{ padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: textPrimary }}>
                       {c.status}
                     </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {opsTab === 'leaves' && (
-          <div style={{ display: 'grid', gap: '8px' }}>
-            {filteredLeaves.length === 0 ? (
-              <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No leave applications match this filter.</p>
-            ) : (
-              filteredLeaves.map((lv) => (
-                <div
-                  key={lv.id}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '11px',
-                    background: cardAltBg,
-                    border: `1px solid ${cardBorder}`,
-                    fontSize: '12px',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 700, color: textPrimary }}>
-                      {lv.name} <span style={{ fontSize: '10px', color: '#4F46E5' }}>({lv.kind})</span>
-                    </div>
-                    <div style={{ fontSize: '11px', color: textSecondary }}>
-                      {lv.sub} • {lv.fromDate} → {lv.toDate} • {lv.reason}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {lv.status === 'pending' ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (lv.kind === 'STUDENT') await adminService.approveStudentLeave(lv.id);
-                            else await adminService.approveLeave(lv.id);
-                            setMsg(`Leave approved for ${lv.name}`);
-                            fetchMaster();
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            border: 'none',
-                            borderRadius: '7px',
-                            background: '#059669',
-                            color: '#FFFFFF',
-                            padding: '4.5px 9px',
-                            fontSize: '10.5px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <Check size={12} /> Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (lv.kind === 'STUDENT') await adminService.rejectStudentLeave(lv.id);
-                            else await adminService.rejectLeave(lv.id);
-                            setMsg(`Leave rejected for ${lv.name}`);
-                            fetchMaster();
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            border: 'none',
-                            borderRadius: '7px',
-                            background: '#E11D48',
-                            color: '#FFFFFF',
-                            padding: '4.5px 9px',
-                            fontSize: '10.5px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <X size={12} /> Reject
-                        </button>
-                      </>
-                    ) : (
-                      <span style={{ padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: textPrimary }}>
-                        {lv.status}
-                      </span>
-                    )}
                   </div>
                 </div>
               ))

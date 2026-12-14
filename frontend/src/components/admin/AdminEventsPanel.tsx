@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { adminService, verticalsService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
+import { ModernModal } from '@/components/shell/ModernModal';
 import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
 import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
@@ -76,6 +77,7 @@ export function AdminEventsPanel({
   setMsg,
 }: Props) {
   const [subTab, setSubTab] = useState<EventsSubTab>(initialSubTab);
+  const [planModalOpen, setPlanModalOpen] = useState(false);
 
   // Sync controlled prop from Left Sidebar folder clicks
   React.useEffect(() => {
@@ -212,6 +214,7 @@ export function AdminEventsPanel({
       features: [],
       description: '',
     });
+    setPlanModalOpen(false);
     onRefresh();
   }
 
@@ -325,11 +328,14 @@ export function AdminEventsPanel({
 
       {/* 1. PLANS TAB: Bridal Entry & Stage Entry Combo Plans */}
       {subTab === 'plans' && (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4">
+          <ModernModal
+            open={planModalOpen}
+            onClose={() => setPlanModalOpen(false)}
+            title={planForm.id ? `Edit: ${planForm.name}` : 'Create Bridal / Stage Plan or Service'}
+            maxWidth="max-w-2xl"
+          >
           <form onSubmit={handleCreatePlanOrService} className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit">
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
-              <Plus size={15} /> {planForm.id ? `Edit: ${planForm.name}` : 'Create Bridal / Stage Plan or Service'}
-            </h3>
             <div className="grid grid-cols-2 gap-2">
               <select value={planForm.itemType} onChange={(e) => setPlanForm({ ...planForm, itemType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs font-semibold">
                 <option value="PACKAGE">Combo Plan (PACKAGE)</option>
@@ -380,8 +386,9 @@ export function AdminEventsPanel({
               )}
             </div>
           </form>
+          </ModernModal>
 
-          <div className="lg:col-span-8">
+          <div>
             <ModernDataList
               title="Wedding Bridal Entry & Stage Entry Plans"
               subtitle="Only bridal & stage entry combo packages for shadi functions"
@@ -393,6 +400,30 @@ export function AdminEventsPanel({
                 { value: 'EVENT', label: 'Entry Services' },
               ]}
               getFilterValue={(ev) => ev.itemType || 'EVENT'}
+              headerRight={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlanForm({
+                      id: '',
+                      itemType: 'PACKAGE',
+                      name: '',
+                      categoryName: 'Bridal Entry & Stage Entry',
+                      rate: '',
+                      discount: '0',
+                      setupTime: '4-6 Hours',
+                      crewSize: '6 Crew Members',
+                      imageUrl: '',
+                      features: [],
+                      description: '',
+                    });
+                    setPlanModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+                >
+                  <Plus size={14} /> Add Plan / Service
+                </button>
+              }
               columns={[
                 {
                   key: 'name',
@@ -414,6 +445,30 @@ export function AdminEventsPanel({
                   render: (ev) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(ev.finalPrice).toLocaleString('en-IN')}</span>,
                 },
                 {
+                  key: 'status',
+                  label: 'Status',
+                  render: (ev) => (
+                    <select
+                      aria-label={`Change status for ${ev.name}`}
+                      value={String(ev.status || 'ACTIVE').toUpperCase()}
+                      onChange={async (e) => {
+                        const status = e.target.value;
+                        try {
+                          await verticalsService.updateEventCatalogItem(ev.id, { status });
+                          setMsg(`${ev.name} marked ${status}.`);
+                          onRefresh();
+                        } catch (error) {
+                          setMsg(error instanceof Error ? error.message : `Could not update ${ev.name} status.`);
+                        }
+                      }}
+                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                    </select>
+                  ),
+                },
+                {
                   key: 'del',
                   label: 'Actions',
                   align: 'right',
@@ -421,7 +476,7 @@ export function AdminEventsPanel({
                     <div className="inline-flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setPlanForm({
                             id: ev.id,
                             itemType: ev.itemType || 'PACKAGE',
@@ -434,8 +489,9 @@ export function AdminEventsPanel({
                             imageUrl: ev.imageUrl || '',
                             features: Array.isArray(ev.features) ? ev.features : [],
                             description: ev.description || '',
-                          })
-                        }
+                          });
+                          setPlanModalOpen(true);
+                        }}
                         className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
                       >
                         Edit

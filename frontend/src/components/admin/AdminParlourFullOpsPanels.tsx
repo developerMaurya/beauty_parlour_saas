@@ -12,7 +12,6 @@ import {
   XCircle,
   IndianRupee,
   Award,
-  Calendar,
   UserCheck,
   Edit3,
   BookOpen,
@@ -53,6 +52,9 @@ export function AdminServicesOffersPanel({
   );
 
   const [sub, setSub] = useState<'services' | 'offers' | 'coupons'>('services');
+  const [serviceAddOpen, setServiceAddOpen] = useState(false);
+  const [offerAddOpen, setOfferAddOpen] = useState(false);
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
   const [srvForm, setSrvForm] = useState({
     name: '',
     categoryName: 'Makeup Studio',
@@ -68,7 +70,7 @@ export function AdminServicesOffersPanel({
   const [editSrv, setEditSrv] = useState<any | null>(null);
   const [offerForm, setOfferForm] = useState({ name: '', description: '', discountType: 'percentage', discountValue: '20', minimumAmount: '500' });
   const [editOffer, setEditOffer] = useState<any | null>(null);
-  const [couponForm, setCouponForm] = useState({ code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500' });
+  const [couponForm, setCouponForm] = useState({ id: '', code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500', status: 'active' });
 
   return (
     <div className="space-y-4">
@@ -96,7 +98,8 @@ export function AdminServicesOffersPanel({
       </div>
 
       {sub === 'services' && (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4">
+          <ModernModal open={serviceAddOpen} onClose={() => setServiceAddOpen(false)} title="Add Parlour Service" maxWidth="max-w-2xl">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -128,13 +131,11 @@ export function AdminServicesOffersPanel({
                 homeServiceAllowed: true,
               });
               setMsg('Salon service added!');
+              setServiceAddOpen(false);
               onRefresh();
             }}
-            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+            className="space-y-3"
           >
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
-              <Plus size={15} /> Create Parlour Service
-            </h3>
             <select
               value={srvForm.categoryName}
               onChange={(e) => setSrvForm({ ...srvForm, categoryName: e.target.value })}
@@ -174,13 +175,19 @@ export function AdminServicesOffersPanel({
               Save Service
             </button>
           </form>
+          </ModernModal>
 
-          <div className="lg:col-span-8">
+          <div>
             <ModernDataList
               title="Golden Beauty Parlour Services Catalog"
               rows={services}
               getRowId={(s) => s.id}
               searchKeys={(s) => `${s.name} ${s.category?.name || ''} ${s.description || ''}`}
+              headerRight={
+                <button type="button" onClick={() => setServiceAddOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+                  <Plus size={14} /> Add Service
+                </button>
+              }
               columns={[
                 {
                   key: 'name',
@@ -201,6 +208,30 @@ export function AdminServicesOffersPanel({
                   ),
                 },
                 { key: 'price', label: 'Price', align: 'right', render: (s) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(s.discountPrice || s.price).toLocaleString('en-IN')}</span> },
+                {
+                  key: 'status',
+                  label: 'Status',
+                  render: (s) => (
+                    <select
+                      aria-label={`Change status for ${s.name}`}
+                      value={s.status || (s.isActive === false ? 'inactive' : 'active')}
+                      onChange={async (e) => {
+                        const status = e.target.value;
+                        try {
+                          await adminService.updateService(s.id, { status, isActive: status === 'active' });
+                          setMsg(`${s.name} marked ${status}.`);
+                          onRefresh();
+                        } catch (error) {
+                          setMsg(error instanceof Error ? error.message : `Could not update ${s.name} status.`);
+                        }
+                      }}
+                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
+                    >
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                  ),
+                },
                 {
                   key: 'act',
                   label: 'Manage',
@@ -295,7 +326,8 @@ export function AdminServicesOffersPanel({
       )}
 
       {sub === 'offers' && (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4">
+          <ModernModal open={offerAddOpen} onClose={() => setOfferAddOpen(false)} title="Create Beauty Offer">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -306,13 +338,11 @@ export function AdminServicesOffersPanel({
               });
               setOfferForm({ name: '', description: '', discountType: 'percentage', discountValue: '20', minimumAmount: '500' });
               setMsg('Seasonal Offer created!');
+              setOfferAddOpen(false);
               onRefresh();
             }}
-            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+            className="space-y-3"
           >
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
-              <Tag size={15} /> Create Beauty Offer
-            </h3>
             <input required placeholder="Offer Title (e.g. Bridal 20% Off) *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select value={offerForm.discountType} onChange={(e) => setOfferForm({ ...offerForm, discountType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2 py-2 text-xs">
@@ -325,16 +355,46 @@ export function AdminServicesOffersPanel({
             <textarea rows={2} placeholder="Offer Terms & Description" value={offerForm.description} onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Offer</button>
           </form>
+          </ModernModal>
 
-          <div className="lg:col-span-8">
+          <div>
             <ModernDataList
               title="Active Parlour Offers (CRUD)"
               rows={offers}
               getRowId={(o) => o.id}
               searchKeys={(o) => `${o.name} ${o.description || ''}`}
+              headerRight={
+                <button type="button" onClick={() => setOfferAddOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+                  <Plus size={14} /> Add Offer
+                </button>
+              }
               columns={[
                 { key: 'name', label: 'Offer', render: (o) => <div><p className="font-bold text-[#09090B] m-0">{o.name}</p><p className="text-[11px] text-zinc-500 m-0">{o.description}</p></div> },
                 { key: 'val', label: 'Discount', render: (o) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[11px] font-bold text-white">{o.discountType === 'percentage' ? `${o.discountValue}%` : `₹${o.discountValue}`} OFF</span> },
+                {
+                  key: 'status',
+                  label: 'Status',
+                  render: (o) => (
+                    <select
+                      aria-label={`Change status for ${o.name}`}
+                      value={o.status || 'active'}
+                      onChange={async (e) => {
+                        const status = e.target.value;
+                        try {
+                          await adminService.updateOffer(o.id, { status });
+                          setMsg(`${o.name} marked ${status}.`);
+                          onRefresh();
+                        } catch (error) {
+                          setMsg(error instanceof Error ? error.message : `Could not update ${o.name} status.`);
+                        }
+                      }}
+                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
+                    >
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                  ),
+                },
                 {
                   key: 'act',
                   label: 'Actions',
@@ -381,42 +441,72 @@ export function AdminServicesOffersPanel({
       )}
 
       {sub === 'coupons' && (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4">
+          <ModernModal
+            open={couponModalOpen}
+            onClose={() => setCouponModalOpen(false)}
+            title={couponForm.id ? 'Edit Promo Coupon' : 'Create Promo Coupon'}
+          >
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await adminService.createCoupon({
-                ...couponForm,
+              const payload = {
+                code: couponForm.code,
+                description: couponForm.description,
+                discountType: couponForm.discountType,
                 discountValue: Number(couponForm.discountValue || 10),
                 minimumAmount: Number(couponForm.minimumAmount || 0),
                 maximumDiscount: Number(couponForm.maximumDiscount || 500),
-              });
-              setCouponForm({ code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500' });
-              setMsg('Promo Coupon created!');
+                status: couponForm.status,
+              };
+              if (couponForm.id) {
+                await adminService.updateCoupon(couponForm.id, payload);
+                setMsg(`Coupon ${couponForm.code} updated.`);
+              } else {
+                await adminService.createCoupon(payload);
+                setMsg(`Coupon ${couponForm.code} created.`);
+              }
+              setCouponForm({ id: '', code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500', status: 'active' });
+              setCouponModalOpen(false);
               onRefresh();
             }}
-            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+            className="space-y-3"
           >
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0">Create Promo Coupon</h3>
             <input required placeholder="Code (e.g. KASHI20) *" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs uppercase font-bold" />
             <div className="grid grid-cols-2 gap-2">
               <input required type="number" placeholder="Discount %" value={couponForm.discountValue} onChange={(e) => setCouponForm({ ...couponForm, discountValue: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input type="number" placeholder="Min Order ₹" value={couponForm.minimumAmount} onChange={(e) => setCouponForm({ ...couponForm, minimumAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
             <input placeholder="Description" value={couponForm.description} onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Coupon</button>
+            {couponForm.id && (
+              <select value={couponForm.status} onChange={(e) => setCouponForm({ ...couponForm, status: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            )}
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">{couponForm.id ? 'Update Coupon' : 'Save Coupon'}</button>
+              <button type="button" onClick={() => setCouponModalOpen(false)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer">Cancel</button>
+            </div>
           </form>
+          </ModernModal>
 
-          <div className="lg:col-span-8">
+          <div>
             <ModernDataList
               title="Active Promo Coupons"
               rows={coupons}
               getRowId={(c) => c.id}
               searchKeys={(c) => `${c.code} ${c.description || ''}`}
+              headerRight={
+                <button type="button" onClick={() => { setCouponForm({ id: '', code: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '999', maximumDiscount: '500', status: 'active' }); setCouponModalOpen(true); }} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+                  <Plus size={14} /> Add Coupon
+                </button>
+              }
               columns={[
                 { key: 'code', label: 'Code', render: (c) => <span className="mono-num rounded bg-[#09090B] px-2.5 py-0.5 text-xs font-bold text-white">{c.code}</span> },
                 { key: 'desc', label: 'Details', render: (c) => <span className="text-xs text-zinc-600">{c.discountValue}% OFF • Min ₹{Number(c.minimumAmount || 0)}</span> },
-                { key: 'del', label: 'Delete', align: 'right', render: (c) => <button type="button" onClick={async () => { await adminService.deleteCoupon(c.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button> },
+                { key: 'status', label: 'Status', render: (c) => <select aria-label={`Change status for coupon ${c.code}`} value={c.status || 'active'} onChange={async (e) => { const status = e.target.value; try { await adminService.updateCoupon(c.id, { status }); setMsg(`Coupon ${c.code} marked ${status}.`); onRefresh(); } catch (error) { setMsg(error instanceof Error ? error.message : `Could not update coupon ${c.code}.`); } }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"><option value="active">Active</option><option value="inactive">Inactive</option></select> },
+                { key: 'actions', label: 'Actions', align: 'right', render: (c) => <div className="inline-flex items-center gap-1.5"><button type="button" aria-label={`Edit coupon ${c.code}`} onClick={() => { setCouponForm({ id: c.id, code: c.code || '', description: c.description || '', discountType: c.discountType || 'percentage', discountValue: String(Number(c.discountValue || 0)), minimumAmount: String(Number(c.minimumAmount || 0)), maximumDiscount: String(Number(c.maximumDiscount || 0)), status: c.status || 'active' }); setCouponModalOpen(true); }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs text-[#09090B] cursor-pointer"><Edit3 size={12} /></button><button type="button" aria-label={`Delete coupon ${c.code}`} onClick={async () => { await adminService.deleteCoupon(c.id); setMsg(`Coupon ${c.code} deleted.`); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button></div> },
               ]}
             />
           </div>
@@ -521,24 +611,22 @@ export function AdminStaffProductAssignPanel({
 }
 
 /* ============================================================================
-   3. PARLOUR HR: STAFF CHECK-IN/OUT, LEAVES & SALARY HISAB PANEL
+   3. PARLOUR HR: ATTENDANCE & SALARY HISAB PANEL
 ============================================================================ */
 export function AdminParlourHrPanel({
   staffList,
   attendance,
-  leaves,
   salaries,
   onRefresh,
   setMsg,
 }: {
   staffList: any[];
   attendance: any[];
-  leaves: any[];
   salaries: any[];
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
-  const [sub, setSub] = useState<'attendance' | 'leaves' | 'salaries'>('attendance');
+  const [sub, setSub] = useState<'attendance' | 'salaries'>('attendance');
   const [salaryForm, setSalaryForm] = useState({
     staffId: '',
     month: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
@@ -550,8 +638,6 @@ export function AdminParlourHrPanel({
     amountPaid: '',
     paymentMethod: 'Bank Transfer',
   });
-  const [leaveForm, setLeaveForm] = useState({ staffId: '', leaveType: 'casual', startDate: new Date().toISOString().split('T')[0], reason: '' });
-
   function handleSelectStaffForSalary(staffId: string) {
     const st = staffList.find((x) => x.id === staffId);
     const base = st ? String(Number(st.salary || 0)) : '';
@@ -563,7 +649,6 @@ export function AdminParlourHrPanel({
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'attendance', label: `Staff Attendance (${attendance.length})`, icon: Clock },
-          { id: 'leaves', label: `Staff Leaves (${leaves.length})`, icon: Calendar },
           { id: 'salaries', label: `Salary & Payslip Hisab (${salaries.length})`, icon: IndianRupee },
         ].map((t) => {
           const Icon = t.icon;
@@ -642,62 +727,6 @@ export function AdminParlourHrPanel({
               { key: 'st', label: 'Status', align: 'right', render: (a) => <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${a.status === 'present' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>{a.status}</span> },
             ]}
           />
-        </div>
-      )}
-
-      {sub === 'leaves' && (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await adminService.createLeave(leaveForm);
-              setLeaveForm({ staffId: '', leaveType: 'casual', startDate: new Date().toISOString().split('T')[0], reason: '' });
-              setMsg('Leave request recorded');
-              onRefresh();
-            }}
-            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0">Record Employee Leave</h3>
-            <select required value={leaveForm.staffId} onChange={(e) => setLeaveForm({ ...leaveForm, staffId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
-              <option value="">Select Employee *</option>
-              {staffList.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
-            </select>
-            <div className="grid grid-cols-2 gap-2">
-              <select value={leaveForm.leaveType} onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
-                <option value="casual">Casual</option>
-                <option value="sick">Sick</option>
-                <option value="earned">Earned</option>
-              </select>
-              <input type="date" value={leaveForm.startDate} onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            </div>
-            <input required placeholder="Reason" value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Submit Leave</button>
-          </form>
-
-          <div className="lg:col-span-8">
-            <ModernDataList
-              title="Staff Leave Requests & Approvals"
-              rows={leaves}
-              getRowId={(l) => l.id}
-              searchKeys={(l) => `${l.staff?.name || ''} ${l.reason || ''} ${l.status}`}
-              columns={[
-                { key: 'emp', label: 'Employee & Reason', render: (l) => <div><p className="font-bold text-[#09090B] m-0">{l.staff?.name} ({l.leaveType})</p><p className="text-[11px] text-zinc-500 m-0">{l.reason}</p></div> },
-                { key: 'st', label: 'Status', render: (l) => <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">{l.status}</span> },
-                {
-                  key: 'act',
-                  label: 'Action',
-                  align: 'right',
-                  render: (l) =>
-                    l.status === 'pending' ? (
-                      <div className="inline-flex gap-1.5">
-                        <button type="button" onClick={async () => { await adminService.approveLeave(l.id); setMsg('Leave approved'); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer">Approve</button>
-                        <button type="button" onClick={async () => { await adminService.rejectLeave(l.id); setMsg('Leave rejected'); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-rose-700 cursor-pointer">Reject</button>
-                      </div>
-                    ) : <CheckCircle2 size={14} className="text-emerald-700" />,
-                },
-              ]}
-            />
-          </div>
         </div>
       )}
 
@@ -1007,7 +1036,6 @@ export function AdminAcademyFullPanel({
   products,
   certificates,
   studentAttendances,
-  studentLeaves,
   onRefresh,
   setMsg,
 }: {
@@ -1017,7 +1045,6 @@ export function AdminAcademyFullPanel({
   products: any[];
   certificates: any[];
   studentAttendances: any[];
-  studentLeaves: any[];
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
@@ -1025,7 +1052,7 @@ export function AdminAcademyFullPanel({
   const [selectedId, setSelectedId] = useState<string>(students[0]?.id || '');
   const [stuModal, setStuModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);
-  const [stuForm, setStuForm] = useState({ name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
+  const [stuForm, setStuForm] = useState({ id: '', name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000', status: 'active' });
   const [planForm, setPlanForm] = useState({ name: '', tier: 'Basic', price: '15000', durationMonths: '3', quotasText: 'Hair Spa:5, Cleanups & Facial:6, Bridal Makeup:4', description: '', imageUrl: '', features: [] as string[] });
   const [assignPlanId, setAssignPlanId] = useState('');
   const [assignProductForm, setAssignProductForm] = useState({ productId: '', qty: '1', notes: 'Practical Student Kit' });
@@ -1046,7 +1073,7 @@ export function AdminAcademyFullPanel({
         {[
           { id: 'students', label: `Students Practicals, Fees & Kits (${students.length})`, icon: UserCheck },
           { id: 'courses', label: `Parlour Courses & Quotas (${plans.length + courses.length})`, icon: BookOpen },
-          { id: 'attendance', label: `Student Attendance & Leaves (${studentAttendances.length})`, icon: Clock },
+          { id: 'attendance', label: `Student Attendance (${studentAttendances.length})`, icon: Clock },
           { id: 'certificates', label: `Issued Certificates (${certificates.length})`, icon: Award },
         ].map((t) => {
           const Icon = t.icon;
@@ -1072,7 +1099,7 @@ export function AdminAcademyFullPanel({
           <div className="lg:col-span-5 rounded-2xl border border-[#E6E0D5] bg-white p-4 space-y-3 h-fit">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-[#09090B] m-0">Select Student ({students.length})</h3>
-              <button type="button" onClick={() => setStuModal(true)} className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer">
+              <button type="button" onClick={() => { setStuForm({ id: '', name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000', status: 'active' }); setStuModal(true); }} className="inline-flex items-center gap-1 rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer">
                 <Plus size={12} /> Enroll Student
               </button>
             </div>
@@ -1080,26 +1107,50 @@ export function AdminAcademyFullPanel({
               {students.map((st) => {
                 const active = selectedStudent?.id === st.id;
                 const bal = Math.max(0, Number(st.totalAmount || 0) - Number(st.paidAmount || 0));
+                const status = String(st.status || 'active').toLowerCase();
                 return (
-                  <button
+                  <div
                     key={st.id}
-                    type="button"
-                    onClick={() => setSelectedId(st.id)}
-                    className={`w-full text-left rounded-xl border p-3 transition cursor-pointer ${
+                    className={`rounded-xl border p-3 transition ${
                       active ? 'border-[#09090B] bg-[#09090B] text-white' : 'border-zinc-200 bg-[#F8F5F0] text-[#09090B]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold">{st.name}</span>
-                      <span className={`text-[10px] font-bold rounded px-2 py-0.5 ${active ? 'bg-white text-[#09090B]' : 'bg-white text-[#09090B]'}`}>
-                        {st.vertical}
-                      </span>
+                    <button type="button" onClick={() => setSelectedId(st.id)} className="w-full border-0 bg-transparent p-0 text-left cursor-pointer">
+                      <div className="flex items-center justify-between">
+                        <span className={`text-xs font-extrabold ${active ? 'text-white' : 'text-[#09090B]'}`}>{st.name}</span>
+                        <span className="rounded bg-white px-2 py-0.5 text-[10px] font-bold text-[#09090B]">{st.vertical}</span>
+                      </div>
+                      <p className={`text-[11px] mt-0.5 m-0 ${active ? 'text-zinc-300' : 'text-zinc-600'}`}>{st.planName || st.course}</p>
+                      <p className={`text-[10.5px] mt-1 m-0 mono-num ${active ? 'text-zinc-200' : 'text-zinc-500'}`}>
+                        Paid ₹{Number(st.paidAmount || 0).toLocaleString('en-IN')} • Bal ₹{bal.toLocaleString('en-IN')}
+                      </p>
+                    </button>
+                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-zinc-200/60 pt-2">
+                      <select
+                        aria-label={`Change status for ${st.name}`}
+                        value={status}
+                        onChange={async (e) => {
+                          const nextStatus = e.target.value;
+                          try {
+                            await adminService.updateStudent(st.id, { status: nextStatus });
+                            setMsg(`${st.name} marked ${nextStatus}.`);
+                            onRefresh();
+                          } catch (error) {
+                            setMsg(error instanceof Error ? error.message : `Could not update ${st.name}'s status.`);
+                          }
+                        }}
+                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B]"
+                      >
+                        {!['active', 'inactive'].includes(status) && <option value={status}>{status}</option>}
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                      <div className="flex items-center gap-1.5">
+                        <button type="button" aria-label={`Edit ${st.name}`} onClick={() => { setStuForm({ id: st.id, name: st.name || '', phone: st.phone || '', email: st.email || '', dateOfBirth: st.dateOfBirth || '', vertical: st.vertical || 'PARLOUR', course: st.course || st.planName || '', totalAmount: String(Number(st.totalAmount || 0)), paidAmount: String(Number(st.paidAmount || 0)), status }); setStuModal(true); }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"><Edit3 size={12} /></button>
+                        <button type="button" aria-label={`Delete ${st.name}`} onClick={async () => { await adminService.deleteStudent(st.id); setMsg(`Student ${st.name} deleted.`); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={14} /></button>
+                      </div>
                     </div>
-                    <p className={`text-[11px] mt-0.5 m-0 ${active ? 'text-zinc-300' : 'text-zinc-600'}`}>{st.planName || st.course}</p>
-                    <p className={`text-[10.5px] mt-1 m-0 mono-num ${active ? 'text-zinc-200' : 'text-zinc-500'}`}>
-                      Paid ₹{Number(st.paidAmount || 0).toLocaleString('en-IN')} • Bal ₹{bal.toLocaleString('en-IN')}
-                    </p>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -1364,27 +1415,6 @@ export function AdminAcademyFullPanel({
               { key: 'st', label: 'Status', align: 'right', render: (a) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">{a.status}</span> },
             ]}
           />
-          <ModernDataList
-            title="Student Leave Applications"
-            rows={studentLeaves}
-            getRowId={(l) => l.id}
-            searchKeys={(l) => `${l.student?.name || ''} ${l.reason || ''} ${l.status}`}
-            columns={[
-              { key: 'stu', label: 'Student & Reason', render: (l) => <div><p className="font-bold text-[#09090B] m-0">{l.student?.name} ({l.leaveType})</p><p className="text-[11px] text-zinc-500 m-0">{l.reason}</p></div> },
-              { key: 'st', label: 'Status', render: (l) => <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">{l.status}</span> },
-              {
-                key: 'act',
-                label: 'Approval',
-                align: 'right',
-                render: (l) => l.status === 'pending' ? (
-                  <div className="inline-flex gap-1.5">
-                    <button type="button" onClick={async () => { await adminService.approveStudentLeave(l.id); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10.5px] font-bold text-white cursor-pointer">Approve</button>
-                    <button type="button" onClick={async () => { await adminService.rejectStudentLeave(l.id); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-rose-700 cursor-pointer">Reject</button>
-                  </div>
-                ) : <CheckCircle2 size={14} className="text-emerald-700" />,
-              },
-            ]}
-          />
         </div>
       )}
 
@@ -1402,18 +1432,30 @@ export function AdminAcademyFullPanel({
         />
       )}
 
-      <ModernModal open={stuModal} onClose={() => setStuModal(false)} title="Enroll Student / Trainee">
+      <ModernModal open={stuModal} onClose={() => setStuModal(false)} title={stuForm.id ? 'Edit Student / Trainee' : 'Enroll Student / Trainee'}>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            await adminService.createStudent({
-              ...stuForm,
+            const payload = {
+              name: stuForm.name,
+              phone: stuForm.phone,
+              email: stuForm.email,
+              dateOfBirth: stuForm.dateOfBirth || undefined,
+              vertical: stuForm.vertical,
+              course: stuForm.course,
               totalAmount: Number(stuForm.totalAmount || 0),
               paidAmount: Number(stuForm.paidAmount || 0),
-            });
-            setStuForm({ name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000' });
+              ...(stuForm.id ? { status: stuForm.status } : {}),
+            };
+            if (stuForm.id) {
+              await adminService.updateStudent(stuForm.id, payload);
+              setMsg(`Student ${stuForm.name} updated.`);
+            } else {
+              await adminService.createStudent(payload);
+              setMsg('Student enrolled!');
+            }
+            setStuForm({ id: '', name: '', phone: '', email: '', dateOfBirth: '', vertical: 'PARLOUR', course: 'Basic & Advanced Beauty Mastery', totalAmount: '25000', paidAmount: '5000', status: 'active' });
             setStuModal(false);
-            setMsg('Student enrolled!');
             onRefresh();
           }}
           className="space-y-3"
@@ -1439,7 +1481,10 @@ export function AdminAcademyFullPanel({
             <input type="number" placeholder="Total Fee ₹" value={stuForm.totalAmount} onChange={(e) => setStuForm({ ...stuForm, totalAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <input type="number" placeholder="Advance Paid ₹" value={stuForm.paidAmount} onChange={(e) => setStuForm({ ...stuForm, paidAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
           </div>
-          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Enrollment</button>
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">{stuForm.id ? 'Update Student' : 'Save Enrollment'}</button>
+            <button type="button" onClick={() => setStuModal(false)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer">Cancel</button>
+          </div>
         </form>
       </ModernModal>
 

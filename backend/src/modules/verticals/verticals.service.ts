@@ -98,7 +98,13 @@ export class VerticalsService {
     await this.cache.del(`plotting:colonies:${tenantId}`);
   }
 
-  async updateEventCatalogItem(id: string, body: Record<string, any>) {
+  async updateEventCatalogItem(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.eventCatalogItem.findFirst({
+      where: { id, tenantId },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('Event catalog item not found.');
+
     const serviceIds: string[] | null = Array.isArray(body.includedServiceIds)
       ? body.includedServiceIds
       : Array.isArray(body.includedServices)
@@ -107,7 +113,7 @@ export class VerticalsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const item = await tx.eventCatalogItem.update({
-        where: { id },
+        where: { id: existing.id },
         data: {
           ...(body.name !== undefined ? { name: body.name } : {}),
           ...(body.category !== undefined ? { category: body.category } : {}),
@@ -125,10 +131,10 @@ export class VerticalsService {
       });
 
       if (serviceIds !== null) {
-        await tx.eventPackageItem.deleteMany({ where: { packageId: id } });
+        await tx.eventPackageItem.deleteMany({ where: { packageId: existing.id } });
         if (serviceIds.length > 0) {
           await tx.eventPackageItem.createMany({
-            data: serviceIds.map((serviceId) => ({ packageId: id, serviceId })),
+            data: serviceIds.map((serviceId) => ({ packageId: existing.id, serviceId })),
             skipDuplicates: true,
           });
         }

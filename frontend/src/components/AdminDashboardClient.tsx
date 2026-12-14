@@ -37,6 +37,8 @@ import {
   History,
   Server,
   ShieldCheck,
+  Layers,
+  BriefcaseBusiness,
   Clock,
   Eye,
   Building,
@@ -76,11 +78,11 @@ import {
   AdminMasterSettingsPanel,
 } from '@/components/admin/AdminMasterSuitePanel';
 import { AdminMasterOverviewPanel } from '@/components/admin/AdminMasterOverviewPanel';
-import { AdminQuickEntryPanel } from '@/components/admin/AdminQuickEntryPanel';
+import { AdminLeaveManagementPanel } from '@/components/admin/AdminLeaveManagementPanel';
 import { AdminCredentialsVaultPanel } from '@/components/admin/AdminCredentialsVaultPanel';
 import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
 import { AdminMakeWebsitePanel } from '@/components/admin/AdminMakeWebsitePanel';
-import { AdminMasterEntriesPanel } from '@/components/admin/AdminMasterEntriesPanel';
+import { AdminMasterEntriesPanel, type AdminMasterEntryType } from '@/components/admin/AdminMasterEntriesPanel';
 import {
   AdminProductsPosPanel,
   AdminStaffInquiriesPanel,
@@ -96,8 +98,13 @@ import {
 type AdminTab =
   | 'overview'
   | 'users'
-  | 'master-entries'
-  | 'quick-add'
+  | 'master-branches'
+  | 'master-departments'
+  | 'master-designations'
+  | 'master-skills'
+  | 'master-roles'
+  | 'master-holidays'
+  | 'leave-records'
   | 'settings'
   | 'env-vault'
   | 'other-companies'
@@ -127,7 +134,6 @@ type AdminTab =
   | 'software-services'
   | 'software-team'
   | 'software-attendance'
-  | 'software-leaves'
   | 'software-salary'
   | 'software-courses'
   | 'electronics'
@@ -159,7 +165,6 @@ export function AdminDashboardClient() {
   const router = useRouter();
   const { user, ready, logout } = useAuth();
   const [tab, setTab] = useState<AdminTab>('overview');
-  const [masterEntriesInitialTab, setMasterEntriesInitialTab] = useState<'branches' | 'roles'>('branches');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [darkTheme, setDarkTheme] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -217,6 +222,25 @@ export function AdminDashboardClient() {
   const [otherCompanies, setOtherCompanies] = useState<any[]>([]);
   const [selectedWebsiteCompanyId, setSelectedWebsiteCompanyId] = useState<string | undefined>(undefined);
   const [msg, setMsg] = useState('');
+  const masterEntryTypeByTab: Partial<Record<AdminTab, AdminMasterEntryType>> = {
+    'master-branches': 'branches',
+    'master-departments': 'departments',
+    'master-designations': 'designations',
+    'master-skills': 'skills',
+    'master-roles': 'roles',
+    'master-holidays': 'holidays',
+  };
+  const masterEntryType = masterEntryTypeByTab[tab];
+  const masterEntryTitle = masterEntryType
+    ? {
+        branches: 'Branches',
+        departments: 'Departments',
+        designations: 'Designations',
+        skills: 'Skills',
+        roles: 'Roles & Permissions',
+        holidays: 'Holidays',
+      }[masterEntryType]
+    : '';
 
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '', dateOfBirth: '' });
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
@@ -239,14 +263,7 @@ export function AdminDashboardClient() {
     loadAll();
   }, [ready, user, isAdminSession, router]);
 
-  useEffect(() => {
-    if (tab !== 'master-entries') setMasterEntriesInitialTab('branches');
-  }, [tab]);
-
-  function navigateAdminTab(nextTab: string, initialSubTab?: string) {
-    if (nextTab === 'master-entries' && initialSubTab === 'roles') {
-      setMasterEntriesInitialTab('roles');
-    }
+  function navigateAdminTab(nextTab: string) {
     setTab(nextTab as AdminTab);
   }
 
@@ -348,114 +365,118 @@ export function AdminDashboardClient() {
       id: 'master',
       title: 'Master Folder',
       items: [
-        { key: 'overview' as AdminTab, label: 'Master Dashboard', icon: LayoutDashboard },
-        { key: 'quick-add' as AdminTab, label: 'Quick Add by Vertical', icon: Plus },
-        { key: 'users' as AdminTab, label: 'User Details & Roles', icon: UserCog },
-        { key: 'master-entries' as AdminTab, label: 'Master Entries (Branches/Depts/Roles)', icon: ShieldCheck },
-        { key: 'settings' as AdminTab, label: 'Master Settings (SMS/Logo)', icon: Settings },
-        { key: 'env-vault' as AdminTab, label: 'Env & Credentials Vault (DB)', icon: Key },
-        { key: 'other-companies' as AdminTab, label: 'Other Companies (Dynamic)', icon: Building },
-        { key: 'make-website' as AdminTab, label: 'Make Website (Company Builder)', icon: Globe },
-        { key: 'team' as AdminTab, label: 'Staff & Auto-Enquiries', icon: Users },
-        { key: 'accounts-pnl' as AdminTab, label: '9-Vertical P&L & Expenses', icon: TrendingUp },
+        { key: 'overview' as AdminTab, label: 'Overview', icon: LayoutDashboard },
+        { key: 'users' as AdminTab, label: 'Users', icon: UserCog },
+        { key: 'master-branches' as AdminTab, label: 'Branches', icon: Building },
+        { key: 'master-departments' as AdminTab, label: 'Departments', icon: Layers },
+        { key: 'master-designations' as AdminTab, label: 'Designations', icon: BriefcaseBusiness },
+        { key: 'master-skills' as AdminTab, label: 'Skills', icon: Sparkles },
+        { key: 'master-roles' as AdminTab, label: 'Roles & Permissions', icon: ShieldCheck },
+        { key: 'master-holidays' as AdminTab, label: 'Holidays', icon: Calendar },
+        { key: 'settings' as AdminTab, label: 'Settings', icon: Settings },
+        { key: 'env-vault' as AdminTab, label: 'Credentials', icon: Key },
+        { key: 'other-companies' as AdminTab, label: 'Other Companies', icon: Building },
+        { key: 'make-website' as AdminTab, label: 'Website Builder', icon: Globe },
+        { key: 'team' as AdminTab, label: 'Staff & Enquiries', icon: Users },
+        { key: 'leave-records' as AdminTab, label: 'Leave Records', icon: Calendar },
+        { key: 'accounts-pnl' as AdminTab, label: 'P&L & Expenses', icon: TrendingUp },
       ],
     },
     {
       id: 'events',
       title: 'Jay Gurudev Events',
       items: [
-        { key: 'events-plans' as AdminTab, label: 'Plans (Bridal & Stage)', icon: Crown },
+        { key: 'events-plans' as AdminTab, label: 'Plans', icon: Crown },
         { key: 'events-services' as AdminTab, label: 'Services & Crew', icon: Server },
-        { key: 'events-customers' as AdminTab, label: 'Customers & Bookings', icon: Calendar },
-        { key: 'events-inquiries' as AdminTab, label: 'Event Inquiries', icon: MessageSquare },
-        { key: 'events-history' as AdminTab, label: 'Event History', icon: History },
-        { key: 'events-gallery' as AdminTab, label: 'Photo Gallery', icon: ImageIcon },
-        { key: 'events-videos' as AdminTab, label: 'Upload & YouTube Video', icon: Youtube },
-        { key: 'events-hr' as AdminTab, label: 'Crew, Attendance & Salary', icon: Clock },
+        { key: 'events-customers' as AdminTab, label: 'Bookings', icon: Calendar },
+        { key: 'events-inquiries' as AdminTab, label: 'Inquiries', icon: MessageSquare },
+        { key: 'events-history' as AdminTab, label: 'History', icon: History },
+        { key: 'events-gallery' as AdminTab, label: 'Gallery', icon: ImageIcon },
+        { key: 'events-videos' as AdminTab, label: 'Videos', icon: Youtube },
+        { key: 'events-hr' as AdminTab, label: 'Team & Payroll', icon: Clock },
       ],
     },
     {
       id: 'parlour',
       title: 'Golden Beauty Parlour',
       items: [
-        { key: 'appointments' as AdminTab, label: 'Queue, Slots & Tokens', icon: Calendar },
-        { key: 'customers' as AdminTab, label: 'Customers CRM & History', icon: Users },
-        { key: 'services' as AdminTab, label: 'Services & Offers CRUD', icon: Sparkles },
-        { key: 'products' as AdminTab, label: 'Products, POS & Staff Hisab', icon: ShoppingBag },
-        { key: 'bills' as AdminTab, label: 'POS Invoices & History', icon: Receipt },
-        { key: 'students' as AdminTab, label: 'Courses, Practicals, Fees & Certs', icon: GraduationCap },
-        { key: 'parlour-hr' as AdminTab, label: 'Staff Attendance, Leaves & Salary', icon: Clock },
+        { key: 'appointments' as AdminTab, label: 'Appointments', icon: Calendar },
+        { key: 'customers' as AdminTab, label: 'Customers', icon: Users },
+        { key: 'services' as AdminTab, label: 'Services & Offers', icon: Sparkles },
+        { key: 'products' as AdminTab, label: 'Products & POS', icon: ShoppingBag },
+        { key: 'bills' as AdminTab, label: 'Bills', icon: Receipt },
+        { key: 'students' as AdminTab, label: 'Academy', icon: GraduationCap },
+        { key: 'parlour-hr' as AdminTab, label: 'Staff & Payroll', icon: Clock },
       ],
     },
     {
       id: 'software',
       title: 'RB Software & Tech',
       items: [
-        { key: 'software-projects' as AdminTab, label: 'Projects & Builds', icon: Code2 },
+        { key: 'software-projects' as AdminTab, label: 'Projects', icon: Code2 },
         { key: 'software-services' as AdminTab, label: 'Software Services', icon: Server },
         { key: 'software-team' as AdminTab, label: 'Users & Employees', icon: Users },
         { key: 'software-attendance' as AdminTab, label: 'Attendance', icon: Clock },
-        { key: 'software-leaves' as AdminTab, label: 'Leaves Management', icon: Calendar },
-        { key: 'software-salary' as AdminTab, label: 'Salary & Payroll', icon: IndianRupee },
-        { key: 'software-courses' as AdminTab, label: 'Courses & Tech Leads', icon: GraduationCap },
+        { key: 'software-salary' as AdminTab, label: 'Payroll', icon: IndianRupee },
+        { key: 'software-courses' as AdminTab, label: 'Courses & Leads', icon: GraduationCap },
       ],
     },
     {
       id: 'plotting',
       title: 'Plotting & Lands',
       items: [
-        { key: 'plotting' as AdminTab, label: 'Colonies, Plots & EMI', icon: MapPin },
-        { key: 'plotting-hr' as AdminTab, label: 'Agents, Attendance & Salary', icon: Users },
+        { key: 'plotting' as AdminTab, label: 'Colonies & Plots', icon: MapPin },
+        { key: 'plotting-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
       ],
     },
     {
       id: 'rent',
       title: 'Office Rent & Bijli',
       items: [
-        { key: 'rent' as AdminTab, label: 'Floors, Leases & Meter', icon: Building2 },
-        { key: 'rent-hr' as AdminTab, label: 'Team, Attendance & Salary', icon: Users },
+        { key: 'rent' as AdminTab, label: 'Units & Leases', icon: Building2 },
+        { key: 'rent-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
       ],
     },
     {
       id: 'electronics',
       title: 'Electronics & Solar Shop',
       items: [
-        { key: 'electronics-products' as AdminTab, label: 'Products & Categories', icon: ShoppingBag },
-        { key: 'electronics-orders' as AdminTab, label: 'POS & Online Orders', icon: Receipt },
-        { key: 'electronics-repairs' as AdminTab, label: 'Repair Job Cards', icon: Zap },
-        { key: 'electronics-solar' as AdminTab, label: 'Solar & Subsidy', icon: Sun },
-        { key: 'electronics-suppliers' as AdminTab, label: 'Suppliers & Stock', icon: Server },
-        { key: 'electronics-hr' as AdminTab, label: 'Technicians & Salary', icon: Users },
+        { key: 'electronics-products' as AdminTab, label: 'Products', icon: ShoppingBag },
+        { key: 'electronics-orders' as AdminTab, label: 'Orders', icon: Receipt },
+        { key: 'electronics-repairs' as AdminTab, label: 'Repairs', icon: Zap },
+        { key: 'electronics-solar' as AdminTab, label: 'Solar', icon: Sun },
+        { key: 'electronics-suppliers' as AdminTab, label: 'Suppliers', icon: Server },
+        { key: 'electronics-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
       ],
     },
     {
       id: 'construction',
       title: 'Building Construction',
       items: [
-        { key: 'construction-projects' as AdminTab, label: 'Projects, Stages & BOQ', icon: HardHat },
-        { key: 'construction-rates' as AdminTab, label: 'Material Market Rates', icon: IndianRupee },
-        { key: 'construction-visits' as AdminTab, label: 'Site Visits & Audits', icon: MapPin },
-        { key: 'construction-contractors' as AdminTab, label: 'Contractors & Labour', icon: Users },
-        { key: 'construction-hr' as AdminTab, label: 'Engineers & Salary', icon: Clock },
+        { key: 'construction-projects' as AdminTab, label: 'Projects', icon: HardHat },
+        { key: 'construction-rates' as AdminTab, label: 'Material Rates', icon: IndianRupee },
+        { key: 'construction-visits' as AdminTab, label: 'Site Visits', icon: MapPin },
+        { key: 'construction-contractors' as AdminTab, label: 'Contractors', icon: Users },
+        { key: 'construction-hr' as AdminTab, label: 'Team & Payroll', icon: Clock },
       ],
     },
     {
       id: 'videography',
       title: 'Photo & Videography',
       items: [
-        { key: 'videography-bookings' as AdminTab, label: 'Shoot Bookings & Delivery', icon: Camera },
-        { key: 'videography-packages' as AdminTab, label: 'Wedding Packages', icon: Crown },
-        { key: 'videography-equipment' as AdminTab, label: 'Camera & Drone Gear', icon: Server },
-        { key: 'videography-hr' as AdminTab, label: 'Camera Crew & Salary', icon: Users },
+        { key: 'videography-bookings' as AdminTab, label: 'Bookings', icon: Camera },
+        { key: 'videography-packages' as AdminTab, label: 'Packages', icon: Crown },
+        { key: 'videography-equipment' as AdminTab, label: 'Equipment', icon: Server },
+        { key: 'videography-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
       ],
     },
     {
       id: 'carbooking',
       title: 'Car Booking & Fleet',
       items: [
-        { key: 'car-booking-bookings' as AdminTab, label: 'Convoys & Bookings', icon: Car },
-        { key: 'car-booking-vehicles' as AdminTab, label: 'Fleet Vehicles Master', icon: Server },
-        { key: 'car-booking-categories' as AdminTab, label: 'Vehicle Categories', icon: Folder },
+        { key: 'car-booking-bookings' as AdminTab, label: 'Bookings', icon: Car },
+        { key: 'car-booking-vehicles' as AdminTab, label: 'Vehicles', icon: Server },
+        { key: 'car-booking-categories' as AdminTab, label: 'Categories', icon: Folder },
         { key: 'car-booking-hr' as AdminTab, label: 'Drivers & Payroll', icon: Users },
       ],
     },
@@ -480,19 +501,13 @@ export function AdminDashboardClient() {
 
   const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
   const isSoftwareOpsTab = ['software', 'software-projects', 'software-services', 'software-courses'].includes(tab);
-  const isSoftwareHrTab = ['software-team', 'software-attendance', 'software-leaves', 'software-salary'].includes(tab);
+  const isSoftwareHrTab = ['software-team', 'software-attendance', 'software-salary'].includes(tab);
 
   const activeEventSubTab: EventsSubTab = isEventsTab ? (tab.replace('events-', '') as EventsSubTab) : 'plans';
   const activeSoftwareSubTab: SoftwareSubTab =
     tab === 'software-services' ? 'services' : tab === 'software-courses' ? 'courses' : 'projects';
   const activeSoftwareHrSubTab: VerticalHrSubTab =
-    tab === 'software-attendance'
-      ? 'attendance'
-      : tab === 'software-leaves'
-        ? 'leaves'
-        : tab === 'software-salary'
-          ? 'salaries'
-          : 'team';
+    tab === 'software-attendance' ? 'attendance' : tab === 'software-salary' ? 'salaries' : 'team';
 
   const verticalsSummary = [
     {
@@ -842,10 +857,10 @@ export function AdminDashboardClient() {
                   ? 'Master Dashboard — Common Hub & Services'
                   : tab === 'users'
                     ? 'Master Folder — User Details & Credentials'
-                    : tab === 'quick-add'
-                      ? 'Master Folder — Quick Add by Business Vertical'
-                    : tab === 'master-entries'
-                      ? 'Master Folder — Branches, Departments, Designations, Skills & Holidays'
+                    : tab === 'leave-records'
+                      ? 'Master Folder — Staff & Student Leave Records'
+                    : masterEntryType
+                      ? `Master Folder — ${masterEntryTitle}`
                       : tab === 'settings'
                       ? 'Master Folder — SMS, Color, Logo & Auto-Enquiry'
                       : tab === 'other-companies'
@@ -853,9 +868,9 @@ export function AdminDashboardClient() {
                         : tab === 'make-website'
                           ? 'Master Folder — Make Website (Home, About, Services, Registration, Contact)'
                           : tab === 'parlour-hr'
-                            ? 'Golden Beauty — Staff Attendance, Leaves & Salary Hisab'
+                            ? 'Golden Beauty — Staff Attendance & Salary Hisab'
                             : tab === 'events-hr'
-                              ? 'Jay Gurudev Events — Crew Attendance, Leaves & Salary'
+                              ? 'Jay Gurudev Events — Crew Attendance & Salary'
                               : tab === 'plotting-hr'
                                 ? 'Plotting & Lands — Agents, Attendance & Salary'
                                 : tab === 'rent-hr'
@@ -1012,8 +1027,15 @@ export function AdminDashboardClient() {
             />
           )}
 
-          {tab === 'quick-add' && (
-            <AdminQuickEntryPanel darkTheme={darkTheme} onNavigateTab={navigateAdminTab} />
+          {tab === 'leave-records' && (
+            <AdminLeaveManagementPanel
+              staffList={staffList}
+              students={students}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           )}
 
           {tab === 'users' && (
@@ -1024,9 +1046,7 @@ export function AdminDashboardClient() {
             />
           )}
 
-          {tab === 'master-entries' && (
-            <AdminMasterEntriesPanel initialTab={masterEntriesInitialTab} setMsg={setMsg} />
-          )}
+          {masterEntryType && <AdminMasterEntriesPanel entryType={masterEntryType} setMsg={setMsg} />}
 
           {tab === 'settings' && (
             <AdminMasterSettingsPanel
@@ -1363,7 +1383,6 @@ export function AdminDashboardClient() {
               products={products}
               certificates={certificates}
               studentAttendances={studentAttendances}
-              studentLeaves={studentLeaves}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1373,7 +1392,6 @@ export function AdminDashboardClient() {
             <AdminParlourHrPanel
               staffList={staffList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1387,7 +1405,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1410,7 +1427,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1433,7 +1449,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1464,9 +1479,7 @@ export function AdminDashboardClient() {
                 setTab(
                   sub === 'attendance'
                     ? 'software-attendance'
-                    : sub === 'leaves'
-                      ? 'software-leaves'
-                      : sub === 'salaries'
+                    : sub === 'salaries'
                         ? 'software-salary'
                         : 'software-team',
                 )
@@ -1474,7 +1487,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1504,7 +1516,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1531,7 +1542,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1556,7 +1566,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1581,7 +1590,6 @@ export function AdminDashboardClient() {
               staffList={staffList}
               usersList={usersList}
               attendance={staffAttendance}
-              leaves={leaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}

@@ -78,13 +78,25 @@ export class AdminCoreController {
   }
 
   @Patch('branches/:id')
-  async updateBranch(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.branch.update({ where: { id }, data: body }) };
+  async updateBranch(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const branch = await this.prisma.branch.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!branch) throw new NotFoundException('Branch not found.');
+    const data: Record<string, any> = {};
+    for (const field of ['name', 'code', 'phone', 'email', 'openingTime', 'closingTime', 'status']) {
+      if (body[field] !== undefined) data[field] = body[field];
+    }
+    return { success: true, data: await this.prisma.branch.update({ where: { id: branch.id }, data }) };
   }
 
   @Delete('branches/:id')
-  async deleteBranch(@Param('id') id: string) {
-    await this.prisma.branch.delete({ where: { id } });
+  async deleteBranch(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const branch = await this.prisma.branch.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!branch) throw new NotFoundException('Branch not found.');
+    await this.prisma.branch.delete({ where: { id: branch.id } });
     return { success: true };
   }
 
@@ -100,9 +112,26 @@ export class AdminCoreController {
     return { success: true, data: await this.prisma.department.create({ data: { tenantId, name: body.name, description: body.description || '' } }) };
   }
 
+  @Patch('departments/:id')
+  async updateDepartment(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const department = await this.prisma.department.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!department) throw new NotFoundException('Department not found.');
+    const data: Record<string, any> = {};
+    for (const field of ['name', 'description', 'status']) {
+      if (body[field] !== undefined) data[field] = body[field];
+    }
+    return { success: true, data: await this.prisma.department.update({ where: { id: department.id }, data }) };
+  }
+
   @Delete('departments/:id')
-  async deleteDepartment(@Param('id') id: string) {
-    await this.prisma.department.delete({ where: { id } });
+  async deleteDepartment(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const department = await this.prisma.department.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!department) throw new NotFoundException('Department not found.');
+    await this.prisma.department.delete({ where: { id: department.id } });
     return { success: true };
   }
 
@@ -118,9 +147,26 @@ export class AdminCoreController {
     return { success: true, data: await this.prisma.designation.create({ data: { tenantId, name: body.name, description: body.description || '' } }) };
   }
 
+  @Patch('designations/:id')
+  async updateDesignation(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const designation = await this.prisma.designation.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!designation) throw new NotFoundException('Designation not found.');
+    const data: Record<string, any> = {};
+    for (const field of ['name', 'description', 'status']) {
+      if (body[field] !== undefined) data[field] = body[field];
+    }
+    return { success: true, data: await this.prisma.designation.update({ where: { id: designation.id }, data }) };
+  }
+
   @Delete('designations/:id')
-  async deleteDesignation(@Param('id') id: string) {
-    await this.prisma.designation.delete({ where: { id } });
+  async deleteDesignation(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const designation = await this.prisma.designation.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!designation) throw new NotFoundException('Designation not found.');
+    await this.prisma.designation.delete({ where: { id: designation.id } });
     return { success: true };
   }
 
@@ -135,9 +181,26 @@ export class AdminCoreController {
     return { success: true, data: await this.prisma.skill.create({ data: { tenantId, name: body.name, category: body.category || 'General' } }) };
   }
 
+  @Patch('skills/:id')
+  async updateSkill(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const skill = await this.prisma.skill.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!skill) throw new NotFoundException('Skill not found.');
+    const data: Record<string, any> = {};
+    for (const field of ['name', 'category', 'status']) {
+      if (body[field] !== undefined) data[field] = body[field];
+    }
+    return { success: true, data: await this.prisma.skill.update({ where: { id: skill.id }, data }) };
+  }
+
   @Delete('skills/:id')
-  async deleteSkill(@Param('id') id: string) {
-    await this.prisma.skill.delete({ where: { id } });
+  async deleteSkill(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const skill = await this.prisma.skill.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!skill) throw new NotFoundException('Skill not found.');
+    await this.prisma.skill.delete({ where: { id: skill.id } });
     return { success: true };
   }
 
@@ -173,13 +236,21 @@ export class AdminCoreController {
 
   @Patch('roles/:id')
   @Put('roles/:id/permissions')
-  async updateRole(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.role.update({ where: { id }, data: body }) };
+  async updateRole(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const role = await this.prisma.role.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!role) throw new NotFoundException('Role not found.');
+    return { success: true, data: await this.prisma.role.update({ where: { id: role.id }, data: body }) };
   }
 
   @Delete('roles/:id')
-  async deleteRole(@Param('id') id: string) {
-    await this.prisma.role.delete({ where: { id } });
+  async deleteRole(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const role = await this.prisma.role.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!role) throw new NotFoundException('Role not found.');
+    await this.prisma.role.delete({ where: { id: role.id } });
     return { success: true };
   }
 
@@ -553,17 +624,39 @@ export class AdminCoreController {
   }
 
   @Patch('staff/:id')
-  async updateStaff(@Param('id') id: string, @Body() body: Record<string, any>) {
+  async updateStaff(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const staff = await this.prisma.staff.findFirst({
+      where: { id, tenantId },
+      select: { id: true, userId: true },
+    });
+    if (!staff) throw new NotFoundException('Staff record not found.');
+
     const { id: _i, _id: _mi, ...safe } = body;
     if (safe.dateOfBirth !== undefined) {
       safe.dateOfBirth = safe.dateOfBirth ? new Date(safe.dateOfBirth) : null;
     }
-    return { success: true, data: await this.prisma.staff.update({ where: { id }, data: safe }) };
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const record = await tx.staff.update({ where: { id: staff.id }, data: safe });
+      if (typeof safe.status === 'string') {
+        await tx.tenantUser.updateMany({
+          where: { id: staff.userId, tenantId },
+          data: { status: safe.status },
+        });
+      }
+      return record;
+    });
+    return { success: true, data: updated };
   }
 
   @Delete('staff/:id')
-  async deleteStaff(@Param('id') id: string) {
-    await this.prisma.staff.delete({ where: { id } });
+  async deleteStaff(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const staff = await this.prisma.staff.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!staff) throw new NotFoundException('Staff record not found.');
+    await this.prisma.staff.delete({ where: { id: staff.id } });
     return { success: true };
   }
 
@@ -632,8 +725,20 @@ export class AdminCoreController {
 
   @Post('leaves')
   async createLeave(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    const staff = body.staffId ? await this.prisma.staff.findUnique({ where: { id: body.staffId } }) : null;
-    if (!staff) return { success: false, message: 'Staff member required' };
+    const staff = body.staffId
+      ? await this.prisma.staff.findFirst({ where: { id: String(body.staffId), tenantId } })
+      : null;
+    if (!staff) throw new BadRequestException('A staff member from this tenant is required');
+
+    const fromDate = new Date(body.fromDate || body.startDate || new Date());
+    const toDate = new Date(body.toDate || body.endDate || body.fromDate || body.startDate || fromDate);
+    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime()) || toDate < fromDate) {
+      throw new BadRequestException('A valid leave date range is required');
+    }
+
+    const fromDay = Date.UTC(fromDate.getUTCFullYear(), fromDate.getUTCMonth(), fromDate.getUTCDate());
+    const toDay = Date.UTC(toDate.getUTCFullYear(), toDate.getUTCMonth(), toDate.getUTCDate());
+    const days = Math.floor((toDay - fromDay) / 86_400_000) + 1;
     return {
       success: true,
       data: await this.prisma.leave.create({
@@ -642,10 +747,11 @@ export class AdminCoreController {
           staffId: staff.id,
           branchId: staff.branchId,
           leaveType: body.leaveType || 'casual',
-          fromDate: new Date(body.fromDate || body.startDate || new Date()),
-          toDate: new Date(body.toDate || body.endDate || body.fromDate || body.startDate || new Date()),
+          fromDate,
+          toDate,
+          days,
           reason: body.reason || 'Requested via Admin',
-          status: body.status || 'pending',
+          status: 'recorded',
         },
       }),
     };
@@ -664,28 +770,6 @@ export class AdminCoreController {
       orderBy: { createdAt: 'desc' },
     });
     return { success: true, data: list.map((l) => ({ ...l, _id: l.id })) };
-  }
-
-  @Post('leaves/:id/approve')
-  async approveLeave(@Param('id') id: string, @CurrentUser() user: Record<string, any>) {
-    return {
-      success: true,
-      data: await this.prisma.leave.update({
-        where: { id },
-        data: { status: 'approved', reviewedBy: String(user?.sub || ''), reviewedAt: new Date() },
-      }),
-    };
-  }
-
-  @Post('leaves/:id/reject')
-  async rejectLeave(@Param('id') id: string, @Body() body: { reviewNotes?: string }) {
-    return {
-      success: true,
-      data: await this.prisma.leave.update({
-        where: { id },
-        data: { status: 'rejected', reviewNotes: body.reviewNotes || '', reviewedAt: new Date() },
-      }),
-    };
   }
 
   @Get('holidays')
@@ -709,9 +793,26 @@ export class AdminCoreController {
     };
   }
 
+  @Patch('holidays/:id')
+  async updateHoliday(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const holiday = await this.prisma.holiday.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!holiday) throw new NotFoundException('Holiday not found.');
+    const data: Record<string, any> = {};
+    for (const field of ['name', 'date', 'description', 'status']) {
+      if (body[field] !== undefined) data[field] = body[field];
+    }
+    return { success: true, data: await this.prisma.holiday.update({ where: { id: holiday.id }, data }) };
+  }
+
   @Delete('holidays/:id')
-  async deleteHoliday(@Param('id') id: string) {
-    await this.prisma.holiday.delete({ where: { id } });
+  async deleteHoliday(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const holiday = await this.prisma.holiday.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!holiday) throw new NotFoundException('Holiday not found.');
+    await this.prisma.holiday.delete({ where: { id: holiday.id } });
     return { success: true };
   }
 

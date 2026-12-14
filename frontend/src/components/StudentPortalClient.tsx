@@ -159,10 +159,14 @@ export function StudentPortalClient() {
   async function handleApplyLeave(e: React.FormEvent) {
     e.preventDefault();
     if (!leaveForm.fromDate || !leaveForm.toDate) return;
+    if (leaveForm.toDate < leaveForm.fromDate) {
+      setMsg('Leave end date cannot be before its start date.');
+      return;
+    }
     await studentService.applyLeave(leaveForm);
     setLeaveForm({ leaveType: 'personal', fromDate: '', toDate: '', reason: '' });
     setLeaveModalOpen(false);
-    setMsg('Leave request submitted to Coordinator!');
+    setMsg('Leave record added.');
     loadAll();
   }
 
@@ -207,7 +211,7 @@ export function StudentPortalClient() {
         { id: 'overview', label: 'Overview', icon: LayoutDashboard },
         { id: 'courses', label: `${trackMeta.coursesLabel} (${visibleCourses.length})`, icon: BookOpen },
         { id: 'track', label: trackMeta.trackMenuLabel, icon: TrackIcon },
-        { id: 'attendance', label: `Attendance & Leaves (${attendance.length})`, icon: CalendarCheck },
+        { id: 'attendance', label: `Attendance & Leave History (${attendance.length})`, icon: CalendarCheck },
       ],
     },
     {
@@ -237,7 +241,7 @@ export function StudentPortalClient() {
         : tab === 'track'
           ? trackMeta.trackPageTitle
           : tab === 'attendance'
-            ? 'Daily Attendance & Academic Leave Desk'
+            ? 'Daily Attendance & Academic Leave History'
             : tab === 'payments'
               ? 'Course Fee Ledger & Installments'
               : tab === 'certificates'
@@ -393,7 +397,7 @@ export function StudentPortalClient() {
                 textAlign: 'left',
               }}
             >
-              <Plus size={14} /> Apply Academic Leave
+              <Plus size={14} /> Record Academic Leave
             </button>
             <button
               type="button"
@@ -598,7 +602,7 @@ export function StudentPortalClient() {
               onClick={() => setLeaveModalOpen(true)}
               className="inline-flex items-center gap-1 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-[#1E293B] border-0 cursor-pointer hover:bg-slate-100"
             >
-              <Plus size={13} /> Apply Leave
+              <Plus size={13} /> Record Leave
             </button>
           </div>
         </div>
@@ -1016,7 +1020,7 @@ export function StudentPortalClient() {
             />
 
             <ModernDataList
-              title="Leave Requests History"
+              title="Leave History"
               rows={leaves}
               getRowId={(lv) => lv.id}
               searchKeys={(lv) => `${lv.reason || ''} ${lv.status || ''}`}
@@ -1026,7 +1030,7 @@ export function StudentPortalClient() {
                   onClick={() => setLeaveModalOpen(true)}
                   className="inline-flex items-center gap-1 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-medium text-white border-0 cursor-pointer"
                 >
-                  <Plus size={13} /> Apply Leave
+                  <Plus size={13} /> Record Leave
                 </button>
               }
               columns={[
@@ -1212,8 +1216,8 @@ export function StudentPortalClient() {
         </div>
       </div>
 
-      {/* Apply Leave Modal */}
-      <ModernModal open={leaveModalOpen} onClose={() => setLeaveModalOpen(false)} title="Apply for Academic Leave">
+      {/* Leave record modal */}
+      <ModernModal open={leaveModalOpen} onClose={() => setLeaveModalOpen(false)} title="Record Academic Leave">
         <form onSubmit={handleApplyLeave} className="space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             <input
@@ -1226,6 +1230,7 @@ export function StudentPortalClient() {
             <input
               type="date"
               required
+              min={leaveForm.fromDate}
               value={leaveForm.toDate}
               onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })}
               className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs"
@@ -1242,7 +1247,7 @@ export function StudentPortalClient() {
             type="submit"
             className="w-full rounded-xl bg-[#4F46E5] border-0 py-2.5 text-xs font-semibold text-white cursor-pointer"
           >
-            Submit Leave Request
+            Save Leave Record
           </button>
         </form>
       </ModernModal>

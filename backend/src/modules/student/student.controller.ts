@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -217,6 +217,11 @@ export class StudentController {
   async applyLeave(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>, @Body() body: Record<string, any>) {
     const student = await this.resolveStudent(tenantId, user);
     if (!student) return { success: false, message: 'Student profile not found' };
+    const fromDate = new Date(body.fromDate);
+    const toDate = new Date(body.toDate);
+    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime()) || toDate < fromDate) {
+      throw new BadRequestException('A valid leave date range is required');
+    }
     return {
       success: true,
       data: await this.prisma.studentLeave.create({
@@ -224,9 +229,10 @@ export class StudentController {
           tenantId,
           studentId: student.id,
           leaveType: body.leaveType || 'personal',
-          fromDate: new Date(body.fromDate),
-          toDate: new Date(body.toDate),
+          fromDate,
+          toDate,
           reason: body.reason || 'Personal',
+          status: 'recorded',
         },
       }),
     };

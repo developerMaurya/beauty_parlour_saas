@@ -4,15 +4,14 @@ import React, { useEffect, useState } from 'react';
 import {
   Users,
   Clock,
-  Calendar,
   IndianRupee,
-  CheckCircle2,
   Trash2,
   UserPlus,
   Edit3,
 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
+import { ModernModal } from '@/components/shell/ModernModal';
 
 export type VerticalHrCode =
   | 'SOFTWARE'
@@ -24,7 +23,7 @@ export type VerticalHrCode =
   | 'CONSTRUCTION'
   | 'VIDEOGRAPHY'
   | 'CAR_BOOKING';
-export type VerticalHrSubTab = 'team' | 'attendance' | 'leaves' | 'salaries';
+export type VerticalHrSubTab = 'team' | 'attendance' | 'salaries';
 
 interface Props {
   vertical: VerticalHrCode;
@@ -34,7 +33,6 @@ interface Props {
   staffList: any[];
   usersList?: any[];
   attendance: any[];
-  leaves: any[];
   salaries: any[];
   onRefresh: () => void;
   setMsg: (m: string) => void;
@@ -48,13 +46,13 @@ export function AdminVerticalHrPanel({
   staffList,
   usersList = [],
   attendance,
-  leaves,
   salaries,
   onRefresh,
   setMsg,
 }: Props) {
   const [sub, setSub] = useState<VerticalHrSubTab>(initialSubTab);
   const [showAllVerticals, setShowAllVerticals] = useState(false);
+  const [empModalOpen, setEmpModalOpen] = useState(false);
 
   useEffect(() => {
     setSub(initialSubTab);
@@ -83,13 +81,6 @@ export function AdminVerticalHrPanel({
           String(a.staff?.businessVertical || '').toUpperCase() === vUpper ||
           filteredStaff.some((s) => s.id === a.staffId),
       );
-  const filteredLeaves = showAllVerticals
-    ? leaves
-    : leaves.filter(
-        (l) =>
-          String(l.staff?.businessVertical || '').toUpperCase() === vUpper ||
-          filteredStaff.some((s) => s.id === l.staffId),
-      );
   const filteredSalaries = showAllVerticals
     ? salaries
     : salaries.filter(
@@ -110,14 +101,6 @@ export function AdminVerticalHrPanel({
     department: verticalLabel,
     salary: '30000',
     employeeId: '',
-  });
-
-  // Leave form
-  const [leaveForm, setLeaveForm] = useState({
-    staffId: '',
-    leaveType: 'casual',
-    startDate: new Date().toISOString().split('T')[0],
-    reason: '',
   });
 
   // Salary form
@@ -174,6 +157,7 @@ export function AdminVerticalHrPanel({
       salary: '30000',
       employeeId: '',
     });
+    setEmpModalOpen(false);
     onRefresh();
   }
 
@@ -190,7 +174,6 @@ export function AdminVerticalHrPanel({
           {[
             { id: 'team' as VerticalHrSubTab, label: `Users & Employees (${filteredStaff.length})`, icon: Users },
             { id: 'attendance' as VerticalHrSubTab, label: `Attendance (${filteredAttendance.length})`, icon: Clock },
-            { id: 'leaves' as VerticalHrSubTab, label: `Leaves (${filteredLeaves.length})`, icon: Calendar },
             { id: 'salaries' as VerticalHrSubTab, label: `Salary & Payroll (${filteredSalaries.length})`, icon: IndianRupee },
           ].map((t) => {
             const Icon = t.icon;
@@ -224,14 +207,14 @@ export function AdminVerticalHrPanel({
       {/* 1. USERS & EMPLOYEES */}
       {sub === 'team' && (
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-12">
-            <form
-              onSubmit={handleSaveEmployee}
-              className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit"
+          <div>
+            <ModernModal
+              open={empModalOpen}
+              onClose={() => setEmpModalOpen(false)}
+              title={empForm.id ? `Edit ${verticalLabel} Employee` : `Add ${verticalLabel} User / Employee`}
+              maxWidth="max-w-2xl"
             >
-              <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
-                <UserPlus size={15} /> {empForm.id ? `Edit ${verticalLabel} Employee` : `Add ${verticalLabel} User / Employee`}
-              </h3>
+              <form onSubmit={handleSaveEmployee} className="space-y-2.5">
               <input
                 required
                 placeholder="Full Name *"
@@ -304,7 +287,7 @@ export function AdminVerticalHrPanel({
                 {empForm.id && (
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
                       setEmpForm({
                         id: '',
                         name: '',
@@ -316,22 +299,47 @@ export function AdminVerticalHrPanel({
                         department: verticalLabel,
                         salary: '30000',
                         employeeId: '',
-                      })
-                    }
+                      });
+                      setEmpModalOpen(false);
+                    }}
                     className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"
                   >
                     Cancel
                   </button>
                 )}
               </div>
-            </form>
+              </form>
+            </ModernModal>
 
-            <div className="lg:col-span-8 space-y-4">
+            <div>
               <ModernDataList
                 title={`${verticalLabel} Employees & Portal Accounts`}
                 rows={filteredStaff}
                 getRowId={(s) => s.id}
                 searchKeys={(s) => `${s.name} ${s.email} ${s.designation} ${s.employeeId}`}
+                headerRight={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmpForm({
+                        id: '',
+                        name: '',
+                        email: '',
+                        phone: '',
+                        dateOfBirth: '',
+                        password: 'Staff@123',
+                        designation: vertical === 'SOFTWARE' ? 'Full-Stack Developer' : 'Operations Executive',
+                        department: verticalLabel,
+                        salary: '30000',
+                        employeeId: '',
+                      });
+                      setEmpModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+                  >
+                    <UserPlus size={14} /> Add Employee
+                  </button>
+                }
                 columns={[
                   {
                     key: 'name',
@@ -358,6 +366,34 @@ export function AdminVerticalHrPanel({
                     ),
                   },
                   {
+                    key: 'status',
+                    label: 'Status',
+                    render: (s) => {
+                      const status = String(s.status || 'active').toLowerCase();
+                      return (
+                        <select
+                          aria-label={`Change status for ${s.name}`}
+                          value={status}
+                          onChange={async (e) => {
+                            const nextStatus = e.target.value;
+                            try {
+                              await adminService.updateStaff(s.id, { status: nextStatus });
+                              setMsg(`${s.name} marked ${nextStatus}.`);
+                              onRefresh();
+                            } catch (error) {
+                              setMsg(error instanceof Error ? error.message : `Could not update ${s.name}'s status.`);
+                            }
+                          }}
+                          className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
+                        >
+                          {!['active', 'inactive'].includes(status) && <option value={status}>{status}</option>}
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                        </select>
+                      );
+                    },
+                  },
+                  {
                     key: 'act',
                     label: 'Actions',
                     align: 'right',
@@ -365,7 +401,7 @@ export function AdminVerticalHrPanel({
                       <div className="inline-flex gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
                             setEmpForm({
                               id: s.id,
                               name: s.name || '',
@@ -377,8 +413,9 @@ export function AdminVerticalHrPanel({
                               department: s.department || verticalLabel,
                               salary: String(Number(s.salary || 0)),
                               employeeId: s.employeeId || '',
-                            })
-                          }
+                            });
+                            setEmpModalOpen(true);
+                          }}
                           className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs text-[#09090B] cursor-pointer"
                         >
                           <Edit3 size={12} />
@@ -508,89 +545,6 @@ export function AdminVerticalHrPanel({
               },
             ]}
           />
-        </div>
-      )}
-
-      {/* 3. LEAVES */}
-      {sub === 'leaves' && (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await adminService.createLeave(leaveForm);
-              setLeaveForm({ staffId: '', leaveType: 'casual', startDate: new Date().toISOString().split('T')[0], reason: '' });
-              setMsg('Leave request recorded in DB');
-              onRefresh();
-            }}
-            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0">Record {verticalLabel} Leave</h3>
-            <select
-              required
-              value={leaveForm.staffId}
-              onChange={(e) => setLeaveForm({ ...leaveForm, staffId: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
-            >
-              <option value="">Select Employee *</option>
-              {filteredStaff.map((st) => (
-                <option key={st.id} value={st.id}>{st.name}</option>
-              ))}
-            </select>
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={leaveForm.leaveType}
-                onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
-                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
-              >
-                <option value="casual">Casual</option>
-                <option value="sick">Sick</option>
-                <option value="earned">Earned</option>
-              </select>
-              <input
-                type="date"
-                value={leaveForm.startDate}
-                onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
-                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
-              />
-            </div>
-            <input
-              required
-              placeholder="Leave reason"
-              value={leaveForm.reason}
-              onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
-            />
-            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
-              Submit Leave Request
-            </button>
-          </form>
-
-          <div className="lg:col-span-8">
-            <ModernDataList
-              title={`${verticalLabel} Leave Approvals`}
-              rows={filteredLeaves}
-              getRowId={(l) => l.id}
-              searchKeys={(l) => `${l.staff?.name || ''} ${l.reason || ''} ${l.status}`}
-              columns={[
-                { key: 'emp', label: 'Employee & Reason', render: (l) => <div><p className="font-bold text-[#09090B] m-0">{l.staff?.name} ({l.leaveType})</p><p className="text-[11px] text-zinc-500 m-0">{l.reason}</p></div> },
-                { key: 'st', label: 'Status', render: (l) => <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#09090B]">{l.status}</span> },
-                {
-                  key: 'act',
-                  label: 'Action',
-                  align: 'right',
-                  render: (l) =>
-                    l.status === 'pending' ? (
-                      <div className="inline-flex gap-1.5">
-                        <button type="button" onClick={async () => { await adminService.approveLeave(l.id); setMsg('Leave approved'); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer">Approve</button>
-                        <button type="button" onClick={async () => { await adminService.rejectLeave(l.id); setMsg('Leave rejected'); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-rose-700 cursor-pointer">Reject</button>
-                      </div>
-                    ) : (
-                      <CheckCircle2 size={14} className="text-emerald-700" />
-                    ),
-                },
-              ]}
-            />
-          </div>
         </div>
       )}
 

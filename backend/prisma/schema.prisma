@@ -729,6 +729,7 @@ model Skill {
   name        String
   category    String   @default("General")
   description String   @default("")
+  status      String   @default("active")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -1047,6 +1048,7 @@ model Holiday {
   name        String
   date        String   // YYYY-MM-DD
   description String   @default("")
+  status      String   @default("active")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

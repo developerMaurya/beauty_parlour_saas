@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { PrismaService } from '../../database/prisma.service';
@@ -39,22 +39,33 @@ export class VerticalsController {
 
   @Put(['events/catalog/:id', 'platform/events/catalog/:id', 'kashi/events/catalog/:id'])
   @Patch(['events/catalog/:id', 'platform/events/catalog/:id', 'kashi/events/catalog/:id'])
-  async updateEventCatalogItem(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.verticals.updateEventCatalogItem(id, body) };
+  async updateEventCatalogItem(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return { success: true, data: await this.verticals.updateEventCatalogItem(tenantId, id, body) };
   }
 
   @Patch(['events/catalog/:id/status', 'platform/events/catalog/:id/status', 'kashi/events/catalog/:id/status'])
-  async toggleEventCatalogStatus(@Param('id') id: string, @Body() body: { status?: string }) {
-    const cur = await this.prisma.eventCatalogItem.findUnique({ where: { id } });
-    const nextStatus = body.status || (cur?.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE');
-    const updated = await this.prisma.eventCatalogItem.update({ where: { id }, data: { status: nextStatus } });
+  async toggleEventCatalogStatus(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: { status?: string },
+  ) {
+    const cur = await this.prisma.eventCatalogItem.findFirst({ where: { id, tenantId } });
+    if (!cur) throw new NotFoundException('Event catalog item not found.');
+    const nextStatus = body.status || (cur.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE');
+    const updated = await this.prisma.eventCatalogItem.update({ where: { id: cur.id }, data: { status: nextStatus } });
     await this.verticals.invalidateEventCatalogCache(updated.tenantId);
     return { success: true, data: updated };
   }
 
   @Delete(['events/catalog/:id', 'platform/events/catalog/:id', 'kashi/events/catalog/:id'])
-  async deleteEventCatalogItem(@Param('id') id: string) {
-    const deleted = await this.prisma.eventCatalogItem.delete({ where: { id } });
+  async deleteEventCatalogItem(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.eventCatalogItem.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Event catalog item not found.');
+    const deleted = await this.prisma.eventCatalogItem.delete({ where: { id: existing.id } });
     await this.verticals.invalidateEventCatalogCache(deleted.tenantId);
     return { success: true };
   }

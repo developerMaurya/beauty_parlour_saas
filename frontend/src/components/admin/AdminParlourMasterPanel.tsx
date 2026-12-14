@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Receipt, Trash2, Plus, Package, AlertTriangle, CheckCircle2, Mail, Users, RefreshCw } from 'lucide-react';
+import { Receipt, Trash2, Plus, Package, AlertTriangle, CheckCircle2, Mail, Users, RefreshCw, Edit3 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
@@ -24,7 +24,7 @@ export function AdminProductsPosPanel({
   const [restockTarget, setRestockTarget] = useState<any>(null);
   const [restockQty, setRestockQty] = useState('10');
 
-  const [prodForm, setProdForm] = useState({ name: '', brand: '', category: 'Beauty Products', costPrice: '', sellingPrice: '', stockQuantity: '15', minStockAlert: '5' });
+  const [prodForm, setProdForm] = useState({ id: '', name: '', brand: '', category: 'Beauty Products', costPrice: '', sellingPrice: '', stockQuantity: '15', minStockAlert: '5' });
   const [saleForm, setSaleForm] = useState({ productId: '', qty: '1', customerName: '', customerPhone: '', paymentMethod: 'UPI' });
 
   const selectedProduct = products.find((p) => p.id === (saleForm.productId || products[0]?.id));
@@ -41,16 +41,24 @@ export function AdminProductsPosPanel({
 
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault();
-    await adminService.createProduct({
-      ...prodForm,
+    const payload = {
+      name: prodForm.name,
+      brand: prodForm.brand,
+      category: prodForm.category,
       costPrice: Number(prodForm.costPrice || 0),
       sellingPrice: Number(prodForm.sellingPrice || 0),
       stockQuantity: Number(prodForm.stockQuantity || 10),
       minStockAlert: Number(prodForm.minStockAlert || 5),
-    });
-    setProdForm({ name: '', brand: '', category: 'Beauty Products', costPrice: '', sellingPrice: '', stockQuantity: '15', minStockAlert: '5' });
+    };
+    if (prodForm.id) {
+      await adminService.updateProduct(prodForm.id, payload);
+      setMsg(`${prodForm.name} updated.`);
+    } else {
+      await adminService.createProduct(payload);
+      setMsg('Product added to Stock Inventory!');
+    }
+    setProdForm({ id: '', name: '', brand: '', category: 'Beauty Products', costPrice: '', sellingPrice: '', stockQuantity: '15', minStockAlert: '5' });
     setAddModalOpen(false);
-    setMsg('Product added to Stock Inventory!');
     onRefresh();
   }
 
@@ -151,7 +159,7 @@ export function AdminProductsPosPanel({
             </button>
             <button
               type="button"
-              onClick={() => setAddModalOpen(true)}
+                onClick={() => { setProdForm({ id: '', name: '', brand: '', category: 'Beauty Products', costPrice: '', sellingPrice: '', stockQuantity: '15', minStockAlert: '5' }); setAddModalOpen(true); }}
               className="kashi-btn-primary inline-flex items-center gap-1.5 border-0 px-3.5 py-2 text-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" /> Add SKU
@@ -168,6 +176,30 @@ export function AdminProductsPosPanel({
                 <p className="font-bold text-[#1F2937]">{p.name}</p>
                 <p className="text-[11px] text-[#6B7280]">{p.sku || 'SKU'} • {p.brand || 'Kashi Pro'} • {p.category}</p>
               </div>
+            ),
+          },
+          {
+            key: 'status',
+            label: 'Status',
+            render: (p) => (
+              <select
+                aria-label={`Change status for ${p.name}`}
+                value={p.status || 'active'}
+                onChange={async (e) => {
+                  const status = e.target.value;
+                  try {
+                    await adminService.updateProduct(p.id, { status });
+                    setMsg(`${p.name} marked ${status}.`);
+                    onRefresh();
+                  } catch (error) {
+                    setMsg(error instanceof Error ? error.message : `Could not update ${p.name} status.`);
+                  }
+                }}
+                className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
             ),
           },
           {
@@ -200,6 +232,26 @@ export function AdminProductsPosPanel({
             align: 'right',
             render: (p) => (
               <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label={`Edit ${p.name}`}
+                  onClick={() => {
+                    setProdForm({
+                      id: p.id,
+                      name: p.name || '',
+                      brand: p.brand || '',
+                      category: p.category || 'Beauty Products',
+                      costPrice: String(Number(p.costPrice || 0)),
+                      sellingPrice: String(Number(p.sellingPrice || 0)),
+                      stockQuantity: String(Number(p.stockQuantity || 0)),
+                      minStockAlert: String(Number(p.minStockAlert || 5)),
+                    });
+                    setAddModalOpen(true);
+                  }}
+                  className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                >
+                  <Edit3 className="h-3 w-3" />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -235,7 +287,7 @@ export function AdminProductsPosPanel({
       />
 
       {/* Modern Add Product Modal */}
-      <ModernModal open={addModalOpen} onClose={() => setAddModalOpen(false)} title="Add Beauty Product / Stock SKU" subtitle="Track stock quantities, low-stock threshold and retail pricing">
+      <ModernModal open={addModalOpen} onClose={() => setAddModalOpen(false)} title={prodForm.id ? `Edit ${prodForm.name}` : 'Add Beauty Product / Stock SKU'} subtitle="Track stock quantities, low-stock threshold and retail pricing">
         <form onSubmit={handleAddProduct} className="space-y-3">
           <input required placeholder="Product Name (e.g. L'Oreal Mythic Serum)" value={prodForm.name} onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs outline-none focus:border-[#09090B]" />
           <div className="grid grid-cols-2 gap-3">
@@ -252,7 +304,7 @@ export function AdminProductsPosPanel({
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setAddModalOpen(false)} className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#6B7280] cursor-pointer">Cancel</button>
-            <button type="submit" className="kashi-btn-primary border-0 px-5 py-2 text-xs cursor-pointer">Save Product</button>
+            <button type="submit" className="kashi-btn-primary border-0 px-5 py-2 text-xs cursor-pointer">{prodForm.id ? 'Update Product' : 'Save Product'}</button>
           </div>
         </form>
       </ModernModal>

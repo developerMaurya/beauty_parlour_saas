@@ -481,8 +481,6 @@ export class AdminService {
       customerRows,
       attendanceRows,
       appointmentsToday,
-      staffLeaves,
-      studentLeaves,
       inquiries,
       swInquiries,
       billsAll,
@@ -526,18 +524,6 @@ export class AdminService {
           customer: { select: { id: true, name: true, phone: true } },
           staff: { select: { id: true, name: true } },
         },
-        orderBy: { createdAt: 'desc' },
-        take: 40,
-      }),
-      this.prisma.leave.findMany({
-        where: { tenantId },
-        include: { staff: { select: { id: true, name: true, designation: true, businessVertical: true } } },
-        orderBy: { createdAt: 'desc' },
-        take: 40,
-      }),
-      this.prisma.studentLeave.findMany({
-        where: { tenantId },
-        include: { student: { select: { id: true, name: true, course: true, vertical: true } } },
         orderBy: { createdAt: 'desc' },
         take: 40,
       }),
@@ -750,31 +736,6 @@ export class AdminService {
       })),
     ];
 
-    const leavesFeed = [
-      ...staffLeaves.map((l) => ({
-        id: l.id,
-        kind: 'STAFF' as const,
-        name: l.staff?.name || 'Staff Member',
-        sub: l.staff?.designation || l.staff?.businessVertical || 'Employee',
-        leaveType: l.leaveType,
-        fromDate: l.fromDate.toISOString().slice(0, 10),
-        toDate: l.toDate.toISOString().slice(0, 10),
-        reason: l.reason,
-        status: String(l.status || 'pending').toLowerCase(),
-      })),
-      ...studentLeaves.map((l) => ({
-        id: l.id,
-        kind: 'STUDENT' as const,
-        name: l.student?.name || 'Student',
-        sub: `${l.student?.course || 'Academy'} (${l.student?.vertical || 'PARLOUR'})`,
-        leaveType: l.leaveType,
-        fromDate: l.fromDate.toISOString().slice(0, 10),
-        toDate: l.toDate.toISOString().slice(0, 10),
-        reason: l.reason,
-        status: String(l.status || 'pending').toLowerCase(),
-      })),
-    ];
-
     const todayCustomersMap = new Map<string, any>();
     for (const ap of appointmentsToday) {
       const key = ap.customer?.phone || ap.customer?.id || ap.id;
@@ -858,14 +819,12 @@ export class AdminService {
         periodCollected,
         periodBilled,
         totalTransactions: revenueByVertical.reduce((s, r) => s + Number(r.count || 0), 0),
-        pendingLeavesCount: leavesFeed.filter((l) => l.status === 'pending').length,
         pendingInquiriesCount: inquiriesFeed.filter((i) => ['NEW', 'PENDING'].includes(i.status)).length,
         birthdaysTodayCount: birthdays.filter((b) => b.isToday).length,
       },
       revenueByVertical,
       birthdays,
       attendanceFeed,
-      leavesFeed,
       todayCustomers,
       inquiriesFeed,
     };

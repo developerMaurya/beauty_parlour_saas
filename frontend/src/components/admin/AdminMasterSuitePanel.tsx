@@ -142,9 +142,26 @@ export function AdminMasterUsersPanel({ users, onRefresh, setMsg }: UsersPanelPr
             key: 'status',
             label: 'Status',
             render: (u) => (
-              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${u.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'}`}>
-                {u.status || 'active'}
-              </span>
+              <select
+                aria-label={`Change status for ${u.name || u.email}`}
+                value={u.status || 'active'}
+                onChange={async (e) => {
+                  const status = e.target.value;
+                  try {
+                    await adminService.updateUser(u.id, { status });
+                    setMsg(`${u.name || u.email} marked ${status}.`);
+                    onRefresh();
+                  } catch (error) {
+                    setMsg(error instanceof Error ? error.message : 'Could not update user status.');
+                  }
+                }}
+                className={`rounded-full border-0 px-2.5 py-1 text-[10px] font-bold uppercase ${
+                  u.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'
+                }`}
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
             ),
           },
           {
