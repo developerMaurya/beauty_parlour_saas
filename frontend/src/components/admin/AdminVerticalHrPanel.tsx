@@ -189,7 +189,7 @@ export function AdminVerticalHrPanel({
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'team' as VerticalHrSubTab, label: `Users & Employees (${filteredStaff.length})`, icon: Users },
-            { id: 'attendance' as VerticalHrSubTab, label: `Check-In / Out & Attendance (${filteredAttendance.length})`, icon: Clock },
+            { id: 'attendance' as VerticalHrSubTab, label: `Attendance (${filteredAttendance.length})`, icon: Clock },
             { id: 'leaves' as VerticalHrSubTab, label: `Leaves (${filteredLeaves.length})`, icon: Calendar },
             { id: 'salaries' as VerticalHrSubTab, label: `Salary & Payroll (${filteredSalaries.length})`, icon: IndianRupee },
           ].map((t) => {
@@ -418,12 +418,12 @@ export function AdminVerticalHrPanel({
         </div>
       )}
 
-      {/* 2. CHECK-IN / CHECK-OUT & ATTENDANCE */}
+      {/* 2. ATTENDANCE */}
       {sub === 'attendance' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-[#E6E0D5] bg-white p-5">
             <h3 className="text-sm font-extrabold text-[#09090B] m-0 mb-3">
-              {verticalLabel} — Daily Check-In / Check-Out Punch Desk
+              {verticalLabel} — Daily Attendance
             </h3>
             {filteredStaff.length === 0 ? (
               <p className="text-xs text-zinc-500 m-0">
@@ -441,35 +441,32 @@ export function AdminVerticalHrPanel({
                       <button
                         type="button"
                         onClick={async () => {
-                          await adminService.punchStaffAttendance({ staffId: st.id, action: 'check_in' });
-                          setMsg(`${st.name} checked IN`);
+                          await adminService.setStaffAttendanceStatus({
+                            staffId: st.id,
+                            date: new Date().toISOString().slice(0, 10),
+                            status: 'present',
+                          });
+                          setMsg(`${st.name} marked present`);
                           onRefresh();
                         }}
-                        className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                        className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10.5px] font-bold text-emerald-700 cursor-pointer"
                       >
-                        Check In
+                        Present
                       </button>
                       <button
                         type="button"
                         onClick={async () => {
-                          await adminService.punchStaffAttendance({ staffId: st.id, action: 'check_out' });
-                          setMsg(`${st.name} checked OUT`);
-                          onRefresh();
-                        }}
-                        className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
-                      >
-                        Out
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await adminService.punchStaffAttendance({ staffId: st.id, action: 'mark_absent' });
+                          await adminService.setStaffAttendanceStatus({
+                            staffId: st.id,
+                            date: new Date().toISOString().slice(0, 10),
+                            status: 'absent',
+                          });
                           setMsg(`${st.name} marked absent`);
                           onRefresh();
                         }}
                         className="rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-[10.5px] font-bold text-rose-700 cursor-pointer"
                       >
-                        Abs
+                        Mark Absent
                       </button>
                     </div>
                   </div>
@@ -479,7 +476,7 @@ export function AdminVerticalHrPanel({
           </div>
 
           <ModernDataList
-            title={`${verticalLabel} Check-In / Check-Out & Attendance History`}
+            title={`${verticalLabel} Attendance History`}
             rows={filteredAttendance}
             getRowId={(a) => a.id}
             searchKeys={(a) => `${a.staff?.name || ''} ${a.date} ${a.status}`}
@@ -496,14 +493,8 @@ export function AdminVerticalHrPanel({
               },
               {
                 key: 'in',
-                label: 'In / Out Time & Hours',
-                render: (a) => (
-                  <span className="mono-num text-xs text-[#09090B]">
-                    {a.checkIn ? new Date(a.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} →{' '}
-                    {a.checkOut ? new Date(a.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'}{' '}
-                    ({a.workingHours || 0}h)
-                  </span>
-                ),
+                label: 'Hours',
+                render: (a) => <span className="mono-num text-xs text-[#09090B]">{a.workingHours || 0}h</span>,
               },
               {
                 key: 'st',

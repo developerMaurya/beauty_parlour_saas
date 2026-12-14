@@ -63,13 +63,6 @@ interface Props {
   setMsg: (m: string) => void;
 }
 
-function formatTimeShort(iso?: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-}
-
 function formatCompactInr(val: number): string {
   const n = Number(val || 0);
   if (n >= 10000000) return `₹${(n / 10000000).toFixed(1)}Cr`;
@@ -183,9 +176,8 @@ export function AdminMasterOverviewPanel({
   const [bdayIdx, setBdayIdx] = useState(0);
   const [wishedLocal, setWishedLocal] = useState<Record<string, string | null>>({});
 
-  const [opsTab, setOpsTab] = useState<'checkin' | 'customers' | 'leaves' | 'inquiries'>('checkin');
+  const [opsTab, setOpsTab] = useState<'customers' | 'leaves' | 'inquiries'>('customers');
   const [opsSearch, setOpsSearch] = useState('');
-  const [attFilter, setAttFilter] = useState<'ALL' | 'STAFF' | 'CUSTOMER' | 'CHECKED_IN' | 'CHECKED_OUT'>('ALL');
   const [leaveFilter, setLeaveFilter] = useState<'ALL' | 'pending' | 'approved' | 'rejected'>('ALL');
   const [inqFilter, setInqFilter] = useState<'ALL' | 'NEW' | 'CONTACTED' | 'CONVERTED'>('ALL');
 
@@ -230,8 +222,6 @@ export function AdminMasterOverviewPanel({
 
   const summary = analytics?.summary || {
     staffCount: fallback?.staffList?.length || 0,
-    checkedInToday: 0,
-    checkedOutToday: 0,
     studentsCount: fallback?.students?.length || 0,
     customersCount: fallback?.customers?.length || 0,
     todayCustomersCount: fallback?.appointments?.length || 0,
@@ -271,7 +261,6 @@ export function AdminMasterOverviewPanel({
     return items;
   }, [analytics, fallback]);
 
-  const attendanceFeed: any[] = Array.isArray(analytics?.attendanceFeed) ? analytics.attendanceFeed : [];
   const leavesFeed: any[] = Array.isArray(analytics?.leavesFeed) ? analytics.leavesFeed : [];
   const todayCustomers: any[] = Array.isArray(analytics?.todayCustomers) ? analytics.todayCustomers : [];
   const inquiriesFeed: any[] = Array.isArray(analytics?.inquiriesFeed) ? analytics.inquiriesFeed : [];
@@ -284,18 +273,6 @@ export function AdminMasterOverviewPanel({
   useEffect(() => {
     setBdayIdx(0);
   }, [bdayRole, filteredBirthdays.length]);
-
-  const filteredAttendance = useMemo(() => {
-    const q = opsSearch.trim().toLowerCase();
-    return attendanceFeed.filter((a) => {
-      if (attFilter === 'STAFF' && a.kind !== 'STAFF') return false;
-      if (attFilter === 'CUSTOMER' && a.kind !== 'CUSTOMER') return false;
-      if (attFilter === 'CHECKED_IN' && !['CHECKED_IN', 'PRESENT', 'IN_SERVICE'].includes(a.status)) return false;
-      if (attFilter === 'CHECKED_OUT' && !['CHECKED_OUT', 'COMPLETED'].includes(a.status)) return false;
-      if (!q) return true;
-      return `${a.name || ''} ${a.sub || ''} ${a.kind || ''} ${a.status || ''}`.toLowerCase().includes(q);
-    });
-  }, [attendanceFeed, attFilter, opsSearch]);
 
   const filteredTodayCustomers = useMemo(() => {
     const q = opsSearch.trim().toLowerCase();
@@ -509,10 +486,10 @@ export function AdminMasterOverviewPanel({
           {
             label: 'Total Employees',
             value: summary.staffCount ?? 0,
-            sub: `${summary.checkedInToday ?? 0} In • ${summary.checkedOutToday ?? 0} Out`,
+            sub: 'Staff and employee records',
             icon: Users,
             accent: '#4F46E5',
-            onClick: () => setOpsTab('checkin'),
+            onClick: () => onNavigateTab('team'),
           },
           {
             label: 'Academy Students',
@@ -1229,12 +1206,11 @@ export function AdminMasterOverviewPanel({
         );
       })()}
 
-      {/* LIVE OPERATIONS DESK: Check-In/Out, Today's Customers, Leaves & Inquiries */}
+      {/* LIVE OPERATIONS DESK: Today's Customers, Leaves & Inquiries */}
       <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '16px', padding: '16px 18px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '12px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             {([
-              { id: 'checkin', label: `Check-In / Out (${attendanceFeed.length})`, icon: Clock },
               { id: 'customers', label: `Today's Customers & Bills (${todayCustomers.length})`, icon: Users },
               { id: 'leaves', label: `Leave Desk (${leavesFeed.length})`, icon: Calendar },
               { id: 'inquiries', label: `Inquiries (${inquiriesFeed.length})`, icon: MessageSquare },
@@ -1295,30 +1271,6 @@ export function AdminMasterOverviewPanel({
               )}
             </div>
 
-          {opsTab === 'checkin' && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-              {(['ALL', 'STAFF', 'CUSTOMER', 'CHECKED_IN', 'CHECKED_OUT'] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setAttFilter(f)}
-                  style={{
-                    borderRadius: '8px',
-                    padding: '4.5px 9px',
-                    fontSize: '10.5px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    border: `1px solid ${attFilter === f ? '#4F46E5' : cardBorder}`,
-                    background: attFilter === f ? '#EEF2FF' : 'transparent',
-                    color: attFilter === f ? '#3730A3' : textSecondary,
-                  }}
-                >
-                  {f.replace('_', ' ')}
-                </button>
-              ))}
-            </div>
-          )}
-
           {opsTab === 'leaves' && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {(['ALL', 'pending', 'approved', 'rejected'] as const).map((f) => (
@@ -1371,48 +1323,6 @@ export function AdminMasterOverviewPanel({
         </div>
 
         <div className="max-h-[320px] overflow-y-auto pr-1">
-        {opsTab === 'checkin' && (
-          <div style={{ display: 'grid', gap: '8px' }}>
-            {filteredAttendance.length === 0 ? (
-              <p style={{ margin: 0, fontSize: '12px', color: textSecondary }}>No check-in / check-out entries match the filter.</p>
-            ) : (
-              filteredAttendance.map((row) => (
-                <div
-                  key={row.id}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '11px',
-                    background: cardAltBg,
-                    border: `1px solid ${cardBorder}`,
-                    fontSize: '12px',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 700, color: textPrimary }}>
-                      {row.name} <span style={{ fontSize: '10px', fontWeight: 700, color: '#4F46E5' }}>({row.kind})</span>
-                    </div>
-                    <div style={{ fontSize: '11px', color: textSecondary }}>
-                      {row.sub} • {row.date}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11px' }}>
-                    <span style={{ color: '#059669', fontWeight: 600 }}>In: {formatTimeShort(row.checkIn)}</span>
-                    <span style={{ color: '#D97706', fontWeight: 600 }}>Out: {formatTimeShort(row.checkOut)}</span>
-                    <span style={{ padding: '2px 8px', borderRadius: '999px', background: cardBg, border: `1px solid ${cardBorder}`, fontWeight: 700, fontSize: '10px', color: textPrimary }}>
-                      {row.status}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
         {opsTab === 'customers' && (
           <div style={{ display: 'grid', gap: '8px' }}>
             {filteredTodayCustomers.length === 0 ? (

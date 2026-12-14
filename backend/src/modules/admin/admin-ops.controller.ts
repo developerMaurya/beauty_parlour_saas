@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -317,6 +317,7 @@ export class AdminOpsController {
   }
 
   @Get('student-attendance')
+  @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER')
   async getStudentAttendances(@CurrentTenantId() tenantId: string, @Query('date') date?: string) {
     const list = await this.prisma.studentAttendance.findMany({
       where: { tenantId, ...(date ? { date } : {}) },
@@ -327,49 +328,46 @@ export class AdminOpsController {
     return { success: true, data: list };
   }
 
-  @Post('student-attendance/punch')
-  async punchStudentAttendance(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    const student = await this.prisma.student.findUnique({ where: { id: body.studentId } });
-    if (!student) return { success: false, message: 'Student not found' };
-    const branch = student.branchId
-      ? { id: student.branchId }
-      : await this.prisma.branch.findFirst({ where: { tenantId } });
-    const targetDate = body.date || new Date().toISOString().split('T')[0];
-    const action = body.action || 'check_in';
-    const existing = await this.prisma.studentAttendance.findFirst({
-      where: { tenantId, studentId: student.id, date: targetDate },
-    });
-
-    const now = new Date();
-    if (existing) {
-      let hoursAttended = existing.hoursAttended || 0;
-      if (action === 'check_out' && existing.checkIn) {
-        hoursAttended = Math.max(0.1, Number(((now.getTime() - new Date(existing.checkIn).getTime()) / 3600000).toFixed(2)));
-      }
-      const updated = await this.prisma.studentAttendance.update({
-        where: { id: existing.id },
-        data: {
-          ...(action === 'check_in' ? { checkIn: existing.checkIn || now, status: 'present' } : {}),
-          ...(action === 'check_out' ? { checkOut: now, hoursAttended, status: 'present' } : {}),
-          ...(action === 'mark_absent' ? { status: 'absent' } : {}),
-          ...(body.notes !== undefined ? { notes: body.notes } : {}),
-        },
-      });
-      return { success: true, data: updated };
+  @Post('student-attendance/status')
+  @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER')
+  async setStudentAttendanceStatus(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const studentId = String(body.studentId || '').trim();
+    const date = String(body.date || new Date().toISOString().slice(0, 10));
+    const status = String(body.status || '').toLowerCase();
+    if (!studentId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !['present', 'absent'].includes(status)) {
+      throw new BadRequestException('A student, valid date, and present/absent status are required.');
     }
 
-    const created = await this.prisma.studentAttendance.create({
-      data: {
-        tenantId,
-        studentId: student.id,
-        branchId: branch?.id || '',
-        date: targetDate,
-        checkIn: action === 'mark_absent' ? null : now,
-        status: action === 'mark_absent' ? 'absent' : 'present',
-        notes: body.notes || '',
-      },
+    const student = await this.prisma.student.findFirst({ where: { id: studentId, tenantId } });
+    if (!student) throw new NotFoundException('Student not found.');
+    const branch = student.branchId
+      ? await this.prisma.branch.findFirst({ where: { id: student.branchId, tenantId } })
+      : await this.prisma.branch.findFirst({ where: { tenantId } });
+    if (!branch) throw new BadRequestException('A branch is required to record student attendance.');
+
+    const existing = await this.prisma.studentAttendance.findFirst({
+      where: { tenantId, studentId, date },
     });
-    return { success: true, data: created };
+    const data = {
+      status,
+      checkIn: null,
+      checkOut: null,
+      hoursAttended: 0,
+      ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
+    };
+    const record = existing
+      ? await this.prisma.studentAttendance.update({ where: { id: existing.id }, data })
+      : await this.prisma.studentAttendance.create({
+          data: {
+            tenantId,
+            studentId,
+            branchId: branch.id,
+            date,
+            ...data,
+            notes: String(body.notes || ''),
+          },
+        });
+    return { success: true, data: record };
   }
 
   @Get('student-leaves')

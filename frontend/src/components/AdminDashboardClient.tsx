@@ -369,7 +369,7 @@ export function AdminDashboardClient() {
         { key: 'products' as AdminTab, label: 'Products, POS & Staff Hisab', icon: ShoppingBag },
         { key: 'bills' as AdminTab, label: 'POS Invoices & History', icon: Receipt },
         { key: 'students' as AdminTab, label: 'Courses, Practicals, Fees & Certs', icon: GraduationCap },
-        { key: 'parlour-hr' as AdminTab, label: 'Staff Check-In, Leaves & Salary', icon: Clock },
+        { key: 'parlour-hr' as AdminTab, label: 'Staff Attendance, Leaves & Salary', icon: Clock },
       ],
     },
     {
@@ -379,7 +379,7 @@ export function AdminDashboardClient() {
         { key: 'software-projects' as AdminTab, label: 'Projects & Builds', icon: Code2 },
         { key: 'software-services' as AdminTab, label: 'Software Services', icon: Server },
         { key: 'software-team' as AdminTab, label: 'Users & Employees', icon: Users },
-        { key: 'software-attendance' as AdminTab, label: 'Check-In / Out & Attendance', icon: Clock },
+        { key: 'software-attendance' as AdminTab, label: 'Attendance', icon: Clock },
         { key: 'software-leaves' as AdminTab, label: 'Leaves Management', icon: Calendar },
         { key: 'software-salary' as AdminTab, label: 'Salary & Payroll', icon: IndianRupee },
         { key: 'software-courses' as AdminTab, label: 'Courses & Tech Leads', icon: GraduationCap },
@@ -463,171 +463,9 @@ export function AdminDashboardClient() {
   const accentBtnBg = darkTheme ? '#6366F1' : '#4F46E5';
   const accentBtnText = '#FFFFFF';
 
-  const isParlourTab = ['appointments', 'customers', 'services', 'products', 'bills', 'students', 'parlour-hr'].includes(tab);
   const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
   const isSoftwareOpsTab = ['software', 'software-projects', 'software-services', 'software-courses'].includes(tab);
   const isSoftwareHrTab = ['software-team', 'software-attendance', 'software-leaves', 'software-salary'].includes(tab);
-  const isPlottingTab = ['plotting', 'plotting-hr'].includes(tab);
-  const isRentTab = ['rent', 'rent-hr'].includes(tab);
-  const isElectronicsTab = tab.startsWith('electronics');
-  const isConstructionTab = tab.startsWith('construction');
-  const isVideographyTab = tab.startsWith('videography');
-  const isCarBookingTab = tab.startsWith('car-booking');
-
-  type VerticalDashboardHeader = {
-    name: string;
-    subtitle: string;
-    publicHref: string;
-    kpis: Array<{ label: string; value: string | number }>;
-    tabs: Array<{ key: AdminTab; label: string }>;
-  };
-
-  const activeVerticalDashboard: VerticalDashboardHeader | null = isParlourTab
-    ? {
-        name: 'Golden Beauty Parlour & Academy Dashboard',
-        subtitle: 'Salon Appointments, Sub-Services CRUD, POS Billing & Beauty Academy',
-        publicHref: '/golden-beauty',
-        kpis: [
-          { label: 'Appointments', value: appointments.length },
-          { label: 'Services & Categories', value: services.length },
-          { label: 'CRM Customers', value: customers.length },
-          { label: 'Academy Students', value: students.filter((s: any) => s.vertical !== 'COMPUTER').length },
-        ],
-        tabs: [
-          { key: 'appointments', label: 'Queue & Tokens' },
-          { key: 'services', label: 'Services & Offers' },
-          { key: 'customers', label: 'Customers CRM' },
-          { key: 'products', label: 'POS & Stock' },
-          { key: 'bills', label: 'Invoices' },
-          { key: 'students', label: 'Beauty Academy' },
-          { key: 'parlour-hr', label: 'Staff & Payroll' },
-        ],
-      }
-    : isEventsTab || tab === 'events-hr'
-      ? {
-          name: 'Jay Gurudev Events & Decor Dashboard',
-          subtitle: 'Stage Sets, Bridal/Groom Entries, Gallery, Videos & Crew Payroll',
-          publicHref: '/events',
-          kpis: [
-            { label: 'Event Bookings', value: eventBookings.length },
-            { label: 'Catalog Packages', value: eventCatalog.length },
-            { label: 'Media Gallery Items', value: eventMedia.length },
-          ],
-          tabs: [
-            { key: 'events-plans', label: 'Bookings & Plans' },
-            { key: 'events-services', label: 'Event Catalog' },
-            { key: 'events-customers', label: 'Clients' },
-            { key: 'events-gallery', label: 'Photo Gallery' },
-            { key: 'events-videos', label: 'YouTube Videos' },
-            { key: 'events-hr', label: 'Crew HR' },
-          ],
-        }
-      : isPlottingTab
-        ? {
-            name: 'KashiPlot Real Estate Dashboard',
-            subtitle: 'Approved Townships, Plot Dimensions, Media Tours & Registry Ledger',
-            publicHref: '/plotting',
-            kpis: [
-              { label: 'Approved Colonies', value: colonies.length },
-              { label: 'Available Plots', value: colonies.reduce((s: number, c: any) => s + Number(c.availablePlots || 0), 0) },
-              { label: 'Plot Bookings', value: plotBookings.length },
-            ],
-            tabs: [
-              { key: 'plotting', label: 'Colonies, Plots & Media' },
-              { key: 'plotting-hr', label: 'Field Agents & Payroll' },
-            ],
-          }
-        : isRentTab
-          ? {
-              name: 'Commercial Rent & Bijli Meter Dashboard',
-              subtitle: 'Floors, Carpet Dimensions, Unit Availability, Leases & Electricity Logs',
-              publicHref: '/rent',
-              kpis: [
-                { label: 'Building Floors', value: floors.length },
-                { label: 'Available Suites', value: floors.flatMap((f: any) => f.halls || []).filter((h: any) => h.status === 'AVAILABLE_FOR_LEASE').length },
-                { label: 'Active Leases', value: leases.length },
-              ],
-              tabs: [
-                { key: 'rent', label: 'Floors, Units & Bijli' },
-                { key: 'rent-hr', label: 'Property Team & HR' },
-              ],
-            }
-          : isSoftwareOpsTab || isSoftwareHrTab
-            ? {
-                name: 'RB Software & Computer Institute Dashboard',
-                subtitle: 'SaaS Builds with Live Redirects, Tech Services, Cohorts & Engineering HR',
-                publicHref: '/software',
-                kpis: [
-                  { label: 'Live Software Builds', value: projects.length },
-                  { label: 'Tech Services', value: softwareServices.length },
-                  { label: 'Client Leads', value: softwareInquiries.length },
-                  { label: 'Courses', value: courses.length },
-                ],
-                tabs: [
-                  { key: 'software-projects', label: 'Live Projects & URLs' },
-                  { key: 'software-services', label: 'Dev Services' },
-                  { key: 'software-courses', label: 'Courses & Interns' },
-                  { key: 'software-team', label: 'Tech Team' },
-                  { key: 'software-attendance', label: 'Attendance' },
-                  { key: 'software-salary', label: 'Salary' },
-                ],
-              }
-            : isElectronicsTab
-              ? {
-                  name: 'Electronics, Appliances & Solar Dashboard',
-                  subtitle: 'Split AC, Coolers, Fridge, LED TV, Inverters, POS & PM Subsidy Solar',
-                  publicHref: '/electronics',
-                  kpis: [{ label: 'Workspace', value: 'Shop & Online Store' }],
-                  tabs: [
-                    { key: 'electronics-products', label: 'Appliances & Stock' },
-                    { key: 'electronics-orders', label: 'POS & Orders' },
-                    { key: 'electronics-repairs', label: 'Repair Cards' },
-                    { key: 'electronics-solar', label: 'Solar Subsidy' },
-                    { key: 'electronics-suppliers', label: 'Suppliers' },
-                    { key: 'electronics-hr', label: 'Technicians HR' },
-                  ],
-                }
-              : isConstructionTab
-                ? {
-                    name: 'Building Construction Consultancy Dashboard',
-                    subtitle: 'Site Progress, Cement/Steel Market Benchmark Rates & Engineers HR',
-                    publicHref: '/construction',
-                    kpis: [{ label: 'Workspace', value: 'BOQ & Supervision' }],
-                    tabs: [
-                      { key: 'construction-projects', label: 'Projects & BOQ' },
-                      { key: 'construction-rates', label: 'Material Rates' },
-                      { key: 'construction-visits', label: 'Site Visits' },
-                      { key: 'construction-contractors', label: 'Contractors' },
-                      { key: 'construction-hr', label: 'Engineers HR' },
-                    ],
-                  }
-                : isVideographyTab
-                  ? {
-                      name: '4K Videography, Photo & Drone Dashboard',
-                      subtitle: 'Wedding Dates Calendar, Cinema Packages & Camera Equipment Ledger',
-                      publicHref: '/videography',
-                      kpis: [{ label: 'Workspace', value: 'Cinema & Drone' }],
-                      tabs: [
-                        { key: 'videography-bookings', label: 'Shoot Calendar' },
-                        { key: 'videography-packages', label: 'Cinema Packages' },
-                        { key: 'videography-equipment', label: 'Camera Gear' },
-                        { key: 'videography-hr', label: 'Camera Crew HR' },
-                      ],
-                    }
-                  : isCarBookingTab
-                    ? {
-                        name: 'Car Booking & Baraat Fleet Dashboard',
-                        subtitle: 'Dulha Luxury Cars, Baraat SUV Convoys, Categories & Drivers Payroll',
-                        publicHref: '/car-booking',
-                        kpis: [{ label: 'Workspace', value: 'Convoy & Chauffeur' }],
-                        tabs: [
-                          { key: 'car-booking-bookings', label: 'Convoy Bookings' },
-                          { key: 'car-booking-vehicles', label: 'Fleet Vehicles' },
-                          { key: 'car-booking-categories', label: 'Vehicle Types' },
-                          { key: 'car-booking-hr', label: 'Drivers Payroll' },
-                        ],
-                      }
-                    : null;
 
   const activeEventSubTab: EventsSubTab = isEventsTab ? (tab.replace('events-', '') as EventsSubTab) : 'plans';
   const activeSoftwareSubTab: SoftwareSubTab =
@@ -998,9 +836,9 @@ export function AdminDashboardClient() {
                         : tab === 'make-website'
                           ? 'Master Folder — Make Website (Home, About, Services, Registration, Contact)'
                           : tab === 'parlour-hr'
-                            ? 'Golden Beauty — Staff Check-In, Leaves & Salary Hisab'
+                            ? 'Golden Beauty — Staff Attendance, Leaves & Salary Hisab'
                             : tab === 'events-hr'
-                              ? 'Jay Gurudev Events — Crew Check-In, Leaves & Salary'
+                              ? 'Jay Gurudev Events — Crew Attendance, Leaves & Salary'
                               : tab === 'plotting-hr'
                                 ? 'Plotting & Lands — Agents, Attendance & Salary'
                                 : tab === 'rent-hr'
@@ -1127,94 +965,6 @@ export function AdminDashboardClient() {
             <div style={{ padding: '10px 14px', borderRadius: '10px', background: darkTheme ? '#272734' : '#09090B', border: darkTheme ? '1px solid #3F3F52' : 'none', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
               <span>{msg}</span>
               <button type="button" onClick={() => setMsg('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>✕</button>
-            </div>
-          )}
-
-          {/* DEDICATED VERTICAL MINI-DASHBOARD COMMAND HEADER */}
-          {activeVerticalDashboard && (
-            <div
-              style={{
-                background: cardBg,
-                border: `1px solid ${cardBorder}`,
-                borderRadius: '16px',
-                padding: '14px 18px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-              }}
-            >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                <div>
-                  <span style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#4F46E5' }}>
-                    Dedicated Vertical Sub-Dashboard
-                  </span>
-                  <h2 style={{ margin: '2px 0 0', fontSize: '1.08rem', fontWeight: 600, color: textPrimary }}>
-                    {activeVerticalDashboard.name}
-                  </h2>
-                  <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: textSecondary }}>
-                    {activeVerticalDashboard.subtitle}
-                  </p>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-                  {activeVerticalDashboard.kpis.map((k) => (
-                    <div
-                      key={k.label}
-                      style={{
-                        background: cardAltBg,
-                        border: `1px solid ${cardBorder}`,
-                        borderRadius: '10px',
-                        padding: '6px 11px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 600, color: textSecondary, textTransform: 'uppercase' }}>{k.label}</span>
-                      <span className="mono-num" style={{ fontSize: '13px', fontWeight: 600, color: textPrimary }}>{k.value}</span>
-                    </div>
-                  ))}
-                  <a
-                    href={activeVerticalDashboard.publicHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 no-underline"
-                    style={{
-                      background: accentBtnBg,
-                      color: accentBtnText,
-                      borderRadius: '10px',
-                      padding: '8px 12px',
-                      fontSize: '11.5px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Live Page <ExternalLink size={12} />
-                  </a>
-                </div>
-              </div>
-
-              <div className="app-scroll-pills" style={{ borderTop: `1px solid ${cardBorder}`, paddingTop: '10px' }}>
-                {activeVerticalDashboard.tabs.map((vt) => {
-                  const isActiveSub = tab === vt.key;
-                  return (
-                    <button
-                      key={vt.key}
-                      type="button"
-                      onClick={() => setTab(vt.key)}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: '9px',
-                        border: isActiveSub ? 'none' : `1px solid ${cardBorder}`,
-                        background: isActiveSub ? accentBtnBg : cardAltBg,
-                        color: isActiveSub ? accentBtnText : textPrimary,
-                        fontSize: '11.5px',
-                        fontWeight: isActiveSub ? 600 : 500,
-                        whiteSpace: 'nowrap',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {vt.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
           )}
 

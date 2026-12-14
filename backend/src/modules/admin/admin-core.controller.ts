@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -568,6 +568,7 @@ export class AdminCoreController {
   }
 
   @Get('attendance')
+  @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER')
   async getAttendance(
     @CurrentTenantId() tenantId: string,
     @Query('date') date?: string,
@@ -588,43 +589,42 @@ export class AdminCoreController {
     return { success: true, data: list.map((a) => ({ ...a, _id: a.id })) };
   }
 
-  @Post('attendance/check-in')
-  @Post('dashboard/attendance/punch')
-  async punchAttendance(@CurrentTenantId() tenantId: string, @CurrentUser() user: Record<string, any>, @Body() body: Record<string, any>) {
-    const staffId = body.staffId || user?.staffId;
-    const targetDate = body.date || new Date().toISOString().split('T')[0];
-    const staff = staffId
-      ? await this.prisma.staff.findUnique({ where: { id: staffId } })
-      : await this.prisma.staff.findFirst({ where: { tenantId } });
-    if (!staff) return { success: false, message: 'Staff record not found' };
-
-    const action = body.action || 'check_in';
-    const existing = await this.prisma.attendance.findUnique({
-      where: { tenantId_staffId_date: { tenantId, staffId: staff.id, date: targetDate } },
-    });
-
-    const now = new Date();
-    let workingHours = existing?.workingHours || 0;
-    if (action === 'check_out' && existing?.checkIn) {
-      workingHours = Math.max(0.1, Number(((now.getTime() - new Date(existing.checkIn).getTime()) / 3600000).toFixed(2)));
+  @Post('attendance/status')
+  @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER')
+  async setStaffAttendanceStatus(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const staffId = String(body.staffId || '').trim();
+    const date = String(body.date || new Date().toISOString().slice(0, 10));
+    const status = String(body.status || '').toLowerCase();
+    if (!staffId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !['present', 'absent'].includes(status)) {
+      throw new BadRequestException('A staff member, valid date, and present/absent status are required.');
     }
 
+    const staff = await this.prisma.staff.findFirst({ where: { id: staffId, tenantId } });
+    if (!staff) throw new NotFoundException('Staff record not found.');
+    const branch = staff.branchId
+      ? await this.prisma.branch.findFirst({ where: { id: staff.branchId, tenantId } })
+      : await this.prisma.branch.findFirst({ where: { tenantId } });
+    if (!branch) throw new BadRequestException('A branch is required to record staff attendance.');
+
     const record = await this.prisma.attendance.upsert({
-      where: { tenantId_staffId_date: { tenantId, staffId: staff.id, date: targetDate } },
+      where: { tenantId_staffId_date: { tenantId, staffId, date } },
       update: {
-        ...(action === 'check_in' ? { checkIn: existing?.checkIn || now, status: 'present' } : {}),
-        ...(action === 'check_out' ? { checkOut: now, workingHours, status: 'present' } : {}),
-        ...(action === 'mark_absent' ? { status: 'absent' } : {}),
-        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+        status,
+        checkIn: null,
+        checkOut: null,
+        workingHours: 0,
+        ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
       },
       create: {
         tenantId,
-        staffId: staff.id,
-        branchId: staff.branchId,
-        date: targetDate,
-        checkIn: action === 'mark_absent' ? null : now,
-        status: action === 'mark_absent' ? 'absent' : 'present',
-        notes: body.notes || '',
+        staffId,
+        branchId: branch.id,
+        date,
+        status,
+        checkIn: null,
+        checkOut: null,
+        workingHours: 0,
+        notes: String(body.notes || ''),
       },
     });
     return { success: true, data: record };

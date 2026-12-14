@@ -306,16 +306,16 @@ export const adminService = {
   deleteCertificate: (id: string) => apiRequest(`/admin/certificates/${id}`, { method: 'DELETE' }),
   getStudentAttendances: (date?: string) =>
     apiRequest<any[]>(`/admin/student-attendance${date ? `?date=${date}` : ''}`),
-  punchStudentAttendance: (payload: Record<string, unknown>) =>
-    apiRequest<any>('/admin/student-attendance/punch', { method: 'POST', body: JSON.stringify(payload) }),
+  setStudentAttendanceStatus: (payload: { studentId: string; date: string; status: 'present' | 'absent' }) =>
+    apiRequest<any>('/admin/student-attendance/status', { method: 'POST', body: JSON.stringify(payload) }),
   getStudentLeaves: () => apiRequest<any[]>('/admin/student-leaves'),
   createStudentLeave: (payload: Record<string, unknown>) =>
     apiRequest<any>('/admin/student-leaves', { method: 'POST', body: JSON.stringify(payload) }),
   approveStudentLeave: (id: string) => apiRequest(`/admin/student-leaves/${id}/approve`, { method: 'POST', body: JSON.stringify({}) }),
   rejectStudentLeave: (id: string) => apiRequest(`/admin/student-leaves/${id}/reject`, { method: 'POST', body: JSON.stringify({}) }),
   getStaffAttendance: (date?: string) => apiRequest<any[]>(`/admin/attendance${date ? `?date=${date}` : ''}`),
-  punchStaffAttendance: (payload: Record<string, unknown>) =>
-    apiRequest<any>('/admin/attendance/check-in', { method: 'POST', body: JSON.stringify(payload) }),
+  setStaffAttendanceStatus: (payload: { staffId: string; date: string; status: 'present' | 'absent' }) =>
+    apiRequest<any>('/admin/attendance/status', { method: 'POST', body: JSON.stringify(payload) }),
   getLeaves: () => apiRequest<any[]>('/admin/leaves'),
   createLeave: (payload: Record<string, unknown>) =>
     apiRequest<any>('/admin/leaves', { method: 'POST', body: JSON.stringify(payload) }),

@@ -562,7 +562,7 @@ export function AdminParlourHrPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'attendance', label: `Staff Check-In / Out (${attendance.length})`, icon: Clock },
+          { id: 'attendance', label: `Staff Attendance (${attendance.length})`, icon: Clock },
           { id: 'leaves', label: `Staff Leaves (${leaves.length})`, icon: Calendar },
           { id: 'salaries', label: `Salary & Payslip Hisab (${salaries.length})`, icon: IndianRupee },
         ].map((t) => {
@@ -586,7 +586,7 @@ export function AdminParlourHrPanel({
       {sub === 'attendance' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-[#E6E0D5] bg-white p-5">
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0 mb-3">Quick Daily Employee Check-In / Check-Out</h3>
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0 mb-3">Daily Staff Attendance</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {staffList.map((st) => (
                 <div key={st.id} className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 flex items-center justify-between gap-2">
@@ -597,24 +597,33 @@ export function AdminParlourHrPanel({
                   <div className="flex shrink-0 gap-1">
                     <button
                       type="button"
-                      onClick={async () => { await adminService.punchStaffAttendance({ staffId: st.id, action: 'check_in' }); setMsg(`${st.name} checked IN`); onRefresh(); }}
-                      className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10px] font-bold text-white cursor-pointer"
+                      onClick={async () => {
+                        await adminService.setStaffAttendanceStatus({
+                          staffId: st.id,
+                          date: new Date().toISOString().slice(0, 10),
+                          status: 'present',
+                        });
+                        setMsg(`${st.name} marked present`);
+                        onRefresh();
+                      }}
+                      className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] font-bold text-emerald-700 cursor-pointer"
                     >
-                      In
+                      Present
                     </button>
                     <button
                       type="button"
-                      onClick={async () => { await adminService.punchStaffAttendance({ staffId: st.id, action: 'check_out' }); setMsg(`${st.name} checked OUT`); onRefresh(); }}
-                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10px] font-bold text-[#09090B] cursor-pointer"
-                    >
-                      Out
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => { await adminService.punchStaffAttendance({ staffId: st.id, action: 'mark_absent' }); setMsg(`${st.name} marked absent`); onRefresh(); }}
+                      onClick={async () => {
+                        await adminService.setStaffAttendanceStatus({
+                          staffId: st.id,
+                          date: new Date().toISOString().slice(0, 10),
+                          status: 'absent',
+                        });
+                        setMsg(`${st.name} marked absent`);
+                        onRefresh();
+                      }}
                       className="rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700 cursor-pointer"
                     >
-                      Abs
+                      Absent
                     </button>
                   </div>
                 </div>
@@ -623,13 +632,13 @@ export function AdminParlourHrPanel({
           </div>
 
           <ModernDataList
-            title="Employee Check-In / Check-Out History"
+            title="Employee Attendance History"
             rows={attendance}
             getRowId={(a) => a.id}
             searchKeys={(a) => `${a.staff?.name || ''} ${a.date} ${a.status}`}
             columns={[
               { key: 'emp', label: 'Employee & Date', render: (a) => <div><p className="font-bold text-[#09090B] m-0">{a.staff?.name || 'Staff'}</p><p className="text-[11px] text-zinc-500 m-0">{a.date}</p></div> },
-              { key: 'in', label: 'In / Out Time', render: (a) => <span className="mono-num text-xs text-[#09090B]">{a.checkIn ? new Date(a.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} → {a.checkOut ? new Date(a.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} ({a.workingHours || 0}h)</span> },
+              { key: 'in', label: 'Hours', render: (a) => <span className="mono-num text-xs text-[#09090B]">{a.workingHours || 0}h</span> },
               { key: 'st', label: 'Status', align: 'right', render: (a) => <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${a.status === 'present' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>{a.status}</span> },
             ]}
           />
@@ -1037,7 +1046,7 @@ export function AdminAcademyFullPanel({
         {[
           { id: 'students', label: `Students Practicals, Fees & Kits (${students.length})`, icon: UserCheck },
           { id: 'courses', label: `Parlour Courses & Quotas (${plans.length + courses.length})`, icon: BookOpen },
-          { id: 'attendance', label: `Student Check-In / Out & Leaves (${studentAttendances.length})`, icon: Clock },
+          { id: 'attendance', label: `Student Attendance & Leaves (${studentAttendances.length})`, icon: Clock },
           { id: 'certificates', label: `Issued Certificates (${certificates.length})`, icon: Award },
         ].map((t) => {
           const Icon = t.icon;
@@ -1108,8 +1117,36 @@ export function AdminAcademyFullPanel({
                       <p className="text-xs text-zinc-500 m-0">{selectedStudent.phone} • Course: {selectedStudent.planName || selectedStudent.course}</p>
                     </div>
                     <div className="flex gap-1.5">
-                      <button type="button" onClick={async () => { await adminService.punchStudentAttendance({ studentId: selectedStudent.id, action: 'check_in' }); setMsg(`${selectedStudent.name} checked IN`); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer">Check In</button>
-                      <button type="button" onClick={async () => { await adminService.punchStudentAttendance({ studentId: selectedStudent.id, action: 'check_out' }); setMsg(`${selectedStudent.name} checked OUT`); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer">Check Out</button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminService.setStudentAttendanceStatus({
+                            studentId: selectedStudent.id,
+                            date: new Date().toISOString().slice(0, 10),
+                            status: 'present',
+                          });
+                          setMsg(`${selectedStudent.name} marked present`);
+                          onRefresh();
+                        }}
+                        className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer"
+                      >
+                        Present
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminService.setStudentAttendanceStatus({
+                            studentId: selectedStudent.id,
+                            date: new Date().toISOString().slice(0, 10),
+                            status: 'absent',
+                          });
+                          setMsg(`${selectedStudent.name} marked absent`);
+                          onRefresh();
+                        }}
+                        className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 cursor-pointer"
+                      >
+                        Absent
+                      </button>
                     </div>
                   </div>
 
@@ -1317,13 +1354,13 @@ export function AdminAcademyFullPanel({
       {sub === 'attendance' && (
         <div className="space-y-4">
           <ModernDataList
-            title="Student Check-In / Check-Out Attendance Ledger"
+            title="Student Attendance Ledger"
             rows={studentAttendances}
             getRowId={(a) => a.id}
             searchKeys={(a) => `${a.student?.name || ''} ${a.date} ${a.status}`}
             columns={[
               { key: 'stu', label: 'Student & Date', render: (a) => <div><p className="font-bold text-[#09090B] m-0">{a.student?.name || 'Student'}</p><p className="text-[11px] text-zinc-500 m-0">{a.date} • {a.student?.course}</p></div> },
-              { key: 'tm', label: 'In / Out Time', render: (a) => <span className="mono-num text-xs">{a.checkIn ? new Date(a.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} → {a.checkOut ? new Date(a.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--'} ({a.hoursAttended || 0}h)</span> },
+              { key: 'tm', label: 'Hours Attended', render: (a) => <span className="mono-num text-xs">{a.hoursAttended || 0}h</span> },
               { key: 'st', label: 'Status', align: 'right', render: (a) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">{a.status}</span> },
             ]}
           />
