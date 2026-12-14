@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
-import { SuperAdminClient } from '@/components/SuperAdminClient';
+import { redirect } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'SaaS SuperAdmin Console',
-  description: 'Manage multi-tenant organizations, subscription plans and cloud configuration.',
+  title: 'Portal Redirect',
+  description: 'The standalone SuperAdmin dashboard is no longer available.',
 };
 
 export default function SuperAdminPage() {
-  return <SuperAdminClient />;
+  redirect('/admin/login');
 }
 

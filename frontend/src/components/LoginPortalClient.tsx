@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { authService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
-import { resolvePortalHome } from '@/lib/auth';
 
 export function LoginPortalClient() {
   const router = useRouter();
@@ -42,7 +41,7 @@ export function LoginPortalClient() {
         const payload = trimmed.includes('@')
           ? { email: trimmed, password }
           : { phone: trimmed, identifier: trimmed, username: trimmed, password };
-        const res = await authService.unifiedLogin(payload);
+        const res = await authService.login('customer', payload);
         if (!res?.data?.accessToken || !res?.data?.user) {
           throw new Error(res?.message || 'Invalid credentials');
         }
@@ -51,7 +50,7 @@ export function LoginPortalClient() {
           refreshToken: res.data.refreshToken,
           user: res.data.user,
         });
-        router.push(resolvePortalHome(res.data.user));
+        router.push('/customer');
       } else {
         const res = await authService.registerCustomer({
           name: name.trim(),
@@ -67,7 +66,7 @@ export function LoginPortalClient() {
           refreshToken: res.data.refreshToken,
           user: res.data.user,
         });
-        router.push(resolvePortalHome(res.data.user));
+        router.push('/customer');
       }
     } catch (err: any) {
       setError(err?.message || 'Authentication failed. Check your details and try again.');
@@ -220,7 +219,6 @@ export function LoginPortalClient() {
                 <ArrowLeft size={14} /> Back to Kashi Home
               </Link>
               <div style={{ display: 'flex', gap: '0.9rem', color: 'rgba(255,255,255,0.85)' }}>
-                <Link href="/student/login">Student Login</Link>
                 <Link href="/admin/login">Admin Login</Link>
               </div>
             </div>

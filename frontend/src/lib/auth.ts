@@ -35,12 +35,13 @@ export function resolvePortalHome(user: AuthUser | null | undefined): string {
   if (!user) return '/login';
   const ut = String(user.userType || '').toUpperCase();
   const role = String(user.role || '').toUpperCase();
-  if (ut === 'SUPERADMIN' || role === 'SUPERADMIN') return '/superadmin';
-  if (ut === 'ADMIN' || ['TENANT_ADMIN', 'ADMIN', 'OWNER', 'MANAGER'].includes(role)) {
+  if (
+    ut === 'ADMIN' ||
+    ['TENANT_ADMIN', 'ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(role)
+  ) {
     return '/admin';
   }
-  if (ut === 'STUDENT' || role === 'STUDENT') return '/student';
   if (ut === 'CUSTOMER' || role === 'CUSTOMER') return '/customer';
-  return '/';
+  return '/login';
 }
 

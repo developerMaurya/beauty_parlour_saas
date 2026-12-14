@@ -372,7 +372,7 @@ export function PortalLoginShell({ config }: { config: PortalLoginConfig }) {
               </Link>
               <div style={{ display: 'flex', gap: '0.9rem', color: 'rgba(255,255,255,0.8)' }}>
                 {config.portal !== 'admin' && <Link href="/admin/login">Admin</Link>}
-                {config.portal !== 'student' && <Link href="/student/login">Student</Link>}
+                {config.portal !== 'customer' && <Link href="/login">Customer</Link>}
               </div>
             </div>
           </div>

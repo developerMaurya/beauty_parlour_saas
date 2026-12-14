@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { customerService, publicService } from '@/services/apiServices';
 import { useAuth } from '@/components/Providers';
+import { resolvePortalHome } from '@/lib/auth';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ALL_SERVICE_VERTICALS } from '@/lib/format';
@@ -160,8 +161,10 @@ export function CustomerPortalClient() {
 
   useEffect(() => {
     if (!ready) return;
-    if (!user) {
-      router.push('/login');
+    const userType = String(user?.userType || '').toUpperCase();
+    const role = String(user?.role || '').toUpperCase();
+    if (userType !== 'CUSTOMER' && role !== 'CUSTOMER') {
+      router.replace(user ? resolvePortalHome(user) : '/login');
       return;
     }
     loadPortal();

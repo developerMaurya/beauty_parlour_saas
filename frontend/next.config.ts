@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'imagedelivery.net' },
     ],
   },
+  async redirects() {
+    return [
+      { source: '/student', destination: '/login', permanent: false },
+      { source: '/student/:path*', destination: '/login', permanent: false },
+      { source: '/superadmin', destination: '/admin/login', permanent: false },
+      { source: '/superadmin/:path*', destination: '/admin/login', permanent: false },
+    ];
+  },
   async rewrites() {
     const rawOrigin =
       process.env.INTERNAL_API_ORIGIN ||

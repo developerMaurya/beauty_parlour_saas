@@ -42,7 +42,7 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
         const payload = trimmed.includes('@')
           ? { email: trimmed, password }
           : { phone: trimmed, identifier: trimmed, username: trimmed, password };
-        const res = await authService.unifiedLogin(payload);
+        const res = await authService.login('customer', payload);
         if (!res?.data?.accessToken || !res?.data?.user) {
           throw new Error('Invalid login credentials');
         }
@@ -269,16 +269,6 @@ export function CustomerAuthModal({ open, onClose, onAuthenticated }: Props) {
           </form>
 
           <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#64748B' }}>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                router.push('/student/login');
-              }}
-              style={{ border: 'none', background: 'transparent', color: '#4F46E5', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-            >
-              Student / Intern Login →
-            </button>
             <button
               type="button"
               onClick={() => {

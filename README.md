@@ -9,11 +9,10 @@ Multi-tenant PostgreSQL (`Prisma + Supabase`) + `NestJS 11` + `Next.js 15` enter
 | Portal | Route | Purpose |
 | :--- | :--- | :--- |
 | **Public & Vertical Storefronts** | `/`, `/golden-beauty`, `/events`, `/plotting`, `/rent`, `/software`, `/electronics`, `/construction`, `/videography`, `/car-booking`, `/company/[slug]`, `/book`, `/live-queue` | Public browsing, dynamic search/filter/sort, instant booking, e-commerce orders, repair requests, solar surveys, site visits, and live queue tracking |
-| **Customer Portal** | `/customer`, `/login` | Customer appointments, billing ledger, loyalty credits, and service requests |
-| **Student Portal** | `/student`, `/student/login` | Beauty Academy & RB Software Institute LMS courses, practical usage limits, attendance, fee installments, exams & certificates |
-| **Admin Dashboard** | `/admin`, `/admin/login` | Full owner/manager console managing ALL 9 verticals, Employees/Crew (Check-In/Out, Leaves, Salary, Commissions, Assignments — managed strictly by Admin), Master Entries, Make Website builder, and Cross-Vertical P&L |
+| **Customer Portal** | `/customer`, `/login` | Public customer sign-in/registration, appointments, billing ledger, loyalty credits, and service requests |
+| **Admin Dashboard** | `/admin`, `/admin/login` | The single management console for all 9 verticals, Employees/Crew, Master Entries, website builder, and Cross-Vertical P&L |
 
-> Note: Standalone `/staff/*` routes and `StaffModule` / `staff/auth/*` endpoints are intentionally disabled. Employees across Beauty Parlour, Events, Plotting, Rent, Software, Electronics, Construction, Videography, and Car Fleet are managed completely inside the **Admin Dashboard**.
+> Note: Standalone `/staff/*`, `/student/*`, and `/superadmin/*` dashboards are not part of the application workflow. Legacy student URLs redirect to the public customer login; legacy SuperAdmin URLs redirect to admin sign-in. Employees and training records remain managed inside the **Admin Dashboard**.
 
 ---
 
@@ -25,10 +24,7 @@ Tenant slug header: `x-tenant-slug: blossom-salon` (PostgreSQL `backend/prisma/s
 | :--- | :--- | :--- | :--- |
 | **Admin (Primary Default)** | `/admin/login` | `admin@gmail.com` | `admin@123` |
 | **Admin (Tenant Owner)** | `/admin/login` | `admin@blossomsalon.com` | `Admin@123` |
-| **Beauty Academy Student** | `/student/login` | `neha.student@goldenbeauty.in` | `Admin@123` |
-| **Software Intern Student** | `/student/login` | `aarav.intern@rbsoftware.in` | `Admin@123` |
 | **Customer VIP Account** | `/login` | `meera.kapoor@example.com` | `Admin@123` |
-| **SuperAdmin** | `/superadmin/login` | `superadmin@kashiservice.in` | `Admin@123` |
 
 ---
 
@@ -76,8 +72,8 @@ All tables carry composite `tenantId` indexes (`@@index([tenantId, status])`, `@
 
 ## 4. Complete API Endpoint Reference (`/api/v1`)
 
-### Authentication (4 Portals)
-- `POST /api/v1/auth/login` — Unified auto-detect login (Admin / Student / Customer / SuperAdmin; returns `403` if standalone employee attempts direct login)
+### Authentication (2 UI Portals)
+- `POST /api/v1/auth/login` — Legacy unified login endpoint (frontend uses dedicated customer/admin endpoints)
 - `POST /api/v1/admin/auth/register` & `POST /api/v1/admin/auth/login`
 - `POST /api/v1/student/auth/login`
 - `POST /api/v1/customer/auth/register` & `POST /api/v1/customer/auth/login` & `POST /api/v1/customer/auth/google`

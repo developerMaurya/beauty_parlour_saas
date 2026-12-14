@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
-import { StudentPortalClient } from '@/components/StudentPortalClient';
+import { redirect } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Student & Intern Portal',
-  description: 'Access academy syllabus, live courses, payments and digital certificates.',
+  title: 'Portal Redirect',
+  description: 'The standalone student portal is no longer available.',
 };
 
 export default function StudentPage() {
-  return <StudentPortalClient />;
+  redirect('/login');
 }
 
