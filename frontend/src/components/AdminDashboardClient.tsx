@@ -361,6 +361,11 @@ export function AdminDashboardClient() {
       const val = (idx: number) =>
         results[idx].status === 'fulfilled' ? (results[idx] as PromiseFulfilledResult<any>).value?.data : null;
 
+      if (results[32].status === 'rejected') {
+        const reason = results[32].reason;
+        setMsg(`Salary ledger could not load: ${reason instanceof Error ? reason.message : String(reason)}`);
+      }
+
       if (val(0)) setOverview(val(0));
       setAppointments(val(1) || []);
       setCustomers(val(2) || []);

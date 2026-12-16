@@ -725,7 +725,8 @@ export function AdminParlourHrPanel({
   const [staffForm, setStaffForm] = useState({ id: '', name: '', phone: '', email: '', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' });
   const [salaryForm, setSalaryForm] = useState({
     staffId: '',
-    month: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+    month: new Date().toLocaleString('en-US', { month: 'long' }),
+    year: String(new Date().getFullYear()),
     baseSalary: '',
     commissionAmount: '0',
     bonus: '0',
@@ -734,10 +735,37 @@ export function AdminParlourHrPanel({
     amountPaid: '',
     paymentMethod: 'Bank Transfer',
   });
+  const [salarySaving, setSalarySaving] = useState(false);
+  const [salaryError, setSalaryError] = useState('');
+  const parlourStaff = staffList.filter((staff) =>
+    ['BEAUTY', 'PARLOUR'].includes(String(staff.businessVertical || 'BEAUTY').toUpperCase()),
+  );
+  const parlourStaffIds = new Set(parlourStaff.map((staff) => staff.id));
+  const parlourSalaries = salaries.filter((salary) =>
+    parlourStaffIds.has(salary.staffId) ||
+    ['BEAUTY', 'PARLOUR'].includes(String(salary.staff?.businessVertical || '').toUpperCase()),
+  );
+  const salaryNetAmount = Math.max(
+    0,
+    Number(salaryForm.baseSalary || 0) +
+      Number(salaryForm.commissionAmount || 0) +
+      Number(salaryForm.bonus || 0) -
+      Number(salaryForm.deductions || 0) -
+      Number(salaryForm.advanceDeducted || 0),
+  );
+  const salaryAmountPaid = Number(salaryForm.amountPaid || 0);
+  const salaryBalance = Math.max(0, salaryNetAmount - salaryAmountPaid);
+
+  function updateSalaryField(field: keyof typeof salaryForm, value: string) {
+    setSalaryForm((current) => ({ ...current, [field]: value }));
+    setSalaryError('');
+  }
+
   function handleSelectStaffForSalary(staffId: string) {
     const st = staffList.find((x) => x.id === staffId);
     const base = st ? String(Number(st.salary || 0)) : '';
     setSalaryForm((prev) => ({ ...prev, staffId, baseSalary: base, amountPaid: base }));
+    setSalaryError('');
   }
 
   return (
@@ -746,7 +774,7 @@ export function AdminParlourHrPanel({
         {[
           { id: 'staff', label: `Staff Directory (${staffList.length})`, icon: Users },
           { id: 'attendance', label: `Staff Attendance (${attendance.length})`, icon: Clock },
-          { id: 'salaries', label: `Salary & Payslip Hisab (${salaries.length})`, icon: IndianRupee },
+          { id: 'salaries', label: `Salary & Payslip Hisab (${parlourSalaries.length})`, icon: IndianRupee },
         ].map((t) => {
           const Icon = t.icon;
           const active = sub === t.id;
@@ -898,53 +926,90 @@ export function AdminParlourHrPanel({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await adminService.createSalary({
-                ...salaryForm,
-                baseSalary: Number(salaryForm.baseSalary || 0),
-                commissionAmount: Number(salaryForm.commissionAmount || 0),
-                bonus: Number(salaryForm.bonus || 0),
-                deductions: Number(salaryForm.deductions || 0),
-                advanceDeducted: Number(salaryForm.advanceDeducted || 0),
-                amountPaid: Number(salaryForm.amountPaid || 0),
-              });
-              setMsg('Employee salary / payslip recorded!');
-              onRefresh();
+              if (salaryAmountPaid > salaryNetAmount) {
+                setSalaryError('Amount paid cannot exceed the calculated net salary.');
+                return;
+              }
+              setSalarySaving(true);
+              setSalaryError('');
+              try {
+                await adminService.createSalary({
+                  ...salaryForm,
+                  year: Number(salaryForm.year),
+                  baseSalary: Number(salaryForm.baseSalary || 0),
+                  commissionAmount: Number(salaryForm.commissionAmount || 0),
+                  bonus: Number(salaryForm.bonus || 0),
+                  deductions: Number(salaryForm.deductions || 0),
+                  advanceDeducted: Number(salaryForm.advanceDeducted || 0),
+                  amountPaid: salaryAmountPaid,
+                  netAmount: salaryNetAmount,
+                });
+                setMsg('Employee salary / payslip recorded!');
+                setSalaryForm({
+                  staffId: '',
+                  month: new Date().toLocaleString('en-US', { month: 'long' }),
+                  year: String(new Date().getFullYear()),
+                  baseSalary: '',
+                  commissionAmount: '0',
+                  bonus: '0',
+                  deductions: '0',
+                  advanceDeducted: '0',
+                  amountPaid: '',
+                  paymentMethod: 'Bank Transfer',
+                });
+                await onRefresh();
+              } catch (error) {
+                const message = error instanceof Error ? error.message : 'Unable to save salary payslip.';
+                setSalaryError(message);
+                setMsg(message);
+              } finally {
+                setSalarySaving(false);
+              }
             }}
             className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit"
           >
             <h3 className="text-sm font-extrabold text-[#09090B] m-0">Generate Employee Salary &amp; Hisab</h3>
             <select required value={salaryForm.staffId} onChange={(e) => handleSelectStaffForSalary(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
               <option value="">Select Employee *</option>
-              {staffList.map((st) => <option key={st.id} value={st.id}>{st.name} (Base ₹{Number(st.salary || 0)})</option>)}
+              {parlourStaff.map((st) => <option key={st.id} value={st.id}>{st.name} (Base ₹{Number(st.salary || 0)})</option>)}
             </select>
             <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Month Year" value={salaryForm.month} onChange={(e) => setSalaryForm({ ...salaryForm, month: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-              <input required type="number" placeholder="Base Salary ₹" value={salaryForm.baseSalary} onChange={(e) => setSalaryForm({ ...salaryForm, baseSalary: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required placeholder="Month" value={salaryForm.month} onChange={(e) => updateSalaryField('month', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required type="number" min="2000" max="2200" placeholder="Year" value={salaryForm.year} onChange={(e) => updateSalaryField('year', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input type="number" placeholder="Comm. ₹" value={salaryForm.commissionAmount} onChange={(e) => setSalaryForm({ ...salaryForm, commissionAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
-              <input type="number" placeholder="Bonus ₹" value={salaryForm.bonus} onChange={(e) => setSalaryForm({ ...salaryForm, bonus: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
-              <input type="number" placeholder="Adv Deduct ₹" value={salaryForm.advanceDeducted} onChange={(e) => setSalaryForm({ ...salaryForm, advanceDeducted: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+            <input required type="number" min="0" step="0.01" placeholder="Base Salary ₹" value={salaryForm.baseSalary} onChange={(e) => updateSalaryField('baseSalary', e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <input type="number" min="0" step="0.01" placeholder="Commission ₹" value={salaryForm.commissionAmount} onChange={(e) => updateSalaryField('commissionAmount', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input type="number" min="0" step="0.01" placeholder="Bonus ₹" value={salaryForm.bonus} onChange={(e) => updateSalaryField('bonus', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input type="number" min="0" step="0.01" placeholder="Deductions ₹" value={salaryForm.deductions} onChange={(e) => updateSalaryField('deductions', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input type="number" min="0" step="0.01" placeholder="Advance Deduction ₹" value={salaryForm.advanceDeducted} onChange={(e) => updateSalaryField('advanceDeducted', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input required type="number" placeholder="Amount Paid ₹ *" value={salaryForm.amountPaid} onChange={(e) => setSalaryForm({ ...salaryForm, amountPaid: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required type="number" min="0" step="0.01" placeholder="Amount Paid ₹ *" value={salaryForm.amountPaid} onChange={(e) => updateSalaryField('amountPaid', e.target.value)} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <select value={salaryForm.paymentMethod} onChange={(e) => setSalaryForm({ ...salaryForm, paymentMethod: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
                 <option value="Bank Transfer">Bank Transfer</option>
                 <option value="UPI">UPI</option>
                 <option value="Cash">Cash</option>
               </select>
             </div>
-            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">Save Salary Payslip</button>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs">
+              <div className="flex justify-between"><span>Net salary</span><strong>₹{salaryNetAmount.toLocaleString('en-IN')}</strong></div>
+              <div className="mt-1 flex justify-between"><span>Balance due</span><strong className={salaryBalance ? 'text-rose-600' : 'text-emerald-700'}>₹{salaryBalance.toLocaleString('en-IN')}</strong></div>
+            </div>
+            {salaryError && <p role="alert" className="m-0 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{salaryError}</p>}
+            <button type="submit" disabled={salarySaving} className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
+              {salarySaving ? 'Saving Payslip…' : 'Save Salary Payslip'}
+            </button>
           </form>
 
           <div className="lg:col-span-8">
             <ModernDataList
               title="Employee Salary Ledger & Payslip History"
-              rows={salaries}
+              rows={parlourSalaries}
               getRowId={(s) => s.id}
-              searchKeys={(s) => `${s.staffName} ${s.month} ${s.paymentStatus}`}
+              searchKeys={(s) => `${s.staffName} ${s.month} ${s.year} ${s.paymentStatus}`}
               columns={[
-                { key: 'emp', label: 'Employee & Month', render: (s) => <div><p className="font-bold text-[#09090B] m-0">{s.staffName}</p><p className="text-[11px] text-zinc-500 m-0">{s.month} • {s.paymentMethod}</p></div> },
+                { key: 'emp', label: 'Employee & Month', render: (s) => <div><p className="font-bold text-[#09090B] m-0">{s.staffName}</p><p className="text-[11px] text-zinc-500 m-0">{s.month} {s.year} • {s.paymentMethod}</p></div> },
                 { key: 'net', label: 'Net / Paid', align: 'right', render: (s) => <div><p className="mono-num font-bold text-[#09090B] m-0">Paid ₹{Number(s.amountPaid || 0).toLocaleString('en-IN')} / ₹{Number(s.netAmount || 0).toLocaleString('en-IN')}</p><p className="text-[10.5px] text-rose-600 m-0">{Number(s.balanceRemaining) > 0 ? `Bal ₹${Number(s.balanceRemaining)}` : 'Settled'}</p></div> },
                 {
                   key: 'act',
@@ -953,9 +1018,28 @@ export function AdminParlourHrPanel({
                   render: (s) => (
                     <div className="inline-flex gap-1.5">
                       {Number(s.balanceRemaining) > 0 && (
-                        <button type="button" onClick={async () => { await adminService.updateSalary(s.id, { amountPaid: Number(s.netAmount), paymentStatus: 'PAID' }); setMsg('Salary balance settled'); onRefresh(); }} className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10px] font-bold text-white cursor-pointer">Settle</button>
+                        <button type="button" onClick={async () => {
+                          try {
+                            await adminService.updateSalary(s.id, { amountPaid: Number(s.netAmount) });
+                            setMsg('Salary balance settled');
+                            await onRefresh();
+                          } catch (error) {
+                            const message = error instanceof Error ? error.message : 'Unable to settle salary.';
+                            setSalaryError(message);
+                            setMsg(message);
+                          }
+                        }} className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10px] font-bold text-white cursor-pointer">Settle</button>
                       )}
-                      <button type="button" onClick={async () => { await adminService.deleteSalary(s.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
+                      <button type="button" onClick={async () => {
+                        try {
+                          await adminService.deleteSalary(s.id);
+                          await onRefresh();
+                        } catch (error) {
+                          const message = error instanceof Error ? error.message : 'Unable to delete salary record.';
+                          setSalaryError(message);
+                          setMsg(message);
+                        }
+                      }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
                     </div>
                   ),
                 },

@@ -833,14 +833,32 @@ export class AdminCoreController {
 
   @Post('salaries')
   async createSalary(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    const staff = await this.prisma.staff.findUnique({ where: { id: body.staffId } });
-    const base = Number(body.baseSalary ?? staff?.salary ?? 0);
-    const commission = Number(body.commissionAmount || 0);
-    const bonus = Number(body.bonus || 0);
-    const deductions = Number(body.deductions || 0);
-    const advanceDeducted = Number(body.advanceDeducted || 0);
-    const netAmount = Math.max(0, Number(body.netAmount ?? base + commission + bonus - deductions - advanceDeducted));
-    const amountPaid = Number(body.amountPaid ?? netAmount);
+    if (!body.staffId) throw new BadRequestException('Select an employee to create a payslip.');
+    const staff = await this.prisma.staff.findFirst({ where: { id: body.staffId, tenantId } });
+    if (!staff) throw new NotFoundException('Employee not found for this tenant.');
+    const amount = (value: unknown, fallback = 0) => {
+      const parsed = Number(value ?? fallback);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        throw new BadRequestException('Salary amounts must be valid non-negative numbers.');
+      }
+      return parsed;
+    };
+    const base = amount(body.baseSalary, Number(staff.salary));
+    const commission = amount(body.commissionAmount);
+    const bonus = amount(body.bonus);
+    const deductions = amount(body.deductions);
+    const advanceDeducted = amount(body.advanceDeducted);
+    const year = Number(body.year || new Date().getFullYear());
+    if (!Number.isInteger(year) || year < 2000 || year > 2200) {
+      throw new BadRequestException('Payslip year must be a valid four-digit year.');
+    }
+    const month = String(body.month || new Date().toLocaleString('en-US', { month: 'long' })).trim();
+    if (!month) throw new BadRequestException('Payslip month is required.');
+    const netAmount = Math.max(0, base + commission + bonus - deductions - advanceDeducted);
+    const amountPaid = amount(body.amountPaid, netAmount);
+    if (amountPaid > netAmount) {
+      throw new BadRequestException('Amount paid cannot exceed the calculated net salary.');
+    }
     const balanceRemaining = Math.max(0, netAmount - amountPaid);
 
     const payslip = await this.prisma.payslip.create({
@@ -851,8 +869,8 @@ export class AdminCoreController {
         staffName: staff?.name || body.staffName || '',
         employeeId: staff?.employeeId || '',
         role: staff?.designation || '',
-        month: body.month || new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
-        year: Number(body.year || new Date().getFullYear()),
+        month,
+        year,
         baseSalary: base,
         commissionAmount: commission,
         bonus,
@@ -872,18 +890,26 @@ export class AdminCoreController {
   }
 
   @Patch('salaries/:id')
-  async updateSalary(@Param('id') id: string, @Body() body: Record<string, any>) {
-    const existing = await this.prisma.payslip.findUnique({ where: { id } });
-    if (!existing) return { success: false, message: 'Payslip not found' };
-    const netAmount = Number(body.netAmount ?? existing.netAmount);
+  async updateSalary(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    const existing = await this.prisma.payslip.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Payslip not found.');
+    const netAmount = Number(existing.netAmount);
     const amountPaid = Number(body.amountPaid ?? existing.amountPaid);
+    if (!Number.isFinite(amountPaid) || amountPaid < 0 || amountPaid > netAmount) {
+      throw new BadRequestException('Amount paid must be between zero and the net salary.');
+    }
     const balanceRemaining = Math.max(0, netAmount - amountPaid);
     const updated = await this.prisma.payslip.update({
-      where: { id },
+      where: { id: existing.id },
       data: {
         amountPaid,
         balanceRemaining,
-        paymentStatus: body.paymentStatus || (balanceRemaining <= 0 ? 'PAID' : 'PARTIAL'),
+        paymentStatus: balanceRemaining <= 0 ? 'PAID' : amountPaid > 0 ? 'PARTIAL' : 'PENDING',
+        ...(amountPaid > Number(existing.amountPaid) ? { paidDate: new Date() } : {}),
         ...(body.notes !== undefined ? { notes: body.notes } : {}),
       },
     });
@@ -891,8 +917,10 @@ export class AdminCoreController {
   }
 
   @Delete('salaries/:id')
-  async deleteSalary(@Param('id') id: string) {
-    await this.prisma.payslip.delete({ where: { id } });
+  async deleteSalary(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.payslip.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Payslip not found.');
+    await this.prisma.payslip.delete({ where: { id: existing.id } });
     return { success: true };
   }
 
