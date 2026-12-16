@@ -158,101 +158,101 @@ model Tenant {
   verifications        BusinessVerification[]
   provisioningJobs     ProvisioningJob[]
 
-  branches               Branch[]
-  departments            Department[]
-  designations           Designation[]
-  skills                 Skill[]
-  roles                  Role[]
-  userTypes              UserType[]
-  businessTargets        BusinessTarget[]
-  users                  TenantUser[]
-  staff                  Staff[]
-  attendances            Attendance[]
-  leaves                 Leave[]
-  holidays               Holiday[]
-  studentPlans           StudentPlan[]
-  students               Student[]
-  enrollments            Enrollment[]
-  studentAttendances     StudentAttendance[]
-  studentCertificates    StudentCertificate[]
-  customers              Customer[]
-  serviceCategories      ServiceCategory[]
-  serviceSubcategories   ServiceSubcategory[]
-  services               Service[]
-  subServices            SubService[]
-  parlourPlans           ParlourPlan[]
-  packages               Package[]
-  offers                 Offer[]
-  coupons                Coupon[]
-  appointments           Appointment[]
-  bills                  Bill[]
-  payments               Payment[]
-  paymentMethods         PaymentMethod[]
-  paymentGateways        PaymentGateway[]
-  products               Product[]
-  inventoryTransactions  InventoryTransaction[]
-  productAssignments     ProductAssignment[]
-  inquiries              Inquiry[]
-  suppliers              Supplier[]
-  purchases              Purchase[]
-  scrapItems             ScrapItem[]
-  assets                 Asset[]
-  maintenances           Maintenance[]
-  electricityBills       ElectricityBill[]
-  utilityBills           UtilityBill[]
-  rentRecords            RentRecord[]
-  expenses               Expense[]
-  additionalWorks        AdditionalWork[]
-  communicationProviders CommunicationProvider[]
-  notificationTemplates  NotificationTemplate[]
-  websiteConfig          WebsiteConfig?
-  websitePages           WebsitePage[]
-  websiteSections        WebsiteSection[]
-  tenantSettings         TenantSettings?
-  activityTimelines      ActivityTimeline[]
-  courseCategories       CourseCategory[]
-  courses                Course[]
-  courseMaterials        CourseMaterial[]
-  studentServices        StudentService[]
-  announcements          Announcement[]
-  tasks                  Task[]
-  payslips               Payslip[]
-  commissions            Commission[]
-  salaries               Salary[]
-  staffEarnings          StaffEarning[]
-  staffNotifications     StaffNotification[]
-  chats                  Chat[]
-  eventProductions       EventProduction[]
-  eventCatalogItems      EventCatalogItem[]
-  eventBookings          EventBooking[]
-  colonies               Colony[]
-  plots                  Plot[]
-  plotBookings           PlotBooking[]
-  rentalFloors           RentalFloor[]
-  commercialHalls        CommercialHall[]
-  rentalLeases           RentalLease[]
-  softwareCategories     SoftwareCategory[]
-  softwareServices       SoftwareService[]
-  softwareProjects       SoftwareProject[]
-  softwareInquiries      SoftwareInquiry[]
-  internshipPrograms     InternshipProgram[]
-  internContracts        InternContract[]
-  uploadedAssets         UploadedAsset[]
-  electronicsCategories  ElectronicsCategory[]
-  electronicsProducts    ElectronicsProduct[]
-  electronicsOrders      ElectronicsOrder[]
-  repairJobCards         RepairJobCard[]
-  solarProjects          SolarProject[]
-  constructionProjects   ConstructionProject[]
-  constructionRates      ConstructionMaterialRate[]
-  siteVisitRequests      SiteVisitRequest[]
+  branches                Branch[]
+  departments             Department[]
+  designations            Designation[]
+  skills                  Skill[]
+  roles                   Role[]
+  userTypes               UserType[]
+  businessTargets         BusinessTarget[]
+  users                   TenantUser[]
+  staff                   Staff[]
+  attendances             Attendance[]
+  leaves                  Leave[]
+  holidays                Holiday[]
+  studentPlans            StudentPlan[]
+  students                Student[]
+  enrollments             Enrollment[]
+  studentAttendances      StudentAttendance[]
+  studentCertificates     StudentCertificate[]
+  customers               Customer[]
+  serviceCategories       ServiceCategory[]
+  serviceSubcategories    ServiceSubcategory[]
+  services                Service[]
+  subServices             SubService[]
+  parlourPlans            ParlourPlan[]
+  packages                Package[]
+  offers                  Offer[]
+  coupons                 Coupon[]
+  appointments            Appointment[]
+  bills                   Bill[]
+  payments                Payment[]
+  paymentMethods          PaymentMethod[]
+  paymentGateways         PaymentGateway[]
+  products                Product[]
+  inventoryTransactions   InventoryTransaction[]
+  productAssignments      ProductAssignment[]
+  inquiries               Inquiry[]
+  suppliers               Supplier[]
+  purchases               Purchase[]
+  scrapItems              ScrapItem[]
+  assets                  Asset[]
+  maintenances            Maintenance[]
+  electricityBills        ElectricityBill[]
+  utilityBills            UtilityBill[]
+  rentRecords             RentRecord[]
+  expenses                Expense[]
+  additionalWorks         AdditionalWork[]
+  communicationProviders  CommunicationProvider[]
+  notificationTemplates   NotificationTemplate[]
+  websiteConfig           WebsiteConfig?
+  websitePages            WebsitePage[]
+  websiteSections         WebsiteSection[]
+  tenantSettings          TenantSettings?
+  activityTimelines       ActivityTimeline[]
+  courseCategories        CourseCategory[]
+  courses                 Course[]
+  courseMaterials         CourseMaterial[]
+  studentServices         StudentService[]
+  announcements           Announcement[]
+  tasks                   Task[]
+  payslips                Payslip[]
+  commissions             Commission[]
+  salaries                Salary[]
+  staffEarnings           StaffEarning[]
+  staffNotifications      StaffNotification[]
+  chats                   Chat[]
+  eventProductions        EventProduction[]
+  eventCatalogItems       EventCatalogItem[]
+  eventBookings           EventBooking[]
+  colonies                Colony[]
+  plots                   Plot[]
+  plotBookings            PlotBooking[]
+  rentalFloors            RentalFloor[]
+  commercialHalls         CommercialHall[]
+  rentalLeases            RentalLease[]
+  softwareCategories      SoftwareCategory[]
+  softwareServices        SoftwareService[]
+  softwareProjects        SoftwareProject[]
+  softwareInquiries       SoftwareInquiry[]
+  internshipPrograms      InternshipProgram[]
+  internContracts         InternContract[]
+  uploadedAssets          UploadedAsset[]
+  electronicsCategories   ElectronicsCategory[]
+  electronicsProducts     ElectronicsProduct[]
+  electronicsOrders       ElectronicsOrder[]
+  repairJobCards          RepairJobCard[]
+  solarProjects           SolarProject[]
+  constructionProjects    ConstructionProject[]
+  constructionRates       ConstructionMaterialRate[]
+  siteVisitRequests       SiteVisitRequest[]
   constructionContractors ConstructionContractor[]
-  photographyPackages    PhotographyPackage[]
-  photographyBookings    PhotographyBooking[]
-  cameraEquipments       CameraEquipment[]
-  vehicleCategories      VehicleCategory[]
-  vehicleMasters         VehicleMaster[]
-  vehicleBookings        VehicleBooking[]
+  photographyPackages     PhotographyPackage[]
+  photographyBookings     PhotographyBooking[]
+  cameraEquipments        CameraEquipment[]
+  vehicleCategories       VehicleCategory[]
+  vehicleMasters          VehicleMaster[]
+  vehicleBookings         VehicleBooking[]
 
   @@index([status])
   @@index([email])
@@ -573,16 +573,16 @@ model BusinessVertical {
 }
 
 model ServiceTemplate {
-  id         String   @id @default(cuid())
-  vertical   String
-  name       String
-  category   String   @default("General")
-  price      Decimal  @default(0) @db.Decimal(12, 2)
-  duration   Int      @default(60)
-  template   Json     @default("{}")
-  status     String   @default("active")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(cuid())
+  vertical  String
+  name      String
+  category  String   @default("General")
+  price     Decimal  @default(0) @db.Decimal(12, 2)
+  duration  Int      @default(60)
+  template  Json     @default("{}")
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([vertical])
   @@map("service_templates")
@@ -668,7 +668,7 @@ model Branch {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   departments     Department[]
   staff           Staff[]
   attendances     Attendance[]
@@ -835,10 +835,10 @@ model TenantUser {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  customRole     Role?     @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
-  staffProfile   Staff?
-  studentProfile Student?
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customRole      Role?     @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+  staffProfile    Staff?
+  studentProfile  Student?
   customerProfile Customer?
 
   @@index([tenantId, email])
@@ -974,7 +974,7 @@ model Attendance {
   tenantId        String
   staffId         String
   branchId        String
-  date            String    // YYYY-MM-DD
+  date            String // YYYY-MM-DD
   checkIn         DateTime?
   checkOut        DateTime?
   workingHours    Float     @default(0)
@@ -996,20 +996,20 @@ model Attendance {
 }
 
 model AttendanceCorrection {
-  id               String    @id @default(cuid())
-  tenantId         String
-  branchId         String
-  staffId          String
-  date             DateTime
-  type             String    @default("forgot_check_in")
-  requestedCheckIn DateTime?
+  id                String    @id @default(cuid())
+  tenantId          String
+  branchId          String
+  staffId           String
+  date              DateTime
+  type              String    @default("forgot_check_in")
+  requestedCheckIn  DateTime?
   requestedCheckOut DateTime?
-  reason           String
-  status           String    @default("pending")
-  reviewedBy       String?
-  reviewNotes      String    @default("")
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  reason            String
+  status            String    @default("pending")
+  reviewedBy        String?
+  reviewNotes       String    @default("")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
 
@@ -1046,7 +1046,7 @@ model Holiday {
   tenantId    String
   branchId    String?
   name        String
-  date        String   // YYYY-MM-DD
+  date        String // YYYY-MM-DD
   description String   @default("")
   status      String   @default("active")
   createdAt   DateTime @default(now())
@@ -1335,7 +1335,7 @@ model NotificationPreference {
 model Chat {
   id           String   @id @default(cuid())
   tenantId     String
-  chatType     String   // ADMIN_STAFF | STAFF_STAFF | STAFF_CUSTOMER
+  chatType     String // ADMIN_STAFF | STAFF_STAFF | STAFF_CUSTOMER
   participants Json     @default("[]")
   lastMessage  Json     @default("{}")
   isArchived   Boolean  @default(false)
@@ -1522,7 +1522,7 @@ model StudentAttendance {
   tenantId      String
   studentId     String
   branchId      String
-  date          String    // YYYY-MM-DD
+  date          String // YYYY-MM-DD
   checkIn       DateTime?
   checkOut      DateTime?
   hoursAttended Float     @default(0)
@@ -1606,6 +1606,7 @@ model Course {
   tenantId             String
   branchId             String?
   courseId             String?
+  serviceIds           String[] @default([])
   name                 String
   code                 String?
   description          String   @default("")
@@ -1632,8 +1633,8 @@ model Course {
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
-  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  trainer     Staff?           @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trainer     Staff?            @relation(fields: [trainerId], references: [id], onDelete: SetNull)
   modules     CourseModule[]
   materials   CourseMaterial[]
   schedules   ClassSchedule[]
@@ -2507,6 +2508,7 @@ model Service {
   branchId           String?
   categoryId         String
   subcategoryId      String?
+  subserviceIds      String[] @default([])
   name               String
   code               String?
   description        String   @default("")
@@ -2531,9 +2533,9 @@ model Service {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  category        ServiceCategory      @relation(fields: [categoryId], references: [id])
-  subcategory     ServiceSubcategory?  @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
+  tenant          Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category        ServiceCategory     @relation(fields: [categoryId], references: [id])
+  subcategory     ServiceSubcategory? @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
   options         ServiceOption[]
   addons          ServiceAddon[]
   packageServices PackageService[]
@@ -2753,51 +2755,52 @@ model Coupon {
 }
 
 model Appointment {
-  id                  String    @id @default(cuid())
-  tenantId            String
-  appointmentNumber   String
-  customerId          String
-  branchId            String
-  staffId             String?
-  serviceMode         String    @default("IN_STORE")
-  servicesJson        Json      @default("[]")
-  packagesJson        Json      @default("[]")
-  date                String    // YYYY-MM-DD
-  scheduledStartTime  String
-  scheduledEndTime    String
-  durationMinutes     Int       @default(60)
-  actualStartTime     DateTime?
-  actualEndTime       DateTime?
-  tokenNumber         Int?
-  tokenDisplay        String?
-  chairOrStation      String    @default("Station 1")
-  queueStatus         String    @default("WAITING")
-  status              String    @default("pending")
-  subtotal            Decimal   @default(0) @db.Decimal(12, 2)
-  discountAmount      Decimal   @default(0) @db.Decimal(12, 2)
-  taxAmount           Decimal   @default(0) @db.Decimal(12, 2)
-  totalAmount         Decimal   @default(0) @db.Decimal(12, 2)
-  paidAmount          Decimal   @default(0) @db.Decimal(12, 2)
-  customerAddress     Json      @default("{}")
-  cancellationReason  String    @default("")
-  rescheduledFrom     String?
-  videoConsultationUrl String   @default("")
-  googleMeetLink      String    @default("")
-  notes               String    @default("")
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                   String    @id @default(cuid())
+  tenantId             String
+  appointmentNumber    String
+  customerId           String
+  branchId             String
+  staffId              String?
+  serviceMode          String    @default("IN_STORE")
+  servicesJson         Json      @default("[]")
+  productsJson         Json      @default("[]")
+  packagesJson         Json      @default("[]")
+  date                 String // YYYY-MM-DD
+  scheduledStartTime   String
+  scheduledEndTime     String
+  durationMinutes      Int       @default(60)
+  actualStartTime      DateTime?
+  actualEndTime        DateTime?
+  tokenNumber          Int?
+  tokenDisplay         String?
+  chairOrStation       String    @default("Station 1")
+  queueStatus          String    @default("WAITING")
+  status               String    @default("pending")
+  subtotal             Decimal   @default(0) @db.Decimal(12, 2)
+  discountAmount       Decimal   @default(0) @db.Decimal(12, 2)
+  taxAmount            Decimal   @default(0) @db.Decimal(12, 2)
+  totalAmount          Decimal   @default(0) @db.Decimal(12, 2)
+  paidAmount           Decimal   @default(0) @db.Decimal(12, 2)
+  customerAddress      Json      @default("{}")
+  cancellationReason   String    @default("")
+  rescheduledFrom      String?
+  videoConsultationUrl String    @default("")
+  googleMeetLink       String    @default("")
+  notes                String    @default("")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  tenant           Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  customer         Customer                   @relation(fields: [customerId], references: [id])
-  branch           Branch                     @relation(fields: [branchId], references: [id])
-  staff            Staff?                     @relation(fields: [staffId], references: [id], onDelete: SetNull)
-  statusHistory    AppointmentStatusHistory[]
-  homeTracking     HomeServiceTracking?
-  homeExpenses     HomeServiceExpense[]
-  homeReports      HomeServiceReport[]
-  homeLocations    HomeServiceLocation[]
-  reviews          CustomerReview[]
-  bills            Bill[]
+  tenant        Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer      Customer                   @relation(fields: [customerId], references: [id])
+  branch        Branch                     @relation(fields: [branchId], references: [id])
+  staff         Staff?                     @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  statusHistory AppointmentStatusHistory[]
+  homeTracking  HomeServiceTracking?
+  homeExpenses  HomeServiceExpense[]
+  homeReports   HomeServiceReport[]
+  homeLocations HomeServiceLocation[]
+  reviews       CustomerReview[]
+  bills         Bill[]
 
   @@index([tenantId, date, staffId])
   @@index([tenantId, branchId, status])
@@ -2962,7 +2965,7 @@ model Bill {
 model BillItem {
   id             String  @id @default(cuid())
   billId         String
-  itemType       String  // service | package | product | custom
+  itemType       String // service | package | product | custom
   itemId         String?
   name           String
   quantity       Int     @default(1)
@@ -3080,7 +3083,7 @@ model InventoryTransaction {
   tenantId      String
   productId     String
   branchId      String?
-  type          String   // STOCK_IN | STOCK_OUT | ADJUST | TRANSFER
+  type          String // STOCK_IN | STOCK_OUT | ADJUST | TRANSFER
   quantity      Int
   previousStock Int      @default(0)
   currentStock  Int      @default(0)
@@ -3163,25 +3166,25 @@ model ServiceUsage {
 }
 
 model Inquiry {
-  id            String   @id @default(cuid())
-  tenantId      String
-  inquiryNumber String
+  id              String   @id @default(cuid())
+  tenantId        String
+  inquiryNumber   String
   customerName    String
   customerPhone   String
   customerEmail   String   @default("")
   customerAddress String   @default("")
   serviceType     String   @default("parlour")
-  serviceName   String   @default("Bridal HD Airbrush Makeup")
-  preferredDate String   @default("")
-  preferredTime String   @default("")
-  budget        String   @default("")
-  source        String   @default("WEBSITE")
-  status        String   @default("NEW")
-  notes         String   @default("")
-  assignedStaff String   @default("")
-  followUpDate  String   @default("")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  serviceName     String   @default("Bridal HD Airbrush Makeup")
+  preferredDate   String   @default("")
+  preferredTime   String   @default("")
+  budget          String   @default("")
+  source          String   @default("WEBSITE")
+  status          String   @default("NEW")
+  notes           String   @default("")
+  assignedStaff   String   @default("")
+  followUpDate    String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -3466,41 +3469,41 @@ model NotificationTemplate {
 }
 
 model WebsiteConfig {
-  id               String   @id @default(cuid())
-  tenantId         String   @unique
-  businessName     String   @default("")
-  tagline          String   @default("")
-  logoUrl          String   @default("")
-  faviconUrl       String   @default("")
-  bannerUrl        String   @default("")
-  banners          Json     @default("[]")
-  navMenu          Json     @default("[]")
-  primaryColor     String   @default("#e11d48")
-  contactPhone     String   @default("")
-  whatsappPhone    String   @default("")
-  contactEmail     String   @default("")
-  address          String   @default("")
-  mapEmbedUrl      String   @default("")
-  openingHoursText String   @default("Mon-Sun: 9:00 AM - 8:00 PM")
-  aboutFounder     Json     @default("{}")
-  socialLinks      Json     @default("{}")
-  metaTitle        String   @default("")
-  metaDescription  String   @default("")
-  heroHeading      String   @default("")
-  heroSubheading   String   @default("")
-  aboutStory       String   @default("")
-  aboutStats       Json     @default("[]")
-  announcementBar  Json     @default("{}")
-  floatingCta      Json     @default("{}")
-  seo              Json     @default("{}")
-  dynamicCategories Json    @default("[]")
-  inquiries        Json     @default("[]")
-  gallery          Json     @default("[]")
-  testimonials     Json     @default("[]")
-  faqs             Json     @default("[]")
-  extra            Json     @default("{}")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                String   @id @default(cuid())
+  tenantId          String   @unique
+  businessName      String   @default("")
+  tagline           String   @default("")
+  logoUrl           String   @default("")
+  faviconUrl        String   @default("")
+  bannerUrl         String   @default("")
+  banners           Json     @default("[]")
+  navMenu           Json     @default("[]")
+  primaryColor      String   @default("#e11d48")
+  contactPhone      String   @default("")
+  whatsappPhone     String   @default("")
+  contactEmail      String   @default("")
+  address           String   @default("")
+  mapEmbedUrl       String   @default("")
+  openingHoursText  String   @default("Mon-Sun: 9:00 AM - 8:00 PM")
+  aboutFounder      Json     @default("{}")
+  socialLinks       Json     @default("{}")
+  metaTitle         String   @default("")
+  metaDescription   String   @default("")
+  heroHeading       String   @default("")
+  heroSubheading    String   @default("")
+  aboutStory        String   @default("")
+  aboutStats        Json     @default("[]")
+  announcementBar   Json     @default("{}")
+  floatingCta       Json     @default("{}")
+  seo               Json     @default("{}")
+  dynamicCategories Json     @default("[]")
+  inquiries         Json     @default("[]")
+  gallery           Json     @default("[]")
+  testimonials      Json     @default("[]")
+  faqs              Json     @default("[]")
+  extra             Json     @default("{}")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -3831,26 +3834,26 @@ model CommercialHall {
 }
 
 model RentalLease {
-  id                       String   @id @default(cuid())
-  tenantId                 String
-  houseName                String
-  propertyType             String   @default("HOUSE") // HOUSE | OFFICE | GODAM | BRIDAL_COUTURE | HEAVY_EQUIPMENT
-  location                 String   @default("")
-  tenantName               String   @default("")
-  tenantPhone              String   @default("")
-  tenantEmail              String   @default("")
-  bookingDate              String   @default("")
-  checkInDate              String   @default("")
-  bookingMonth             String   @default("")
-  monthlyRent              Decimal  @default(0) @db.Decimal(12, 2)
-  securityDeposit          Decimal  @default(0) @db.Decimal(12, 2)
-  advancePaid              Decimal  @default(0) @db.Decimal(12, 2)
-  meterUnitRate            Decimal  @default(10) @db.Decimal(8, 2)
-  electricityBillingCycle  Json     @default("{}")
-  features                 String[] @default([])
-  status                   String   @default("ACTIVE_LEASE")
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime @updatedAt
+  id                      String   @id @default(cuid())
+  tenantId                String
+  houseName               String
+  propertyType            String   @default("HOUSE") // HOUSE | OFFICE | GODAM | BRIDAL_COUTURE | HEAVY_EQUIPMENT
+  location                String   @default("")
+  tenantName              String   @default("")
+  tenantPhone             String   @default("")
+  tenantEmail             String   @default("")
+  bookingDate             String   @default("")
+  checkInDate             String   @default("")
+  bookingMonth            String   @default("")
+  monthlyRent             Decimal  @default(0) @db.Decimal(12, 2)
+  securityDeposit         Decimal  @default(0) @db.Decimal(12, 2)
+  advancePaid             Decimal  @default(0) @db.Decimal(12, 2)
+  meterUnitRate           Decimal  @default(10) @db.Decimal(8, 2)
+  electricityBillingCycle Json     @default("{}")
+  features                String[] @default([])
+  status                  String   @default("ACTIVE_LEASE")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -4000,7 +4003,7 @@ model InternContract {
   status             String    @default("ACTIVE")
   notes              String    @default("")
   createdAt          DateTime  @default(now())
-  updatedAt          DateTime @updatedAt
+  updatedAt          DateTime  @updatedAt
 
   tenant  Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   program InternshipProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
@@ -4010,18 +4013,18 @@ model InternContract {
 }
 
 model UploadedAsset {
-  id           String   @id @default(cuid())
-  tenantId     String?
-  externalId   String   @unique
-  filename     String
-  mimeType     String
-  url          String
-  provider     String   @default("local")
-  folder       String   @default("general")
-  entityType   String?
-  entityId     String?
-  metadata     Json     @default("{}")
-  createdAt    DateTime @default(now())
+  id         String   @id @default(cuid())
+  tenantId   String?
+  externalId String   @unique
+  filename   String
+  mimeType   String
+  url        String
+  provider   String   @default("local")
+  folder     String   @default("general")
+  entityType String?
+  entityId   String?
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now())
 
   tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
 
@@ -4053,38 +4056,38 @@ model ElectronicsCategory {
 }
 
 model ElectronicsProduct {
-  id                String   @id @default(cuid())
-  tenantId          String
-  categoryId        String?
-  categoryName      String   @default("General Electronics")
-  name              String
-  brand             String   @default("Generic")
-  modelNo           String   @default("")
-  sku               String   @default("")
-  barcode           String   @default("")
-  hsnCode           String   @default("8504")
-  gstRate           Decimal  @default(18) @db.Decimal(5, 2)
-  purchasePrice     Decimal  @default(0) @db.Decimal(12, 2)
-  mrpPrice          Decimal  @default(0) @db.Decimal(12, 2)
-  shopPrice         Decimal  @default(0) @db.Decimal(12, 2)
-  onlinePrice       Decimal  @default(0) @db.Decimal(12, 2)
-  wholesalePrice    Decimal  @default(0) @db.Decimal(12, 2)
-  stockQty          Int      @default(0)
-  warehouseQty      Int      @default(0)
-  lowStockThreshold Int      @default(5)
-  warrantyMonths    Int      @default(12)
-  guaranteeMonths   Int      @default(0)
-  deliveryCharge    Decimal  @default(0) @db.Decimal(10, 2)
-  installationCharge Decimal @default(0) @db.Decimal(10, 2)
-  isSolar           Boolean  @default(false)
-  subsidyEligible   Boolean  @default(false)
-  solarCapacityKw   Decimal  @default(0) @db.Decimal(6, 2)
-  imageUrl          String   @default("")
-  images            String[] @default([])
-  specs             Json     @default("{}")
-  status            String   @default("ACTIVE")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  tenantId           String
+  categoryId         String?
+  categoryName       String   @default("General Electronics")
+  name               String
+  brand              String   @default("Generic")
+  modelNo            String   @default("")
+  sku                String   @default("")
+  barcode            String   @default("")
+  hsnCode            String   @default("8504")
+  gstRate            Decimal  @default(18) @db.Decimal(5, 2)
+  purchasePrice      Decimal  @default(0) @db.Decimal(12, 2)
+  mrpPrice           Decimal  @default(0) @db.Decimal(12, 2)
+  shopPrice          Decimal  @default(0) @db.Decimal(12, 2)
+  onlinePrice        Decimal  @default(0) @db.Decimal(12, 2)
+  wholesalePrice     Decimal  @default(0) @db.Decimal(12, 2)
+  stockQty           Int      @default(0)
+  warehouseQty       Int      @default(0)
+  lowStockThreshold  Int      @default(5)
+  warrantyMonths     Int      @default(12)
+  guaranteeMonths    Int      @default(0)
+  deliveryCharge     Decimal  @default(0) @db.Decimal(10, 2)
+  installationCharge Decimal  @default(0) @db.Decimal(10, 2)
+  isSolar            Boolean  @default(false)
+  subsidyEligible    Boolean  @default(false)
+  solarCapacityKw    Decimal  @default(0) @db.Decimal(6, 2)
+  imageUrl           String   @default("")
+  images             String[] @default([])
+  specs              Json     @default("{}")
+  status             String   @default("ACTIVE")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   tenant   Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category ElectronicsCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -4133,28 +4136,28 @@ model ElectronicsOrder {
 }
 
 model RepairJobCard {
-  id               String   @id @default(cuid())
-  tenantId         String
-  jobNumber        String
-  customerName     String
-  customerPhone    String
-  deviceType       String
-  brand            String   @default("")
-  modelNo          String   @default("")
-  serialNo         String   @default("")
-  problemReported  String
-  diagnosisNotes   String   @default("")
-  technicianName   String   @default("")
-  isUnderWarranty  Boolean  @default(false)
-  sparePartsUsed   Json     @default("[]")
-  sparePartsCost   Decimal  @default(0) @db.Decimal(10, 2)
-  labourCharge     Decimal  @default(0) @db.Decimal(10, 2)
-  totalEstimate    Decimal  @default(0) @db.Decimal(12, 2)
-  paidAmount       Decimal  @default(0) @db.Decimal(12, 2)
-  status           String   @default("RECEIVED") // RECEIVED | DIAGNOSED | REPAIRING | WAITING_PARTS | READY | DELIVERED | CANCELLED
-  warrantyValidTill String  @default("")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                String   @id @default(cuid())
+  tenantId          String
+  jobNumber         String
+  customerName      String
+  customerPhone     String
+  deviceType        String
+  brand             String   @default("")
+  modelNo           String   @default("")
+  serialNo          String   @default("")
+  problemReported   String
+  diagnosisNotes    String   @default("")
+  technicianName    String   @default("")
+  isUnderWarranty   Boolean  @default(false)
+  sparePartsUsed    Json     @default("[]")
+  sparePartsCost    Decimal  @default(0) @db.Decimal(10, 2)
+  labourCharge      Decimal  @default(0) @db.Decimal(10, 2)
+  totalEstimate     Decimal  @default(0) @db.Decimal(12, 2)
+  paidAmount        Decimal  @default(0) @db.Decimal(12, 2)
+  status            String   @default("RECEIVED") // RECEIVED | DIAGNOSED | REPAIRING | WAITING_PARTS | READY | DELIVERED | CANCELLED
+  warrantyValidTill String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -4240,19 +4243,19 @@ model ConstructionProject {
 }
 
 model ConstructionMaterialRate {
-  id           String   @id @default(cuid())
-  tenantId     String
-  materialName String
-  category     String   @default("CEMENT") // CEMENT | SAND | GITTI | STEEL | BRICK | PLUMBING | ELECTRICAL | FINISHING
-  brand        String   @default("")
-  unit         String   @default("Bag")
-  supplierName String   @default("")
-  supplierPhone String  @default("")
-  marketRate   Decimal  @default(0) @db.Decimal(10, 2)
-  ourRate      Decimal  @default(0) @db.Decimal(10, 2)
-  qualityGrade String   @default("Grade A")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  tenantId      String
+  materialName  String
+  category      String   @default("CEMENT") // CEMENT | SAND | GITTI | STEEL | BRICK | PLUMBING | ELECTRICAL | FINISHING
+  brand         String   @default("")
+  unit          String   @default("Bag")
+  supplierName  String   @default("")
+  supplierPhone String   @default("")
+  marketRate    Decimal  @default(0) @db.Decimal(10, 2)
+  ourRate       Decimal  @default(0) @db.Decimal(10, 2)
+  qualityGrade  String   @default("Grade A")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -4498,4 +4501,3 @@ model VehicleBooking {
   @@index([tenantId, bookingNumber])
   @@map("vehicle_bookings")
 }
-

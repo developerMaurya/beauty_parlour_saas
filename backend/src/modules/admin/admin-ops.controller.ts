@@ -495,6 +495,31 @@ export class AdminOpsController {
     return { success: true, data: cat };
   }
 
+  @Patch('service-categories/:id')
+  async updateServiceCategory(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.serviceCategory.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Service category not found.');
+    const { id: _id, tenantId: _tenantId, slug: _slug, subcategories: _subcategories, services: _services, ...safe } = body;
+    const updated = await this.prisma.serviceCategory.update({
+      where: { id: existing.id },
+      data: {
+        ...safe,
+        ...(body.slug || body.name
+          ? { slug: String(body.slug || body.name).toLowerCase().replace(/[^a-z0-9-]/g, '-') }
+          : {}),
+      },
+    });
+    return { success: true, data: updated };
+  }
+
+  @Delete('service-categories/:id')
+  async deleteServiceCategory(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.serviceCategory.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Service category not found.');
+    await this.prisma.serviceCategory.delete({ where: { id: existing.id } });
+    return { success: true };
+  }
+
   @Get('services')
   @Post('services/filter')
   async getServices(@CurrentTenantId() tenantId: string, @Query() query: Record<string, any>) {
@@ -550,6 +575,7 @@ export class AdminOpsController {
         homeServiceAllowed: body.homeServiceAllowed !== undefined ? Boolean(body.homeServiceAllowed) : true,
         imageUrl: body.imageUrl || '',
         gallery: Array.isArray(body.gallery) ? body.gallery : [],
+        subserviceIds: Array.isArray(body.subserviceIds) ? body.subserviceIds.filter(Boolean) : [],
       },
       include: { category: true },
     });
@@ -770,6 +796,23 @@ export class AdminOpsController {
     };
   }
 
+  @Patch('sub-services/:id')
+  async updateSubService(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.subService.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Sub-service not found.');
+    const { id: _id, tenantId: _tenantId, ...safe } = body;
+    const updated = await this.prisma.subService.update({ where: { id: existing.id }, data: safe });
+    return { success: true, data: updated };
+  }
+
+  @Delete('sub-services/:id')
+  async deleteSubService(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.subService.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Sub-service not found.');
+    await this.prisma.subService.delete({ where: { id: existing.id } });
+    return { success: true };
+  }
+
   @Get('parlour-plans')
   @Post('parlour-plans/filter')
   async getParlourPlans(@CurrentTenantId() tenantId: string) {
@@ -799,14 +842,23 @@ export class AdminOpsController {
   }
 
   @Patch('parlour-plans/:id')
-  async updateParlourPlan(@Param('id') id: string, @Body() body: Record<string, any>) {
-    const { id: _i, ...safe } = body;
+  async updateParlourPlan(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.parlourPlan.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Parlour plan not found.');
+    const { id: _i, tenantId: _tenantId, ...safe } = body;
+    if (safe.price !== undefined) safe.price = Number(safe.price);
+    if (safe.durationMonths !== undefined) safe.durationMonths = Number(safe.durationMonths);
+    if (safe.includedServices === undefined && (safe.services || safe.quotasText)) {
+      safe.includedServices = safe.services || safe.includedServices || [];
+    }
     return { success: true, data: await this.prisma.parlourPlan.update({ where: { id }, data: safe }) };
   }
 
   @Delete('parlour-plans/:id')
-  async deleteParlourPlan(@Param('id') id: string) {
-    await this.prisma.parlourPlan.delete({ where: { id } });
+  async deleteParlourPlan(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.parlourPlan.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Parlour plan not found.');
+    await this.prisma.parlourPlan.delete({ where: { id: existing.id } });
     return { success: true };
   }
 
@@ -836,6 +888,7 @@ export class AdminOpsController {
           fee: Number(body.fee || 0),
           imageUrl: body.imageUrl || '',
           skills: Array.isArray(body.skills) ? body.skills : [],
+          serviceIds: Array.isArray(body.serviceIds) ? body.serviceIds.filter(Boolean) : [],
           vertical: (body.vertical || 'PARLOUR').toUpperCase(),
           status: 'active',
         },
@@ -844,14 +897,22 @@ export class AdminOpsController {
   }
 
   @Patch('courses/:id')
-  async updateCourse(@Param('id') id: string, @Body() body: Record<string, any>) {
-    const { id: _i, ...safe } = body;
+  async updateCourse(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.course.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Course not found.');
+    const { id: _i, tenantId: _tenantId, ...safe } = body;
+    if (safe.fee !== undefined) safe.fee = Number(safe.fee);
+    if (safe.duration !== undefined) safe.duration = Number(safe.duration);
+    if (safe.totalClasses !== undefined) safe.totalClasses = Number(safe.totalClasses);
+    if (safe.serviceIds !== undefined) safe.serviceIds = Array.isArray(safe.serviceIds) ? safe.serviceIds.filter(Boolean) : [];
     return { success: true, data: await this.prisma.course.update({ where: { id }, data: safe }) };
   }
 
   @Delete('courses/:id')
-  async deleteCourse(@Param('id') id: string) {
-    await this.prisma.course.delete({ where: { id } });
+  async deleteCourse(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.course.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Course not found.');
+    await this.prisma.course.delete({ where: { id: existing.id } });
     return { success: true };
   }
 
@@ -942,6 +1003,7 @@ export class AdminOpsController {
         staffId: body.staffId || null,
         serviceMode: body.serviceMode || 'IN_STORE',
         servicesJson: Array.isArray(body.services) ? body.services : [],
+        productsJson: Array.isArray(body.products) ? body.products : [],
         date,
         scheduledStartTime: startTime,
         scheduledEndTime: body.scheduledEndTime || startTime,
@@ -958,6 +1020,34 @@ export class AdminOpsController {
       include: { customer: true, staff: true, branch: true },
     });
     return { success: true, data: { ...created, _id: created.id } };
+  }
+
+  @Patch('appointments/:id')
+  async updateAppointment(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.appointment.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Appointment not found.');
+    const { id: _id, tenantId: _tenantId, customer: _customer, staff: _staff, branch: _branch, statusHistory: _history, ...safe } = body;
+    if (safe.services !== undefined) safe.servicesJson = Array.isArray(safe.services) ? safe.services : [];
+    if (safe.products !== undefined) safe.productsJson = Array.isArray(safe.products) ? safe.products : [];
+    delete safe.services;
+    delete safe.products;
+    if (safe.totalAmount !== undefined) safe.totalAmount = Number(safe.totalAmount);
+    if (safe.subtotal !== undefined) safe.subtotal = Number(safe.subtotal);
+    if (safe.paidAmount !== undefined) safe.paidAmount = Number(safe.paidAmount);
+    const updated = await this.prisma.appointment.update({
+      where: { id: existing.id },
+      data: safe,
+      include: { customer: true, staff: true, branch: true },
+    });
+    return { success: true, data: { ...updated, _id: updated.id } };
+  }
+
+  @Delete('appointments/:id')
+  async deleteAppointment(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.appointment.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Appointment not found.');
+    await this.prisma.appointment.delete({ where: { id: existing.id } });
+    return { success: true };
   }
 
   @Get('slots')
@@ -1064,6 +1154,82 @@ export class AdminOpsController {
   @Post('bills')
   async createBill(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
     return { success: true, data: await this.adminService.createBillWithItems(tenantId, body) };
+  }
+
+  @Patch('bills/:id')
+  async updateBill(@CurrentTenantId() tenantId: string, @Param('id') id: string, @Body() body: Record<string, any>) {
+    const existing = await this.prisma.bill.findFirst({ where: { id, tenantId }, include: { items: true } });
+    if (!existing) throw new NotFoundException('Bill not found.');
+    const { id: _id, tenantId: _tenantId, items: _items, customer: _customer, payments: _payments, ...safe } = body;
+    for (const field of ['subtotal', 'discountTotal', 'taxTotal', 'grandTotal', 'paidAmount', 'balanceAmount', 'refundedAmount']) {
+      if (safe[field] !== undefined) safe[field] = Number(safe[field]);
+    }
+    if (safe.grandTotal !== undefined || safe.paidAmount !== undefined) {
+      const grandTotal = safe.grandTotal !== undefined ? Number(safe.grandTotal) : Number(existing.grandTotal);
+      const paidAmount = safe.paidAmount !== undefined ? Number(safe.paidAmount) : Number(existing.paidAmount);
+      safe.balanceAmount = Math.max(0, grandTotal - paidAmount);
+      safe.paymentStatus = paidAmount >= grandTotal ? 'paid' : paidAmount > 0 ? 'partially_paid' : 'unpaid';
+    }
+    const updated = await this.prisma.bill.update({ where: { id: existing.id }, data: safe, include: { items: true, customer: true, payments: true } });
+    return { success: true, data: updated };
+  }
+
+  @Delete('bills/:id')
+  async deleteBill(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const existing = await this.prisma.bill.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Bill not found.');
+    await this.prisma.bill.delete({ where: { id: existing.id } });
+    return { success: true };
+  }
+
+  @Get('payments')
+  async getPayments(@CurrentTenantId() tenantId: string) {
+    const payments = await this.prisma.payment.findMany({
+      where: { tenantId },
+      orderBy: { paidAt: 'desc' },
+      include: { bill: true, customer: true },
+    });
+    return { success: true, data: payments };
+  }
+
+  @Post('payments')
+  async recordPayment(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const amount = Number(body.amount || 0);
+    if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException('Payment amount must be greater than zero.');
+    const payment = await this.prisma.payment.create({
+      data: {
+        tenantId,
+        billId: body.billId || null,
+        branchId: body.branchId || null,
+        customerId: body.customerId || null,
+        appointmentId: body.appointmentId || null,
+        amount,
+        totalAmount: Number(body.totalAmount || amount),
+        paymentType: body.paymentType || 'SERVICE_PAYMENT',
+        paymentMethod: body.paymentMethod || 'Cash',
+        transactionId: body.transactionId || '',
+        invoiceNumber: body.invoiceNumber || '',
+        status: body.status || 'success',
+        notes: body.notes || '',
+      },
+    });
+    if (body.billId) {
+      const bill = await this.prisma.bill.findFirst({ where: { id: body.billId, tenantId } });
+      if (bill) {
+        const paidAmount = Number(bill.paidAmount) + amount;
+        const grandTotal = Number(bill.grandTotal);
+        await this.prisma.bill.update({
+          where: { id: bill.id },
+          data: {
+            paidAmount,
+            balanceAmount: Math.max(0, grandTotal - paidAmount),
+            paymentStatus: paidAmount >= grandTotal ? 'paid' : 'partially_paid',
+          },
+        });
+      }
+    }
+    await this.cache.del(`admin:dashboard:${tenantId}`);
+    return { success: true, data: payment };
   }
 
   @Get('products')

@@ -261,6 +261,11 @@ export class AdminService {
           gender: body.gender || 'female',
           dateOfBirth: body.dateOfBirth ? String(body.dateOfBirth).slice(0, 10) : null,
           course: body.course || '',
+          enrolledCourses: Array.isArray(body.enrolledCourses)
+            ? body.enrolledCourses
+            : body.course
+              ? [body.course]
+              : [],
           batch: body.batch || 'Morning Batch',
           planId: body.planId || null,
           planName: body.planName || '',
