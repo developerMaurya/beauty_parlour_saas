@@ -123,6 +123,7 @@ type AdminTab =
   | 'services'
   | 'products'
   | 'bills'
+  | 'inquiries'
   | 'students'
   | 'parlour-hr'
   | 'plotting'
@@ -191,6 +192,7 @@ export function AdminDashboardClient() {
   const [services, setServices] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [bills, setBills] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
   const [students, setStudents] = useState<any[]>([]);
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [eventCatalog, setEventCatalog] = useState<any[]>([]);
@@ -211,6 +213,7 @@ export function AdminDashboardClient() {
   const [masterSettings, setMasterSettings] = useState<any>(null);
   const [offers, setOffers] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
+  const [subServices, setSubServices] = useState<any[]>([]);
   const [assignedProducts, setAssignedProducts] = useState<any[]>([]);
   const [slotsConfig, setSlotsConfig] = useState<any>(null);
   const [certificates, setCertificates] = useState<any[]>([]);
@@ -305,6 +308,8 @@ export function AdminDashboardClient() {
         adminService.getSalaries(),
         adminService.getOtherCompanies(),
         verticalsService.getSoftwareServices(),
+        adminService.getSubServices(),
+        adminService.getPayments(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -355,6 +360,8 @@ export function AdminDashboardClient() {
       setSalaries(Array.isArray(val(32)) ? val(32) : []);
       setOtherCompanies(Array.isArray(val(33)) ? val(33) : []);
       setSoftwareServices(Array.isArray(val(34)) ? val(34) : []);
+      setSubServices(Array.isArray(val(35)) ? val(35) : []);
+      setPayments(Array.isArray(val(36)) ? val(36) : []);
     } catch {
       // handled gracefully
     }
@@ -405,6 +412,7 @@ export function AdminDashboardClient() {
         { key: 'services' as AdminTab, label: 'Services & Offers', icon: Sparkles },
         { key: 'products' as AdminTab, label: 'Products & POS', icon: ShoppingBag },
         { key: 'bills' as AdminTab, label: 'Bills', icon: Receipt },
+        { key: 'inquiries' as AdminTab, label: 'Inquiries & Leads', icon: MessageSquare },
         { key: 'students' as AdminTab, label: 'Academy', icon: GraduationCap },
         { key: 'parlour-hr' as AdminTab, label: 'Staff & Payroll', icon: Clock },
       ],
@@ -1107,6 +1115,7 @@ export function AdminDashboardClient() {
               appointments={appointments}
               staffList={staffList}
               services={services}
+              products={products}
               customers={customers}
               slotsConfig={slotsConfig}
               onRefresh={loadAll}
@@ -1116,6 +1125,29 @@ export function AdminDashboardClient() {
 
           {tab === 'customers' && (
             <>
+              <div className="kashi-card p-4">
+                {(() => {
+                  const mmdd = new Date().toISOString().slice(5, 10);
+                  const birthdays = customers.filter((customer) => customer.dateOfBirth && String(customer.dateOfBirth).slice(5, 10) === mmdd);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="m-0 text-xs font-extrabold text-[#09090B]">Today's Birthdays ({birthdays.length})</p>
+                        <p className="m-0 text-[11.5px] text-zinc-500">{birthdays.length ? birthdays.map((customer) => customer.name).join(', ') : 'No birthday customer today'}</p>
+                      </div>
+                      {birthdays.map((customer) => (
+                        <button key={customer.id} type="button" onClick={async () => {
+                          const result = await adminService.wishBirthday({ id: customer.id, role: 'CUSTOMER', name: customer.name, phone: customer.phone, message: `Happy Birthday ${customer.name}!` });
+                          setMsg(result.data?.message || 'Birthday wish sent!');
+                          if (result.data?.whatsappUrl) window.open(result.data.whatsappUrl, '_blank');
+                        }} className="rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-[11px] font-bold text-pink-700 cursor-pointer">
+                          Wish {customer.name}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
               <ModernDataList
                 title="Customers CRM Directory & Complete History"
                 subtitle="Searchable indexed customer database with full booking, token number & bill history"
@@ -1142,6 +1174,7 @@ export function AdminDashboardClient() {
                   { key: 'phone', label: 'Phone', render: (c) => <span className="mono-num font-semibold text-[#09090B]">{c.phone}</span> },
                   { key: 'visits', label: 'Visits', align: 'center', sortValue: (c) => Number(c.totalVisits || 0), render: (c) => <span className="mono-num font-bold text-[#09090B]">{c.totalVisits || 0}</span> },
                   { key: 'spend', label: 'Total Spend', align: 'right', sortValue: (c) => Number(c.totalSpend || 0), render: (c) => <span className="mono-num font-extrabold text-emerald-700">₹{Number(c.totalSpend || 0).toLocaleString('en-IN')}</span> },
+                  { key: 'status', label: 'Status', render: (c) => <select value={String(c.status || 'ACTIVE').toUpperCase()} onChange={async (e) => { await adminService.updateCustomer(c.id, { status: e.target.value }); setMsg(`${c.name} marked ${e.target.value}`); loadAll(); }} className="rounded-lg border border-zinc-300 px-2 py-1 text-[10.5px] font-bold"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="BLOCKED">Blocked</option></select> },
                   {
                     key: 'hist',
                     label: 'Manage & History',
@@ -1200,7 +1233,6 @@ export function AdminDashboardClient() {
                   },
                 ]}
               />
-
               <ModernModal open={Boolean(editingCustomer)} onClose={() => setEditingCustomer(null)} title="Edit Customer Profile">
                 {editingCustomer && (
                   <form
@@ -1297,6 +1329,7 @@ export function AdminDashboardClient() {
           {tab === 'services' && (
             <AdminServicesOffersPanel
               services={services}
+              subServices={subServices}
               offers={offers}
               coupons={coupons}
               onRefresh={loadAll}
@@ -1309,6 +1342,7 @@ export function AdminDashboardClient() {
               <AdminProductsPosPanel
                 products={products}
                 customers={customers}
+                staffList={staffList}
                 onRefresh={loadAll}
                 setMsg={setMsg}
               />
@@ -1323,6 +1357,28 @@ export function AdminDashboardClient() {
           )}
 
           {tab === 'bills' && (
+            <>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {(() => {
+                const now = new Date();
+                const today = now.toISOString().slice(0, 10);
+                const month = today.slice(0, 7);
+                const year = today.slice(0, 4);
+                const totalFor = (predicate: (bill: any) => boolean) => bills.filter(predicate).reduce((sum, bill) => sum + Number(bill.paidAmount || 0), 0);
+                const stats = [
+                  { label: 'Today Collected', value: totalFor((bill) => String(bill.createdAt || '').slice(0, 10) === today) },
+                  { label: 'This Month', value: totalFor((bill) => String(bill.createdAt || '').slice(0, 7) === month) },
+                  { label: 'This Year', value: totalFor((bill) => String(bill.createdAt || '').slice(0, 4) === year) },
+                  { label: 'All Payments', value: payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) },
+                ];
+                return stats.map((stat) => (
+                  <div key={stat.label} className="kashi-card p-4">
+                    <p className="text-[11px] font-bold uppercase text-zinc-500">{stat.label}</p>
+                    <p className="mono-num text-lg font-extrabold text-emerald-700">₹{stat.value.toLocaleString('en-IN')}</p>
+                  </div>
+                ));
+              })()}
+            </div>
             <ModernDataList
               title="POS Invoices & Billing Ledger"
               subtitle="Service & retail product bills with instant filter"
@@ -1360,17 +1416,81 @@ export function AdminDashboardClient() {
                     );
                     const phone = String(b.customerPhone || b.customer?.phone || '').replace(/\D/g, '');
                     return (
-                      <a
+                      <div className="inline-flex items-center gap-1.5">
+                        {Number(b.balanceAmount || 0) > 0 && (
+                          <button type="button" onClick={async () => {
+                            await adminService.recordPayment({
+                              billId: b.id,
+                              customerId: b.customerId || undefined,
+                              appointmentId: b.appointmentId || undefined,
+                              amount: Number(b.balanceAmount || 0),
+                              totalAmount: Number(b.grandTotal || 0),
+                              paymentType: 'BILL_PAYMENT',
+                              paymentMethod: b.paymentMethod || 'Cash',
+                              invoiceNumber: b.billNumber,
+                            });
+                            setMsg(`Payment settled for ${b.billNumber}`);
+                            loadAll();
+                          }} className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10.5px] font-bold text-emerald-700 cursor-pointer">Settle</button>
+                        )}
+                        <button type="button" onClick={async () => { await adminService.deleteBill(b.id); setMsg(`Invoice ${b.billNumber} deleted`); loadAll(); }} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={13} /></button>
+                        <a
                         href={`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${msgText}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 no-underline hover:bg-emerald-100"
                       >
                         <MessageSquare size={11} /> Receipt
-                      </a>
+                        </a>
+                      </div>
                     );
                   },
                 },
+              ]}
+            />
+            <ModernDataList
+              title="Complete Payment History"
+              subtitle="Every successful, partial or bill-linked payment"
+              rows={payments}
+              getRowId={(payment) => payment.id}
+              searchKeys={(payment) => `${payment.invoiceNumber || ''} ${payment.paymentMethod || ''} ${payment.customer?.name || ''}`}
+              columns={[
+                { key: 'invoice', label: 'Invoice / Transaction', render: (payment) => <div><p className="mono-num font-extrabold text-[#09090B] m-0">{payment.invoiceNumber || payment.id}</p><p className="text-[11px] text-zinc-500 m-0">{payment.paymentType}</p></div> },
+                { key: 'party', label: 'Customer', render: (payment) => <span>{payment.customer?.name || payment.bill?.customerName || 'Walk-in'}</span> },
+                { key: 'mode', label: 'Method', render: (payment) => <span className="text-xs font-bold">{payment.paymentMethod}</span> },
+                { key: 'amount', label: 'Paid Amount', align: 'right', render: (payment) => <span className="mono-num font-extrabold text-emerald-700">₹{Number(payment.amount || 0).toLocaleString('en-IN')}</span> },
+              ]}
+            />
+            </>
+          )}
+
+          {tab === 'inquiries' && (
+            <ModernDataList
+              title="Parlour Inquiries & Leads"
+              subtitle="Manage enquiries, assignment, status and follow-up history"
+              rows={inquiries}
+              getRowId={(inquiry) => inquiry.id}
+              searchKeys={(inquiry) => `${inquiry.inquiryNumber || ''} ${inquiry.customerName || ''} ${inquiry.customerPhone || ''} ${inquiry.serviceName || ''}`}
+              filterOptions={[
+                { value: 'NEW', label: 'New' },
+                { value: 'PENDING', label: 'Pending' },
+                { value: 'FOLLOW_UP', label: 'Follow-up' },
+                { value: 'CONFIRMED', label: 'Confirmed' },
+                { value: 'CLOSED', label: 'Closed' },
+              ]}
+              getFilterValue={(inquiry) => inquiry.status || 'NEW'}
+              headerRight={
+                <button type="button" onClick={async () => {
+                  await adminService.createInquiry({ customerName: 'Walk-in Inquiry', customerPhone: '', serviceName: 'Salon Consultation', serviceType: 'parlour', status: 'NEW' });
+                  setMsg('Inquiry created!');
+                  loadAll();
+                }} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"><Plus size={14} /> New Inquiry</button>
+              }
+              columns={[
+                { key: 'customer', label: 'Customer', render: (inquiry) => <div><p className="font-bold text-[#09090B] m-0">{inquiry.customerName}</p><p className="mono-num text-[11px] text-zinc-500 m-0">{inquiry.customerPhone || 'No phone'}</p></div> },
+                { key: 'service', label: 'Service / Need', render: (inquiry) => <span className="text-xs">{inquiry.serviceName || 'Consultation'}</span> },
+                { key: 'status', label: 'Status', render: (inquiry) => <select value={inquiry.status || 'NEW'} onChange={async (e) => { await adminService.updateInquiry(inquiry.id, { status: e.target.value }); setMsg('Inquiry status updated!'); loadAll(); }} className="rounded-lg border border-zinc-300 px-2 py-1 text-[11px] font-bold"><option value="NEW">New</option><option value="PENDING">Pending</option><option value="FOLLOW_UP">Follow-up</option><option value="CONFIRMED">Confirmed</option><option value="CLOSED">Closed</option></select> },
+                { key: 'actions', label: 'Manage', align: 'right', render: (inquiry) => <button type="button" onClick={async () => { await adminService.deleteInquiry(inquiry.id); setMsg('Inquiry deleted!'); loadAll(); }} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={14} /></button> },
               ]}
             />
           )}
@@ -1380,6 +1500,7 @@ export function AdminDashboardClient() {
               students={students}
               plans={parlourPlans}
               courses={courses}
+              services={services}
               products={products}
               certificates={certificates}
               studentAttendances={studentAttendances}

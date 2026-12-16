@@ -11,11 +11,13 @@ import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 export function AdminProductsPosPanel({
   products,
   customers,
+  staffList = [],
   onRefresh,
   setMsg,
 }: {
   products: any[];
   customers: any[];
+  staffList?: any[];
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
@@ -25,11 +27,16 @@ export function AdminProductsPosPanel({
   const [restockQty, setRestockQty] = useState('10');
 
   const [prodForm, setProdForm] = useState({ id: '', name: '', brand: '', category: 'Beauty Products', costPrice: '', sellingPrice: '', stockQuantity: '15', minStockAlert: '5' });
-  const [saleForm, setSaleForm] = useState({ productId: '', qty: '1', customerName: '', customerPhone: '', paymentMethod: 'UPI' });
+  const [saleForm, setSaleForm] = useState({ customerId: '', customerName: '', customerPhone: '', staffId: '', paymentMethod: 'UPI', paidAmount: '' });
+  const [cartItems, setCartItems] = useState<Array<{ productId: string; qty: number }>>([]);
+  const [cartProductId, setCartProductId] = useState('');
+  const [cartQty, setCartQty] = useState('1');
 
-  const selectedProduct = products.find((p) => p.id === (saleForm.productId || products[0]?.id));
-  const unitPrice = Number(selectedProduct?.sellingPrice || 0);
-  const saleTotal = unitPrice * Math.max(1, Number(saleForm.qty || 1));
+  const cartLines = cartItems.map((line) => {
+    const product = products.find((p) => p.id === line.productId);
+    return product ? { ...line, product, total: Number(product.sellingPrice || 0) * line.qty } : null;
+  }).filter(Boolean) as Array<{ productId: string; qty: number; product: any; total: number }>;
+  const saleTotal = cartLines.reduce((sum, line) => sum + line.total, 0);
 
   const stockStats = useMemo(() => {
     const totalSkus = products.length;
@@ -64,30 +71,37 @@ export function AdminProductsPosPanel({
 
   async function handleSellProduct(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedProduct) return;
-    const qty = Math.max(1, Number(saleForm.qty || 1));
+    if (cartLines.length === 0) {
+      setMsg('Add at least one product to the POS cart.');
+      return;
+    }
+    const selectedCustomer = customers.find((c) => c.id === saleForm.customerId);
+    const paidAmount = saleForm.paidAmount === '' ? saleTotal : Number(saleForm.paidAmount);
     await adminService.createBill({
       billType: 'PRODUCT',
-      customerName: saleForm.customerName || 'Walk-in Client',
-      customerPhone: saleForm.customerPhone || '',
+      customerId: saleForm.customerId || undefined,
+      staffId: saleForm.staffId || undefined,
+      customerName: selectedCustomer?.name || saleForm.customerName || 'Walk-in Client',
+      customerPhone: selectedCustomer?.phone || saleForm.customerPhone || '',
       paymentMethod: saleForm.paymentMethod,
       subtotal: saleTotal,
       grandTotal: saleTotal,
-      paidAmount: saleTotal,
-      items: [
-        {
-          itemType: 'product',
-          itemId: selectedProduct.id,
-          name: selectedProduct.name,
-          quantity: qty,
-          unitPrice,
-          totalPrice: saleTotal,
-        },
-      ],
+      paidAmount,
+      items: cartLines.map((line) => ({
+        itemType: 'product',
+        itemId: line.product.id,
+        name: line.product.name,
+        quantity: line.qty,
+        unitPrice: Number(line.product.sellingPrice || 0),
+        totalPrice: line.total,
+      })),
     });
-    setSaleForm({ ...saleForm, qty: '1', customerName: '', customerPhone: '' });
+    setSaleForm({ customerId: '', customerName: '', customerPhone: '', staffId: '', paymentMethod: 'UPI', paidAmount: '' });
+    setCartItems([]);
+    setCartProductId('');
+    setCartQty('1');
     setSellModalOpen(false);
-    setMsg(`POS Bill generated: ₹${saleTotal.toLocaleString('en-IN')} (${selectedProduct.name} x${qty})`);
+    setMsg(`POS Bill generated: ₹${saleTotal.toLocaleString('en-IN')} (${cartLines.length} products)`);
     onRefresh();
   }
 
@@ -265,7 +279,12 @@ export function AdminProductsPosPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    setSaleForm((s) => ({ ...s, productId: p.id }));
+                    setCartItems((items) => {
+                      const existing = items.find((line) => line.productId === p.id);
+                      return existing
+                        ? items.map((line) => line.productId === p.id ? { ...line, qty: line.qty + 1 } : line)
+                        : [...items, { productId: p.id, qty: 1 }];
+                    });
                     setSellModalOpen(true);
                   }}
                   className="rounded-lg bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-bold text-[#09090B] border border-[#E4E4E7] cursor-pointer"
@@ -312,29 +331,62 @@ export function AdminProductsPosPanel({
       {/* Modern POS Product Sale Modal */}
       <ModernModal open={sellModalOpen} onClose={() => setSellModalOpen(false)} title="Retail Product Sale & POS Bill" subtitle="Automatically deducts inventory stock and records customer payment">
         <form onSubmit={handleSellProduct} className="space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#09090B]">Select Product</label>
-            <select value={saleForm.productId || products[0]?.id || ''} onChange={(e) => setSaleForm({ ...saleForm, productId: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
-              {products.map((p) => (<option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock: {p.stockQuantity})</option>))}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <select value={saleForm.customerId} onChange={(e) => {
+              const customer = customers.find((c) => c.id === e.target.value);
+              setSaleForm({ ...saleForm, customerId: e.target.value, customerName: customer?.name || '', customerPhone: customer?.phone || '' });
+            }} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs">
+              <option value="">Walk-in / New Customer</option>
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.phone}</option>)}
             </select>
+            <input placeholder="Customer Name" value={saleForm.customerName} onChange={(e) => setSaleForm({ ...saleForm, customerId: '', customerName: e.target.value })} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs" />
+            <input placeholder="Customer Phone" value={saleForm.customerPhone} onChange={(e) => setSaleForm({ ...saleForm, customerPhone: e.target.value })} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <input required placeholder="Customer Name" list="admin-cust-list" value={saleForm.customerName} onChange={(e) => setSaleForm({ ...saleForm, customerName: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
-            <input placeholder="Phone" value={saleForm.customerPhone} onChange={(e) => setSaleForm({ ...saleForm, customerPhone: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
-            <datalist id="admin-cust-list">
-              {customers.map((c) => (<option key={c.id} value={c.name} />))}
-            </datalist>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <input type="number" min="1" value={saleForm.qty} onChange={(e) => setSaleForm({ ...saleForm, qty: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
+          <div className="grid grid-cols-2 gap-2">
+            <select value={saleForm.staffId} onChange={(e) => setSaleForm({ ...saleForm, staffId: e.target.value })} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs">
+              <option value="">Sold By / Employee (Optional)</option>
+              {staffList.filter((s) => s.businessVertical !== 'SOFTWARE').map((staff) => <option key={staff.id} value={staff.id}>{staff.name} — {staff.designation || 'Staff'}</option>)}
+            </select>
             <select value={saleForm.paymentMethod} onChange={(e) => setSaleForm({ ...saleForm, paymentMethod: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
               <option value="UPI">UPI</option>
               <option value="Cash">Cash</option>
               <option value="Card">Card</option>
             </select>
           </div>
+          <div className="grid grid-cols-[1fr_90px_90px] gap-2">
+            <select value={cartProductId} onChange={(e) => setCartProductId(e.target.value)} className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs">
+              <option value="">Select product...</option>
+              {products.filter((p) => Number(p.stockQuantity || 0) > 0 && p.status !== 'inactive').map((p) => (
+                <option key={p.id} value={p.id}>{p.name} — ₹{Number(p.sellingPrice)} (Stock {p.stockQuantity})</option>
+              ))}
+            </select>
+            <input type="number" min="1" value={cartQty} onChange={(e) => setCartQty(e.target.value)} className="rounded-xl border border-[#E5E7EB] px-3 py-2.5 text-xs" />
+            <button type="button" onClick={() => {
+              if (!cartProductId) return;
+              const qty = Math.max(1, Number(cartQty || 1));
+              setCartItems((items) => {
+                const existing = items.find((line) => line.productId === cartProductId);
+                return existing
+                  ? items.map((line) => line.productId === cartProductId ? { ...line, qty: line.qty + qty } : line)
+                  : [...items, { productId: cartProductId, qty }];
+              });
+              setCartProductId('');
+              setCartQty('1');
+            }} className="rounded-xl border-0 bg-[#09090B] px-2 text-xs font-bold text-white cursor-pointer">Add</button>
+          </div>
+          {cartLines.length > 0 && (
+            <div className="max-h-36 space-y-1.5 overflow-y-auto rounded-xl border border-zinc-200 p-2">
+              {cartLines.map((line) => (
+                <div key={line.productId} className="flex items-center justify-between rounded-lg bg-zinc-50 px-2.5 py-2 text-xs">
+                  <div><strong>{line.product.name}</strong><span className="ml-2 text-zinc-500">× {line.qty}</span></div>
+                  <div className="flex items-center gap-2"><strong>₹{line.total.toLocaleString('en-IN')}</strong><button type="button" onClick={() => setCartItems((items) => items.filter((item) => item.productId !== line.productId))} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={12} /></button></div>
+                </div>
+              ))}
+            </div>
+          )}
+          <input type="number" min="0" placeholder={`Paid Amount (blank = ₹${saleTotal})`} value={saleForm.paidAmount} onChange={(e) => setSaleForm({ ...saleForm, paidAmount: e.target.value })} className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs" />
           <div className="rounded-xl bg-[#FAFAFA] p-3 text-right text-xs font-extrabold text-[#09090B]">
-            Payable Total: ₹{saleTotal.toLocaleString('en-IN')}
+            Cart Total: ₹{saleTotal.toLocaleString('en-IN')}
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setSellModalOpen(false)} className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#6B7280] cursor-pointer">Cancel</button>
