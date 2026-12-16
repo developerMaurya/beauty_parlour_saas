@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
   Plus,
@@ -32,6 +32,7 @@ export function AdminServicesOffersPanel({
   subServices,
   offers,
   coupons,
+  initialSubTab = 'services',
   onRefresh,
   setMsg,
 }: {
@@ -39,6 +40,7 @@ export function AdminServicesOffersPanel({
   subServices: any[];
   offers: any[];
   coupons: any[];
+  initialSubTab?: 'services' | 'subservices' | 'offers' | 'coupons';
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
@@ -55,7 +57,8 @@ export function AdminServicesOffersPanel({
     ]),
   );
 
-  const [sub, setSub] = useState<'services' | 'subservices' | 'offers' | 'coupons'>('services');
+  const [sub, setSub] = useState<'services' | 'subservices' | 'offers' | 'coupons'>(initialSubTab);
+  useEffect(() => setSub(initialSubTab), [initialSubTab]);
   const [serviceAddOpen, setServiceAddOpen] = useState(false);
   const [offerAddOpen, setOfferAddOpen] = useState(false);
   const [couponModalOpen, setCouponModalOpen] = useState(false);
@@ -705,16 +708,19 @@ export function AdminParlourHrPanel({
   staffList,
   attendance,
   salaries,
+  initialSubTab = 'staff',
   onRefresh,
   setMsg,
 }: {
   staffList: any[];
   attendance: any[];
   salaries: any[];
+  initialSubTab?: 'staff' | 'attendance' | 'salaries';
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
-  const [sub, setSub] = useState<'staff' | 'attendance' | 'salaries'>('staff');
+  const [sub, setSub] = useState<'staff' | 'attendance' | 'salaries'>(initialSubTab);
+  useEffect(() => setSub(initialSubTab), [initialSubTab]);
   const [staffModalOpen, setStaffModalOpen] = useState(false);
   const [staffForm, setStaffForm] = useState({ id: '', name: '', phone: '', email: '', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' });
   const [salaryForm, setSalaryForm] = useState({
@@ -1271,6 +1277,7 @@ export function AdminAcademyFullPanel({
   products,
   certificates,
   studentAttendances,
+  initialSubTab = 'students',
   onRefresh,
   setMsg,
 }: {
@@ -1281,10 +1288,12 @@ export function AdminAcademyFullPanel({
   products: any[];
   certificates: any[];
   studentAttendances: any[];
+  initialSubTab?: 'students' | 'courses' | 'attendance' | 'certificates';
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
-  const [sub, setSub] = useState<'students' | 'courses' | 'attendance' | 'certificates'>('students');
+  const [sub, setSub] = useState<'students' | 'courses' | 'attendance' | 'certificates'>(initialSubTab);
+  useEffect(() => setSub(initialSubTab), [initialSubTab]);
   const [selectedId, setSelectedId] = useState<string>(students[0]?.id || '');
   const [stuModal, setStuModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);

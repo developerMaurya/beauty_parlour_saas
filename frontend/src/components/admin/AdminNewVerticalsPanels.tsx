@@ -1924,7 +1924,13 @@ export function AdminCarBookingPanel({
 // 5. UNIFIED CROSS-VERTICAL ACCOUNTS, EXPENSES & P&L REPORT PANEL
 // ═════════════════════════════════════════════════════════════════════════════
 
-export function AdminAccountsPnlPanel({ setMsg }: { setMsg: (m: string) => void }) {
+export function AdminAccountsPnlPanel({
+  setMsg,
+  businessVerticals = [],
+}: {
+  setMsg: (m: string) => void;
+  businessVerticals?: any[];
+}) {
   const [pnl, setPnl] = useState<any>({ verticals: [], totals: {} });
   const [expenses, setExpenses] = useState<any[]>([]);
   const [filterVert, setFilterVert] = useState('');
@@ -2011,9 +2017,21 @@ export function AdminAccountsPnlPanel({ setMsg }: { setMsg: (m: string) => void 
           <div className="flex items-center gap-2">
             <select value={filterVert} onChange={(e) => setFilterVert(e.target.value)} className={`${inputCls} w-auto`}>
               <option value="">All Verticals</option>
-              {['PARLOUR', 'EVENT', 'RENT', 'SOFTWARE', 'ELECTRONICS', 'CONSTRUCTION', 'VIDEOGRAPHY', 'CAR_BOOKING'].map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
+              {(businessVerticals.length ? businessVerticals : [
+                { code: 'BEAUTY', name: 'Golden Beauty Parlour' },
+                { code: 'EVENT', name: 'Jay Gurudev Events' },
+                { code: 'PLOTTING', name: 'RB Plotting Office' },
+                { code: 'RENT', name: 'Office Rent & Bijli' },
+                { code: 'SOFTWARE', name: 'RB Software & Tech' },
+                { code: 'ELECTRONICS', name: 'Electronics & Solar Shop' },
+                { code: 'CONSTRUCTION', name: 'Building Construction' },
+                { code: 'VIDEOGRAPHY', name: 'Photo & Videography' },
+                { code: 'CAR_BOOKING', name: 'Car Booking & Fleet' },
+              ]).map((vertical) => {
+                const code = String(vertical.code).toUpperCase();
+                const value = code === 'BEAUTY' ? 'PARLOUR' : code;
+                return <option key={code} value={value}>{vertical.name}</option>;
+              })}
             </select>
             <button type="button" onClick={() => setExpModalOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
               <Plus size={14} /> Record Expense
@@ -2062,7 +2080,22 @@ export function AdminAccountsPnlPanel({ setMsg }: { setMsg: (m: string) => void 
           load();
         }} className="space-y-3">
           <select value={newExp.vertical} onChange={(e) => setNewExp({ ...newExp, vertical: e.target.value })} className={inputCls}>
-            {['PARLOUR', 'EVENT', 'PLOTTING', 'RENT', 'SOFTWARE', 'ELECTRONICS', 'CONSTRUCTION', 'VIDEOGRAPHY', 'CAR_BOOKING', 'GENERAL'].map((v) => <option key={v} value={v}>{v}</option>)}
+            {(businessVerticals.length ? businessVerticals : [
+              { code: 'BEAUTY', name: 'Golden Beauty Parlour' },
+              { code: 'EVENT', name: 'Jay Gurudev Events' },
+              { code: 'PLOTTING', name: 'RB Plotting Office' },
+              { code: 'RENT', name: 'Office Rent & Bijli' },
+              { code: 'SOFTWARE', name: 'RB Software & Tech' },
+              { code: 'ELECTRONICS', name: 'Electronics & Solar Shop' },
+              { code: 'CONSTRUCTION', name: 'Building Construction' },
+              { code: 'VIDEOGRAPHY', name: 'Photo & Videography' },
+              { code: 'CAR_BOOKING', name: 'Car Booking & Fleet' },
+            ]).map((vertical) => {
+              const code = String(vertical.code).toUpperCase();
+              const value = code === 'BEAUTY' ? 'PARLOUR' : code;
+              return <option key={code} value={value}>{vertical.name}</option>;
+            })}
+            <option value="GENERAL">General</option>
           </select>
           <input required placeholder="Expense Title" value={newExp.title} onChange={(e) => setNewExp({ ...newExp, title: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">

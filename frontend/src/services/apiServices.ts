@@ -101,6 +101,8 @@ export const publicService = {
 };
 
 export const verticalsService = {
+  getBusinessVerticals: () =>
+    apiRequest<any[]>('/platform/services'),
   getEventCatalog: (itemType?: string) =>
     apiRequest<EventCatalogRecord[]>(`/events/catalog${itemType ? `?itemType=${itemType}` : ''}`),
   createEventCatalogItem: (payload: Record<string, unknown>) =>
@@ -306,6 +308,9 @@ export const adminService = {
     apiRequest(`/admin/bills/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteBill: (id: string) => apiRequest(`/admin/bills/${id}`, { method: 'DELETE' }),
   getPayments: () => apiRequest<any[]>('/admin/payments'),
+  getNotifications: () => apiRequest<any[]>('/admin/notifications'),
+  markNotificationRead: (id: string) =>
+    apiRequest(`/admin/notifications/${id}/read`, { method: 'PATCH' }),
   recordPayment: (payload: Record<string, unknown>) =>
     apiRequest<any>('/admin/payments', { method: 'POST', body: JSON.stringify(payload) }),
   getStudents: (vertical?: string) =>

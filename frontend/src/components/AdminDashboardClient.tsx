@@ -44,6 +44,8 @@ import {
   Building,
   Globe,
   IndianRupee,
+  BookOpen,
+  Tag,
   Zap,
   HardHat,
   Camera,
@@ -126,6 +128,13 @@ type AdminTab =
   | 'inquiries'
   | 'students'
   | 'parlour-hr'
+  | 'parlour-courses'
+  | 'parlour-attendance'
+  | 'parlour-payroll'
+  | 'parlour-subservices'
+  | 'parlour-offers'
+  | 'parlour-coupons'
+  | 'parlour-notifications'
   | 'plotting'
   | 'plotting-hr'
   | 'rent'
@@ -222,6 +231,8 @@ export function AdminDashboardClient() {
   const [staffAttendance, setStaffAttendance] = useState<any[]>([]);
   const [leaves, setLeaves] = useState<any[]>([]);
   const [salaries, setSalaries] = useState<any[]>([]);
+  const [businessVerticals, setBusinessVerticals] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [otherCompanies, setOtherCompanies] = useState<any[]>([]);
   const [selectedWebsiteCompanyId, setSelectedWebsiteCompanyId] = useState<string | undefined>(undefined);
   const [msg, setMsg] = useState('');
@@ -267,8 +278,32 @@ export function AdminDashboardClient() {
   }, [ready, user, isAdminSession, router]);
 
   function navigateAdminTab(nextTab: string) {
-    setTab(nextTab as AdminTab);
+    const next = nextTab as AdminTab;
+    if (next === tab) return;
+    window.history.pushState(
+      { ...(window.history.state || {}), adminDashboard: true, adminTab: next },
+      '',
+      window.location.href,
+    );
+    setTab(next);
   }
+
+  useEffect(() => {
+    if (!ready || !user || !isAdminSession) return;
+    window.history.replaceState(
+      { ...(window.history.state || {}), adminDashboard: true, adminTab: tab },
+      '',
+      window.location.href,
+    );
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state;
+      if (state?.adminDashboard && typeof state.adminTab === 'string') {
+        setTab(state.adminTab as AdminTab);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [ready, user, isAdminSession]);
 
   async function loadAll() {
     try {
@@ -310,6 +345,8 @@ export function AdminDashboardClient() {
         verticalsService.getSoftwareServices(),
         adminService.getSubServices(),
         adminService.getPayments(),
+        verticalsService.getBusinessVerticals(),
+        adminService.getNotifications(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -362,6 +399,8 @@ export function AdminDashboardClient() {
       setSoftwareServices(Array.isArray(val(34)) ? val(34) : []);
       setSubServices(Array.isArray(val(35)) ? val(35) : []);
       setPayments(Array.isArray(val(36)) ? val(36) : []);
+      setBusinessVerticals(Array.isArray(val(37)) ? val(37) : []);
+      setNotifications(Array.isArray(val(38)) ? val(38) : []);
     } catch {
       // handled gracefully
     }
@@ -409,12 +448,19 @@ export function AdminDashboardClient() {
       items: [
         { key: 'appointments' as AdminTab, label: 'Appointments', icon: Calendar },
         { key: 'customers' as AdminTab, label: 'Customers', icon: Users },
-        { key: 'services' as AdminTab, label: 'Services & Offers', icon: Sparkles },
+        { key: 'services' as AdminTab, label: 'Services', icon: Sparkles },
+        { key: 'parlour-subservices' as AdminTab, label: 'Sub-Services', icon: Layers },
+        { key: 'parlour-offers' as AdminTab, label: 'Offers', icon: Crown },
+        { key: 'parlour-coupons' as AdminTab, label: 'Coupons', icon: Tag },
         { key: 'products' as AdminTab, label: 'Products & POS', icon: ShoppingBag },
-        { key: 'bills' as AdminTab, label: 'Bills', icon: Receipt },
+        { key: 'bills' as AdminTab, label: 'Bills & Payment History', icon: Receipt },
         { key: 'inquiries' as AdminTab, label: 'Inquiries & Leads', icon: MessageSquare },
-        { key: 'students' as AdminTab, label: 'Academy', icon: GraduationCap },
-        { key: 'parlour-hr' as AdminTab, label: 'Staff & Payroll', icon: Clock },
+        { key: 'students' as AdminTab, label: 'Students', icon: GraduationCap },
+        { key: 'parlour-courses' as AdminTab, label: 'Courses & Plans', icon: BookOpen },
+        { key: 'parlour-hr' as AdminTab, label: 'Staff', icon: Users },
+        { key: 'parlour-attendance' as AdminTab, label: 'Attendance', icon: Clock },
+        { key: 'parlour-payroll' as AdminTab, label: 'Payroll', icon: IndianRupee },
+        { key: 'parlour-notifications' as AdminTab, label: 'Notifications & Birthdays', icon: Bell },
       ],
     },
     {
@@ -490,6 +536,32 @@ export function AdminDashboardClient() {
     },
   ];
 
+  const activeSectionId = tab.startsWith('events-')
+    ? 'events'
+    : ['appointments', 'customers', 'services', 'products', 'bills', 'inquiries', 'students', 'parlour-hr'].includes(tab) ||
+        tab.startsWith('parlour-')
+      ? 'parlour'
+      : tab.startsWith('software-') || tab === 'software'
+        ? 'software'
+        : tab.startsWith('plotting')
+          ? 'plotting'
+          : tab.startsWith('rent')
+            ? 'rent'
+            : tab.startsWith('electronics')
+              ? 'electronics'
+              : tab.startsWith('construction')
+                ? 'construction'
+                : tab.startsWith('videography')
+                  ? 'videography'
+                  : tab.startsWith('car-booking')
+                    ? 'carbooking'
+                    : 'master';
+  useEffect(() => {
+    setOpenSections((current) =>
+      current[activeSectionId] ? current : { ...current, [activeSectionId]: true },
+    );
+  }, [activeSectionId]);
+
   const sidebarBg = darkTheme
     ? '#0B1120'
     : 'linear-gradient(180deg, #1E293B 0%, #0F172A 100%)';
@@ -508,6 +580,9 @@ export function AdminDashboardClient() {
   const accentBtnText = '#FFFFFF';
 
   const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
+  const isParlourTab =
+    ['appointments', 'customers', 'services', 'products', 'bills', 'inquiries', 'students', 'parlour-hr'].includes(tab) ||
+    tab.startsWith('parlour-');
   const isSoftwareOpsTab = ['software', 'software-projects', 'software-services', 'software-courses'].includes(tab);
   const isSoftwareHrTab = ['software-team', 'software-attendance', 'software-salary'].includes(tab);
 
@@ -517,11 +592,13 @@ export function AdminDashboardClient() {
   const activeSoftwareHrSubTab: VerticalHrSubTab =
     tab === 'software-attendance' ? 'attendance' : tab === 'software-salary' ? 'salaries' : 'team';
 
+  const verticalName = (codes: string[], fallback: string) =>
+    businessVerticals.find((vertical) => codes.includes(String(vertical.code).toUpperCase()))?.name || fallback;
   const verticalsSummary = [
     {
       verticalKey: 'EVENT',
       tabKey: 'events-plans' as AdminTab,
-      name: 'Jay Gurudev Events',
+      name: verticalName(['EVENT'], 'Jay Gurudev Events'),
       type: 'Bridal & Stage Entry Only',
       icon: PartyPopper,
       metric: `${eventBookings.length} Confirmed • ${eventMedia.length} Media Items`,
@@ -530,7 +607,7 @@ export function AdminDashboardClient() {
     {
       verticalKey: 'PARLOUR',
       tabKey: 'appointments' as AdminTab,
-      name: 'Golden Beauty Parlour',
+      name: verticalName(['BEAUTY', 'PARLOUR'], 'Golden Beauty Parlour'),
       type: 'Salon, POS, Offers, Academy & HR',
       icon: Scissors,
       metric: `${appointments.length} Bookings • ${services.length} Services • ${offers.length} Offers`,
@@ -539,7 +616,7 @@ export function AdminDashboardClient() {
     {
       verticalKey: 'PLOTTING',
       tabKey: 'plotting' as AdminTab,
-      name: 'Plotting & Lands',
+      name: verticalName(['PLOTTING'], 'Plotting & Lands'),
       type: 'Residential Townships',
       icon: Compass,
       metric: `${colonies.length} Approved Colony • ${plotBookings.length} Bookings`,
@@ -548,7 +625,7 @@ export function AdminDashboardClient() {
     {
       verticalKey: 'RENT',
       tabKey: 'rent' as AdminTab,
-      name: 'Office Rent & Bijli',
+      name: verticalName(['RENT'], 'Office Rent & Bijli'),
       type: 'Commercial Leasing',
       icon: Key,
       metric: `${floors.length} Floors • ${leases.length} Active Leases`,
@@ -557,7 +634,7 @@ export function AdminDashboardClient() {
     {
       verticalKey: 'SOFTWARE',
       tabKey: 'software-projects' as AdminTab,
-      name: 'RB Software & Training',
+      name: verticalName(['SOFTWARE'], 'RB Software & Training'),
       type: 'SaaS & Computer Courses',
       icon: Code2,
       metric: `${projects.length} Builds • ${courses.length} Courses`,
@@ -777,7 +854,7 @@ export function AdminDashboardClient() {
                             key={item.key}
                             type="button"
                             onClick={() => {
-                              setTab(item.key);
+                              navigateAdminTab(item.key);
                               setOpenSections((prev) => ({ ...prev, [sec.id]: true }));
                               setDrawerOpen(false);
                             }}
@@ -1049,6 +1126,7 @@ export function AdminDashboardClient() {
           {tab === 'users' && (
             <AdminMasterUsersPanel
               users={usersList}
+              businessVerticals={businessVerticals}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1073,7 +1151,7 @@ export function AdminDashboardClient() {
               setMsg={setMsg}
               onMakeWebsite={(companyId) => {
                 setSelectedWebsiteCompanyId(companyId);
-                setTab('make-website');
+                navigateAdminTab('make-website');
               }}
             />
           )}
@@ -1104,7 +1182,7 @@ export function AdminDashboardClient() {
               eventMedia={eventMedia}
               inquiries={inquiries}
               initialSubTab={activeEventSubTab}
-              onSubTabChange={(sub) => setTab(`events-${sub}` as AdminTab)}
+              onSubTabChange={(sub) => navigateAdminTab(`events-${sub}`)}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1326,12 +1404,21 @@ export function AdminDashboardClient() {
             </>
           )}
 
-          {tab === 'services' && (
+          {['services', 'parlour-subservices', 'parlour-offers', 'parlour-coupons'].includes(tab) && (
             <AdminServicesOffersPanel
               services={services}
               subServices={subServices}
               offers={offers}
               coupons={coupons}
+              initialSubTab={
+                tab === 'parlour-subservices'
+                  ? 'subservices'
+                  : tab === 'parlour-offers'
+                    ? 'offers'
+                    : tab === 'parlour-coupons'
+                      ? 'coupons'
+                      : 'services'
+              }
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1495,7 +1582,7 @@ export function AdminDashboardClient() {
             />
           )}
 
-          {tab === 'students' && (
+          {(tab === 'students' || tab === 'parlour-courses') && (
             <AdminAcademyFullPanel
               students={students}
               plans={parlourPlans}
@@ -1504,19 +1591,62 @@ export function AdminDashboardClient() {
               products={products}
               certificates={certificates}
               studentAttendances={studentAttendances}
+              initialSubTab={tab === 'parlour-courses' ? 'courses' : 'students'}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
           )}
 
-          {tab === 'parlour-hr' && (
+          {['parlour-hr', 'parlour-attendance', 'parlour-payroll'].includes(tab) && (
             <AdminParlourHrPanel
               staffList={staffList}
               attendance={staffAttendance}
               salaries={salaries}
+              initialSubTab={
+                tab === 'parlour-attendance'
+                  ? 'attendance'
+                  : tab === 'parlour-payroll'
+                    ? 'salaries'
+                    : 'staff'
+              }
               onRefresh={loadAll}
               setMsg={setMsg}
             />
+          )}
+
+          {tab === 'parlour-notifications' && (
+            <div className="space-y-4">
+              <div className="kashi-card p-4">
+                <h2 className="m-0 text-sm font-extrabold text-[#09090B]">Today’s Birthdays</h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    ...customers.map((person) => ({ ...person, birthdayRole: 'CUSTOMER' })),
+                    ...staffList.map((person) => ({ ...person, birthdayRole: 'STAFF' })),
+                  ]
+                    .filter((person) => person.dateOfBirth && String(person.dateOfBirth).slice(5, 10) === new Date().toISOString().slice(5, 10))
+                    .map((person) => (
+                      <span key={`${person.birthdayRole}-${person.id}`} className="rounded-full bg-pink-50 px-3 py-1.5 text-xs font-bold text-pink-700">
+                        {person.name} · {person.birthdayRole.toLowerCase()}
+                      </span>
+                    ))}
+                </div>
+              </div>
+              <ModernDataList
+                title="Parlour Notifications"
+                subtitle="Tenant-scoped notifications; mark items as read when handled"
+                rows={notifications}
+                getRowId={(notification) => notification.id}
+                searchKeys={(notification) => `${notification.title || ''} ${notification.message || ''} ${notification.type || ''}`}
+                columns={[
+                  { key: 'notification', label: 'Notification', render: (notification) => <div><p className="m-0 font-bold text-[#09090B]">{notification.title}</p><p className="m-0 text-[11px] text-zinc-500">{notification.message}</p></div> },
+                  { key: 'type', label: 'Type', render: (notification) => <span className="text-xs font-semibold">{notification.type}</span> },
+                  { key: 'date', label: 'Received', render: (notification) => <span className="text-xs">{new Date(notification.createdAt).toLocaleString()}</span> },
+                  { key: 'read', label: 'Status', align: 'right', render: (notification) => notification.isRead
+                    ? <span className="text-xs text-zinc-500">Read</span>
+                    : <button type="button" onClick={async () => { await adminService.markNotificationRead(notification.id); setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, isRead: true } : item)); }} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer">Mark read</button> },
+                ]}
+              />
+            </div>
           )}
 
           {tab === 'events-hr' && (
@@ -1584,7 +1714,7 @@ export function AdminDashboardClient() {
               courses={courses}
               initialSubTab={activeSoftwareSubTab}
               onSubTabChange={(sub) =>
-                setTab(sub === 'services' ? 'software-services' : sub === 'courses' ? 'software-courses' : 'software-projects')
+                navigateAdminTab(sub === 'services' ? 'software-services' : sub === 'courses' ? 'software-courses' : 'software-projects')
               }
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1597,7 +1727,7 @@ export function AdminDashboardClient() {
               verticalLabel="RB Software & Tech"
               initialSubTab={activeSoftwareHrSubTab}
               onSubTabChange={(sub) =>
-                setTab(
+                navigateAdminTab(
                   sub === 'attendance'
                     ? 'software-attendance'
                     : sub === 'salaries'
@@ -1716,16 +1846,16 @@ export function AdminDashboardClient() {
               setMsg={setMsg}
             />
           )}
-          {tab === 'accounts-pnl' && <AdminAccountsPnlPanel setMsg={setMsg} />}
+          {tab === 'accounts-pnl' && <AdminAccountsPnlPanel businessVerticals={businessVerticals} setMsg={setMsg} />}
         </div>
       </div>
 
       <MobileBottomNav
         items={[
-          { id: 'overview', label: 'Master', icon: LayoutDashboard, active: tab === 'overview', onClick: () => setTab('overview') },
-          { id: 'events', label: 'Events', icon: Crown, active: isEventsTab, onClick: () => setTab('events-plans') },
-          { id: 'appointments', label: 'Parlour', icon: Scissors, active: tab === 'appointments', onClick: () => setTab('appointments') },
-          { id: 'students', label: 'Academy', icon: GraduationCap, active: tab === 'students', onClick: () => setTab('students') },
+          { id: 'overview', label: 'Master', icon: LayoutDashboard, active: tab === 'overview', onClick: () => navigateAdminTab('overview') },
+          { id: 'events', label: 'Events', icon: Crown, active: isEventsTab, onClick: () => navigateAdminTab('events-plans') },
+          { id: 'appointments', label: 'Parlour', icon: Scissors, active: isParlourTab && tab !== 'students' && tab !== 'parlour-courses', onClick: () => navigateAdminTab('appointments') },
+          { id: 'students', label: 'Academy', icon: GraduationCap, active: tab === 'students' || tab === 'parlour-courses', onClick: () => navigateAdminTab('students') },
           { id: 'more', label: 'Menu', icon: Menu, active: drawerOpen, onClick: () => setDrawerOpen(true) },
         ]}
       />

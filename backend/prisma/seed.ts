@@ -18,6 +18,25 @@ async function main() {
   const rawSeedPassword = process.env.SEED_DEFAULT_PASSWORD || 'Admin@123';
   const passwordHash = await bcrypt.hash(rawSeedPassword, 10);
 
+  const businessVerticals = [
+    { code: 'BEAUTY', name: 'Golden Beauty Parlour', icon: 'Scissors', description: 'Beauty salon, services, appointments, POS and academy.' },
+    { code: 'EVENT', name: 'Jay Gurudev Events', icon: 'PartyPopper', description: 'Event plans, bookings, crew and production.' },
+    { code: 'PLOTTING', name: 'RB Plotting Office', icon: 'MapPin', description: 'Colonies, plots, bookings and installments.' },
+    { code: 'RENT', name: 'Office Rent & Bijli', icon: 'Building2', description: 'Rental units, leases and electricity billing.' },
+    { code: 'SOFTWARE', name: 'RB Software & Tech', icon: 'Code2', description: 'Software projects, services, courses and team.' },
+    { code: 'ELECTRONICS', name: 'Electronics & Solar Shop', icon: 'Zap', description: 'Electronics inventory, orders, repairs and solar.' },
+    { code: 'CONSTRUCTION', name: 'Building Construction', icon: 'HardHat', description: 'Construction projects, rates, contractors and visits.' },
+    { code: 'VIDEOGRAPHY', name: 'Photo & Videography', icon: 'Camera', description: 'Photography bookings, packages and equipment.' },
+    { code: 'CAR_BOOKING', name: 'Car Booking & Fleet', icon: 'Car', description: 'Vehicle bookings, fleet, drivers and categories.' },
+  ];
+  for (const vertical of businessVerticals) {
+    await prisma.businessVertical.upsert({
+      where: { code: vertical.code },
+      update: { name: vertical.name, icon: vertical.icon, description: vertical.description, status: 'active' },
+      create: { ...vertical, status: 'active' },
+    });
+  }
+
   // 1. Platform Plans
   const enterprisePlan = await prisma.plan.upsert({
     where: { slug: 'enterprise-multi-vertical' },

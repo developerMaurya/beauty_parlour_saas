@@ -21,11 +21,12 @@ import { ModernModal } from '@/components/shell/ModernModal';
 
 interface UsersPanelProps {
   users: any[];
+  businessVerticals?: any[];
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }
 
-export function AdminMasterUsersPanel({ users, onRefresh, setMsg }: UsersPanelProps) {
+export function AdminMasterUsersPanel({ users, businessVerticals = [], onRefresh, setMsg }: UsersPanelProps) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editUser, setEditUser] = useState<any | null>(null);
   const [form, setForm] = useState({
@@ -211,11 +212,17 @@ export function AdminMasterUsersPanel({ users, onRefresh, setMsg }: UsersPanelPr
             </select>
             <select value={form.targetBusiness} onChange={(e) => setForm({ ...form, targetBusiness: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
               <option value="ALL">ALL Verticals</option>
-              <option value="PARLOUR">Golden Beauty Parlour</option>
-              <option value="EVENTS">Jay Gurudev Events</option>
-              <option value="PLOTTING">Plotting &amp; Lands</option>
-              <option value="RENT">Office Rent &amp; Bijli</option>
-              <option value="SOFTWARE">RB Software</option>
+              {(businessVerticals.length ? businessVerticals : [
+                { code: 'BEAUTY', name: 'Golden Beauty Parlour' },
+                { code: 'EVENT', name: 'Jay Gurudev Events' },
+                { code: 'PLOTTING', name: 'Plotting & Lands' },
+                { code: 'RENT', name: 'Office Rent & Bijli' },
+                { code: 'SOFTWARE', name: 'RB Software' },
+              ]).map((vertical) => {
+                const code = String(vertical.code).toUpperCase();
+                const value = code === 'BEAUTY' ? 'PARLOUR' : code === 'EVENT' ? 'EVENTS' : code;
+                return <option key={code} value={value}>{vertical.name}</option>;
+              })}
             </select>
           </div>
           <input required placeholder="Initial Password *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs" />

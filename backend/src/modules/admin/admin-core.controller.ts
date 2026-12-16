@@ -904,5 +904,30 @@ export class AdminCoreController {
     });
     return { success: true, data: staff };
   }
+
+  @Get('notifications')
+  @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER')
+  async getAdminNotifications(@CurrentTenantId() tenantId: string) {
+    const notifications = await this.prisma.staffNotification.findMany({
+      where: { tenantId, userType: { in: ['ADMIN', 'TENANT_ADMIN', 'OWNER', 'STAFF'] } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return { success: true, data: notifications };
+  }
+
+  @Patch('notifications/:id/read')
+  @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER')
+  async markAdminNotificationRead(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    const result = await this.prisma.staffNotification.updateMany({
+      where: { id, tenantId },
+      data: { isRead: true, readAt: new Date() },
+    });
+    if (!result.count) throw new NotFoundException('Notification not found');
+    return { success: true };
+  }
 }
 
