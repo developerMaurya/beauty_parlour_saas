@@ -34,7 +34,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
-    line-height: 1.55;
+    font-size: clamp(13.5px, 0.2vw + 13px, 15px);
+    line-height: 1.5;
   }
 
   h1, h2, h3, h4, h5, h6 {

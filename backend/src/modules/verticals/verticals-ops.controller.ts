@@ -2,11 +2,16 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
+import { dispatchAdminWhatsApp } from '../../common/whatsapp-notify.util';
+import { PrismaService } from '../../database/prisma.service';
 import { VerticalsOpsService } from './verticals-ops.service';
 
 @Controller()
 export class VerticalsOpsController {
-  constructor(private readonly ops: VerticalsOpsService) {}
+  constructor(
+    private readonly ops: VerticalsOpsService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 1. ELECTRONICS, ELECTRICAL & SOLAR SHOP
@@ -44,31 +49,47 @@ export class VerticalsOpsController {
   @Public()
   @Post('public/electronics/orders')
   async createPublicElectronicsOrder(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      message: 'Electronics order placed successfully',
-      data: await this.ops.createElectronicsOrder(tenantId, { ...body, orderSource: 'ONLINE' }),
-    };
+    const data: any = await this.ops.createElectronicsOrder(tenantId, { ...body, orderSource: 'ONLINE' });
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Electronics Order',
+      referenceNo: data.orderNumber,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      amount: Number(data.grandTotal || 0),
+      address: data.shippingAddress,
+      notes: body.notes || '',
+    });
+    return { success: true, message: 'Electronics order placed successfully', data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Public()
   @Post('public/electronics/repairs')
   async createPublicRepairRequest(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      message: 'Repair job card registered',
-      data: await this.ops.createRepairJobCard(tenantId, body),
-    };
+    const data: any = await this.ops.createRepairJobCard(tenantId, body);
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Appliance Repair Request',
+      referenceNo: data.jobNumber,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      title: `${data.brand || ''} ${data.productType || 'Appliance'}`.trim(),
+      notes: data.issueDescription,
+    });
+    return { success: true, message: 'Repair job card registered', data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Public()
   @Post('public/electronics/solar-survey')
   async createPublicSolarSurvey(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      message: 'Solar site survey scheduled',
-      data: await this.ops.createSolarProject(tenantId, body),
-    };
+    const data: any = await this.ops.createSolarProject(tenantId, body);
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Solar Site Survey Request',
+      referenceNo: data.projectNumber,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      title: `${data.systemSizeKw || 3}kW Solar Survey`,
+      address: data.siteAddress,
+    });
+    return { success: true, message: 'Solar site survey scheduled', data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'MANAGER')
@@ -319,11 +340,18 @@ export class VerticalsOpsController {
   @Public()
   @Post('public/videography/bookings')
   async createPublicVideographyBooking(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      message: 'Photography & videography booking confirmed',
-      data: await this.ops.createPhotographyBooking(tenantId, body),
-    };
+    const data: any = await this.ops.createPhotographyBooking(tenantId, body);
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Photo & Videography Booking',
+      referenceNo: data.bookingNumber,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      title: data.eventType || 'Shoot Package',
+      date: data.eventDate,
+      amount: Number(data.totalAmount || 0),
+      address: data.venue,
+    });
+    return { success: true, message: 'Photography & videography booking confirmed', data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'MANAGER')
@@ -413,11 +441,18 @@ export class VerticalsOpsController {
   @Public()
   @Post('public/car-booking/bookings')
   async createPublicVehicleBooking(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return {
-      success: true,
-      message: 'Vehicle fleet booking confirmed',
-      data: await this.ops.createVehicleBooking(tenantId, { ...body, bookingSource: 'ONLINE' }),
-    };
+    const data: any = await this.ops.createVehicleBooking(tenantId, { ...body, bookingSource: 'ONLINE' });
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Car & Fleet Booking',
+      referenceNo: data.bookingNumber,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      date: data.eventDate,
+      amount: Number(data.totalAmount || 0),
+      address: `${data.pickupLocation || ''} → ${data.dropLocation || ''}`.trim(),
+      notes: data.notes,
+    });
+    return { success: true, message: 'Vehicle fleet booking confirmed', data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Roles('ADMIN', 'TENANT_ADMIN', 'OWNER', 'MANAGER')

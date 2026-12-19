@@ -4,6 +4,7 @@ import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { PrismaService } from '../../database/prisma.service';
 import { PublicGuestService } from './public-guest.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { dispatchAdminWhatsApp } from '../../common/whatsapp-notify.util';
 
 @Controller()
 export class PublicGuestController {
@@ -196,53 +197,15 @@ export class PublicGuestController {
     tenantId: string,
     info: { inquiryNumber: string; customerName: string; customerPhone: string; serviceName: string; address?: string; notes?: string },
   ) {
-    const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
-    const extra = (website?.extra || {}) as Record<string, any>;
-    const rawWa = String(extra.whatsappPhone || extra.contactPhone || '7651972973').trim();
-    const digitsOnly = rawWa.replace(/\D/g, '');
-    const waDigits = digitsOnly.length === 10 ? `91${digitsOnly}` : digitsOnly || '917651972973';
-
-    const messageText = [
-      `New Inquiry (${info.inquiryNumber})`,
-      `Business: ${website?.businessName || 'Kashi Service Ecosystem'}`,
-      `Service: ${info.serviceName}`,
-      `Customer: ${info.customerName} (${info.customerPhone || 'N/A'})`,
-      info.address ? `Address: ${info.address}` : '',
-      info.notes ? `Details: ${info.notes}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    const whatsappUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(messageText)}`;
-    const waApiUrl = String(extra.whatsappApiUrl || '').trim();
-    const waToken = String(extra.whatsappToken || '').trim();
-    let whatsappQueued = false;
-
-    // Non-blocking background dispatch to Admin's configured WhatsApp Cloud API / webhook (if configured in DB)
-    if (waApiUrl && waToken) {
-      whatsappQueued = true;
-      setImmediate(async () => {
-        try {
-          await fetch(waApiUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${waToken}`,
-            },
-            body: JSON.stringify({
-              messaging_product: 'whatsapp',
-              to: waDigits,
-              type: 'text',
-              text: { body: messageText },
-            }),
-          });
-        } catch (err) {
-          console.warn('[WhatsApp Background Dispatch] Failed:', err instanceof Error ? err.message : err);
-        }
-      });
-    }
-
-    return { whatsappNumber: waDigits, whatsappUrl, whatsappQueued };
+    return dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'New Customer Inquiry',
+      referenceNo: info.inquiryNumber,
+      customerName: info.customerName,
+      customerPhone: info.customerPhone,
+      title: info.serviceName,
+      address: info.address,
+      notes: info.notes,
+    });
   }
 
   @Public()
@@ -373,8 +336,18 @@ export class PublicGuestController {
   @Public()
   @Post(['public/bookings', 'public/book', 'guest/book', 'guest/bookings'])
   async createBooking(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    const appt = await this.service.createBooking(tenantId, body);
-    return { success: true, message: 'Booking confirmed', data: appt };
+    const appt: any = await this.service.createBooking(tenantId, body);
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Golden Beauty Parlour Booking',
+      referenceNo: appt?.appointmentNumber || appt?.tokenDisplay || appt?.id,
+      customerName: body.customerName || body.name || appt?.customerName,
+      customerPhone: body.customerPhone || body.phone || appt?.customerPhone,
+      title: body.serviceName || 'Parlour Appointment',
+      date: appt?.date || body.date,
+      amount: Number(appt?.totalAmount || body.totalAmount || 0),
+      notes: body.notes || '',
+    });
+    return { success: true, message: 'Booking confirmed', data: { ...appt, ...waMeta }, ...waMeta };
   }
 
   // ── Live Parlour Queue & Track Booking ───────────────────────────────────

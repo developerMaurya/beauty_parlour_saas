@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bot, X, Send, RotateCcw, Sparkles, Phone, ExternalLink } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
@@ -89,6 +89,18 @@ export function FloatingWidgets() {
   const [inqName, setInqName] = useState('');
   const [inqPhone, setInqPhone] = useState('');
   const [inqSent, setInqSent] = useState(false);
+  const [waDigits, setWaDigits] = useState('917651972973');
+
+  useEffect(() => {
+    publicService
+      .getWebsite()
+      .then((res: any) => {
+        const extra = res?.data?.website?.extra || res?.data?.config?.extra || {};
+        const raw = String(extra.whatsappPhone || extra.contactPhone || '7651972973').replace(/\D/g, '');
+        if (raw.length >= 10) setWaDigits(raw.length === 10 ? `91${raw}` : raw);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const isInternalWorkspace =
     pathname?.startsWith('/admin') ||
@@ -340,9 +352,9 @@ export function FloatingWidgets() {
         )}
       </div>
 
-      {/* Bottom-Right: Authentic Floating WhatsApp Button */}
+      {/* Bottom-Right: Authentic Floating WhatsApp Button (Dynamic from Admin DB Settings) */}
       <a
-        href="https://wa.me/917651972973?text=Hello%20Kashi%20Service%2C%20I%20would%20like%20to%20inquire%20about%20your%20services."
+        href={`https://wa.me/${waDigits}?text=${encodeURIComponent('Hello Kashi Service, I would like to inquire about your services.')}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"

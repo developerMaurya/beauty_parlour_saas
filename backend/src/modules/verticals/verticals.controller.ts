@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, P
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentTenantId } from '../../common/decorators/tenant.decorator';
 import { PrismaService } from '../../database/prisma.service';
+import { dispatchAdminWhatsApp } from '../../common/whatsapp-notify.util';
 import { VerticalsService } from './verticals.service';
 
 @Controller()
@@ -90,7 +91,19 @@ export class VerticalsController {
   @Public()
   @Post(['events/book', 'platform/events/book', 'kashi/events/book'])
   async bookEvent(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.verticals.createEventBooking(tenantId, body) };
+    const data = await this.verticals.createEventBooking(tenantId, body);
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Jay Gurudev Event Booking',
+      referenceNo: data.bookingNumber,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      title: data.itemName,
+      date: data.eventDate,
+      amount: Number(data.totalAmount || 0),
+      address: data.venue,
+      notes: data.notes,
+    });
+    return { success: true, data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Patch(['events/bookings/:id', 'platform/events/bookings/:id', 'kashi/events/bookings/:id'])
@@ -331,7 +344,17 @@ export class VerticalsController {
   @Public()
   @Post(['plotting/book', 'plotting/plots/:plotId/book', 'platform/plotting/book', 'kashi/plotting/book'])
   async bookPlot(@CurrentTenantId() tenantId: string, @Param('plotId') plotId: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.verticals.createPlotBooking(tenantId, { ...body, plotId: body.plotId || plotId }) };
+    const data = await this.verticals.createPlotBooking(tenantId, { ...body, plotId: body.plotId || plotId });
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Plot Booking Request',
+      referenceNo: data.id,
+      customerName: data.buyerName,
+      customerPhone: data.buyerPhone,
+      title: `Plot Booking (${data.status})`,
+      amount: Number(data.totalPrice || 0),
+      notes: data.agentName ? `Agent: ${data.agentName}` : undefined,
+    });
+    return { success: true, data: { ...data, ...waMeta }, ...waMeta };
   }
 
   @Patch(['plotting/bookings/:id', 'platform/plotting/bookings/:id', 'kashi/plotting/bookings/:id'])
@@ -475,7 +498,18 @@ export class VerticalsController {
         status: 'NEW',
       },
     });
-    return { success: true, message: 'Online rent application submitted', data: inq };
+    const waMeta = await dispatchAdminWhatsApp(this.prisma, tenantId, {
+      typeLabel: 'Office / Floor Rent Application',
+      referenceNo: inq.inquiryNumber,
+      customerName: inq.customerName,
+      customerPhone: inq.customerPhone,
+      title: inq.serviceName,
+      date: body.moveInDate || undefined,
+      amount: Number(hall?.monthlyRent ?? body.monthlyRent ?? 0),
+      address: hall?.locationSpecs || body.location || '',
+      notes: body.businessPurpose || body.notes || '',
+    });
+    return { success: true, message: 'Online rent application submitted', data: { ...inq, ...waMeta }, ...waMeta };
   }
 
   @Get(['rent/applications', 'platform/rent/applications', 'kashi/rent/applications'])
