@@ -28,7 +28,17 @@ import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
 import { ModernModal } from '@/components/shell/ModernModal';
 import type { RequestTarget } from '@/components/ServiceRequestModal';
 
-type CategoryKey = 'ALL' | 'AC_COOLING' | 'SOLAR_POWER' | 'TV_WASHER' | 'FRIDGE' | 'ELECTRICAL_RO';
+type CategoryKey =
+  | 'ALL'
+  | 'AC_COOLING'
+  | 'COOLER'
+  | 'TV_LED'
+  | 'DISH_DTH'
+  | 'FRIDGE'
+  | 'WASHER'
+  | 'FAN_FARATA'
+  | 'RO_GEYSER'
+  | 'SOLAR_POWER';
 
 interface CartItem {
   product: any;
@@ -36,13 +46,47 @@ interface CartItem {
 }
 
 function classifyProduct(p: any): Exclude<CategoryKey, 'ALL'> {
-  const hay = `${p.name || ''} ${p.categoryName || ''} ${p.brand || ''}`.toUpperCase();
-  if (p.isSolar || /SOLAR|INVERTER|BATTERY|TUBULAR|UPS|STABILIZER/.test(hay)) return 'SOLAR_POWER';
-  if (/SPLIT AC|WINDOW AC|\bAC\b|AIR CONDITIONER|COOLER/.test(hay)) return 'AC_COOLING';
-  if (/\bTV\b|TELEVISION|WASHING|WASHER|QLED/.test(hay)) return 'TV_WASHER';
-  if (/FRIDGE|REFRIGERATOR|FREEZER/.test(hay)) return 'FRIDGE';
-  return 'ELECTRICAL_RO';
+  const nm = String(p.name || '').toUpperCase();
+  if (/DTH|DISH|SET TOP|ANTENNA|TATA PLAY|AIRTEL/.test(nm)) return 'DISH_DTH';
+  if (/FARATA|PEDESTAL|CEILING FAN|BLDC FAN|\bFAN\b/.test(nm)) return 'FAN_FARATA';
+  if (/COOLER/.test(nm)) return 'COOLER';
+  if (/FRIDGE|REFRIGERATOR|FREEZER/.test(nm)) return 'FRIDGE';
+  if (/WASHING|WASHER/.test(nm)) return 'WASHER';
+  if (/\bTV\b|TELEVISION|LED TV|QLED|SMART TV/.test(nm)) return 'TV_LED';
+  if (/\bRO\b|PURIFIER|GEYSER|WATER HEATER/.test(nm)) return 'RO_GEYSER';
+  if (p.isSolar || /SOLAR|INVERTER|BATTERY|TUBULAR|UPS|STABILIZER/.test(nm)) return 'SOLAR_POWER';
+  if (/SPLIT AC|WINDOW AC|\bAC\b|AIR CONDITIONER/.test(nm)) return 'AC_COOLING';
+  const cat = String(p.categoryName || '').toUpperCase();
+  if (/COOLER/.test(cat)) return 'COOLER';
+  if (/FAN/.test(cat)) return 'FAN_FARATA';
+  if (/DTH|DISH/.test(cat)) return 'DISH_DTH';
+  if (/FRIDGE|REFRIGERATOR/.test(cat)) return 'FRIDGE';
+  if (/TV|LED/.test(cat)) return 'TV_LED';
+  if (/WASH/.test(cat)) return 'WASHER';
+  if (/SOLAR|POWER/.test(cat)) return 'SOLAR_POWER';
+  return 'RO_GEYSER';
 }
+
+function formatProductTitle(brand?: string, name?: string): string {
+  const b = String(brand || '').trim();
+  const n = String(name || '').trim();
+  if (!b) return n;
+  if (n.toLowerCase().startsWith(b.toLowerCase())) return n;
+  return `${b} ${n}`;
+}
+
+const CATEGORY_TABS: Array<{ key: CategoryKey; label: string; short: string }> = [
+  { key: 'ALL', label: 'All Electronics', short: 'All Items' },
+  { key: 'AC_COOLING', label: 'Split & Window AC', short: 'ACs' },
+  { key: 'COOLER', label: 'Desert & Tower Coolers', short: 'Coolers' },
+  { key: 'FRIDGE', label: 'Refrigerators & Freezers', short: 'Fridge' },
+  { key: 'TV_LED', label: 'Smart TV & LED', short: 'TV & LED' },
+  { key: 'DISH_DTH', label: 'Dish / DTH Antenna', short: 'Dish / DTH' },
+  { key: 'FAN_FARATA', label: 'Ceiling & Farata Fans', short: 'Fans & Farata' },
+  { key: 'WASHER', label: 'Washing Machines', short: 'Washers' },
+  { key: 'RO_GEYSER', label: 'RO Purifiers & Geysers', short: 'RO & Geyser' },
+  { key: 'SOLAR_POWER', label: 'Solar & Home Inverters', short: 'Solar & UPS' },
+];
 
 function getDiscountPct(p: any): number {
   const sell = parseSafeNumber(p.onlinePrice || p.shopPrice);
@@ -52,13 +96,15 @@ function getDiscountPct(p: any): number {
 }
 
 function getProductImage(p: any): string {
-  if (p.imageUrl && p.imageUrl !== 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e4b047c7-69d8-426a-ecd0-68cd8f660900/l') return p.imageUrl;
+  if (p.imageUrl && p.imageUrl.startsWith('https://imagedelivery.net/') && p.imageUrl !== 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e4b047c7-69d8-426a-ecd0-68cd8f660900/l') {
+    return p.imageUrl;
+  }
   const cat = classifyProduct(p);
-  if (cat === 'AC_COOLING') return '/images/electronics/ac-split.jpg';
-  if (cat === 'SOLAR_POWER') return '/images/electronics/solar-hybrid.jpg';
-  if (cat === 'TV_WASHER') return '/images/electronics/smart-tv.jpg';
-  if (cat === 'FRIDGE') return '/images/electronics/fridge-washer.jpg';
-  return '/images/electronics/ro-fan.jpg';
+  if (cat === 'AC_COOLING' || cat === 'COOLER') return 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/f63e3c55-773d-4d06-09a8-d03e6dd98300/l';
+  if (cat === 'SOLAR_POWER') return 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/1a0133e8-4d91-4c45-c233-5be051eb4900/l';
+  if (cat === 'TV_LED' || cat === 'DISH_DTH') return 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/b1d921c1-0ada-4778-d28e-c6dd76825c00/l';
+  if (cat === 'FRIDGE' || cat === 'WASHER') return 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/c817e6b5-b5cf-48fc-e858-4b11ecc3dd00/l';
+  return 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/d7879dd1-c787-481e-f6b0-0ac84a46ab00/l';
 }
 
 export function ElectronicsStorefrontClient({
@@ -148,10 +194,10 @@ export function ElectronicsStorefrontClient({
     return list;
   }, [products, categoryFilter, selectedBrands, minDiscount, maxPriceLimit, inStockOnly, solarOnly, search, sortBy]);
 
-  // Build 4 Amazon-Style 2x2 Quadrant Showcase Cards (Image 1 style)
+  // Build 4 Flipkart/Amazon-Style 2x2 Quadrant Showcase Cards (always fills all 4 columns!)
   const quadShowcases = useMemo(() => {
     const groups: Array<{
-      key: Exclude<CategoryKey, 'ALL'>;
+      key: CategoryKey;
       title: string;
       badgeBg: string;
       cta: string;
@@ -159,33 +205,31 @@ export function ElectronicsStorefrontClient({
     }> = [
       {
         key: 'AC_COOLING',
-        title: 'Up to 35% off | Inverter Split ACs & Coolers',
+        title: 'Inverter Split ACs & Desert Coolers',
         badgeBg: '#ECFDF5',
         cta: 'See all cooling deals',
-        items: products.filter((p) => classifyProduct(p) === 'AC_COOLING').slice(0, 4),
+        items: products.filter((p) => ['AC_COOLING', 'COOLER'].includes(classifyProduct(p))).slice(0, 4),
       },
       {
-        key: 'SOLAR_POWER',
-        title: 'PM Surya Ghar Solar & Home Inverter Combos',
-        badgeBg: '#FFF7ED',
-        cta: 'Explore solar & backup',
-        items: products.filter((p) => classifyProduct(p) === 'SOLAR_POWER').slice(0, 4),
-      },
-      {
-        key: 'TV_WASHER',
-        title: '4K Smart QLED TVs & Automatic Washers',
+        key: 'TV_LED',
+        title: 'Smart LED TVs & Dish / DTH Sets',
         badgeBg: '#EEF2FF',
-        cta: 'Shop TVs & laundry',
-        items: products.filter((p) => classifyProduct(p) === 'TV_WASHER').slice(0, 4),
+        cta: 'Shop TVs & DTH dish',
+        items: products.filter((p) => ['TV_LED', 'DISH_DTH'].includes(classifyProduct(p))).slice(0, 4),
       },
       {
-        key: 'ELECTRICAL_RO',
-        title: 'BLDC Fans, RO Purifiers, Geysers & Kitchen',
-        badgeBg: '#FEF2F2',
-        cta: 'Explore home appliances',
-        items: products
-          .filter((p) => classifyProduct(p) === 'ELECTRICAL_RO' || classifyProduct(p) === 'FRIDGE')
-          .slice(0, 4),
+        key: 'FRIDGE',
+        title: 'Fridges, Freezers & Washing Machines',
+        badgeBg: '#F0F9FF',
+        cta: 'Shop fridge & laundry',
+        items: products.filter((p) => ['FRIDGE', 'WASHER'].includes(classifyProduct(p))).slice(0, 4),
+      },
+      {
+        key: 'FAN_FARATA',
+        title: 'Ceiling/Farata Fans, RO & Solar',
+        badgeBg: '#FFF7ED',
+        cta: 'Explore fans & solar',
+        items: products.filter((p) => ['FAN_FARATA', 'RO_GEYSER', 'SOLAR_POWER'].includes(classifyProduct(p))).slice(0, 4),
       },
     ];
     return groups.filter((g) => g.items.length > 0);
@@ -314,23 +358,16 @@ export function ElectronicsStorefrontClient({
       {/* Category Facet */}
       <div>
         <h4 className="text-xs font-extrabold text-[#09090B] mb-2 m-0">Category</h4>
-        <div className="space-y-1.5">
-          {([
-            { k: 'ALL', label: 'All Electronics & Solar' },
-            { k: 'AC_COOLING', label: 'Split ACs & Coolers' },
-            { k: 'SOLAR_POWER', label: 'Solar Systems & Inverters' },
-            { k: 'TV_WASHER', label: 'Smart LED TVs & Washers' },
-            { k: 'FRIDGE', label: 'Refrigerators & Freezers' },
-            { k: 'ELECTRICAL_RO', label: 'BLDC Fans, RO & Electricals' },
-          ] as const).map((cat) => {
-            const cnt = cat.k === 'ALL' ? products.length : products.filter((p) => classifyProduct(p) === cat.k).length;
+        <div className="space-y-1">
+          {CATEGORY_TABS.map((cat) => {
+            const cnt = cat.key === 'ALL' ? products.length : products.filter((p) => classifyProduct(p) === cat.key).length;
             return (
               <button
-                key={cat.k}
+                key={cat.key}
                 type="button"
-                onClick={() => setCategoryFilter(cat.k)}
+                onClick={() => setCategoryFilter(cat.key)}
                 className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left border-0 cursor-pointer transition ${
-                  categoryFilter === cat.k ? 'bg-amber-50 font-bold text-[#C7511F]' : 'bg-transparent text-zinc-700 hover:bg-zinc-100'
+                  categoryFilter === cat.key ? 'bg-amber-50 font-bold text-[#C7511F]' : 'bg-transparent text-zinc-700 hover:bg-zinc-100'
                 }`}
               >
                 <span>{cat.label}</span>
@@ -488,6 +525,34 @@ export function ElectronicsStorefrontClient({
         </div>
       </div>
 
+      {/* FLIPKART-STYLE FULL-WIDTH CATEGORY PILL BAR */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {CATEGORY_TABS.map((cat) => {
+          const cnt = cat.key === 'ALL' ? products.length : products.filter((p) => classifyProduct(p) === cat.key).length;
+          const active = categoryFilter === cat.key;
+          return (
+            <button
+              key={cat.key}
+              type="button"
+              onClick={() => {
+                setCategoryFilter(cat.key);
+                scrollToCatalog();
+              }}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border cursor-pointer transition ${
+                active
+                  ? 'border-[#09090B] bg-[#09090B] text-white shadow-xs'
+                  : 'border-[#E6E0D5] bg-white text-[#09090B] hover:border-[#09090B]'
+              }`}
+            >
+              <span>{cat.short}</span>
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'}`}>
+                {cnt}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* SECTION 1 (IMAGE 1 PATTERN): 4-COLUMN 2x2 QUADRANT CATEGORY SHOWCASE CARDS */}
       {quadShowcases.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -531,7 +596,7 @@ export function ElectronicsStorefrontClient({
                           />
                         </div>
                         <p className="mt-1 text-[11px] font-bold text-[#0F1111] truncate m-0 group-hover:text-[#C7511F]">
-                          {item.brand} • {item.name}
+                          {formatProductTitle(item.brand, item.name)}
                         </p>
                         <p className="text-[10.5px] font-extrabold text-emerald-700 m-0">Starting {priceLbl}</p>
                       </button>

@@ -13,6 +13,7 @@ import {
   Layers,
   Package,
   MapPin,
+  MessageCircle,
 } from 'lucide-react';
 import { publicService, verticalsService } from '@/services/apiServices';
 
@@ -58,12 +59,42 @@ export function ServiceRequestModal({
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [adminWaNumber, setAdminWaNumber] = useState('917651972973');
+  const [replyWaUrl, setReplyWaUrl] = useState('');
 
   useEffect(() => {
     setSent(false);
+    setReplyWaUrl('');
   }, [target?.title]);
 
+  useEffect(() => {
+    if (!target) return;
+    publicService
+      .getWebsite()
+      .then((res: any) => {
+        const extra = res?.data?.website?.extra || res?.data?.config?.extra || {};
+        const raw = String(extra.whatsappPhone || extra.contactPhone || '7651972973').replace(/\D/g, '');
+        if (raw.length >= 10) setAdminWaNumber(raw.length === 10 ? `91${raw}` : raw);
+      })
+      .catch(() => undefined);
+  }, [target]);
+
   if (!target) return null;
+
+  const directWaMessage = encodeURIComponent(
+    [
+      `Hello! I want to inquire about: ${target.title}`,
+      target.priceLabel ? `Price/Rate: ${target.priceLabel}` : '',
+      name.trim() ? `Name: ${name.trim()}` : '',
+      phone.trim() ? `Phone: ${phone.trim()}` : '',
+      address.trim() ? `Address: ${address.trim()}` : '',
+      preferredDate ? `Date: ${preferredDate}` : '',
+      notes.trim() ? `Note: ${notes.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  );
+  const directWaUrl = `https://wa.me/${adminWaNumber}?text=${directWaMessage}`;
 
   const displayGallery =
     target.gallery && target.gallery.length > 0
@@ -96,8 +127,9 @@ export function ServiceRequestModal({
           projectType: target.title,
           details: fullNotes,
         });
+        setReplyWaUrl(directWaUrl);
       } else {
-        await publicService.createInquiry({
+        const res: any = await publicService.createInquiry({
           customerName: name.trim(),
           customerPhone: phone.trim(),
           address: address.trim(),
@@ -105,6 +137,7 @@ export function ServiceRequestModal({
           serviceName: target.title,
           notes: fullNotes,
         });
+        setReplyWaUrl(res?.whatsappUrl || res?.data?.whatsappUrl || directWaUrl);
       }
       setSent(true);
     } finally {
@@ -318,15 +351,25 @@ export function ServiceRequestModal({
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
             <h4 className="mt-2 text-base font-extrabold text-emerald-900">Request Received!</h4>
             <p className="mt-1 text-xs text-emerald-700">
-              Our coordinator has received your inquiry &amp; address for <strong>{target.title}</strong> and will call you shortly.
+              Our coordinator has received your inquiry &amp; address for <strong>{target.title}</strong> in our database and notified WhatsApp (+{adminWaNumber}).
             </p>
-            <button
-              type="button"
-              onClick={onClose}
-              className="mt-4 rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
-            >
-              Done
-            </button>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <a
+                href={replyWaUrl || directWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2 text-xs font-extrabold text-white no-underline hover:bg-[#1ebe5d]"
+              >
+                <MessageCircle className="h-3.5 w-3.5" /> Message on WhatsApp Now →
+              </a>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-3">
@@ -373,14 +416,25 @@ export function ServiceRequestModal({
                 className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs outline-none focus:border-[#09090B] focus:bg-white"
               />
             </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="kashi-btn-primary flex w-full items-center justify-center gap-2 border-0 py-3 text-xs font-bold cursor-pointer"
-            >
-              <Send className="h-3.5 w-3.5" />
-              {submitting ? 'Submitting...' : 'Submit Request with Full Address'}
-            </button>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="kashi-btn-primary flex w-full items-center justify-center gap-2 border-0 py-3 text-xs font-bold cursor-pointer"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {submitting ? 'Submitting...' : 'Submit Inquiry (Save to DB)'}
+              </button>
+              <a
+                href={directWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-xs font-extrabold text-white no-underline hover:bg-[#1ebe5d] transition"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Chat on WhatsApp ({adminWaNumber.slice(-10)})
+              </a>
+            </div>
           </form>
         )}
       </div>

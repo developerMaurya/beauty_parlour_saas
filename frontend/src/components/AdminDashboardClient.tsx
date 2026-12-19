@@ -519,14 +519,14 @@ export function AdminDashboardClient() {
     },
     {
       id: 'electronics',
-      title: 'Electronics & Solar Shop',
+      title: 'Electronics & Appliances',
       items: [
-        { key: 'electronics-dashboard' as AdminTab, label: 'Electronics Dashboard', icon: LayoutDashboard },
-        { key: 'electronics-products' as AdminTab, label: 'Products', icon: ShoppingBag },
-        { key: 'electronics-orders' as AdminTab, label: 'Orders', icon: Receipt },
-        { key: 'electronics-repairs' as AdminTab, label: 'Repairs', icon: Zap },
-        { key: 'electronics-solar' as AdminTab, label: 'Solar', icon: Sun },
-        { key: 'electronics-suppliers' as AdminTab, label: 'Suppliers', icon: Server },
+        { key: 'electronics-dashboard' as AdminTab, label: 'Store Dashboard', icon: LayoutDashboard },
+        { key: 'electronics-products' as AdminTab, label: 'All Products & Catalog', icon: ShoppingBag },
+        { key: 'electronics-orders' as AdminTab, label: 'Customer Orders', icon: Receipt },
+        { key: 'electronics-repairs' as AdminTab, label: 'Repairs & Tickets', icon: Zap },
+        { key: 'electronics-solar' as AdminTab, label: 'Solar Projects', icon: Sun },
+        { key: 'electronics-suppliers' as AdminTab, label: 'Suppliers & Stock', icon: Server },
         { key: 'electronics-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
       ],
     },
@@ -572,8 +572,17 @@ export function AdminDashboardClient() {
       items: [
         { key: 'other-dashboard' as AdminTab, label: 'Companies Dashboard', icon: LayoutDashboard },
         { key: 'other-companies' as AdminTab, label: 'Partner Companies', icon: Building },
-        { key: 'make-website' as AdminTab, label: 'Website Builder', icon: Globe },
         { key: 'other-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
+      ],
+    },
+    {
+      id: 'website-manage',
+      title: 'Website Manage',
+      items: [
+        { key: 'settings' as AdminTab, label: 'Logo, Contact & WhatsApp', icon: Settings },
+        { key: 'env-vault' as AdminTab, label: 'Credentials & Cloud Keys', icon: Key },
+        { key: 'master-branches' as AdminTab, label: 'Company Branches', icon: Building2 },
+        { key: 'make-website' as AdminTab, label: 'Website Builder', icon: Globe },
       ],
     },
   ];
@@ -597,9 +606,11 @@ export function AdminDashboardClient() {
                   ? 'videography'
                   : tab.startsWith('car-booking')
                     ? 'carbooking'
-                    : ['other-dashboard', 'other-companies', 'make-website', 'other-hr'].includes(tab)
+                    : ['other-dashboard', 'other-companies', 'other-hr'].includes(tab)
                       ? 'other'
-                      : 'parlour';
+                      : ['settings', 'env-vault', 'master-branches', 'make-website'].includes(tab)
+                        ? 'website-manage'
+                        : 'parlour';
   useEffect(() => {
     setOpenSections((current) =>
       current[activeSectionId] ? current : { ...current, [activeSectionId]: true },
@@ -1100,7 +1111,9 @@ export function AdminDashboardClient() {
                                           ? `RB Software — ${tab.replace('software-', '').replace('software', 'Projects & Services')}`
                                           : isEventsTab
                                             ? `Jay Gurudev Events — ${tab.replace('events-', '')}`
-                                            : `${tab} Management`}
+                                            : activeFolderSection
+                                              ? `${activeFolderSection.title} — ${activeFolderSection.items.find((i) => i.key === tab)?.label || 'Overview'}`
+                                              : tab.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())}
               </h1>
             </div>
           </div>
@@ -1265,7 +1278,7 @@ export function AdminDashboardClient() {
           </div>
         )}
 
-        <div style={{ maxWidth: '1460px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem', color: textPrimary }}>
+        <div style={{ width: '100%', maxWidth: '100%', margin: 0, padding: 'clamp(0.75rem, 1.5vw, 1.25rem)', display: 'flex', flexDirection: 'column', gap: '1rem', color: textPrimary }}>
           {msg && (
             <div style={{ padding: '10px 14px', borderRadius: '10px', background: darkTheme ? '#272734' : '#09090B', border: darkTheme ? '1px solid #3F3F52' : 'none', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
               <span>{msg}</span>

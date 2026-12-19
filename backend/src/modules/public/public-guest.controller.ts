@@ -192,6 +192,60 @@ export class PublicGuestController {
   }
 
   @Public()
+  private async dispatchInquiryWhatsApp(
+    tenantId: string,
+    info: { inquiryNumber: string; customerName: string; customerPhone: string; serviceName: string; address?: string; notes?: string },
+  ) {
+    const website = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (website?.extra || {}) as Record<string, any>;
+    const rawWa = String(extra.whatsappPhone || extra.contactPhone || '7651972973').trim();
+    const digitsOnly = rawWa.replace(/\D/g, '');
+    const waDigits = digitsOnly.length === 10 ? `91${digitsOnly}` : digitsOnly || '917651972973';
+
+    const messageText = [
+      `New Inquiry (${info.inquiryNumber})`,
+      `Business: ${website?.businessName || 'Kashi Service Ecosystem'}`,
+      `Service: ${info.serviceName}`,
+      `Customer: ${info.customerName} (${info.customerPhone || 'N/A'})`,
+      info.address ? `Address: ${info.address}` : '',
+      info.notes ? `Details: ${info.notes}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const whatsappUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(messageText)}`;
+    const waApiUrl = String(extra.whatsappApiUrl || '').trim();
+    const waToken = String(extra.whatsappToken || '').trim();
+    let whatsappQueued = false;
+
+    // Non-blocking background dispatch to Admin's configured WhatsApp Cloud API / webhook (if configured in DB)
+    if (waApiUrl && waToken) {
+      whatsappQueued = true;
+      setImmediate(async () => {
+        try {
+          await fetch(waApiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${waToken}`,
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: waDigits,
+              type: 'text',
+              text: { body: messageText },
+            }),
+          });
+        } catch (err) {
+          console.warn('[WhatsApp Background Dispatch] Failed:', err instanceof Error ? err.message : err);
+        }
+      });
+    }
+
+    return { whatsappNumber: waDigits, whatsappUrl, whatsappQueued };
+  }
+
+  @Public()
   @Post('public/other-companies/:slug/register')
   async registerForOtherCompany(
     @CurrentTenantId() tenantId: string,
@@ -224,7 +278,20 @@ export class PublicGuestController {
         status: 'NEW',
       },
     });
-    return { success: true, message: 'Registration submitted successfully', data: inquiry };
+    const waMeta = await this.dispatchInquiryWhatsApp(tenantId, {
+      inquiryNumber: inquiry.inquiryNumber,
+      customerName: inquiry.customerName,
+      customerPhone: inquiry.customerPhone,
+      serviceName: inquiry.serviceName,
+      address: body.address || body.customerAddress || '',
+      notes: inquiry.notes,
+    });
+    return {
+      success: true,
+      message: 'Registration submitted successfully',
+      data: { ...inquiry, ...waMeta },
+      ...waMeta,
+    };
   }
 
   @Public()
@@ -287,7 +354,20 @@ export class PublicGuestController {
         status: 'NEW',
       },
     });
-    return { success: true, message: 'Inquiry submitted successfully', data: inquiry };
+    const waMeta = await this.dispatchInquiryWhatsApp(tenantId, {
+      inquiryNumber: inquiry.inquiryNumber,
+      customerName: inquiry.customerName,
+      customerPhone: inquiry.customerPhone,
+      serviceName: inquiry.serviceName,
+      address,
+      notes: rawNotes,
+    });
+    return {
+      success: true,
+      message: 'Inquiry submitted successfully',
+      data: { ...inquiry, ...waMeta },
+      ...waMeta,
+    };
   }
 
   @Public()

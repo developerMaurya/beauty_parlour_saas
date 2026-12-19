@@ -58,14 +58,14 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Refined Brand Container */
+  /* Full-Width Responsive Brand Container (Zero wasted side margins) */
   .kashi-container {
     width: 100%;
-    max-width: 1440px;
+    max-width: 100%;
     margin-left: auto;
     margin-right: auto;
-    padding-left: clamp(1rem, 2.5vw, 2.25rem);
-    padding-right: clamp(1rem, 2.5vw, 2.25rem);
+    padding-left: clamp(0.75rem, 1.8vw, 1.75rem);
+    padding-right: clamp(0.75rem, 1.8vw, 1.75rem);
   }
 
   /* Reusable Crisp Card & Button Primitives */
