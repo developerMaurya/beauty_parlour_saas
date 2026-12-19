@@ -151,7 +151,7 @@ export function AdminOtherCompaniesPanel({ companies, onRefresh, setMsg, onMakeW
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3 mb-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#09090B] px-3 py-0.5 text-[10.5px] font-bold text-white uppercase tracking-wider">
-              Master Folder • Dynamic Partner Companies
+              Other Companies • Dynamic Partner Services
             </span>
             <h2 className="mt-1 text-base font-extrabold text-[#09090B] m-0">
               {isEditing ? `Editing Company: ${form.companyName}` : 'Add Other Company & Dynamic Service Listing'}

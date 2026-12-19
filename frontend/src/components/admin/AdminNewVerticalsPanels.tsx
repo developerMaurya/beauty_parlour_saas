@@ -17,7 +17,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { verticalsOpsService } from '@/services/apiServices';
+import { adminService, verticalsOpsService } from '@/services/apiServices';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { parseSafeNumber } from '@/lib/format';
@@ -1537,98 +1537,368 @@ export function AdminVideographyPanel({
 // 4. CAR BOOKING & VEHICLE FLEET ADMIN PANEL
 // ═════════════════════════════════════════════════════════════════════════════
 
-export type CarBookingSubTab = 'vehicles' | 'bookings' | 'categories';
+export type CarBookingSubTab = 'bookings' | 'availability' | 'vehicles' | 'categories' | 'customers';
 
 export function AdminCarBookingPanel({
   setMsg,
   initialSubTab = 'bookings',
+  onSubTabChange,
+  customers = [],
+  onRefresh,
 }: {
   setMsg: (m: string) => void;
   initialSubTab?: CarBookingSubTab;
+  onSubTabChange?: (sub: CarBookingSubTab) => void;
+  customers?: any[];
+  onRefresh?: () => void;
 }) {
   const [sub, setSub] = useState<CarBookingSubTab>(initialSubTab);
   const [search, setSearch] = useState('');
-  const [modalOpen, setModalOpen] = useState<null | CarBookingSubTab>(null);
+  const [modalOpen, setModalOpen] = useState<null | 'bookings' | 'vehicles' | 'categories' | 'customers'>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
+  const [fleetCustomers, setFleetCustomers] = useState<any[]>(customers);
+  const [availDate, setAvailDate] = useState(new Date().toISOString().split('T')[0]);
+  const [availFilter, setAvailFilter] = useState<'ALL' | 'AVAILABLE' | 'BOOKED'>('ALL');
+  const [busyVehicleIds, setBusyVehicleIds] = useState<string[]>([]);
+  const [availConflicts, setAvailConflicts] = useState<any[]>([]);
 
-  const [newVehicle, setNewVehicle] = useState<{ id?: string; vehicleName: string; vehicleNumber: string; driverName: string; seatingCapacity: string; ratePerEvent: string; ratePerDay: string; categoryId: string; imageUrl: string; features: string[]; decorationIncluded: boolean }>({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [] as string[], decorationIncluded: true });
+  const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '', notes: 'Car Fleet Customer' });
+
+  const [newVehicle, setNewVehicle] = useState<{
+    id?: string;
+    vehicleName: string;
+    vehicleNumber: string;
+    ownerName: string;
+    ownerPhone: string;
+    ownerRatePerDay: string;
+    driverName: string;
+    driverPhone: string;
+    seatingCapacity: string;
+    ratePerEvent: string;
+    ratePerDay: string;
+    categoryId: string;
+    imageUrl: string;
+    features: string[];
+    decorationIncluded: boolean;
+  }>({
+    vehicleName: '',
+    vehicleNumber: '',
+    ownerName: '',
+    ownerPhone: '',
+    ownerRatePerDay: '4000',
+    driverName: '',
+    driverPhone: '',
+    seatingCapacity: '7',
+    ratePerEvent: '6500',
+    ratePerDay: '5000',
+    categoryId: '',
+    imageUrl: '',
+    features: [] as string[],
+    decorationIncluded: true,
+  });
+
   const [newCat, setNewCat] = useState<{ id?: string; name: string; usageType: string; baseEventRate: string }>({ name: '', usageType: 'DULHA_LUXURY', baseEventRate: '8500' });
-  const [newBooking, setNewBooking] = useState<{ id?: string; customerName: string; customerPhone: string; eventDate: string; pickupLocation: string; dropLocation: string; vehicleIds: string[]; totalAmount: string; advancePaid: string }>({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [] as string[], totalAmount: '12500', advancePaid: '5000' });
+
+  const emptyBookingState = {
+    customerId: '',
+    customerName: '',
+    customerPhone: '',
+    saveCustomer: true,
+    eventDate: new Date().toISOString().split('T')[0],
+    returnDate: new Date().toISOString().split('T')[0],
+    pickupLocation: '',
+    dropLocation: '',
+    vehicleIds: [] as string[],
+    totalAmount: '12500',
+    advancePaid: '5000',
+    ownerPaymentTotal: '7000',
+    driverPaymentTotal: '1000',
+    fuelAndTollExpenses: '1200',
+    notes: '',
+  };
+  const [newBooking, setNewBooking] = useState<typeof emptyBookingState & { id?: string }>(emptyBookingState);
 
   useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
+  useEffect(() => { if (customers.length) setFleetCustomers(customers); }, [customers]);
+
+  function switchSub(next: CarBookingSubTab) {
+    setSub(next);
+    onSubTabChange?.(next);
+  }
 
   async function load() {
     try {
-      const [c, v, b] = await Promise.all([
+      const [c, v, b, custRes, availRes] = await Promise.all([
         verticalsOpsService.getVehicleCategories(),
         verticalsOpsService.getVehicles({ search }),
         verticalsOpsService.getVehicleBookings({ search }),
+        adminService.getCustomers().catch(() => ({ data: customers })),
+        verticalsOpsService.checkVehicleAvailability(availDate).catch(() => ({ data: { busyVehicleIds: [], conflictingBookings: [] } })),
       ]);
       setCategories(c.data || []);
       setVehicles(v.data || []);
       setBookings(b.data || []);
+      if (Array.isArray(custRes?.data)) setFleetCustomers(custRes.data);
+      setBusyVehicleIds(availRes?.data?.busyVehicleIds || []);
+      setAvailConflicts(availRes?.data?.conflictingBookings || []);
     } catch (e: any) {
       setMsg(e?.message || 'Unable to load fleet data');
     }
   }
 
-  useEffect(() => { load(); }, [search]);
+  useEffect(() => { load(); }, [search, availDate]);
+
+  const vehicleById = React.useMemo(() => {
+    const map = new Map<string, any>();
+    for (const v of vehicles) map.set(v.id, v);
+    return map;
+  }, [vehicles]);
+
+  const totalBilled = bookings.reduce((s, b) => s + parseSafeNumber(b.totalAmount || 0), 0);
+  const totalOwnerPaid = bookings.reduce((s, b) => s + parseSafeNumber(b.ownerPaymentTotal || 0), 0);
+  const totalNetProfit = bookings.reduce((s, b) => s + parseSafeNumber(b.netProfit || 0), 0);
+  const bookedTodayCount = busyVehicleIds.length;
+  const availableTodayCount = Math.max(0, vehicles.length - bookedTodayCount);
 
   return (
     <div className="space-y-4">
       <PanelToolbar
         title="Car Booking, Dulha Luxury & Baraat Fleet"
-        subtitle="Multi-vehicle wedding convoys, conflict prevention & driver expense profit ledger"
+        subtitle="Vehicle plate numbers, date availability, car-owner payout, driver/fuel & my commission ledger"
         icon={Car}
         search={search}
         onSearchChange={setSearch}
-        actionLabel={sub === 'bookings' ? 'Book Fleet Convoy' : sub === 'vehicles' ? 'Add Fleet Vehicle' : 'Add Category'}
-        onAction={() => setModalOpen(sub)}
+        actionLabel={
+          sub === 'vehicles'
+            ? 'Add Fleet Vehicle'
+            : sub === 'categories'
+              ? 'Add Category'
+              : sub === 'customers'
+                ? 'Add Fleet Customer'
+                : 'Book Fleet Convoy'
+        }
+        onAction={() => {
+          if (sub === 'vehicles' || sub === 'categories' || sub === 'customers') setModalOpen(sub);
+          else {
+            setNewBooking(emptyBookingState);
+            setModalOpen('bookings');
+          }
+        }}
       />
 
+      {/* Fleet Summary Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="rounded-2xl border border-[#E6E0D5] bg-white p-3.5">
+          <span className="text-[10px] font-bold uppercase text-zinc-500">Available on {availDate}</span>
+          <div className="mono-num mt-0.5 text-lg font-black text-emerald-700">{availableTodayCount} / {vehicles.length} Cars</div>
+        </div>
+        <div className="rounded-2xl border border-[#E6E0D5] bg-white p-3.5">
+          <span className="text-[10px] font-bold uppercase text-zinc-500">Booked on {availDate}</span>
+          <div className="mono-num mt-0.5 text-lg font-black text-amber-700">{bookedTodayCount} Vehicles</div>
+        </div>
+        <div className="rounded-2xl border border-[#E6E0D5] bg-white p-3.5">
+          <span className="text-[10px] font-bold uppercase text-zinc-500">Total Fleet Billing</span>
+          <div className="mono-num mt-0.5 text-lg font-black text-[#09090B]">₹{totalBilled.toLocaleString('en-IN')}</div>
+        </div>
+        <div className="rounded-2xl border border-[#E6E0D5] bg-white p-3.5">
+          <span className="text-[10px] font-bold uppercase text-zinc-500">Car Owner Payouts</span>
+          <div className="mono-num mt-0.5 text-lg font-black text-rose-700">₹{totalOwnerPaid.toLocaleString('en-IN')}</div>
+        </div>
+        <div className="rounded-2xl border border-[#E6E0D5] bg-[#09090B] text-white p-3.5">
+          <span className="text-[10px] font-bold uppercase text-zinc-300">My Net Commission</span>
+          <div className="mono-num mt-0.5 text-lg font-black text-emerald-400">₹{totalNetProfit.toLocaleString('en-IN')}</div>
+        </div>
+      </div>
+
       <div className="flex flex-wrap gap-1.5">
-        {(['bookings', 'vehicles', 'categories'] as const).map((t) => (
+        {([
+          { id: 'bookings' as CarBookingSubTab, label: `Bookings & Commission (${bookings.length})` },
+          { id: 'availability' as CarBookingSubTab, label: `Availability & Numbers (${availableTodayCount} Free)` },
+          { id: 'vehicles' as CarBookingSubTab, label: `Vehicles & Plates (${vehicles.length})` },
+          { id: 'customers' as CarBookingSubTab, label: `Fleet Customers (${fleetCustomers.length})` },
+          { id: 'categories' as CarBookingSubTab, label: `Categories (${categories.length})` },
+        ]).map((t) => (
           <button
-            key={t}
+            key={t.id}
             type="button"
-            onClick={() => setSub(t)}
+            onClick={() => switchSub(t.id)}
             className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer ${
-              sub === t ? 'bg-[#09090B] text-white border-0' : 'border border-[#E6E0D5] bg-white text-[#09090B]'
+              sub === t.id ? 'bg-[#09090B] text-white border-0' : 'border border-[#E6E0D5] bg-white text-[#09090B]'
             }`}
           >
-            {t === 'bookings' ? `Bookings (${bookings.length})` : t === 'vehicles' ? `Vehicles (${vehicles.length})` : `Categories (${categories.length})`}
+            {t.label}
           </button>
         ))}
       </div>
 
+      {/* AVAILABILITY BY DATE & VEHICLE NUMBER PLATE TRACKER */}
+      {sub === 'availability' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xs font-extrabold text-[#09090B]">Check Car Availability for Date:</span>
+              <input
+                type="date"
+                value={availDate}
+                onChange={(e) => setAvailDate(e.target.value)}
+                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-bold"
+              />
+            </div>
+            <div className="flex gap-1.5">
+              {(['ALL', 'AVAILABLE', 'BOOKED'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setAvailFilter(f)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold border cursor-pointer ${
+                    availFilter === f ? 'border-[#09090B] bg-[#09090B] text-white' : 'border-zinc-300 bg-white text-[#09090B]'
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {vehicles
+              .filter((v) => {
+                const isBooked = busyVehicleIds.includes(v.id);
+                if (availFilter === 'AVAILABLE') return !isBooked;
+                if (availFilter === 'BOOKED') return isBooked;
+                return true;
+              })
+              .map((v) => {
+                const isBooked = busyVehicleIds.includes(v.id);
+                const conflict = availConflicts.find((c) => Array.isArray(c.vehicleIds) && c.vehicleIds.includes(v.id));
+                return (
+                  <div key={v.id} className={`rounded-2xl border p-4 bg-white space-y-2 ${isBooked ? 'border-amber-300 bg-amber-50/40' : 'border-emerald-200'}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="mono-num inline-block rounded-lg bg-[#09090B] px-2.5 py-0.5 text-[11px] font-black text-white">
+                          {v.vehicleNumber}
+                        </span>
+                        <h4 className="mt-1.5 text-sm font-extrabold text-[#09090B] m-0">{v.vehicleName}</h4>
+                        <p className="text-[11px] text-zinc-500 m-0">
+                          Owner: {v.ownerName || 'Kashi Fleet'} {v.ownerPhone ? `(${v.ownerPhone})` : ''} • Driver: {v.driverName || 'Assigned'}
+                        </p>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${isBooked ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}>
+                        {isBooked ? 'BOOKED' : 'AVAILABLE'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-zinc-100">
+                      <span>Bill Rate: <strong className="mono-num">₹{parseSafeNumber(v.ratePerEvent).toLocaleString('en-IN')}</strong></span>
+                      <span>Owner Rate: <strong className="mono-num">₹{parseSafeNumber(v.ownerRatePerDay).toLocaleString('en-IN')}</strong></span>
+                    </div>
+
+                    {isBooked && conflict ? (
+                      <div className="rounded-xl bg-amber-100/80 px-3 py-2 text-[11px] font-semibold text-amber-950">
+                        Booked by <strong>{conflict.customerName}</strong> ({conflict.bookingNumber}) • {conflict.pickupLocation || 'Route'}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ownerDef = parseSafeNumber(v.ownerRatePerDay || 0);
+                          const evtRate = parseSafeNumber(v.ratePerEvent || 6500);
+                          setNewBooking({
+                            ...emptyBookingState,
+                            eventDate: availDate,
+                            returnDate: availDate,
+                            vehicleIds: [v.id],
+                            totalAmount: String(evtRate),
+                            ownerPaymentTotal: String(ownerDef),
+                          });
+                          setModalOpen('bookings');
+                        }}
+                        className="w-full rounded-xl bg-[#09090B] border-0 py-2 text-xs font-bold text-white cursor-pointer"
+                      >
+                        Book {v.vehicleNumber} on {availDate} →
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
       {sub === 'bookings' && (
         <ModernDataList
-          title="Car Convoy & Wedding Fleet Bookings"
+          title="Car Convoy Bookings, Car-Owner Pay & Commission Bills"
           rows={bookings}
           getRowId={(b) => b.id}
-          searchKeys={(b) => `${b.bookingNumber || ''} ${b.customerName || ''} ${b.pickupLocation || ''} ${b.dropLocation || ''}`}
+          searchKeys={(b) => {
+            const plates = (Array.isArray(b.vehicleIds) ? b.vehicleIds : [])
+              .map((vid: string) => vehicleById.get(vid)?.vehicleNumber || '')
+              .join(' ');
+            return `${b.bookingNumber || ''} ${b.customerName || ''} ${b.pickupLocation || ''} ${b.dropLocation || ''} ${plates}`;
+          }}
           headerRight={
-            <button type="button" onClick={() => setModalOpen('bookings')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => {
+                setNewBooking(emptyBookingState);
+                setModalOpen('bookings');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+            >
               <Plus size={14} /> Book Fleet Convoy
             </button>
           }
           columns={[
             {
               key: 'booking',
-              label: 'Client & Route',
-              render: (b) => (
-                <div>
-                  <p className="font-bold text-[#09090B] m-0">{b.bookingNumber} • {b.customerName} ({b.eventDate})</p>
-                  <p className="text-[11px] text-zinc-500 m-0">{b.pickupLocation} → {b.dropLocation}</p>
-                </div>
-              ),
+              label: 'Client, Date & Vehicle Numbers',
+              render: (b) => {
+                const plates = (Array.isArray(b.vehicleIds) ? b.vehicleIds : [])
+                  .map((vid: string) => vehicleById.get(vid))
+                  .filter(Boolean);
+                return (
+                  <div>
+                    <p className="font-bold text-[#09090B] m-0">{b.bookingNumber} • {b.customerName} ({b.eventDate})</p>
+                    <p className="text-[11px] text-zinc-500 m-0">{b.pickupLocation} → {b.dropLocation}</p>
+                    {plates.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {plates.map((v: any) => (
+                          <span key={v.id} className="mono-num rounded bg-[#09090B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {v.vehicleNumber} ({v.vehicleName})
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              },
             },
             {
               key: 'amount',
-              label: 'Total / Profit',
-              render: (b) => <span className="mono-num font-bold text-[#09090B]">₹{parseSafeNumber(b.totalAmount).toLocaleString('en-IN')} <span className="text-[11px] font-normal text-emerald-700">(Net ₹{parseSafeNumber(b.netProfit).toLocaleString('en-IN')})</span></span>,
+              label: 'Bill / Car-Owner / My Commission',
+              render: (b) => {
+                const bill = parseSafeNumber(b.totalAmount);
+                const adv = parseSafeNumber(b.advancePaid);
+                const due = Math.max(0, bill - adv);
+                const ownerPay = parseSafeNumber(b.ownerPaymentTotal);
+                const driverFuel = parseSafeNumber(b.driverPaymentTotal) + parseSafeNumber(b.fuelAndTollExpenses);
+                const comm = parseSafeNumber(b.netProfit);
+                return (
+                  <div className="text-xs">
+                    <p className="mono-num font-extrabold text-[#09090B] m-0">
+                      Bill ₹{bill.toLocaleString('en-IN')} <span className={`text-[10.5px] ${due > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>(Adv ₹{adv.toLocaleString('en-IN')} / Due ₹{due.toLocaleString('en-IN')})</span>
+                    </p>
+                    <p className="mono-num text-[10.5px] text-zinc-600 m-0">
+                      Car Wala ₹{ownerPay.toLocaleString('en-IN')} • Driver+Fuel ₹{driverFuel.toLocaleString('en-IN')}
+                    </p>
+                    <p className={`mono-num text-[11px] font-black m-0 ${comm >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      My Commission: ₹{comm.toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                );
+              },
             },
             {
               key: 'status',
@@ -1641,7 +1911,7 @@ export function AdminCarBookingPanel({
             },
             {
               key: 'manage',
-              label: 'Manage',
+              label: 'Manage & Bill',
               align: 'right',
               render: (b) => (
                 <div className="inline-flex items-center gap-1.5">
@@ -1650,19 +1920,39 @@ export function AdminCarBookingPanel({
                       <PhoneCall size={12} />
                     </a>
                   )}
+                  {parseSafeNumber(b.dueAmount || Number(b.totalAmount || 0) - Number(b.advancePaid || 0)) > 0 && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await verticalsOpsService.updateVehicleBooking(b.id, { advancePaid: parseSafeNumber(b.totalAmount), status: 'COMPLETED' });
+                        setMsg(`Bill settled for ${b.bookingNumber}`);
+                        load();
+                      }}
+                      className="rounded-lg bg-[#09090B] border-0 px-2 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                    >
+                      Settle Bill
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
                       setNewBooking({
                         id: b.id,
+                        customerId: '',
                         customerName: b.customerName || '',
                         customerPhone: b.customerPhone || '',
+                        saveCustomer: false,
                         eventDate: b.eventDate ? String(b.eventDate).slice(0, 10) : '',
+                        returnDate: b.returnDate ? String(b.returnDate).slice(0, 10) : '',
                         pickupLocation: b.pickupLocation || '',
                         dropLocation: b.dropLocation || '',
                         vehicleIds: Array.isArray(b.vehicleIds) ? b.vehicleIds : [],
                         totalAmount: String(parseSafeNumber(b.totalAmount || 0)),
                         advancePaid: String(parseSafeNumber(b.advancePaid || 0)),
+                        ownerPaymentTotal: String(parseSafeNumber(b.ownerPaymentTotal || 0)),
+                        driverPaymentTotal: String(parseSafeNumber(b.driverPaymentTotal || 0)),
+                        fuelAndTollExpenses: String(parseSafeNumber(b.fuelAndTollExpenses || 0)),
+                        notes: b.notes || '',
                       });
                       setModalOpen('bookings');
                     }}
@@ -1672,6 +1962,61 @@ export function AdminCarBookingPanel({
                   </button>
                   <button type="button" onClick={() => { verticalsOpsService.deleteVehicleBooking(b.id).then(load); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button>
                 </div>
+              ),
+            },
+          ]}
+        />
+      )}
+
+      {/* FLEET CUSTOMERS DIRECTORY */}
+      {sub === 'customers' && (
+        <ModernDataList
+          title={`Fleet Customers Directory (${fleetCustomers.length})`}
+          subtitle="Saved customers with phone numbers for quick Car & Baraat Convoy bookings"
+          rows={fleetCustomers}
+          getRowId={(c) => c.id}
+          searchKeys={(c) => `${c.name} ${c.phone} ${c.email || ''}`}
+          headerRight={
+            <button type="button" onClick={() => setModalOpen('customers')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer">
+              <Plus size={14} /> Add Fleet Customer
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Customer',
+              render: (c) => (
+                <div>
+                  <p className="font-bold text-[#09090B] m-0">{c.name}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{c.email || c.notes || 'Fleet Client'}</p>
+                </div>
+              ),
+            },
+            { key: 'phone', label: 'Phone', render: (c) => <span className="mono-num font-bold text-[#09090B]">{c.phone}</span> },
+            {
+              key: 'bookings',
+              label: 'Car Trips',
+              align: 'right',
+              render: (c) => {
+                const count = bookings.filter((b) => b.customerPhone === c.phone || b.customerName === c.name).length;
+                return <span className="mono-num font-bold text-[#09090B]">{count} Trips</span>;
+              },
+            },
+            {
+              key: 'act',
+              label: 'Book Car',
+              align: 'right',
+              render: (c) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewBooking({ ...emptyBookingState, customerId: c.id, customerName: c.name, customerPhone: c.phone, saveCustomer: false });
+                    setModalOpen('bookings');
+                  }}
+                  className="rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  Book Car →
+                </button>
               ),
             },
           ]}
@@ -1727,7 +2072,11 @@ export function AdminCarBookingPanel({
                         id: v.id,
                         vehicleName: v.vehicleName || '',
                         vehicleNumber: v.vehicleNumber || '',
+                        ownerName: v.ownerName || '',
+                        ownerPhone: v.ownerPhone || '',
+                        ownerRatePerDay: String(parseSafeNumber(v.ownerRatePerDay || 0)),
                         driverName: v.driverName || '',
+                        driverPhone: v.driverPhone || '',
                         seatingCapacity: String(parseSafeNumber(v.seatingCapacity || 7)),
                         ratePerEvent: String(parseSafeNumber(v.ratePerEvent || 0)),
                         ratePerDay: String(parseSafeNumber(v.ratePerDay || 0)),
@@ -1811,51 +2160,135 @@ export function AdminCarBookingPanel({
         />
       )}
 
-      <ModernModal open={modalOpen === 'bookings'} onClose={() => { setNewBooking({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [], totalAmount: '12500', advancePaid: '5000' }); setModalOpen(null); }} title={newBooking.id ? 'Edit Multi-Vehicle Convoy' : 'Book Multi-Vehicle Convoy'}>
+      <ModernModal open={modalOpen === 'bookings'} onClose={() => { setNewBooking(emptyBookingState); setModalOpen(null); }} title={newBooking.id ? 'Edit Multi-Vehicle Convoy & Commission' : 'Book Multi-Vehicle Convoy & Commission'} maxWidth="max-w-lg">
         <form onSubmit={async (e) => {
           e.preventDefault();
           try {
-            const { id, ...rest } = newBooking;
-            const payload = { ...rest, totalAmount: Number(rest.totalAmount || 0), advancePaid: Number(rest.advancePaid || 0) };
+            const { id, customerId, saveCustomer, ...rest } = newBooking;
+            if (saveCustomer && !customerId && !id && rest.customerName.trim() && rest.customerPhone.trim()) {
+              await adminService.createCustomer({ name: rest.customerName.trim(), phone: rest.customerPhone.trim(), notes: 'Fleet Convoy Client' }).catch(() => undefined);
+            }
+            const payload = {
+              ...rest,
+              totalAmount: Number(rest.totalAmount || 0),
+              advancePaid: Number(rest.advancePaid || 0),
+              ownerPaymentTotal: Number(rest.ownerPaymentTotal || 0),
+              driverPaymentTotal: Number(rest.driverPaymentTotal || 0),
+              fuelAndTollExpenses: Number(rest.fuelAndTollExpenses || 0),
+            };
             if (id) {
               await verticalsOpsService.updateVehicleBooking(id, payload);
-              setMsg('Fleet booking updated');
+              setMsg('Fleet booking & commission updated');
             } else {
               await verticalsOpsService.createVehicleBooking({ ...payload, bookingSource: 'OFFICE_DESK' });
-              setMsg('Fleet booking saved');
+              setMsg('Fleet booking & commission bill saved');
             }
-            setNewBooking({ customerName: '', customerPhone: '', eventDate: '', pickupLocation: '', dropLocation: '', vehicleIds: [], totalAmount: '12500', advancePaid: '5000' });
-            setModalOpen(null); load();
+            setNewBooking(emptyBookingState);
+            setModalOpen(null); load(); onRefresh?.();
           } catch (err: any) { setMsg(err?.message || 'Double-booking conflict'); }
         }} className="space-y-3">
-          <input required placeholder="Customer Name" value={newBooking.customerName} onChange={(e) => setNewBooking({ ...newBooking, customerName: e.target.value })} className={inputCls} />
+          {fleetCustomers.length > 0 && (
+            <select
+              value={newBooking.customerId}
+              onChange={(e) => {
+                const c = fleetCustomers.find((x) => x.id === e.target.value);
+                setNewBooking({ ...newBooking, customerId: e.target.value, customerName: c?.name || newBooking.customerName, customerPhone: c?.phone || newBooking.customerPhone });
+              }}
+              className={inputCls}
+            >
+              <option value="">Pick Saved Fleet Customer (or enter new)</option>
+              {fleetCustomers.slice(0, 60).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>)}
+            </select>
+          )}
           <div className="grid grid-cols-2 gap-2.5">
-            <input required placeholder="Phone" value={newBooking.customerPhone} onChange={(e) => setNewBooking({ ...newBooking, customerPhone: e.target.value })} className={inputCls} />
+            <input required placeholder="Customer Name *" value={newBooking.customerName} onChange={(e) => setNewBooking({ ...newBooking, customerName: e.target.value })} className={inputCls} />
+            <input required placeholder="Customer Phone *" value={newBooking.customerPhone} onChange={(e) => setNewBooking({ ...newBooking, customerPhone: e.target.value })} className={inputCls} />
             <input required type="date" value={newBooking.eventDate} onChange={(e) => setNewBooking({ ...newBooking, eventDate: e.target.value })} className={inputCls} />
-            <input required placeholder="Pickup" value={newBooking.pickupLocation} onChange={(e) => setNewBooking({ ...newBooking, pickupLocation: e.target.value })} className={inputCls} />
+            <input type="date" value={newBooking.returnDate} onChange={(e) => setNewBooking({ ...newBooking, returnDate: e.target.value })} className={inputCls} />
+            <input required placeholder="Pickup Location" value={newBooking.pickupLocation} onChange={(e) => setNewBooking({ ...newBooking, pickupLocation: e.target.value })} className={inputCls} />
             <input required placeholder="Drop Venue" value={newBooking.dropLocation} onChange={(e) => setNewBooking({ ...newBooking, dropLocation: e.target.value })} className={inputCls} />
-            <input type="number" placeholder="Total ₹" value={newBooking.totalAmount} onChange={(e) => setNewBooking({ ...newBooking, totalAmount: e.target.value })} className={inputCls} />
-            <input type="number" placeholder="Advance ₹" value={newBooking.advancePaid} onChange={(e) => setNewBooking({ ...newBooking, advancePaid: e.target.value })} className={inputCls} />
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {vehicles.map((v) => {
-              const picked = newBooking.vehicleIds.includes(v.id);
-              return (
-                <button key={v.id} type="button" onClick={() => setNewBooking({ ...newBooking, vehicleIds: picked ? newBooking.vehicleIds.filter((x) => x !== v.id) : [...newBooking.vehicleIds, v.id] })} className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${picked ? 'bg-[#09090B] text-white border-[#09090B]' : 'bg-[#FAF8F5] text-[#09090B] border-[#D4CFC5]'}`}>
-                  {v.vehicleNumber}
-                </button>
-              );
-            })}
+
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold text-zinc-600 block">Pick Vehicles by Number Plate ({newBooking.vehicleIds.length} selected)</span>
+            <div className="flex flex-wrap gap-1.5">
+              {vehicles.map((v) => {
+                const picked = newBooking.vehicleIds.includes(v.id);
+                const busy = busyVehicleIds.includes(v.id) && !picked && newBooking.eventDate === availDate;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => {
+                      const nextIds = picked ? newBooking.vehicleIds.filter((x) => x !== v.id) : [...newBooking.vehicleIds, v.id];
+                      const nextOwnerSum = nextIds.reduce((s, vid) => s + parseSafeNumber(vehicleById.get(vid)?.ownerRatePerDay || 0), 0);
+                      setNewBooking({
+                        ...newBooking,
+                        vehicleIds: nextIds,
+                        ownerPaymentTotal: nextOwnerSum > 0 && !newBooking.id ? String(nextOwnerSum) : newBooking.ownerPaymentTotal,
+                      });
+                    }}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                      picked
+                        ? 'bg-[#09090B] text-white border-[#09090B]'
+                        : busy
+                          ? 'bg-amber-100 text-amber-900 border-amber-300'
+                          : 'bg-[#FAF8F5] text-[#09090B] border-[#D4CFC5]'
+                    }`}
+                  >
+                    {v.vehicleNumber} • {v.vehicleName} {busy ? '(Busy)' : ''}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newBooking.id ? 'Save Convoy Changes' : 'Confirm Convoy Booking'}</button>
+
+          <div className="rounded-xl border border-zinc-200 bg-[#FAF8F5] p-3 space-y-2">
+            <span className="text-[11px] font-extrabold text-[#09090B] block">Billing, Car-Owner Pay &amp; Commission Calculation</span>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500">Customer Bill ₹</label>
+                <input type="number" required value={newBooking.totalAmount} onChange={(e) => setNewBooking({ ...newBooking, totalAmount: e.target.value })} className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500">Advance Paid ₹</label>
+                <input type="number" value={newBooking.advancePaid} onChange={(e) => setNewBooking({ ...newBooking, advancePaid: e.target.value })} className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500">Car Owner Pay ₹</label>
+                <input type="number" value={newBooking.ownerPaymentTotal} onChange={(e) => setNewBooking({ ...newBooking, ownerPaymentTotal: e.target.value })} className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500">Driver Allowance ₹</label>
+                <input type="number" value={newBooking.driverPaymentTotal} onChange={(e) => setNewBooking({ ...newBooking, driverPaymentTotal: e.target.value })} className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500">Fuel &amp; Toll ₹</label>
+                <input type="number" value={newBooking.fuelAndTollExpenses} onChange={(e) => setNewBooking({ ...newBooking, fuelAndTollExpenses: e.target.value })} className={inputCls} />
+              </div>
+              <div className="rounded-lg bg-[#09090B] text-white px-2.5 py-1.5 flex flex-col justify-center">
+                <span className="text-[9.5px] text-zinc-300 uppercase">My Commission</span>
+                <strong className="mono-num text-xs text-emerald-400">
+                  ₹{(
+                    Number(newBooking.totalAmount || 0) -
+                    Number(newBooking.ownerPaymentTotal || 0) -
+                    Number(newBooking.driverPaymentTotal || 0) -
+                    Number(newBooking.fuelAndTollExpenses || 0)
+                  ).toLocaleString('en-IN')}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newBooking.id ? 'Save Convoy Changes' : 'Confirm Convoy Booking & Bill'}</button>
         </form>
       </ModernModal>
 
-      <ModernModal open={modalOpen === 'vehicles'} onClose={() => { setNewVehicle({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true }); setModalOpen(null); }} title={newVehicle.id ? 'Edit Fleet Vehicle' : 'Add Fleet Vehicle'}>
+      <ModernModal open={modalOpen === 'vehicles'} onClose={() => { setNewVehicle({ vehicleName: '', vehicleNumber: '', ownerName: '', ownerPhone: '', ownerRatePerDay: '4000', driverName: '', driverPhone: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true }); setModalOpen(null); }} title={newVehicle.id ? 'Edit Fleet Vehicle' : 'Add Fleet Vehicle'}>
         <form onSubmit={async (e) => {
           e.preventDefault();
           const { id, ...rest } = newVehicle;
-          const payload = { ...rest, seatingCapacity: Number(rest.seatingCapacity || 5), ratePerEvent: Number(rest.ratePerEvent || 0), ratePerDay: Number(rest.ratePerDay || 0) };
+          const payload = { ...rest, ownerRatePerDay: Number(rest.ownerRatePerDay || 0), seatingCapacity: Number(rest.seatingCapacity || 5), ratePerEvent: Number(rest.ratePerEvent || 0), ratePerDay: Number(rest.ratePerDay || 0) };
           if (id) {
             await verticalsOpsService.updateVehicle(id, payload);
             setMsg('Vehicle updated');
@@ -1863,22 +2296,26 @@ export function AdminCarBookingPanel({
             await verticalsOpsService.createVehicle(payload);
             setMsg('Vehicle added');
           }
-          setNewVehicle({ vehicleName: '', vehicleNumber: '', driverName: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true });
+          setNewVehicle({ vehicleName: '', vehicleNumber: '', ownerName: '', ownerPhone: '', ownerRatePerDay: '4000', driverName: '', driverPhone: '', seatingCapacity: '7', ratePerEvent: '6500', ratePerDay: '5000', categoryId: '', imageUrl: '', features: [], decorationIncluded: true });
           setModalOpen(null); load();
         }} className="space-y-3">
           <select value={newVehicle.categoryId} onChange={(e) => setNewVehicle({ ...newVehicle, categoryId: e.target.value })} className={inputCls}>
             <option value="">Select Category</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <input required placeholder="Vehicle Name" value={newVehicle.vehicleName} onChange={(e) => setNewVehicle({ ...newVehicle, vehicleName: e.target.value })} className={inputCls} />
+          <input required placeholder="Vehicle Name (e.g. Scorpio N / Dzire)" value={newVehicle.vehicleName} onChange={(e) => setNewVehicle({ ...newVehicle, vehicleName: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2.5">
-            <input required placeholder="Reg No (UP65...)" value={newVehicle.vehicleNumber} onChange={(e) => setNewVehicle({ ...newVehicle, vehicleNumber: e.target.value })} className={inputCls} />
-            <input placeholder="Driver Name" value={newVehicle.driverName} onChange={(e) => setNewVehicle({ ...newVehicle, driverName: e.target.value })} className={inputCls} />
-            <input type="number" placeholder="Rate / Event ₹" value={newVehicle.ratePerEvent} onChange={(e) => setNewVehicle({ ...newVehicle, ratePerEvent: e.target.value })} className={inputCls} />
+            <input required placeholder="Plate Reg No (UP65...)" value={newVehicle.vehicleNumber} onChange={(e) => setNewVehicle({ ...newVehicle, vehicleNumber: e.target.value })} className={inputCls} />
             <input type="number" placeholder="Seating Capacity" value={newVehicle.seatingCapacity} onChange={(e) => setNewVehicle({ ...newVehicle, seatingCapacity: e.target.value })} className={inputCls} />
+            <input placeholder="Car Owner Name" value={newVehicle.ownerName} onChange={(e) => setNewVehicle({ ...newVehicle, ownerName: e.target.value })} className={inputCls} />
+            <input placeholder="Car Owner Phone" value={newVehicle.ownerPhone} onChange={(e) => setNewVehicle({ ...newVehicle, ownerPhone: e.target.value })} className={inputCls} />
+            <input type="number" placeholder="Car Owner Rate ₹" value={newVehicle.ownerRatePerDay} onChange={(e) => setNewVehicle({ ...newVehicle, ownerRatePerDay: e.target.value })} className={inputCls} />
+            <input type="number" placeholder="Customer Event Rate ₹" value={newVehicle.ratePerEvent} onChange={(e) => setNewVehicle({ ...newVehicle, ratePerEvent: e.target.value })} className={inputCls} />
+            <input placeholder="Driver Name" value={newVehicle.driverName} onChange={(e) => setNewVehicle({ ...newVehicle, driverName: e.target.value })} className={inputCls} />
+            <input placeholder="Driver Phone" value={newVehicle.driverPhone} onChange={(e) => setNewVehicle({ ...newVehicle, driverPhone: e.target.value })} className={inputCls} />
           </div>
           <CloudinaryImagePicker
-            label="Car / Fleet Photo (Cloudinary)"
+            label="Car / Fleet Photo (Cloudinary / Cloudflare)"
             folder="car-fleet"
             value={newVehicle.imageUrl}
             onChange={(url) => setNewVehicle({ ...newVehicle, imageUrl: url })}
@@ -1890,6 +2327,26 @@ export function AdminCarBookingPanel({
             suggestions={['Dual-Zone Climate AC', 'Floral Dulha Ribbon Decor', 'Uniformed Chauffeur', 'Bluetooth Music System']}
           />
           <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>{newVehicle.id ? 'Save Vehicle Changes' : 'Save Vehicle'}</button>
+        </form>
+      </ModernModal>
+
+      <ModernModal open={modalOpen === 'customers'} onClose={() => setModalOpen(null)} title="Add Car Fleet Customer" maxWidth="max-w-md">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await adminService.createCustomer(newCustomer);
+            setNewCustomer({ name: '', phone: '', email: '', notes: 'Car Fleet Customer' });
+            setModalOpen(null);
+            setMsg('Fleet customer added!');
+            load();
+            onRefresh?.();
+          }}
+          className="space-y-3"
+        >
+          <input required placeholder="Customer Name *" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} className={inputCls} />
+          <input required placeholder="Phone *" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} className={inputCls} />
+          <input type="email" placeholder="Email (Optional)" value={newCustomer.email} onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })} className={inputCls} />
+          <button type="submit" className={`${btnDarkCls} w-full justify-center py-2.5`}>Save Customer</button>
         </form>
       </ModernModal>
 

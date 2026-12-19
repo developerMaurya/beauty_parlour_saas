@@ -1638,14 +1638,28 @@ export class VerticalsOpsService {
 
     const totalAmount = body.totalAmount !== undefined ? Number(body.totalAmount) : Number(existing.totalAmount);
     const advancePaid = body.advancePaid !== undefined ? Number(body.advancePaid) : Number(existing.advancePaid);
-    const expensesTotal = body.expensesTotal !== undefined ? Number(body.expensesTotal) : Number(existing.expensesTotal);
+    const nextCrew = body.crewAssignments !== undefined
+      ? (Array.isArray(body.crewAssignments) ? body.crewAssignments : [])
+      : (Array.isArray(existing.crewAssignments) ? (existing.crewAssignments as any[]) : []);
+    const nextMat = body.materialUsage !== undefined
+      ? (Array.isArray(body.materialUsage) ? body.materialUsage : [])
+      : (Array.isArray(existing.materialUsage) ? (existing.materialUsage as any[]) : []);
+
+    const computedCrewTotal = nextCrew.reduce((s: number, c: any) => s + Number(c?.amountPaid || c?.wage || 0), 0);
+    const computedMatTotal = nextMat.reduce((s: number, m: any) => s + Number(m?.amount || m?.cost || 0), 0);
+    const autoExpenses = computedCrewTotal + computedMatTotal;
+    const expensesTotal = body.expensesTotal !== undefined
+      ? Number(body.expensesTotal)
+      : (body.crewAssignments !== undefined || body.materialUsage !== undefined)
+        ? autoExpenses
+        : Number(existing.expensesTotal);
 
     const updated = await this.prisma.eventBooking.update({
       where: { id },
       data: {
         ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
-        ...(body.crewAssignments !== undefined ? { crewAssignments: body.crewAssignments } : {}),
-        ...(body.materialUsage !== undefined ? { materialUsage: body.materialUsage } : {}),
+        ...(body.crewAssignments !== undefined ? { crewAssignments: nextCrew } : {}),
+        ...(body.materialUsage !== undefined ? { materialUsage: nextMat } : {}),
         ...(body.addOnCharges !== undefined ? { addOnCharges: body.addOnCharges } : {}),
         ...(body.notes !== undefined ? { notes: body.notes } : {}),
         totalAmount,

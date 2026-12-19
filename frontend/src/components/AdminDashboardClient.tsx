@@ -71,8 +71,8 @@ import { MobileBottomNav } from '@/components/shell/MobileBottomNav';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { AdminEventsPanel, type EventsSubTab } from '@/components/admin/AdminEventsPanel';
-import { AdminPlottingPanel } from '@/components/admin/AdminPlottingPanel';
-import { AdminRentMeterPanel } from '@/components/admin/AdminRentMeterPanel';
+import { AdminPlottingPanel, type PlottingSubTab } from '@/components/admin/AdminPlottingPanel';
+import { AdminRentMeterPanel, type RentSubTab } from '@/components/admin/AdminRentMeterPanel';
 import { AdminSoftwareCoursesPanel, type SoftwareSubTab } from '@/components/admin/AdminSoftwareCoursesPanel';
 import { AdminVerticalHrPanel, type VerticalHrSubTab } from '@/components/admin/AdminVerticalHrPanel';
 import {
@@ -80,6 +80,7 @@ import {
   AdminMasterSettingsPanel,
 } from '@/components/admin/AdminMasterSuitePanel';
 import { AdminMasterOverviewPanel } from '@/components/admin/AdminMasterOverviewPanel';
+import { AdminVerticalDashboardPanel, type VerticalDashboardKey } from '@/components/admin/AdminVerticalDashboardPanel';
 import { AdminLeaveManagementPanel } from '@/components/admin/AdminLeaveManagementPanel';
 import { AdminCredentialsVaultPanel } from '@/components/admin/AdminCredentialsVaultPanel';
 import { AdminOtherCompaniesPanel } from '@/components/admin/AdminOtherCompaniesPanel';
@@ -109,17 +110,23 @@ type AdminTab =
   | 'leave-records'
   | 'settings'
   | 'env-vault'
+  | 'other-dashboard'
   | 'other-companies'
   | 'make-website'
+  | 'other-hr'
   | 'team'
+  | 'events-dashboard'
   | 'events-plans'
   | 'events-services'
+  | 'events-offers'
+  | 'events-servers'
   | 'events-customers'
   | 'events-inquiries'
   | 'events-history'
   | 'events-gallery'
   | 'events-videos'
   | 'events-hr'
+  | 'parlour-dashboard'
   | 'appointments'
   | 'customers'
   | 'services'
@@ -128,17 +135,30 @@ type AdminTab =
   | 'inquiries'
   | 'students'
   | 'parlour-hr'
+  | 'parlour-users'
   | 'parlour-courses'
   | 'parlour-attendance'
+  | 'parlour-leaves'
   | 'parlour-payroll'
+  | 'parlour-org'
   | 'parlour-subservices'
   | 'parlour-offers'
   | 'parlour-coupons'
   | 'parlour-notifications'
+  | 'plotting-dashboard'
   | 'plotting'
+  | 'plotting-available'
+  | 'plotting-sales'
+  | 'plotting-commissions'
   | 'plotting-hr'
+  | 'rent-dashboard'
   | 'rent'
+  | 'rent-owners'
+  | 'rent-leases'
+  | 'rent-bijli'
+  | 'rent-payments'
   | 'rent-hr'
+  | 'software-dashboard'
   | 'software'
   | 'software-projects'
   | 'software-services'
@@ -146,6 +166,7 @@ type AdminTab =
   | 'software-attendance'
   | 'software-salary'
   | 'software-courses'
+  | 'electronics-dashboard'
   | 'electronics'
   | 'electronics-products'
   | 'electronics-orders'
@@ -153,20 +174,25 @@ type AdminTab =
   | 'electronics-solar'
   | 'electronics-suppliers'
   | 'electronics-hr'
+  | 'construction-dashboard'
   | 'construction'
   | 'construction-projects'
   | 'construction-rates'
   | 'construction-visits'
   | 'construction-contractors'
   | 'construction-hr'
+  | 'videography-dashboard'
   | 'videography'
   | 'videography-bookings'
   | 'videography-packages'
   | 'videography-equipment'
   | 'videography-hr'
+  | 'car-booking-dashboard'
   | 'car-booking'
   | 'car-booking-bookings'
+  | 'car-booking-availability'
   | 'car-booking-vehicles'
+  | 'car-booking-customers'
   | 'car-booking-categories'
   | 'car-booking-hr'
   | 'accounts-pnl';
@@ -182,9 +208,8 @@ export function AdminDashboardClient() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    master: true,
+    parlour: true,
     events: false,
-    parlour: false,
     plotting: false,
     rent: false,
     software: false,
@@ -192,7 +217,7 @@ export function AdminDashboardClient() {
     construction: false,
     videography: false,
     carbooking: false,
-    accounts: false,
+    other: false,
   });
 
   const [overview, setOverview] = useState<any>(null);
@@ -413,46 +438,12 @@ export function AdminDashboardClient() {
 
   const sidebarSections = [
     {
-      id: 'master',
-      title: 'Master Folder',
-      items: [
-        { key: 'overview' as AdminTab, label: 'Overview', icon: LayoutDashboard },
-        { key: 'users' as AdminTab, label: 'Users', icon: UserCog },
-        { key: 'master-branches' as AdminTab, label: 'Branches', icon: Building },
-        { key: 'master-departments' as AdminTab, label: 'Departments', icon: Layers },
-        { key: 'master-designations' as AdminTab, label: 'Designations', icon: BriefcaseBusiness },
-        { key: 'master-skills' as AdminTab, label: 'Skills', icon: Sparkles },
-        { key: 'master-roles' as AdminTab, label: 'Roles & Permissions', icon: ShieldCheck },
-        { key: 'master-holidays' as AdminTab, label: 'Holidays', icon: Calendar },
-        { key: 'settings' as AdminTab, label: 'Settings', icon: Settings },
-        { key: 'env-vault' as AdminTab, label: 'Credentials', icon: Key },
-        { key: 'other-companies' as AdminTab, label: 'Other Companies', icon: Building },
-        { key: 'make-website' as AdminTab, label: 'Website Builder', icon: Globe },
-        { key: 'team' as AdminTab, label: 'Staff & Enquiries', icon: Users },
-        { key: 'leave-records' as AdminTab, label: 'Leave Records', icon: Calendar },
-        { key: 'accounts-pnl' as AdminTab, label: 'P&L & Expenses', icon: TrendingUp },
-      ],
-    },
-    {
-      id: 'events',
-      title: 'Jay Gurudev Events',
-      items: [
-        { key: 'events-plans' as AdminTab, label: 'Plans', icon: Crown },
-        { key: 'events-services' as AdminTab, label: 'Services & Crew', icon: Server },
-        { key: 'events-customers' as AdminTab, label: 'Bookings', icon: Calendar },
-        { key: 'events-inquiries' as AdminTab, label: 'Inquiries', icon: MessageSquare },
-        { key: 'events-history' as AdminTab, label: 'History', icon: History },
-        { key: 'events-gallery' as AdminTab, label: 'Gallery', icon: ImageIcon },
-        { key: 'events-videos' as AdminTab, label: 'Videos', icon: Youtube },
-        { key: 'events-hr' as AdminTab, label: 'Team & Payroll', icon: Clock },
-      ],
-    },
-    {
       id: 'parlour',
       title: 'Golden Beauty Parlour',
       items: [
+        { key: 'parlour-dashboard' as AdminTab, label: 'Parlour Dashboard', icon: LayoutDashboard },
         { key: 'appointments' as AdminTab, label: 'Appointments', icon: Calendar },
-        { key: 'customers' as AdminTab, label: 'Customers', icon: Users },
+        { key: 'customers' as AdminTab, label: 'Customers CRM', icon: Users },
         { key: 'services' as AdminTab, label: 'Services', icon: Sparkles },
         { key: 'parlour-subservices' as AdminTab, label: 'Sub-Services', icon: Layers },
         { key: 'parlour-offers' as AdminTab, label: 'Offers', icon: Crown },
@@ -460,83 +451,129 @@ export function AdminDashboardClient() {
         { key: 'products' as AdminTab, label: 'Products & POS', icon: ShoppingBag },
         { key: 'bills' as AdminTab, label: 'Bills & Payment History', icon: Receipt },
         { key: 'inquiries' as AdminTab, label: 'Inquiries & Leads', icon: MessageSquare },
-        { key: 'students' as AdminTab, label: 'Students', icon: GraduationCap },
+        { key: 'students' as AdminTab, label: 'Academy Students', icon: GraduationCap },
         { key: 'parlour-courses' as AdminTab, label: 'Courses & Plans', icon: BookOpen },
-        { key: 'parlour-hr' as AdminTab, label: 'Staff', icon: Users },
+        { key: 'parlour-hr' as AdminTab, label: 'Staff & Employees', icon: Users },
+        { key: 'parlour-users' as AdminTab, label: 'Users & Logins', icon: UserCog },
         { key: 'parlour-attendance' as AdminTab, label: 'Attendance', icon: Clock },
-        { key: 'parlour-payroll' as AdminTab, label: 'Payroll', icon: IndianRupee },
+        { key: 'parlour-leaves' as AdminTab, label: 'Leave Records', icon: Calendar },
+        { key: 'parlour-payroll' as AdminTab, label: 'Salary & Payroll', icon: IndianRupee },
+        { key: 'parlour-org' as AdminTab, label: 'Branches, Roles & Holidays', icon: Building },
         { key: 'parlour-notifications' as AdminTab, label: 'Notifications & Birthdays', icon: Bell },
       ],
     },
     {
-      id: 'software',
-      title: 'RB Software & Tech',
+      id: 'events',
+      title: 'Jay Gurudev Events',
       items: [
-        { key: 'software-projects' as AdminTab, label: 'Projects', icon: Code2 },
-        { key: 'software-services' as AdminTab, label: 'Software Services', icon: Server },
-        { key: 'software-team' as AdminTab, label: 'Users & Employees', icon: Users },
-        { key: 'software-attendance' as AdminTab, label: 'Attendance', icon: Clock },
-        { key: 'software-salary' as AdminTab, label: 'Payroll', icon: IndianRupee },
-        { key: 'software-courses' as AdminTab, label: 'Courses & Leads', icon: GraduationCap },
+        { key: 'events-dashboard' as AdminTab, label: 'Events Dashboard', icon: LayoutDashboard },
+        { key: 'events-plans' as AdminTab, label: 'Plans & Combos', icon: Crown },
+        { key: 'events-services' as AdminTab, label: 'Stage Services', icon: Sparkles },
+        { key: 'events-offers' as AdminTab, label: 'Offers & Discounts', icon: Tag },
+        { key: 'events-servers' as AdminTab, label: 'Servers & Crew', icon: Server },
+        { key: 'events-customers' as AdminTab, label: 'Bookings & P&L', icon: Calendar },
+        { key: 'events-inquiries' as AdminTab, label: 'Inquiries', icon: MessageSquare },
+        { key: 'events-history' as AdminTab, label: 'History', icon: History },
+        { key: 'events-gallery' as AdminTab, label: 'Gallery', icon: ImageIcon },
+        { key: 'events-videos' as AdminTab, label: 'Videos', icon: Youtube },
+        { key: 'events-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
       ],
     },
     {
       id: 'plotting',
       title: 'Plotting & Lands',
       items: [
+        { key: 'plotting-dashboard' as AdminTab, label: 'Plotting Dashboard', icon: LayoutDashboard },
         { key: 'plotting' as AdminTab, label: 'Colonies & Plots', icon: MapPin },
-        { key: 'plotting-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
+        { key: 'plotting-available' as AdminTab, label: 'Available Plots', icon: Compass },
+        { key: 'plotting-sales' as AdminTab, label: 'Buyers & EMI Sales', icon: Receipt },
+        { key: 'plotting-commissions' as AdminTab, label: 'Agents & Commission', icon: TrendingUp },
+        { key: 'plotting-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
       ],
     },
     {
       id: 'rent',
       title: 'Office Rent & Bijli',
       items: [
-        { key: 'rent' as AdminTab, label: 'Units & Leases', icon: Building2 },
-        { key: 'rent-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
+        { key: 'rent-dashboard' as AdminTab, label: 'Rent Dashboard', icon: LayoutDashboard },
+        { key: 'rent' as AdminTab, label: 'Floors & Units', icon: Building2 },
+        { key: 'rent-owners' as AdminTab, label: 'Owners Directory', icon: ShieldCheck },
+        { key: 'rent-leases' as AdminTab, label: 'Customers & Leases', icon: Users },
+        { key: 'rent-bijli' as AdminTab, label: 'Bijli Meter History', icon: Zap },
+        { key: 'rent-payments' as AdminTab, label: 'Payment History Ever', icon: History },
+        { key: 'rent-hr' as AdminTab, label: 'Team, Users & HR', icon: UserCog },
+      ],
+    },
+    {
+      id: 'software',
+      title: 'RB Software & Tech',
+      items: [
+        { key: 'software-dashboard' as AdminTab, label: 'Software Dashboard', icon: LayoutDashboard },
+        { key: 'software-projects' as AdminTab, label: 'Projects', icon: Code2 },
+        { key: 'software-services' as AdminTab, label: 'Software Services', icon: Server },
+        { key: 'software-courses' as AdminTab, label: 'Courses & Leads', icon: GraduationCap },
+        { key: 'software-team' as AdminTab, label: 'Employees & Users', icon: Users },
+        { key: 'software-attendance' as AdminTab, label: 'Attendance & Leaves', icon: Clock },
+        { key: 'software-salary' as AdminTab, label: 'Payroll & Org Setup', icon: IndianRupee },
       ],
     },
     {
       id: 'electronics',
       title: 'Electronics & Solar Shop',
       items: [
+        { key: 'electronics-dashboard' as AdminTab, label: 'Electronics Dashboard', icon: LayoutDashboard },
         { key: 'electronics-products' as AdminTab, label: 'Products', icon: ShoppingBag },
         { key: 'electronics-orders' as AdminTab, label: 'Orders', icon: Receipt },
         { key: 'electronics-repairs' as AdminTab, label: 'Repairs', icon: Zap },
         { key: 'electronics-solar' as AdminTab, label: 'Solar', icon: Sun },
         { key: 'electronics-suppliers' as AdminTab, label: 'Suppliers', icon: Server },
-        { key: 'electronics-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
+        { key: 'electronics-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
       ],
     },
     {
       id: 'construction',
       title: 'Building Construction',
       items: [
+        { key: 'construction-dashboard' as AdminTab, label: 'Construction Dashboard', icon: LayoutDashboard },
         { key: 'construction-projects' as AdminTab, label: 'Projects', icon: HardHat },
         { key: 'construction-rates' as AdminTab, label: 'Material Rates', icon: IndianRupee },
         { key: 'construction-visits' as AdminTab, label: 'Site Visits', icon: MapPin },
         { key: 'construction-contractors' as AdminTab, label: 'Contractors', icon: Users },
-        { key: 'construction-hr' as AdminTab, label: 'Team & Payroll', icon: Clock },
+        { key: 'construction-hr' as AdminTab, label: 'Team, Users & HR', icon: Clock },
       ],
     },
     {
       id: 'videography',
       title: 'Photo & Videography',
       items: [
+        { key: 'videography-dashboard' as AdminTab, label: 'Videography Dashboard', icon: LayoutDashboard },
         { key: 'videography-bookings' as AdminTab, label: 'Bookings', icon: Camera },
         { key: 'videography-packages' as AdminTab, label: 'Packages', icon: Crown },
         { key: 'videography-equipment' as AdminTab, label: 'Equipment', icon: Server },
-        { key: 'videography-hr' as AdminTab, label: 'Team & Payroll', icon: Users },
+        { key: 'videography-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
       ],
     },
     {
       id: 'carbooking',
       title: 'Car Booking & Fleet',
       items: [
-        { key: 'car-booking-bookings' as AdminTab, label: 'Bookings', icon: Car },
-        { key: 'car-booking-vehicles' as AdminTab, label: 'Vehicles', icon: Server },
+        { key: 'car-booking-dashboard' as AdminTab, label: 'Fleet Dashboard', icon: LayoutDashboard },
+        { key: 'car-booking-availability' as AdminTab, label: 'Date Availability & No.', icon: Calendar },
+        { key: 'car-booking-bookings' as AdminTab, label: 'Bookings & Commission', icon: Car },
+        { key: 'car-booking-vehicles' as AdminTab, label: 'Vehicles & Plates', icon: Server },
+        { key: 'car-booking-customers' as AdminTab, label: 'Fleet Customers', icon: Users },
         { key: 'car-booking-categories' as AdminTab, label: 'Categories', icon: Folder },
-        { key: 'car-booking-hr' as AdminTab, label: 'Drivers & Payroll', icon: Users },
+        { key: 'car-booking-hr' as AdminTab, label: 'Drivers, Users & HR', icon: UserCog },
+      ],
+    },
+    {
+      id: 'other',
+      title: 'Other Companies',
+      items: [
+        { key: 'other-dashboard' as AdminTab, label: 'Companies Dashboard', icon: LayoutDashboard },
+        { key: 'other-companies' as AdminTab, label: 'Partner Companies', icon: Building },
+        { key: 'make-website' as AdminTab, label: 'Website Builder', icon: Globe },
+        { key: 'other-hr' as AdminTab, label: 'Team, Users & HR', icon: Users },
       ],
     },
   ];
@@ -560,12 +597,29 @@ export function AdminDashboardClient() {
                   ? 'videography'
                   : tab.startsWith('car-booking')
                     ? 'carbooking'
-                    : 'master';
+                    : ['other-dashboard', 'other-companies', 'make-website', 'other-hr'].includes(tab)
+                      ? 'other'
+                      : 'parlour';
   useEffect(() => {
     setOpenSections((current) =>
       current[activeSectionId] ? current : { ...current, [activeSectionId]: true },
     );
   }, [activeSectionId]);
+
+  const dashboardVerticalMap: Partial<Record<AdminTab, VerticalDashboardKey>> = {
+    'parlour-dashboard': 'parlour',
+    'events-dashboard': 'events',
+    'plotting-dashboard': 'plotting',
+    'rent-dashboard': 'rent',
+    'software-dashboard': 'software',
+    'electronics-dashboard': 'electronics',
+    'construction-dashboard': 'construction',
+    'videography-dashboard': 'videography',
+    'car-booking-dashboard': 'carbooking',
+    'other-dashboard': 'other',
+  };
+  const activeDashboardVertical = dashboardVerticalMap[tab];
+  const activeFolderSection = tab === 'overview' ? null : sidebarSections.find((s) => s.id === activeSectionId) || null;
 
   const sidebarBg = darkTheme
     ? '#0B1120'
@@ -584,7 +638,7 @@ export function AdminDashboardClient() {
   const accentBtnBg = darkTheme ? '#6366F1' : '#4F46E5';
   const accentBtnText = '#FFFFFF';
 
-  const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr';
+  const isEventsTab = tab.startsWith('events-') && tab !== 'events-hr' && tab !== 'events-dashboard';
   const isParlourTab =
     ['appointments', 'customers', 'services', 'products', 'bills', 'inquiries', 'students', 'parlour-hr'].includes(tab) ||
     tab.startsWith('parlour-');
@@ -602,16 +656,16 @@ export function AdminDashboardClient() {
   const verticalsSummary = [
     {
       verticalKey: 'EVENT',
-      tabKey: 'events-plans' as AdminTab,
+      tabKey: 'events-dashboard' as AdminTab,
       name: verticalName(['EVENT'], 'Jay Gurudev Events'),
-      type: 'Bridal & Stage Entry Only',
+      type: 'Bridal, Stage, Servers & Crew',
       icon: PartyPopper,
       metric: `${eventBookings.length} Confirmed • ${eventMedia.length} Media Items`,
       sub: `${eventCatalog.length} Bridal/Stage Plans & Services`,
     },
     {
       verticalKey: 'PARLOUR',
-      tabKey: 'appointments' as AdminTab,
+      tabKey: 'parlour-dashboard' as AdminTab,
       name: verticalName(['BEAUTY', 'PARLOUR'], 'Golden Beauty Parlour'),
       type: 'Salon, POS, Offers, Academy & HR',
       icon: Scissors,
@@ -620,7 +674,7 @@ export function AdminDashboardClient() {
     },
     {
       verticalKey: 'PLOTTING',
-      tabKey: 'plotting' as AdminTab,
+      tabKey: 'plotting-dashboard' as AdminTab,
       name: verticalName(['PLOTTING'], 'Plotting & Lands'),
       type: 'Residential Townships',
       icon: Compass,
@@ -629,7 +683,7 @@ export function AdminDashboardClient() {
     },
     {
       verticalKey: 'RENT',
-      tabKey: 'rent' as AdminTab,
+      tabKey: 'rent-dashboard' as AdminTab,
       name: verticalName(['RENT'], 'Office Rent & Bijli'),
       type: 'Commercial Leasing',
       icon: Key,
@@ -638,29 +692,25 @@ export function AdminDashboardClient() {
     },
     {
       verticalKey: 'SOFTWARE',
-      tabKey: 'software-projects' as AdminTab,
+      tabKey: 'software-dashboard' as AdminTab,
       name: verticalName(['SOFTWARE'], 'RB Software & Training'),
       type: 'SaaS & Computer Courses',
       icon: Code2,
       metric: `${projects.length} Builds • ${courses.length} Courses`,
       sub: `${softwareInquiries.length} Software Inquiries`,
     },
-    ...(otherCompanies.length > 0
-      ? [
-          {
-            verticalKey: 'DYNAMIC',
-            tabKey: 'other-companies' as AdminTab,
-            name: 'Other Companies (Dynamic)',
-            type: 'Partner Services & Websites',
-            icon: Building,
-            metric: `${otherCompanies.length} Published Companies`,
-            sub: 'Auto-synced to Homepage Services',
-          },
-        ]
-      : []),
+    {
+      verticalKey: 'DYNAMIC',
+      tabKey: 'other-dashboard' as AdminTab,
+      name: 'Other Companies',
+      type: 'Partner Services & Websites',
+      icon: Building,
+      metric: `${otherCompanies.length} Published Companies`,
+      sub: 'Auto-synced to Homepage Services',
+    },
     {
       verticalKey: 'ELECTRONICS',
-      tabKey: 'electronics' as AdminTab,
+      tabKey: 'electronics-dashboard' as AdminTab,
       name: 'Electronics, Electrical & Solar',
       type: 'POS, E-Commerce, Repairs & Solar',
       icon: Zap,
@@ -669,7 +719,7 @@ export function AdminDashboardClient() {
     },
     {
       verticalKey: 'CONSTRUCTION',
-      tabKey: 'construction' as AdminTab,
+      tabKey: 'construction-dashboard' as AdminTab,
       name: 'Building Construction Consultancy',
       type: '2D/3D Plans, BOQ, Rates & Site Visits',
       icon: HardHat,
@@ -678,7 +728,7 @@ export function AdminDashboardClient() {
     },
     {
       verticalKey: 'VIDEOGRAPHY',
-      tabKey: 'videography' as AdminTab,
+      tabKey: 'videography-dashboard' as AdminTab,
       name: 'Photography & 4K Videography',
       type: 'Wedding Cinema, Drone & Camera Gear',
       icon: Camera,
@@ -687,7 +737,7 @@ export function AdminDashboardClient() {
     },
     {
       verticalKey: 'CAR_BOOKING',
-      tabKey: 'car-booking' as AdminTab,
+      tabKey: 'car-booking-dashboard' as AdminTab,
       name: 'Car Booking & Baraat Fleet',
       type: 'Dulha Luxury, SUVs & Loading Pickups',
       icon: Car,
@@ -752,7 +802,7 @@ export function AdminDashboardClient() {
               </div>
               <div>
                 <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#F8FAFC' }}>{masterSettings?.brandName || 'Kashi Service'}</div>
-                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 600, letterSpacing: '0.04em' }}>MASTER ADMIN PANEL</div>
+                <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 600, letterSpacing: '0.04em' }}>OWNER ADMIN PANEL</div>
               </div>
             </div>
             <button
@@ -799,7 +849,7 @@ export function AdminDashboardClient() {
                 const anyClosed = sidebarSections.some((s) => !openSections[s.id]);
                 const next: Record<string, boolean> = {};
                 sidebarSections.forEach((s) => {
-                  next[s.id] = anyClosed ? true : s.id === 'master';
+                  next[s.id] = anyClosed ? true : s.id === activeSectionId;
                 });
                 setOpenSections(next);
               }}
@@ -812,6 +862,32 @@ export function AdminDashboardClient() {
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto pr-1" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <button
+            type="button"
+            onClick={() => {
+              navigateAdminTab('overview');
+              setDrawerOpen(false);
+            }}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '9px',
+              padding: '9px 11px',
+              borderRadius: '10px',
+              border: tab === 'overview' ? 'none' : '1px solid rgba(255,255,255,0.08)',
+              background: tab === 'overview' ? '#4F46E5' : 'rgba(255,255,255,0.07)',
+              color: '#FFFFFF',
+              fontSize: '13px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <LayoutDashboard size={15} />
+            <span>All Businesses Hub</span>
+          </button>
+
           {sidebarSections
             .map((sec) => {
               const q = sidebarFilter.trim().toLowerCase();
@@ -828,29 +904,37 @@ export function AdminDashboardClient() {
                 <div key={sec.id}>
                   <button
                     type="button"
-                    onClick={() => setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }))}
+                    onClick={() => {
+                      if (!hasActiveChild && !isOpen && sec.items[0]) {
+                        setOpenSections((prev) => ({ ...prev, [sec.id]: true }));
+                        navigateAdminTab(sec.items[0].key);
+                        setDrawerOpen(false);
+                      } else {
+                        setOpenSections((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }));
+                      }
+                    }}
                     style={{
                       width: '100%',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: '9px',
+                      padding: '9px 11px',
+                      borderRadius: '10px',
                       border: `1px solid ${hasActiveChild ? 'rgba(99, 102, 241, 0.45)' : 'rgba(255,255,255,0.06)'}`,
                       background: hasActiveChild ? 'rgba(79, 70, 229, 0.18)' : 'rgba(255,255,255,0.07)',
-                      color: '#F1F5F9',
-                      fontSize: '12px',
+                      color: '#F8FAFC',
+                      fontSize: '13px',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                      <Folder size={13} color="#818CF8" /> {sec.title}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Folder size={14} color="#818CF8" /> {sec.title}
                     </span>
-                    {isOpen ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+                    {isOpen ? <ChevronDown size={15} color="#94A3B8" /> : <ChevronRight size={15} color="#94A3B8" />}
                   </button>
                   {isOpen && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '4px 0 4px 8px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', padding: '5px 0 5px 8px' }}>
                       {sec.items.map((item) => {
                         const Icon = item.icon;
                         const active = tab === item.key;
@@ -867,18 +951,18 @@ export function AdminDashboardClient() {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '9px',
-                              padding: '7.5px 10px',
+                              padding: '8px 10px',
                               borderRadius: '8px',
                               border: 'none',
                               background: active ? '#4F46E5' : 'transparent',
                               color: active ? '#FFFFFF' : '#CBD5E1',
-                              fontSize: '11.5px',
+                              fontSize: '12.5px',
                               fontWeight: active ? 600 : 500,
                               cursor: 'pointer',
                               textAlign: 'left',
                             }}
                           >
-                            <Icon size={14} />
+                            <Icon size={15} />
                             <span>{item.label}</span>
                           </button>
                         );
@@ -890,22 +974,61 @@ export function AdminDashboardClient() {
             })}
         </div>
 
-        <div className="shrink-0 mt-2" style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#F1F5F9' }}>{user?.name || 'Master Admin'}</div>
-            <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 500 }}>All Folders Active</div>
+        <div className="shrink-0 mt-2 space-y-2 pb-10 lg:pb-11" style={{ borderTop: `1px solid ${sidebarBorder}`, paddingTop: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '4px' }}>
+            {[
+              { key: 'accounts-pnl' as AdminTab, label: 'P&L', icon: TrendingUp },
+              { key: 'settings' as AdminTab, label: 'Settings', icon: Settings },
+              { key: 'env-vault' as AdminTab, label: 'Keys', icon: Key },
+            ].map((util) => {
+              const Icon = util.icon;
+              const active = tab === util.key;
+              return (
+                <button
+                  key={util.key}
+                  type="button"
+                  onClick={() => {
+                    navigateAdminTab(util.key);
+                    setDrawerOpen(false);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px',
+                    padding: '6px 4px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    background: active ? '#4F46E5' : 'rgba(255,255,255,0.06)',
+                    color: active ? '#FFFFFF' : '#CBD5E1',
+                    fontSize: '10.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Icon size={12} />
+                  <span>{util.label}</span>
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              router.push('/admin/login');
-            }}
-            style={{ background: 'rgba(239, 68, 68, 0.16)', border: 'none', borderRadius: '8px', padding: '7px', color: '#f87171', cursor: 'pointer' }}
-            title="Sign Out"
-          >
-            <LogOut size={15} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#F1F5F9' }}>{user?.name || 'Owner Admin'}</div>
+              <div style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 500 }}>All Business Verticals</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                router.push('/admin/login');
+              }}
+              style={{ background: 'rgba(239, 68, 68, 0.16)', border: 'none', borderRadius: '8px', padding: '7px', color: '#f87171', cursor: 'pointer' }}
+              title="Sign Out"
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -942,34 +1065,42 @@ export function AdminDashboardClient() {
               <Menu size={18} />
             </button>
             <div>
-              <h1 style={{ margin: 0, fontSize: 'clamp(1rem, 1.8vw, 1.2rem)', fontWeight: 600, color: textPrimary, textTransform: 'capitalize' }}>
+              <h1 style={{ margin: 0, fontSize: 'clamp(1.05rem, 1.9vw, 1.25rem)', fontWeight: 600, color: textPrimary }}>
                 {tab === 'overview'
-                  ? 'Master Dashboard — Common Hub & Services'
-                  : tab === 'users'
-                    ? 'Master Folder — User Details & Credentials'
+                  ? 'All Businesses Hub — Select Any Service Workspace'
+                  : activeDashboardVertical && activeFolderSection
+                    ? `${activeFolderSection.title} — Dashboard`
+                    : tab === 'users'
+                    ? 'User Details & Credentials'
                     : tab === 'leave-records'
-                      ? 'Master Folder — Staff & Student Leave Records'
+                      ? 'Staff & Student Leave Records'
                     : masterEntryType
-                      ? `Master Folder — ${masterEntryTitle}`
+                      ? `${masterEntryTitle}`
                       : tab === 'settings'
-                      ? 'Master Folder — SMS, Color, Logo & Auto-Enquiry'
-                      : tab === 'other-companies'
-                        ? 'Master Folder — Other Companies & Dynamic Services'
-                        : tab === 'make-website'
-                          ? 'Master Folder — Make Website (Home, About, Services, Registration, Contact)'
-                          : tab === 'parlour-hr'
-                            ? 'Golden Beauty — Staff Attendance & Salary Hisab'
-                            : tab === 'events-hr'
-                              ? 'Jay Gurudev Events — Crew Attendance & Salary'
-                              : tab === 'plotting-hr'
-                                ? 'Plotting & Lands — Agents, Attendance & Salary'
-                                : tab === 'rent-hr'
-                                  ? 'Office Rent & Bijli — Team, Attendance & Salary'
-                                  : isSoftwareHrTab || isSoftwareOpsTab
-                                    ? `RB Software — ${tab.replace('software-', '').replace('software', 'Projects & Services')}`
-                                    : isEventsTab
-                                      ? `Jay Gurudev Events — ${tab.replace('events-', '')}`
-                                      : `${tab} Management`}
+                      ? 'Platform Settings — SMS, Color, Logo & Auto-Enquiry'
+                      : tab === 'env-vault'
+                        ? 'API Credentials & Integrations'
+                        : tab === 'other-companies'
+                          ? 'Other Companies & Dynamic Services'
+                          : tab === 'make-website'
+                            ? 'Other Companies — Website Builder'
+                            : tab === 'other-hr'
+                              ? 'Other Companies — Team, Users & HR'
+                              : tab === 'parlour-hr' || tab === 'parlour-users' || tab === 'parlour-attendance' || tab === 'parlour-leaves' || tab === 'parlour-payroll' || tab === 'parlour-org'
+                                ? 'Golden Beauty Parlour — Team, Users, Leaves & Payroll'
+                                : tab === 'events-hr'
+                                  ? 'Jay Gurudev Events — Crew, Users, Attendance & Salary'
+                                  : tab === 'events-servers'
+                                    ? 'Jay Gurudev Events — Servers, FX Rigs & Crew'
+                                    : tab === 'plotting-hr'
+                                      ? 'Plotting & Lands — Agents, Users, Attendance & Salary'
+                                      : tab === 'rent-hr'
+                                        ? 'Office Rent & Bijli — Team, Users, Attendance & Salary'
+                                        : isSoftwareHrTab || isSoftwareOpsTab
+                                          ? `RB Software — ${tab.replace('software-', '').replace('software', 'Projects & Services')}`
+                                          : isEventsTab
+                                            ? `Jay Gurudev Events — ${tab.replace('events-', '')}`
+                                            : `${tab} Management`}
               </h1>
             </div>
           </div>
@@ -1082,15 +1213,99 @@ export function AdminDashboardClient() {
           </div>
         </header>
 
-        <div style={{ maxWidth: '1400px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem', color: textPrimary }}>
+        {activeFolderSection && (
+          <div
+            style={{
+              background: headerBg,
+              borderBottom: `1px solid ${headerBorder}`,
+              padding: '0.55rem clamp(1rem, 2.5vw, 1.5rem)',
+              position: 'sticky',
+              top: '57px',
+              zIndex: 35,
+            }}
+          >
+            <div className="app-scroll-pills items-center">
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: textSecondary,
+                  paddingRight: '8px',
+                  borderRight: `1px solid ${headerBorder}`,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {activeFolderSection.title}
+              </span>
+              {activeFolderSection.items.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => navigateAdminTab(item.key)}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition"
+                    style={{
+                      padding: '6px 11px',
+                      borderRadius: '999px',
+                      border: active ? 'none' : `1px solid ${cardBorder}`,
+                      background: active ? '#4F46E5' : cardAltBg,
+                      color: active ? '#FFFFFF' : textPrimary,
+                      fontSize: '12px',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Icon size={13} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div style={{ maxWidth: '1460px', width: '100%', margin: '0 auto', padding: 'clamp(1rem, 2.5vw, 1.5rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem', color: textPrimary }}>
           {msg && (
-            <div style={{ padding: '10px 14px', borderRadius: '10px', background: darkTheme ? '#272734' : '#09090B', border: darkTheme ? '1px solid #3F3F52' : 'none', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ padding: '10px 14px', borderRadius: '10px', background: darkTheme ? '#272734' : '#09090B', border: darkTheme ? '1px solid #3F3F52' : 'none', color: '#FFFFFF', fontSize: '13px', fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
               <span>{msg}</span>
-              <button type="button" onClick={() => setMsg('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>✕</button>
+              <button type="button" onClick={() => setMsg('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 700 }}>✕</button>
             </div>
           )}
 
-          {/* MASTER DASHBOARD OVERVIEW */}
+          {activeDashboardVertical && (
+            <AdminVerticalDashboardPanel
+              vertical={activeDashboardVertical}
+              darkTheme={darkTheme}
+              onNavigateTab={navigateAdminTab}
+              data={{
+                appointments,
+                customers,
+                services,
+                products,
+                bills,
+                students,
+                inquiries,
+                staffList,
+                staffAttendance,
+                eventCatalog,
+                eventBookings,
+                eventProductions,
+                eventMedia,
+                colonies,
+                plotBookings,
+                floors,
+                leases,
+                projects,
+                softwareServices,
+                softwareInquiries,
+                courses,
+                otherCompanies,
+              }}
+            />
+          )}
+
+          {/* BUSINESSES HUB OVERVIEW */}
           {tab === 'overview' && (
             <AdminMasterOverviewPanel
               userName={user?.name}
@@ -1186,6 +1401,9 @@ export function AdminDashboardClient() {
               productions={eventProductions}
               eventMedia={eventMedia}
               inquiries={inquiries}
+              staffList={staffList}
+              customers={customers}
+              offers={offers}
               initialSubTab={activeEventSubTab}
               onSubTabChange={(sub) => navigateAdminTab(`events-${sub}`)}
               onRefresh={loadAll}
@@ -1602,17 +1820,27 @@ export function AdminDashboardClient() {
             />
           )}
 
-          {['parlour-hr', 'parlour-attendance', 'parlour-payroll'].includes(tab) && (
+          {['parlour-hr', 'parlour-users', 'parlour-attendance', 'parlour-leaves', 'parlour-payroll', 'parlour-org'].includes(tab) && (
             <AdminParlourHrPanel
               staffList={staffList}
+              usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               initialSubTab={
-                tab === 'parlour-attendance'
-                  ? 'attendance'
-                  : tab === 'parlour-payroll'
-                    ? 'salaries'
-                    : 'staff'
+                tab === 'parlour-users'
+                  ? 'users'
+                  : tab === 'parlour-attendance'
+                    ? 'attendance'
+                    : tab === 'parlour-leaves'
+                      ? 'leaves'
+                      : tab === 'parlour-payroll'
+                        ? 'salaries'
+                        : tab === 'parlour-org'
+                          ? 'org'
+                          : 'staff'
               }
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1660,17 +1888,42 @@ export function AdminDashboardClient() {
               verticalLabel="Jay Gurudev Events"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
           )}
 
-          {tab === 'plotting' && (
+          {['plotting', 'plotting-available', 'plotting-sales', 'plotting-commissions'].includes(tab) && (
             <AdminPlottingPanel
               colonies={colonies}
               plotBookings={plotBookings}
+              staffList={staffList}
+              usersList={usersList}
+              initialSubTab={
+                (tab === 'plotting-available'
+                  ? 'available'
+                  : tab === 'plotting-sales'
+                    ? 'sales'
+                    : tab === 'plotting-commissions'
+                      ? 'commissions'
+                      : 'plots') as PlottingSubTab
+              }
+              onSubTabChange={(sub) =>
+                navigateAdminTab(
+                  sub === 'available'
+                    ? 'plotting-available'
+                    : sub === 'sales'
+                      ? 'plotting-sales'
+                      : sub === 'commissions'
+                        ? 'plotting-commissions'
+                        : 'plotting',
+                )
+              }
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1682,17 +1935,45 @@ export function AdminDashboardClient() {
               verticalLabel="Plotting & Lands"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
           )}
 
-          {tab === 'rent' && (
+          {['rent', 'rent-owners', 'rent-leases', 'rent-bijli', 'rent-payments'].includes(tab) && (
             <AdminRentMeterPanel
               floors={floors}
               leases={leases}
+              customers={customers}
+              initialSubTab={
+                (tab === 'rent-owners'
+                  ? 'owners'
+                  : tab === 'rent-leases'
+                    ? 'leases'
+                    : tab === 'rent-bijli'
+                      ? 'bijli'
+                      : tab === 'rent-payments'
+                        ? 'payments'
+                        : 'units') as RentSubTab
+              }
+              onSubTabChange={(sub) =>
+                navigateAdminTab(
+                  sub === 'owners'
+                    ? 'rent-owners'
+                    : sub === 'leases'
+                      ? 'rent-leases'
+                      : sub === 'bijli'
+                        ? 'rent-bijli'
+                        : sub === 'payments'
+                          ? 'rent-payments'
+                          : 'rent',
+                )
+              }
               onRefresh={loadAll}
               setMsg={setMsg}
             />
@@ -1704,7 +1985,10 @@ export function AdminDashboardClient() {
               verticalLabel="Office Rent & Bijli"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1742,7 +2026,10 @@ export function AdminDashboardClient() {
               }
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1771,7 +2058,10 @@ export function AdminDashboardClient() {
               verticalLabel="Electronics & Solar Technicians"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1797,7 +2087,10 @@ export function AdminDashboardClient() {
               verticalLabel="Building Construction Team"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1821,21 +2114,43 @@ export function AdminDashboardClient() {
               verticalLabel="Camera & Drone Crew"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
             />
           )}
-          {(tab === 'car-booking' || tab === 'car-booking-bookings' || tab === 'car-booking-vehicles' || tab === 'car-booking-categories') && (
+          {['car-booking', 'car-booking-bookings', 'car-booking-availability', 'car-booking-vehicles', 'car-booking-customers', 'car-booking-categories'].includes(tab) && (
             <AdminCarBookingPanel
               setMsg={setMsg}
+              customers={customers}
+              onRefresh={loadAll}
               initialSubTab={
-                tab === 'car-booking-vehicles'
-                  ? 'vehicles'
-                  : tab === 'car-booking-categories'
-                    ? 'categories'
-                    : 'bookings'
+                tab === 'car-booking-availability'
+                  ? 'availability'
+                  : tab === 'car-booking-vehicles'
+                    ? 'vehicles'
+                    : tab === 'car-booking-customers'
+                      ? 'customers'
+                      : tab === 'car-booking-categories'
+                        ? 'categories'
+                        : 'bookings'
+              }
+              onSubTabChange={(sub) =>
+                navigateAdminTab(
+                  sub === 'availability'
+                    ? 'car-booking-availability'
+                    : sub === 'vehicles'
+                      ? 'car-booking-vehicles'
+                      : sub === 'customers'
+                        ? 'car-booking-customers'
+                        : sub === 'categories'
+                          ? 'car-booking-categories'
+                          : 'car-booking-bookings',
+                )
               }
             />
           )}
@@ -1845,7 +2160,25 @@ export function AdminDashboardClient() {
               verticalLabel="Fleet Drivers & Operations"
               staffList={staffList}
               usersList={usersList}
+              students={students}
               attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
+              salaries={salaries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
+          )}
+          {tab === 'other-hr' && (
+            <AdminVerticalHrPanel
+              vertical="OTHER"
+              verticalLabel="Other Companies"
+              staffList={staffList}
+              usersList={usersList}
+              students={students}
+              attendance={staffAttendance}
+              staffLeaves={leaves}
+              studentLeaves={studentLeaves}
               salaries={salaries}
               onRefresh={loadAll}
               setMsg={setMsg}
@@ -1857,10 +2190,10 @@ export function AdminDashboardClient() {
 
       <MobileBottomNav
         items={[
-          { id: 'overview', label: 'Master', icon: LayoutDashboard, active: tab === 'overview', onClick: () => navigateAdminTab('overview') },
-          { id: 'events', label: 'Events', icon: Crown, active: isEventsTab, onClick: () => navigateAdminTab('events-plans') },
-          { id: 'appointments', label: 'Parlour', icon: Scissors, active: isParlourTab && tab !== 'students' && tab !== 'parlour-courses', onClick: () => navigateAdminTab('appointments') },
-          { id: 'students', label: 'Academy', icon: GraduationCap, active: tab === 'students' || tab === 'parlour-courses', onClick: () => navigateAdminTab('students') },
+          { id: 'overview', label: 'Businesses', icon: LayoutDashboard, active: tab === 'overview', onClick: () => navigateAdminTab('overview') },
+          { id: 'parlour', label: 'Parlour', icon: Scissors, active: isParlourTab, onClick: () => navigateAdminTab('parlour-dashboard') },
+          { id: 'events', label: 'Events', icon: Crown, active: tab.startsWith('events-'), onClick: () => navigateAdminTab('events-dashboard') },
+          { id: 'software', label: 'Software', icon: Code2, active: tab.startsWith('software-'), onClick: () => navigateAdminTab('software-dashboard') },
           { id: 'more', label: 'Menu', icon: Menu, active: drawerOpen, onClick: () => setDrawerOpen(true) },
         ]}
       />

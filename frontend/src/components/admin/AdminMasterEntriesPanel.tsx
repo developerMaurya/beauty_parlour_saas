@@ -72,13 +72,20 @@ async function fetchEntries(type: AdminMasterEntryType): Promise<any[]> {
 
 export function AdminMasterEntriesPanel({
   entryType,
+  defaultBusiness,
   setMsg,
 }: {
   entryType: AdminMasterEntryType;
+  defaultBusiness?: string;
   setMsg: (message: string) => void;
 }) {
   const [entries, setEntries] = useState<any[]>([]);
-  const [form, setForm] = useState<EntryForm>({ ...EMPTY_FORM, date: new Date().toISOString().slice(0, 10) });
+  const normalizedDefaultBiz = defaultBusiness ? String(defaultBusiness).toUpperCase() : 'ALL';
+  const [form, setForm] = useState<EntryForm>({
+    ...EMPTY_FORM,
+    targetBusiness: normalizedDefaultBiz === 'BEAUTY' ? 'PARLOUR' : normalizedDefaultBiz,
+    date: new Date().toISOString().slice(0, 10),
+  });
   const [modalOpen, setModalOpen] = useState(false);
 
   async function loadEntries() {
@@ -94,7 +101,22 @@ export function AdminMasterEntriesPanel({
   }, [entryType]);
 
   function startCreate() {
-    setForm({ ...EMPTY_FORM, date: new Date().toISOString().slice(0, 10) });
+    const defaultCat =
+      normalizedDefaultBiz === 'BEAUTY' || normalizedDefaultBiz === 'PARLOUR'
+        ? 'Parlour'
+        : normalizedDefaultBiz === 'EVENTS' || normalizedDefaultBiz === 'EVENT'
+          ? 'Events'
+          : normalizedDefaultBiz === 'SOFTWARE'
+            ? 'Software'
+            : normalizedDefaultBiz === 'PLOTTING'
+              ? 'Plotting'
+              : 'General';
+    setForm({
+      ...EMPTY_FORM,
+      category: defaultCat,
+      targetBusiness: normalizedDefaultBiz === 'BEAUTY' ? 'PARLOUR' : normalizedDefaultBiz === 'EVENT' ? 'EVENTS' : normalizedDefaultBiz,
+      date: new Date().toISOString().slice(0, 10),
+    });
     setModalOpen(true);
   }
 
@@ -355,5 +377,57 @@ export function AdminMasterEntriesPanel({
         </form>
       </ModernModal>
     </>
+  );
+}
+
+export function AdminVerticalOrgSetupPanel({
+  verticalLabel,
+  defaultBusiness,
+  setMsg,
+}: {
+  verticalLabel: string;
+  defaultBusiness?: string;
+  setMsg: (message: string) => void;
+}) {
+  const [entryType, setEntryType] = useState<AdminMasterEntryType>('branches');
+  const tabs: Array<{ id: AdminMasterEntryType; label: string }> = [
+    { id: 'branches', label: 'Branches' },
+    { id: 'departments', label: 'Departments' },
+    { id: 'designations', label: 'Designations' },
+    { id: 'skills', label: 'Skills' },
+    { id: 'roles', label: 'Roles & Permissions' },
+    { id: 'holidays', label: 'Holidays' },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-white p-4">
+        <div>
+          <p className="m-0 text-xs font-extrabold uppercase tracking-wider text-zinc-500">{verticalLabel}</p>
+          <h3 className="m-0 mt-0.5 text-sm font-extrabold text-[#09090B]">
+            Branches, Departments, Designations, Skills, Roles &amp; Holidays
+          </h3>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {tabs.map((t) => {
+            const active = entryType === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setEntryType(t.id)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  active ? 'border-0 bg-[#09090B] text-white' : 'border border-zinc-300 bg-zinc-50 text-[#09090B]'
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <AdminMasterEntriesPanel entryType={entryType} defaultBusiness={defaultBusiness} setMsg={setMsg} />
+    </div>
   );
 }

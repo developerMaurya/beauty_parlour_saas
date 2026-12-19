@@ -17,12 +17,17 @@ import {
   BookOpen,
   Layers,
   Users,
+  Calendar,
+  Building,
+  KeyRound,
 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
 import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
+import { AdminLeaveManagementPanel } from '@/components/admin/AdminLeaveManagementPanel';
+import { AdminVerticalOrgSetupPanel } from '@/components/admin/AdminMasterEntriesPanel';
 
 /* ============================================================================
    1. PARLOUR SERVICES & OFFERS/COUPONS CRUD PANEL
@@ -706,23 +711,42 @@ export function AdminStaffProductAssignPanel({
 ============================================================================ */
 export function AdminParlourHrPanel({
   staffList,
+  usersList = [],
+  students = [],
   attendance,
+  staffLeaves = [],
+  studentLeaves = [],
   salaries,
   initialSubTab = 'staff',
   onRefresh,
   setMsg,
 }: {
   staffList: any[];
+  usersList?: any[];
+  students?: any[];
   attendance: any[];
+  staffLeaves?: any[];
+  studentLeaves?: any[];
   salaries: any[];
-  initialSubTab?: 'staff' | 'attendance' | 'salaries';
+  initialSubTab?: 'staff' | 'users' | 'attendance' | 'leaves' | 'salaries' | 'org';
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }) {
-  const [sub, setSub] = useState<'staff' | 'attendance' | 'salaries'>(initialSubTab);
+  const [sub, setSub] = useState<'staff' | 'users' | 'attendance' | 'leaves' | 'salaries' | 'org'>(initialSubTab);
   useEffect(() => setSub(initialSubTab), [initialSubTab]);
   const [staffModalOpen, setStaffModalOpen] = useState(false);
-  const [staffForm, setStaffForm] = useState({ id: '', name: '', phone: '', email: '', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' });
+  const [userModalOpen, setUserModalOpen] = useState(false);
+  const [userForm, setUserForm] = useState({
+    id: '',
+    name: '',
+    email: '',
+    phone: '',
+    password: 'Password@123',
+    role: 'STAFF',
+    designation: 'Stylist',
+    status: 'active',
+  });
+  const [staffForm, setStaffForm] = useState({ id: '', name: '', phone: '', email: '', password: 'Staff@123', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' });
   const [salaryForm, setSalaryForm] = useState({
     staffId: '',
     month: new Date().toLocaleString('en-US', { month: 'long' }),
@@ -741,6 +765,16 @@ export function AdminParlourHrPanel({
     ['BEAUTY', 'PARLOUR'].includes(String(staff.businessVertical || 'BEAUTY').toUpperCase()),
   );
   const parlourStaffIds = new Set(parlourStaff.map((staff) => staff.id));
+  const parlourUsers = usersList.filter(
+    (u) =>
+      ['BEAUTY', 'PARLOUR'].includes(String(u.targetBusiness || '').toUpperCase()) ||
+      ['BEAUTY', 'PARLOUR'].includes(String(u.staffProfile?.businessVertical || '').toUpperCase()),
+  );
+  const parlourAttendance = attendance.filter(
+    (a) =>
+      parlourStaffIds.has(a.staffId) ||
+      ['BEAUTY', 'PARLOUR'].includes(String(a.staff?.businessVertical || '').toUpperCase()),
+  );
   const parlourSalaries = salaries.filter((salary) =>
     parlourStaffIds.has(salary.staffId) ||
     ['BEAUTY', 'PARLOUR'].includes(String(salary.staff?.businessVertical || '').toUpperCase()),
@@ -772,9 +806,12 @@ export function AdminParlourHrPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'staff', label: `Staff Directory (${staffList.length})`, icon: Users },
-          { id: 'attendance', label: `Staff Attendance (${attendance.length})`, icon: Clock },
-          { id: 'salaries', label: `Salary & Payslip Hisab (${parlourSalaries.length})`, icon: IndianRupee },
+          { id: 'staff', label: `Parlour Staff (${parlourStaff.length})`, icon: Users },
+          { id: 'users', label: `Portal Users (${parlourUsers.length})`, icon: KeyRound },
+          { id: 'attendance', label: `Attendance (${parlourAttendance.length})`, icon: Clock },
+          { id: 'leaves', label: 'Leave Records', icon: Calendar },
+          { id: 'salaries', label: `Salary & Payslip (${parlourSalaries.length})`, icon: IndianRupee },
+          { id: 'org', label: 'Branches, Roles & Holidays', icon: Building },
         ].map((t) => {
           const Icon = t.icon;
           const active = sub === t.id;
@@ -809,13 +846,15 @@ export function AdminParlourHrPanel({
                   commissionRate: Number(staffForm.commissionRate || 0),
                   dateOfBirth: staffForm.dateOfBirth || undefined,
                   businessVertical: 'BEAUTY',
+                  targetBusiness: 'PARLOUR',
+                  ...(staffForm.id ? {} : { password: staffForm.password || 'Staff@123' }),
                   status: staffForm.status,
                 };
                 if (staffForm.id) await adminService.updateStaff(staffForm.id, payload);
                 else await adminService.createStaff(payload);
                 setStaffModalOpen(false);
-                setMsg(staffForm.id ? 'Staff updated!' : 'Staff created!');
-                setStaffForm({ id: '', name: '', phone: '', email: '', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' });
+                setMsg(staffForm.id ? 'Staff updated!' : 'Parlour staff & login created!');
+                setStaffForm({ id: '', name: '', phone: '', email: '', password: 'Staff@123', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' });
                 onRefresh();
               }}
               className="space-y-3"
@@ -823,8 +862,11 @@ export function AdminParlourHrPanel({
               <input required placeholder="Staff Name *" value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
               <div className="grid grid-cols-2 gap-2">
                 <input required placeholder="Phone *" value={staffForm.phone} onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
-                <input type="email" placeholder="Email" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
+                <input type="email" placeholder="Login Email" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
               </div>
+              {!staffForm.id && (
+                <input type="password" placeholder="Portal Password (default Staff@123)" value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <input placeholder="Designation" value={staffForm.designation} onChange={(e) => setStaffForm({ ...staffForm, designation: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
                 <input placeholder="Department" value={staffForm.department} onChange={(e) => setStaffForm({ ...staffForm, department: e.target.value })} className="rounded-xl border border-zinc-300 px-3 py-2.5 text-xs" />
@@ -844,16 +886,16 @@ export function AdminParlourHrPanel({
 
           <ModernDataList
             title="Parlour Staff Directory"
-            subtitle="Create, edit, activate or remove staff profiles"
-            rows={staffList}
+            subtitle="Create, edit, activate or remove Golden Beauty Parlour staff profiles"
+            rows={parlourStaff}
             getRowId={(staff) => staff.id}
             searchKeys={(staff) => `${staff.name} ${staff.phone} ${staff.email || ''} ${staff.designation || ''}`}
-            headerRight={<button type="button" onClick={() => { setStaffForm({ id: '', name: '', phone: '', email: '', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' }); setStaffModalOpen(true); }} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"><Plus size={14} /> Add Staff</button>}
+            headerRight={<button type="button" onClick={() => { setStaffForm({ id: '', name: '', phone: '', email: '', password: 'Staff@123', designation: 'Specialist', department: 'Parlour', salary: '15000', commissionRate: '5', dateOfBirth: '', status: 'active' }); setStaffModalOpen(true); }} className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"><Plus size={14} /> Add Staff</button>}
             columns={[
               { key: 'staff', label: 'Staff', render: (staff) => <div><p className="font-bold text-[#09090B] m-0">{staff.name}</p><p className="text-[11px] text-zinc-500 m-0">{staff.phone} • {staff.email || 'No email'}</p></div> },
               { key: 'designation', label: 'Role', render: (staff) => <span className="text-xs">{staff.designation || 'Specialist'} • {staff.department || 'Parlour'}</span> },
               { key: 'status', label: 'Status', render: (staff) => <select value={staff.status || 'active'} onChange={async (e) => { await adminService.updateStaff(staff.id, { status: e.target.value }); setMsg('Staff status updated!'); onRefresh(); }} className="rounded-lg border border-zinc-300 px-2 py-1 text-[11px] font-bold"><option value="active">Active</option><option value="inactive">Inactive</option></select> },
-              { key: 'actions', label: 'Manage', align: 'right', render: (staff) => <div className="inline-flex gap-1.5"><button type="button" onClick={() => { setStaffForm({ id: staff.id, name: staff.name || '', phone: staff.phone || '', email: staff.email || '', designation: staff.designation || 'Specialist', department: staff.department || 'Parlour', salary: String(staff.salary || 0), commissionRate: String(staff.commissionRate || 0), dateOfBirth: staff.dateOfBirth ? String(staff.dateOfBirth).slice(0, 10) : '', status: staff.status || 'active' }); setStaffModalOpen(true); }} className="rounded-lg border border-zinc-300 px-2 py-1 cursor-pointer"><Edit3 size={12} /></button><button type="button" onClick={async () => { await adminService.deleteStaff(staff.id); setMsg('Staff deleted!'); onRefresh(); }} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={14} /></button></div> },
+              { key: 'actions', label: 'Manage', align: 'right', render: (staff) => <div className="inline-flex gap-1.5"><button type="button" onClick={() => { setStaffForm({ id: staff.id, name: staff.name || '', phone: staff.phone || '', email: staff.email || '', password: '', designation: staff.designation || 'Specialist', department: staff.department || 'Parlour', salary: String(staff.salary || 0), commissionRate: String(staff.commissionRate || 0), dateOfBirth: staff.dateOfBirth ? String(staff.dateOfBirth).slice(0, 10) : '', status: staff.status || 'active' }); setStaffModalOpen(true); }} className="rounded-lg border border-zinc-300 px-2 py-1 cursor-pointer"><Edit3 size={12} /></button><button type="button" onClick={async () => { await adminService.deleteStaff(staff.id); setMsg('Staff deleted!'); onRefresh(); }} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={14} /></button></div> },
             ]}
           />
         </div>
@@ -862,9 +904,9 @@ export function AdminParlourHrPanel({
       {sub === 'attendance' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-[#E6E0D5] bg-white p-5">
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0 mb-3">Daily Staff Attendance</h3>
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0 mb-3">Daily Parlour Staff Attendance</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {staffList.map((st) => (
+              {parlourStaff.map((st) => (
                 <div key={st.id} className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-[#09090B] m-0">{st.name}</p>
@@ -908,8 +950,8 @@ export function AdminParlourHrPanel({
           </div>
 
           <ModernDataList
-            title="Employee Attendance History"
-            rows={attendance}
+            title="Parlour Employee Attendance History"
+            rows={parlourAttendance}
             getRowId={(a) => a.id}
             searchKeys={(a) => `${a.staff?.name || ''} ${a.date} ${a.status}`}
             columns={[
@@ -1047,6 +1089,120 @@ export function AdminParlourHrPanel({
             />
           </div>
         </div>
+      )}
+
+      {sub === 'users' && (
+        <div className="space-y-4">
+          <ModernModal
+            open={userModalOpen}
+            onClose={() => setUserModalOpen(false)}
+            title={userForm.id ? 'Edit Parlour User' : 'Create Parlour Portal User'}
+            subtitle="Login access for Beauty Parlour staff, academy students or managers"
+          >
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (userForm.id) {
+                  await adminService.updateUser(userForm.id, {
+                    name: userForm.name,
+                    phone: userForm.phone,
+                    role: userForm.role,
+                    targetBusiness: 'PARLOUR',
+                    status: userForm.status,
+                    ...(userForm.password ? { password: userForm.password } : {}),
+                  });
+                  setMsg(`Updated user ${userForm.name}`);
+                } else {
+                  await adminService.createUser({
+                    name: userForm.name,
+                    email: userForm.email,
+                    phone: userForm.phone,
+                    password: userForm.password || 'Password@123',
+                    role: userForm.role,
+                    targetBusiness: 'PARLOUR',
+                    businessVertical: 'BEAUTY',
+                    designation: userForm.designation,
+                  });
+                  setMsg(`Created Parlour portal login for ${userForm.name}!`);
+                }
+                setUserModalOpen(false);
+                onRefresh();
+              }}
+              className="space-y-3"
+            >
+              <input required placeholder="Full Name *" value={userForm.name} onChange={(e) => setUserForm({ ...userForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              {!userForm.id && (
+                <input required type="email" placeholder="Login Email *" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <input placeholder="Phone" value={userForm.phone} onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                <select value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
+                  <option value="STAFF">STAFF</option>
+                  <option value="MANAGER">MANAGER</option>
+                  <option value="STUDENT">STUDENT</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </div>
+              <input
+                type="password"
+                required={!userForm.id}
+                placeholder={userForm.id ? 'New Password (optional)' : 'Password *'}
+                value={userForm.password}
+                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
+              />
+              <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+                {userForm.id ? 'Update User' : 'Create Parlour User'}
+              </button>
+            </form>
+          </ModernModal>
+
+          <ModernDataList
+            title={`Golden Beauty Parlour Portal Users (${parlourUsers.length})`}
+            subtitle="Login accounts for Parlour specialists, receptionists & academy students"
+            rows={parlourUsers}
+            getRowId={(u) => u.id}
+            searchKeys={(u) => `${u.name || ''} ${u.email || ''} ${u.phone || ''} ${u.role || ''}`}
+            headerRight={
+              <button
+                type="button"
+                onClick={() => {
+                  setUserForm({ id: '', name: '', email: '', phone: '', password: 'Password@123', role: 'STAFF', designation: 'Stylist', status: 'active' });
+                  setUserModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+              >
+                <KeyRound size={14} /> Add Parlour User
+              </button>
+            }
+            columns={[
+              { key: 'u', label: 'User', render: (u) => <div><p className="font-bold text-[#09090B] m-0">{u.name}</p><p className="text-[11px] text-zinc-500 m-0">{u.email} • {u.phone || 'No phone'}</p></div> },
+              { key: 'r', label: 'Role', render: (u) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{u.role}</span> },
+              { key: 'st', label: 'Status', render: (u) => <select value={u.status || 'active'} onChange={async (e) => { await adminService.updateUser(u.id, { status: e.target.value }); setMsg(`${u.name} marked ${e.target.value}`); onRefresh(); }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold"><option value="active">Active</option><option value="inactive">Inactive</option></select> },
+              { key: 'act', label: 'Manage', align: 'right', render: (u) => <div className="inline-flex gap-1.5"><button type="button" onClick={() => { setUserForm({ id: u.id, name: u.name || '', email: u.email || '', phone: u.phone || '', password: '', role: u.role || 'STAFF', designation: 'Stylist', status: u.status || 'active' }); setUserModalOpen(true); }} className="rounded-lg border border-zinc-300 bg-white px-2 py-1 cursor-pointer"><Edit3 size={12} /></button><button type="button" onClick={async () => { await adminService.deleteUser(u.id); setMsg(`Removed user ${u.name}`); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"><Trash2 size={14} /></button></div> },
+            ]}
+          />
+        </div>
+      )}
+
+      {sub === 'leaves' && (
+        <AdminLeaveManagementPanel
+          staffList={staffList}
+          students={students}
+          staffLeaves={staffLeaves}
+          studentLeaves={studentLeaves}
+          initialVertical="PARLOUR"
+          onRefresh={onRefresh}
+          setMsg={setMsg}
+        />
+      )}
+
+      {sub === 'org' && (
+        <AdminVerticalOrgSetupPanel
+          verticalLabel="Golden Beauty Parlour"
+          defaultBusiness="PARLOUR"
+          setMsg={setMsg}
+        />
       )}
     </div>
   );

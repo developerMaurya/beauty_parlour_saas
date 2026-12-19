@@ -132,7 +132,7 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
           <div className="hidden lg:block lg:col-span-4">
             <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#09090B]">
               <img
-                src="/images/events/jay_gurudev_banner.jpg"
+                src="https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/50754a7d-2367-4048-c54a-45ea04b49200/l"
                 alt="Jay Gurudev Event Decor Banner"
                 className="h-36 w-full object-cover"
               />
@@ -498,7 +498,7 @@ export function PlottingWebsiteClient({ colonies }: { colonies: ColonyRecord[] }
                     const galleryUrls: string[] =
                       Array.isArray(extraPlot.images) && extraPlot.images.length > 0
                         ? extraPlot.images
-                        : ['/images/verticals/plotting-colony.jpg', '/images/verticals/construction-site.jpg'];
+                        : ['https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/9bb4fad1-4c16-4dd7-e2e7-f95e0e02f000/l', 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/edb97fb8-aa07-4c99-3597-16f783f1ec00/l'];
                     const sqYdEst = Math.round(Number(plot.sizeSqFt || 0) / 9);
 
                     return (
@@ -687,7 +687,7 @@ export function RentWebsiteClient({
           <div className="hidden lg:block lg:col-span-4">
             <div className="relative overflow-hidden rounded-2xl border border-white/20">
               <img
-                src="/images/verticals/commercial-rent.jpg"
+                src="https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/ff91d0ed-fd38-47d5-2415-daad012c1900/l"
                 alt="Highway Commercial Showrooms & Smart Office Floors"
                 className="h-36 w-full object-cover"
               />
@@ -954,7 +954,7 @@ function buildProjectRequestTarget(proj: SoftwareProjectRecord): RequestTarget {
     productsUsed: (proj.services || []).join(', ') || proj.hostingProvider || 'Next.js, NestJS & PostgreSQL',
     details: proj.description,
     metaChips: metaChips.length ? metaChips : undefined,
-    imageUrl: proj.imageUrl || '/images/verticals/software-studio.jpg',
+    imageUrl: proj.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
     externalLink: liveUrl,
     externalLinkLabel: proj.domainName ? `Open Live Website (${proj.domainName})` : 'Open Live Project Website',
     specs: proj.features?.length ? proj.features : proj.services,
@@ -1010,7 +1010,7 @@ export function SoftwareWebsiteClient({
           <div className="hidden lg:block lg:col-span-4">
             <div className="relative overflow-hidden rounded-2xl border border-white/20">
               <img
-                src="/images/verticals/software-studio.jpg"
+                src="https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l"
                 alt="Modern Full-Stack Software Studio & Training Hub"
                 className="h-36 w-full object-cover"
               />
@@ -1072,7 +1072,7 @@ export function SoftwareWebsiteClient({
                     className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 cursor-pointer group"
                   >
                     <img
-                      src={proj.imageUrl || '/images/verticals/software-studio.jpg'}
+                      src={proj.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l'}
                       alt={proj.name}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
@@ -1154,7 +1154,7 @@ export function SoftwareWebsiteClient({
               <div>
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                   <img
-                    src={srv.imageUrl || '/images/verticals/software-studio.jpg'}
+                    src={srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l'}
                     alt={srv.name}
                     className="h-full w-full object-cover"
                   />
@@ -1191,7 +1191,7 @@ export function SoftwareWebsiteClient({
                       serviceMode: 'Dedicated RB Engineering Team + Cloud SLA',
                       productsUsed: srv.techStack || 'Next.js 15, NestJS, Prisma, PostgreSQL & Cloud CDN',
                       details: srv.description,
-                      imageUrl: srv.imageUrl || '/images/verticals/software-studio.jpg',
+                      imageUrl: srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
                       specs: srv.features?.length ? srv.features : ['Figma UI/UX Blueprint', 'Full Source & Cloud Deployment', '90-Day SLA Support'],
                     })
                   }

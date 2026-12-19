@@ -15,8 +15,12 @@ import {
   Upload,
   CheckCircle2,
   Plus,
+  Sparkles,
+  Tag,
+  Edit3,
+  UserPlus,
 } from 'lucide-react';
-import { adminService, verticalsService } from '@/services/apiServices';
+import { adminService, verticalsOpsService, verticalsService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
@@ -25,6 +29,8 @@ import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 export type EventsSubTab =
   | 'plans'
   | 'services'
+  | 'offers'
+  | 'servers'
   | 'customers'
   | 'inquiries'
   | 'history'
@@ -37,6 +43,9 @@ interface Props {
   productions: any[];
   eventMedia: any[];
   inquiries: any[];
+  staffList?: any[];
+  customers?: any[];
+  offers?: any[];
   initialSubTab?: EventsSubTab;
   onSubTabChange?: (sub: EventsSubTab) => void;
   onRefresh: () => void;
@@ -71,6 +80,9 @@ export function AdminEventsPanel({
   productions,
   eventMedia,
   inquiries,
+  staffList = [],
+  customers = [],
+  offers = [],
   initialSubTab = 'plans',
   onSubTabChange,
   onRefresh,
@@ -89,16 +101,63 @@ export function AdminEventsPanel({
     onSubTabChange?.(next);
   }
 
+  const eventStaff = React.useMemo(() => {
+    const matched = staffList.filter((s) => {
+      const vb = String(s.verticalBusiness || s.department || '').toUpperCase();
+      return !vb || vb.includes('EVENT') || vb.includes('STAGE') || vb.includes('DECOR');
+    });
+    return matched.length > 0 ? matched : staffList;
+  }, [staffList]);
+
+  const eventOffers = React.useMemo(
+    () =>
+      offers.filter(
+        (o) =>
+          String(o.customerType || '').toUpperCase() === 'EVENTS' ||
+          String(o.name || '').toLowerCase().includes('event') ||
+          String(o.name || '').toLowerCase().includes('bridal') ||
+          String(o.name || '').toLowerCase().includes('stage') ||
+          String(o.description || '').toLowerCase().includes('event'),
+      ),
+    [offers],
+  );
+
   const [bookForm, setBookForm] = useState({
+    customerId: '',
     customerName: '',
     customerPhone: '',
+    saveCustomer: true,
     catalogItemId: '',
+    totalAmount: '',
+    offerId: '',
     eventDate: new Date().toISOString().split('T')[0],
     advancePaid: '',
     paymentMode: 'UPI',
     venue: '',
     notes: 'Bridal Entry + Stage Entry Setup',
   });
+  const [bookingCrew, setBookingCrew] = useState<Array<{ staffId?: string; name: string; role: string; amountPaid: number }>>([]);
+  const [bookingInvestments, setBookingInvestments] = useState<Array<{ category: string; description: string; amount: number }>>([]);
+  const [draftCrew, setDraftCrew] = useState({ staffId: '', name: '', role: 'Stage & Cold Pyro Crew', amountPaid: '1200' });
+  const [draftInvest, setDraftInvest] = useState({ category: 'Travel / Ghumnai Tour', description: '', amount: '' });
+
+  const [opsModalBooking, setOpsModalBooking] = useState<any | null>(null);
+  const [opsTotalAmount, setOpsTotalAmount] = useState('0');
+  const [opsAdvancePaid, setOpsAdvancePaid] = useState('0');
+  const [opsCrewList, setOpsCrewList] = useState<Array<{ staffId?: string; name: string; role: string; amountPaid: number }>>([]);
+  const [opsInvestList, setOpsInvestList] = useState<Array<{ category: string; description: string; amount: number }>>([]);
+  const [opsStatus, setOpsStatus] = useState('CONFIRMED');
+  const [opsNotes, setOpsNotes] = useState('');
+
+  const [offerForm, setOfferForm] = useState({
+    name: '',
+    description: '',
+    discountType: 'percentage',
+    discountValue: '15',
+    minimumAmount: '25000',
+  });
+  const [quickEmpModal, setQuickEmpModal] = useState(false);
+  const [quickEmp, setQuickEmp] = useState({ name: '', phone: '', designation: 'Event Rigging & Pyro Crew', salary: '15000' });
   const [planForm, setPlanForm] = useState({
     id: '',
     itemType: 'PACKAGE',
@@ -136,9 +195,29 @@ export function AdminEventsPanel({
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [crewInput, setCrewInput] = useState<Record<string, { name: string; role: string; phone: string }>>({});
   const [serverInput, setServerInput] = useState<Record<string, { serverName: string; unitType: string; operator: string; rate: string }>>({});
+  const [quickServer, setQuickServer] = useState({
+    productionId: '',
+    serverName: '',
+    unitType: 'Cold Pyro & DMX Server',
+    operator: '',
+    rate: '',
+  });
 
   const packagePlans = eventCatalog.filter((c) => c.itemType === 'PACKAGE');
   const stageServices = eventCatalog.filter((c) => c.itemType !== 'PACKAGE');
+  const allDeployedServers = productions.flatMap((prod) => {
+    const serverList = Array.isArray(prod.vendorLedger) ? prod.vendorLedger : [];
+    return serverList.map((srv: any, index: number) => ({
+      ...srv,
+      _key: `${prod.id}-${index}`,
+      productionId: prod.id,
+      productionName: prod.name,
+      venue: prod.venue,
+      eventDate: prod.eventDate,
+      index,
+      _rawProd: prod,
+    }));
+  });
   const eventLeads = inquiries.filter(
     (inq) =>
       String(inq.serviceType || '').toLowerCase().includes('event') ||
@@ -156,25 +235,92 @@ export function AdminEventsPanel({
   async function handleBook(e: React.FormEvent) {
     e.preventDefault();
     const chosen = eventCatalog.find((i) => i.id === bookForm.catalogItemId);
+    const baseAmount = Number(bookForm.totalAmount || chosen?.finalPrice || 50000);
+    const chosenOffer = eventOffers.find((o) => o.id === bookForm.offerId);
+    let finalAmount = baseAmount;
+    if (chosenOffer && baseAmount >= Number(chosenOffer.minimumAmount || 0)) {
+      const disc =
+        String(chosenOffer.discountType || '').toLowerCase() === 'flat'
+          ? Number(chosenOffer.discountValue || 0)
+          : (baseAmount * Number(chosenOffer.discountValue || 0)) / 100;
+      finalAmount = Math.max(0, Math.round(baseAmount - disc));
+    }
+
+    if (bookForm.saveCustomer && !bookForm.customerId && bookForm.customerName.trim() && bookForm.customerPhone.trim()) {
+      await adminService
+        .createCustomer({
+          name: bookForm.customerName.trim(),
+          phone: bookForm.customerPhone.trim(),
+          notes: `Jay Gurudev Event Client (${bookForm.venue || 'Varanasi'})`,
+        })
+        .catch(() => undefined);
+    }
+
+    const crewCost = bookingCrew.reduce((s, c) => s + Number(c.amountPaid || 0), 0);
+    const investCost = bookingInvestments.reduce((s, m) => s + Number(m.amount || 0), 0);
+    const expensesTotal = crewCost + investCost;
+
     await verticalsService.bookEvent({
-      ...bookForm,
+      customerName: bookForm.customerName,
+      customerPhone: bookForm.customerPhone,
+      catalogItemId: bookForm.catalogItemId || undefined,
       itemName: chosen?.name || 'Bridal & Stage Entry Package',
       itemType: chosen?.itemType || 'PACKAGE',
-      totalAmount: Number(chosen?.finalPrice || 50000),
+      eventDate: bookForm.eventDate,
+      venue: bookForm.venue,
+      totalAmount: finalAmount,
       advancePaid: Number(bookForm.advancePaid || 0),
+      paymentMode: bookForm.paymentMode,
+      notes: [chosenOffer ? `Offer: ${chosenOffer.name}` : '', bookForm.notes].filter(Boolean).join(' • '),
+      crewAssignments: bookingCrew,
+      materialUsage: bookingInvestments,
+      expensesTotal,
     });
     setBookForm({
+      customerId: '',
       customerName: '',
       customerPhone: '',
+      saveCustomer: true,
       catalogItemId: '',
+      totalAmount: '',
+      offerId: '',
       eventDate: new Date().toISOString().split('T')[0],
       advancePaid: '',
       paymentMode: 'UPI',
       venue: '',
       notes: 'Bridal Entry + Stage Entry Setup',
     });
-    setMsg('Bridal & Stage Entry booking recorded!');
+    setBookingCrew([]);
+    setBookingInvestments([]);
+    setMsg(`Event booked! Final ₹${finalAmount.toLocaleString('en-IN')} • Net Profit ₹${(finalAmount - expensesTotal).toLocaleString('en-IN')}`);
     onRefresh();
+  }
+
+  function openOpsModal(eb: any) {
+    setOpsModalBooking(eb);
+    setOpsTotalAmount(String(Number(eb.totalAmount || 0)));
+    setOpsAdvancePaid(String(Number(eb.advancePaid || 0)));
+    setOpsCrewList(
+      Array.isArray(eb.crewAssignments)
+        ? eb.crewAssignments.map((c: any) => ({
+            staffId: c.staffId || '',
+            name: c.name || '',
+            role: c.role || 'Stage Crew',
+            amountPaid: Number(c.amountPaid || c.wage || 0),
+          }))
+        : [],
+    );
+    setOpsInvestList(
+      Array.isArray(eb.materialUsage)
+        ? eb.materialUsage.map((m: any) => ({
+            category: m.category || 'Material / Travel',
+            description: m.description || m.name || '',
+            amount: Number(m.amount || m.cost || 0),
+          }))
+        : [],
+    );
+    setOpsStatus(eb.status || 'CONFIRMED');
+    setOpsNotes(eb.notes || '');
   }
 
   async function handleCreatePlanOrService(e: React.FormEvent) {
@@ -299,8 +445,10 @@ export function AdminEventsPanel({
         <div className="flex flex-wrap gap-1.5">
           {([
             { id: 'plans', label: `Plans (${packagePlans.length})`, icon: Crown },
-            { id: 'services', label: `Services & Crew (${stageServices.length})`, icon: Server },
-            { id: 'customers', label: `Customers (${eventBookings.length})`, icon: Calendar },
+            { id: 'services', label: `Stage Services (${stageServices.length})`, icon: Sparkles },
+            { id: 'offers', label: `Offers (${eventOffers.length})`, icon: Tag },
+            { id: 'servers', label: `Servers & Crew (${allDeployedServers.length})`, icon: Server },
+            { id: 'customers', label: `Bookings & P&L (${eventBookings.length})`, icon: Calendar },
             { id: 'inquiries', label: `Inquiries (${eventLeads.length})`, icon: MessageSquare },
             { id: 'history', label: `History (${historyRows.length})`, icon: History },
             { id: 'gallery', label: `Gallery (${galleryPhotos.length})`, icon: ImageIcon },
@@ -516,16 +664,263 @@ export function AdminEventsPanel({
         </div>
       )}
 
-      {/* 2. SERVICES & CREW TAB */}
+      {/* 2. STAGE SERVICES CATALOG TAB */}
       {subTab === 'services' && (
         <div className="space-y-4">
+          <ModernDataList
+            title="Jay Gurudev Stage, Mandap & Entry Services"
+            subtitle="Manage individual event services, sound rigs, lighting & stage decor items"
+            rows={stageServices}
+            getRowId={(ev) => ev.id}
+            searchKeys={(ev) => `${ev.name} ${ev.categoryName} ${ev.description || ''}`}
+            headerRight={
+              <button
+                type="button"
+                onClick={() => {
+                  setPlanForm({
+                    id: '',
+                    itemType: 'EVENT',
+                    name: '',
+                    categoryName: 'Stage Entry Plan',
+                    rate: '',
+                    discount: '0',
+                    setupTime: '4-6 Hours',
+                    crewSize: '6 Crew Members',
+                    imageUrl: '',
+                    features: [],
+                    description: '',
+                  });
+                  setPlanModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+              >
+                <Plus size={14} /> Add Stage Service
+              </button>
+            }
+            columns={[
+              {
+                key: 'srv',
+                label: 'Stage / Entry Service',
+                render: (ev) => (
+                  <div>
+                    <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                      {ev.categoryName || 'Stage Service'}
+                    </span>
+                    <p className="mt-1 font-bold text-[#09090B] m-0">{ev.name}</p>
+                    <p className="text-[11px] text-zinc-500 m-0">{ev.crewSize} • {ev.setupTime}</p>
+                  </div>
+                ),
+              },
+              {
+                key: 'rate',
+                label: 'Rate',
+                align: 'right',
+                render: (ev) => <span className="mono-num font-extrabold text-[#09090B]">₹{Number(ev.finalPrice).toLocaleString('en-IN')}</span>,
+              },
+              {
+                key: 'act',
+                label: 'Manage',
+                align: 'right',
+                render: (ev) => (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlanForm({
+                          id: ev.id,
+                          itemType: ev.itemType || 'EVENT',
+                          name: ev.name || '',
+                          categoryName: ev.categoryName || 'Stage Entry Plan',
+                          rate: String(Number(ev.rate || ev.finalPrice || 0)),
+                          discount: String(Number(ev.discount || 0)),
+                          setupTime: ev.setupTime || '4-6 Hours',
+                          crewSize: ev.crewSize || '6 Crew Members',
+                          imageUrl: ev.imageUrl || '',
+                          features: Array.isArray(ev.features) ? ev.features : [],
+                          description: ev.description || '',
+                        });
+                        setPlanModalOpen(true);
+                      }}
+                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await verticalsService.deleteEventCatalogItem(ev.id);
+                        setMsg('Stage service removed');
+                        onRefresh();
+                      }}
+                      className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      {/* 3. SERVERS, FX RIGS & PRODUCTION CREW TAB */}
+      {subTab === 'servers' && (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+              <p className="m-0 text-[11px] font-bold uppercase text-zinc-500">Active Productions</p>
+              <p className="mono-num m-0 mt-1 text-2xl font-extrabold text-[#09090B]">{productions.length}</p>
+            </div>
+            <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+              <p className="m-0 text-[11px] font-bold uppercase text-zinc-500">Deployed Event Servers / Rigs</p>
+              <p className="mono-num m-0 mt-1 text-2xl font-extrabold text-indigo-700">{allDeployedServers.length}</p>
+            </div>
+            <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+              <p className="m-0 text-[11px] font-bold uppercase text-zinc-500">Assigned Crew Members</p>
+              <p className="mono-num m-0 mt-1 text-2xl font-extrabold text-emerald-700">
+                {productions.reduce((acc, p) => acc + (Array.isArray(p.milestones) ? p.milestones.length : 0), 0)}
+              </p>
+            </div>
+          </div>
+
+          {productions.length > 0 && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const targetProd = productions.find((p) => p.id === (quickServer.productionId || productions[0]?.id));
+                if (!targetProd || !quickServer.serverName.trim()) return;
+                const prev = Array.isArray(targetProd.vendorLedger) ? targetProd.vendorLedger : [];
+                await verticalsService.updateEventProduction(targetProd.id, {
+                  vendorLedger: [
+                    ...prev,
+                    {
+                      serverName: quickServer.serverName.trim(),
+                      unitType: quickServer.unitType || 'Cold Pyro & DMX Server',
+                      operator: quickServer.operator || 'On-Site Tech',
+                      rate: Number(quickServer.rate || 0),
+                      status: 'DEPLOYED',
+                    },
+                  ],
+                });
+                setQuickServer({ productionId: targetProd.id, serverName: '', unitType: 'Cold Pyro & DMX Server', operator: '', rate: '' });
+                setMsg(`Event server "${quickServer.serverName}" deployed to ${targetProd.name}!`);
+                onRefresh();
+              }}
+              className="rounded-2xl border border-[#E6E0D5] bg-white p-4 grid gap-2.5 sm:grid-cols-6 items-center"
+            >
+              <select
+                value={quickServer.productionId || productions[0]?.id || ''}
+                onChange={(e) => setQuickServer({ ...quickServer, productionId: e.target.value })}
+                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold"
+              >
+                {productions.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+              <input
+                required
+                placeholder="Server / Rig Name (e.g. DMX Audio Rig #1)"
+                value={quickServer.serverName}
+                onChange={(e) => setQuickServer({ ...quickServer, serverName: e.target.value })}
+                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs sm:col-span-2"
+              />
+              <select
+                value={quickServer.unitType}
+                onChange={(e) => setQuickServer({ ...quickServer, unitType: e.target.value })}
+                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="Cold Pyro & DMX Server">Cold Pyro &amp; DMX Server</option>
+                <option value="JBL Audio & DJ Console">JBL Audio &amp; DJ Console</option>
+                <option value="Dry Ice Fogger Rig">Dry Ice Fogger Rig</option>
+                <option value="LED Wall Controller">LED Wall Controller</option>
+                <option value="Silent DG Power Unit">Silent DG Power Unit</option>
+              </select>
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  placeholder="Operator"
+                  value={quickServer.operator}
+                  onChange={(e) => setQuickServer({ ...quickServer, operator: e.target.value })}
+                  className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs"
+                />
+                <input
+                  type="number"
+                  placeholder="Rate ₹"
+                  value={quickServer.rate}
+                  onChange={(e) => setQuickServer({ ...quickServer, rate: e.target.value })}
+                  className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs"
+                />
+              </div>
+              <button type="submit" className="rounded-xl bg-[#09090B] border-0 py-2.5 px-3 text-xs font-bold text-white cursor-pointer">
+                + Deploy Server
+              </button>
+            </form>
+          )}
+
+          <ModernDataList
+            title="Deployed Event Servers, Sound & Pyro Rigs"
+            subtitle="All technical servers, sound consoles, LED wall controllers and FX rigs across productions"
+            rows={allDeployedServers}
+            getRowId={(s) => s._key}
+            searchKeys={(s) => `${s.serverName} ${s.unitType} ${s.operator} ${s.productionName} ${s.venue || ''}`}
+            columns={[
+              {
+                key: 'srv',
+                label: 'Server / Rig',
+                render: (s) => (
+                  <div>
+                    <p className="m-0 font-bold text-[#09090B]">{s.serverName}</p>
+                    <p className="m-0 text-[11px] text-zinc-500">{s.unitType || 'Stage FX Rig'} • Operator: {s.operator || 'Assigned'}</p>
+                  </div>
+                ),
+              },
+              {
+                key: 'prod',
+                label: 'Production & Venue',
+                render: (s) => (
+                  <div>
+                    <p className="m-0 text-xs font-semibold text-[#09090B]">{s.productionName}</p>
+                    <p className="m-0 text-[11px] text-zinc-500">{s.venue || 'Main Lawn'} • {s.eventDate}</p>
+                  </div>
+                ),
+              },
+              {
+                key: 'rate',
+                label: 'Rate',
+                align: 'right',
+                render: (s) => <span className="mono-num font-bold text-[#09090B]">₹{Number(s.rate || 0).toLocaleString('en-IN')}</span>,
+              },
+              {
+                key: 'act',
+                label: 'Manage',
+                align: 'right',
+                render: (s) => (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const prev = Array.isArray(s._rawProd.vendorLedger) ? s._rawProd.vendorLedger : [];
+                      await verticalsService.updateEventProduction(s.productionId, {
+                        vendorLedger: prev.filter((_: any, idx: number) => idx !== s.index),
+                      });
+                      setMsg(`Removed server "${s.serverName}"`);
+                      onRefresh();
+                    }}
+                    className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                ),
+              },
+            ]}
+          />
+
           <form onSubmit={handleCreateProd} className="rounded-2xl border border-[#E6E0D5] bg-white p-4 grid gap-2.5 sm:grid-cols-6 items-center">
-            <input required placeholder="Shadi Entry Production Name" value={prodForm.name} onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs sm:col-span-2" />
-            <input required placeholder="Host / Bride Family" value={prodForm.clientName} onChange={(e) => setProdForm({ ...prodForm, clientName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input required placeholder="New Production Name *" value={prodForm.name} onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs sm:col-span-2" />
+            <input required placeholder="Host / Bride Family *" value={prodForm.clientName} onChange={(e) => setProdForm({ ...prodForm, clientName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <input placeholder="Wedding Lawn / Venue" value={prodForm.venue} onChange={(e) => setProdForm({ ...prodForm, venue: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <input type="number" placeholder="Budget ₹" value={prodForm.budget} onChange={(e) => setProdForm({ ...prodForm, budget: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <button type="submit" className="rounded-xl bg-[#09090B] border-0 py-2.5 px-3 text-xs font-bold text-white cursor-pointer">
-              + Assign Crew
+              + New Production
             </button>
           </form>
 
@@ -585,37 +980,308 @@ export function AdminEventsPanel({
         </div>
       )}
 
-      {/* 3. CUSTOMERS & BOOKINGS TAB */}
-      {subTab === 'customers' && (
+      {/* 2B. OFFERS & DISCOUNTS TAB */}
+      {subTab === 'offers' && (
         <div className="grid gap-4 lg:grid-cols-12">
-          <form onSubmit={handleBook} className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit">
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0">New Bridal / Stage Entry Booking</h3>
-            <input required placeholder="Customer / Host Name *" value={bookForm.customerName} onChange={(e) => setBookForm({ ...bookForm, customerName: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <input required placeholder="Phone *" value={bookForm.customerPhone} onChange={(e) => setBookForm({ ...bookForm, customerPhone: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <input placeholder="Wedding Lawn / Hotel Venue" value={bookForm.venue} onChange={(e) => setBookForm({ ...bookForm, venue: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-            <select required value={bookForm.catalogItemId} onChange={(e) => setBookForm({ ...bookForm, catalogItemId: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
-              <option value="">Select Bridal / Stage Entry Plan *</option>
-              {eventCatalog.map((ev) => (
-                <option key={ev.id} value={ev.id}>[{ev.categoryName || ev.itemType}] {ev.name} — ₹{Number(ev.finalPrice)}</option>
-              ))}
-            </select>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.createOffer({
+                name: offerForm.name,
+                description: offerForm.description || 'Jay Gurudev Event & Wedding Special Offer',
+                discountType: offerForm.discountType,
+                discountValue: Number(offerForm.discountValue || 10),
+                minimumAmount: Number(offerForm.minimumAmount || 0),
+                customerType: 'EVENTS',
+              });
+              setOfferForm({ name: '', description: '', discountType: 'percentage', discountValue: '15', minimumAmount: '25000' });
+              setMsg('Event offer created!');
+              onRefresh();
+            }}
+            className="lg:col-span-4 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-[#09090B] m-0 flex items-center gap-1.5">
+              <Tag size={15} /> Create Jay Gurudev Event Offer
+            </h3>
+            <input required placeholder="Offer Title (e.g. Lagan Early Bird 15% Off) *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <div className="grid grid-cols-2 gap-2">
-              <input required type="date" value={bookForm.eventDate} onChange={(e) => setBookForm({ ...bookForm, eventDate: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-              <select value={bookForm.paymentMode} onChange={(e) => setBookForm({ ...bookForm, paymentMode: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
-                <option value="UPI">UPI</option>
-                <option value="CASH">Cash</option>
-                <option value="BANK">Bank Transfer</option>
+              <select value={offerForm.discountType} onChange={(e) => setOfferForm({ ...offerForm, discountType: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
+                <option value="percentage">Percentage (%)</option>
+                <option value="flat">Flat Discount (₹)</option>
               </select>
+              <input required type="number" placeholder="Discount Value" value={offerForm.discountValue} onChange={(e) => setOfferForm({ ...offerForm, discountValue: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             </div>
-            <input required type="number" placeholder="Advance Paid ₹" value={bookForm.advancePaid} onChange={(e) => setBookForm({ ...bookForm, advancePaid: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <input type="number" placeholder="Minimum Booking Amount ₹" value={offerForm.minimumAmount} onChange={(e) => setOfferForm({ ...offerForm, minimumAmount: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            <textarea rows={2} placeholder="Offer Terms (e.g. Valid on Aadiyogi Stage & Cold Pyro combo)" value={offerForm.description} onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
             <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
-              Confirm Bridal/Stage Booking
+              Publish Event Offer
             </button>
           </form>
 
           <div className="lg:col-span-8">
             <ModernDataList
-              title="Event Customers & Advance/Balance Tracker"
+              title={`Active Event Offers & Seasonal Discounts (${eventOffers.length})`}
+              subtitle="Apply these offers directly when creating wedding & stage bookings"
+              rows={eventOffers}
+              getRowId={(o) => o.id}
+              searchKeys={(o) => `${o.name} ${o.description || ''}`}
+              columns={[
+                {
+                  key: 'name',
+                  label: 'Offer Name',
+                  render: (o) => (
+                    <div>
+                      <p className="font-bold text-[#09090B] m-0">{o.name}</p>
+                      <p className="text-[11px] text-zinc-500 m-0">{o.description}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'disc',
+                  label: 'Discount',
+                  render: (o) => (
+                    <span className="mono-num font-extrabold text-amber-700">
+                      {o.discountType === 'flat' ? `₹${Number(o.discountValue).toLocaleString('en-IN')} OFF` : `${Number(o.discountValue)}% OFF`}
+                      <span className="block text-[10px] font-normal text-zinc-500">Min ₹{Number(o.minimumAmount || 0).toLocaleString('en-IN')}</span>
+                    </span>
+                  ),
+                },
+                {
+                  key: 'st',
+                  label: 'Status',
+                  render: (o) => (
+                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${(o.status || 'active') === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'}`}>
+                      {o.status || 'active'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'act',
+                  label: 'Manage',
+                  align: 'right',
+                  render: (o) => (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const nextStatus = (o.status || 'active') === 'active' ? 'inactive' : 'active';
+                          await adminService.updateOffer(o.id, { status: nextStatus });
+                          setMsg(`Offer marked ${nextStatus}`);
+                          onRefresh();
+                        }}
+                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        Toggle
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminService.deleteOffer(o.id);
+                          setMsg('Offer removed');
+                          onRefresh();
+                        }}
+                        className="border-0 bg-transparent text-rose-600 cursor-pointer p-1"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 3. CUSTOMERS & BOOKINGS + CREW/INVESTMENT ACCOUNTING TAB */}
+      {subTab === 'customers' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <form onSubmit={handleBook} className="lg:col-span-5 rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-2.5 h-fit">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-[#09090B] m-0">New Event Booking + Crew &amp; P&amp;L</h3>
+              <button
+                type="button"
+                onClick={() => setQuickEmpModal(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-[#F8F5F0] px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+              >
+                <UserPlus size={12} /> + Quick Employee
+              </button>
+            </div>
+
+            {customers.length > 0 && (
+              <select
+                value={bookForm.customerId}
+                onChange={(e) => {
+                  const cid = e.target.value;
+                  const c = customers.find((x) => x.id === cid);
+                  setBookForm({
+                    ...bookForm,
+                    customerId: cid,
+                    customerName: c?.name || bookForm.customerName,
+                    customerPhone: c?.phone || bookForm.customerPhone,
+                  });
+                }}
+                className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="">Pick Saved Customer (or enter new below)</option>
+                {customers.slice(0, 60).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>
+                ))}
+              </select>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <input required placeholder="Customer / Host Name *" value={bookForm.customerName} onChange={(e) => setBookForm({ ...bookForm, customerName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required placeholder="Customer Phone *" value={bookForm.customerPhone} onChange={(e) => setBookForm({ ...bookForm, customerPhone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            {!bookForm.customerId && (
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-600 cursor-pointer">
+                <input type="checkbox" checked={bookForm.saveCustomer} onChange={(e) => setBookForm({ ...bookForm, saveCustomer: e.target.checked })} />
+                Auto-save new Customer into Customers Directory
+              </label>
+            )}
+
+            <input placeholder="Wedding Lawn / Hotel Venue" value={bookForm.venue} onChange={(e) => setBookForm({ ...bookForm, venue: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                required
+                value={bookForm.catalogItemId}
+                onChange={(e) => {
+                  const chosen = eventCatalog.find((x) => x.id === e.target.value);
+                  setBookForm({
+                    ...bookForm,
+                    catalogItemId: e.target.value,
+                    totalAmount: chosen ? String(Number(chosen.finalPrice || 0)) : bookForm.totalAmount,
+                  });
+                }}
+                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
+              >
+                <option value="">Select Plan / Stage Setup *</option>
+                {eventCatalog.map((ev) => (
+                  <option key={ev.id} value={ev.id}>[{ev.categoryName || ev.itemType}] {ev.name} — ₹{Number(ev.finalPrice)}</option>
+                ))}
+              </select>
+              <select value={bookForm.offerId} onChange={(e) => setBookForm({ ...bookForm, offerId: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs">
+                <option value="">No Offer Applied</option>
+                {eventOffers.filter((o) => (o.status || 'active') === 'active').map((o) => (
+                  <option key={o.id} value={o.id}>{o.name} ({o.discountType === 'flat' ? `₹${o.discountValue}` : `${o.discountValue}%`})</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <input required type="date" value={bookForm.eventDate} onChange={(e) => setBookForm({ ...bookForm, eventDate: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input required type="number" placeholder="Total Bill ₹ *" value={bookForm.totalAmount} onChange={(e) => setBookForm({ ...bookForm, totalAmount: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+              <input required type="number" placeholder="Advance Paid ₹" value={bookForm.advancePaid} onChange={(e) => setBookForm({ ...bookForm, advancePaid: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 py-2 text-xs" />
+            </div>
+
+            {/* Event Date Employees & Wages Paid */}
+            <div className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 space-y-2">
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#09090B] m-0">
+                Assign Event Employees &amp; Pay ({bookingCrew.length})
+              </p>
+              {bookingCrew.map((c, idx) => (
+                <div key={idx} className="flex items-center justify-between text-xs bg-white rounded-lg px-2.5 py-1.5 border border-zinc-200">
+                  <span><strong>{c.name}</strong> ({c.role})</span>
+                  <span className="inline-flex items-center gap-2 mono-num font-bold text-[#09090B]">
+                    ₹{Number(c.amountPaid).toLocaleString('en-IN')}
+                    <button type="button" onClick={() => setBookingCrew(bookingCrew.filter((_, i) => i !== idx))} className="border-0 bg-transparent text-rose-600 cursor-pointer p-0"><Trash2 size={11} /></button>
+                  </span>
+                </div>
+              ))}
+              <div className="grid grid-cols-12 gap-1.5">
+                <select
+                  value={draftCrew.staffId}
+                  onChange={(e) => {
+                    const st = staffList.find((x) => x.id === e.target.value);
+                    setDraftCrew({ ...draftCrew, staffId: e.target.value, name: st?.name || draftCrew.name, role: st?.designation || draftCrew.role });
+                  }}
+                  className="col-span-5 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]"
+                >
+                  <option value="">Pick Employee...</option>
+                  {eventStaff.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name} ({s.designation || s.verticalBusiness || 'Staff'})</option>
+                  ))}
+                </select>
+                <input placeholder="Work / Role" value={draftCrew.role} onChange={(e) => setDraftCrew({ ...draftCrew, role: e.target.value })} className="col-span-3 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+                <input type="number" placeholder="Paid ₹" value={draftCrew.amountPaid} onChange={(e) => setDraftCrew({ ...draftCrew, amountPaid: e.target.value })} className="col-span-2 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!draftCrew.name.trim()) return;
+                    setBookingCrew([...bookingCrew, { staffId: draftCrew.staffId || undefined, name: draftCrew.name.trim(), role: draftCrew.role || 'Event Crew', amountPaid: Number(draftCrew.amountPaid || 0) }]);
+                    setDraftCrew({ staffId: '', name: '', role: 'Stage & Cold Pyro Crew', amountPaid: '1200' });
+                  }}
+                  className="col-span-2 rounded-lg bg-[#09090B] border-0 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+              {!draftCrew.staffId && (
+                <input placeholder="Or type external crew member name..." value={draftCrew.name} onChange={(e) => setDraftCrew({ ...draftCrew, name: e.target.value })} className="w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+              )}
+            </div>
+
+            {/* Event Investment & Travel / Ghumnai Expenses */}
+            <div className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 space-y-2">
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#09090B] m-0">
+                Investment, Material &amp; Travel / Ghumnai Costs ({bookingInvestments.length})
+              </p>
+              {bookingInvestments.map((m, idx) => (
+                <div key={idx} className="flex items-center justify-between text-xs bg-white rounded-lg px-2.5 py-1.5 border border-zinc-200">
+                  <span><strong>{m.category}</strong>: {m.description}</span>
+                  <span className="inline-flex items-center gap-2 mono-num font-bold text-rose-700">
+                    ₹{Number(m.amount).toLocaleString('en-IN')}
+                    <button type="button" onClick={() => setBookingInvestments(bookingInvestments.filter((_, i) => i !== idx))} className="border-0 bg-transparent text-rose-600 cursor-pointer p-0"><Trash2 size={11} /></button>
+                  </span>
+                </div>
+              ))}
+              <div className="grid grid-cols-12 gap-1.5">
+                <select value={draftInvest.category} onChange={(e) => setDraftInvest({ ...draftInvest, category: e.target.value })} className="col-span-4 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]">
+                  <option value="Travel / Ghumnai Tour">Travel / Ghumnai</option>
+                  <option value="Material & Decor">Material / Decor</option>
+                  <option value="Pyro / Fog Refill">Pyro / Fog Refill</option>
+                  <option value="Food & Stay">Food &amp; Stay</option>
+                </select>
+                <input placeholder="Details (e.g. Fuel/Toll)" value={draftInvest.description} onChange={(e) => setDraftInvest({ ...draftInvest, description: e.target.value })} className="col-span-4 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+                <input type="number" placeholder="₹" value={draftInvest.amount} onChange={(e) => setDraftInvest({ ...draftInvest, amount: e.target.value })} className="col-span-2 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!draftInvest.amount) return;
+                    setBookingInvestments([...bookingInvestments, { category: draftInvest.category, description: draftInvest.description || draftInvest.category, amount: Number(draftInvest.amount || 0) }]);
+                    setDraftInvest({ ...draftInvest, description: '', amount: '' });
+                  }}
+                  className="col-span-2 rounded-lg bg-[#09090B] border-0 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            {(() => {
+              const bill = Number(bookForm.totalAmount || 0);
+              const crewTot = bookingCrew.reduce((s, c) => s + Number(c.amountPaid || 0), 0);
+              const invTot = bookingInvestments.reduce((s, m) => s + Number(m.amount || 0), 0);
+              const estProfit = bill - crewTot - invTot;
+              return (
+                <div className="rounded-xl bg-[#09090B] text-white p-3 grid grid-cols-3 gap-2 text-center text-[11px]">
+                  <div><span className="text-zinc-400 block">Crew Paid</span><strong className="mono-num">₹{crewTot.toLocaleString('en-IN')}</strong></div>
+                  <div><span className="text-zinc-400 block">Invest + Travel</span><strong className="mono-num">₹{invTot.toLocaleString('en-IN')}</strong></div>
+                  <div><span className="text-zinc-400 block">Est. Net Profit</span><strong className={`mono-num ${estProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>₹{estProfit.toLocaleString('en-IN')}</strong></div>
+                </div>
+              );
+            })()}
+
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+              Confirm Event Booking &amp; Save Accounting
+            </button>
+          </form>
+
+          <div className="lg:col-span-7">
+            <ModernDataList
+              title="Event Bookings, Crew Wages & Profit Ledger"
               rows={eventBookings}
               getRowId={(eb) => eb.id}
               searchKeys={(eb) => `${eb.bookingNumber} ${eb.customerName} ${eb.itemName} ${eb.venue}`}
@@ -628,33 +1294,51 @@ export function AdminEventsPanel({
               columns={[
                 {
                   key: 'booking',
-                  label: 'Host & Entry Setup',
-                  render: (eb) => (
-                    <div>
-                      <p className="font-bold text-[#09090B] m-0">{eb.bookingNumber} • {eb.customerName} ({eb.customerPhone})</p>
-                      <p className="text-[11px] text-zinc-500 m-0">{eb.itemName} • {eb.eventDate} • {eb.venue}</p>
-                    </div>
-                  ),
+                  label: 'Host, Date & Crew',
+                  render: (eb) => {
+                    const crewArr = Array.isArray(eb.crewAssignments) ? eb.crewAssignments : [];
+                    return (
+                      <div>
+                        <p className="font-bold text-[#09090B] m-0">{eb.bookingNumber} • {eb.customerName} ({eb.customerPhone})</p>
+                        <p className="text-[11px] text-zinc-500 m-0">{eb.itemName} • {eb.eventDate} • {eb.venue}</p>
+                        {crewArr.length > 0 && (
+                          <p className="text-[10.5px] font-semibold text-indigo-700 m-0 mt-0.5">
+                            Crew ({crewArr.length}): {crewArr.map((c: any) => `${c.name} (₹${c.amountPaid || 0})`).join(', ')}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  },
                 },
                 {
                   key: 'pay',
-                  label: 'Advance / Balance',
+                  label: 'Bill / Expense / Profit',
                   align: 'right',
-                  render: (eb) => (
-                    <div className="text-right">
-                      <p className="mono-num font-bold text-emerald-700 m-0">Adv ₹{Number(eb.advancePaid).toLocaleString('en-IN')}</p>
-                      <p className={`mono-num text-[11px] font-extrabold m-0 ${Number(eb.balanceAmount) > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                        Bal ₹{Number(eb.balanceAmount).toLocaleString('en-IN')}
-                      </p>
-                    </div>
-                  ),
+                  render: (eb) => {
+                    const exp = Number(eb.expensesTotal || 0);
+                    const net = Number(eb.netProfit ?? Number(eb.totalAmount || 0) - exp);
+                    return (
+                      <div className="text-right">
+                        <p className="mono-num font-bold text-[#09090B] m-0">₹{Number(eb.totalAmount).toLocaleString('en-IN')} <span className="text-[10px] text-zinc-500">(Bal ₹{Number(eb.balanceAmount).toLocaleString('en-IN')})</span></p>
+                        <p className="mono-num text-[10.5px] font-semibold text-rose-600 m-0">Exp ₹{exp.toLocaleString('en-IN')}</p>
+                        <p className="mono-num text-[10.5px] font-extrabold text-emerald-700 m-0">Net Profit ₹{net.toLocaleString('en-IN')}</p>
+                      </div>
+                    );
+                  },
                 },
                 {
                   key: 'act',
-                  label: 'Action',
+                  label: 'Manage',
                   align: 'right',
                   render: (eb) => (
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openOpsModal(eb)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-[#F8F5F0] px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      >
+                        <Edit3 size={11} /> Crew &amp; P&amp;L
+                      </button>
                       {Number(eb.balanceAmount) > 0 ? (
                         <button
                           type="button"
@@ -663,12 +1347,12 @@ export function AdminEventsPanel({
                             setMsg(`Marked ${eb.bookingNumber} settled`);
                             onRefresh();
                           }}
-                          className="rounded-lg border-0 bg-[#09090B] px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                          className="rounded-lg border-0 bg-[#09090B] px-2 py-1 text-[10.5px] font-bold text-white cursor-pointer"
                         >
-                          Mark Settled
+                          Settle
                         </button>
                       ) : (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">SETTLED</span>
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">SETTLED</span>
                       )}
                       <button
                         type="button"
@@ -942,6 +1626,166 @@ export function AdminEventsPanel({
           </div>
         </div>
       )}
+      {/* Modal: Edit Crew Assignment, Investment & Travel (Ghumnai) Accounting */}
+      <ModernModal
+        open={Boolean(opsModalBooking)}
+        onClose={() => setOpsModalBooking(null)}
+        title={`Crew & Expense P&L — ${opsModalBooking?.bookingNumber || ''}`}
+        subtitle={`${opsModalBooking?.customerName || ''} • ${opsModalBooking?.eventDate || ''} • ${opsModalBooking?.venue || ''}`}
+        maxWidth="max-w-2xl"
+      >
+        {opsModalBooking && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const crewTot = opsCrewList.reduce((s, c) => s + Number(c.amountPaid || 0), 0);
+              const invTot = opsInvestList.reduce((s, m) => s + Number(m.amount || 0), 0);
+              await verticalsOpsService.updateEventBookingOps(opsModalBooking.id, {
+                totalAmount: Number(opsTotalAmount || 0),
+                advancePaid: Number(opsAdvancePaid || 0),
+                crewAssignments: opsCrewList,
+                materialUsage: opsInvestList,
+                expensesTotal: crewTot + invTot,
+                status: opsStatus,
+                notes: opsNotes,
+              });
+              setOpsModalBooking(null);
+              setMsg(`Updated crew wages & net profit for ${opsModalBooking.bookingNumber}!`);
+              onRefresh();
+            }}
+            className="space-y-3"
+          >
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[10.5px] font-bold text-zinc-500 mb-0.5">Total Event Bill ₹</label>
+                <input type="number" value={opsTotalAmount} onChange={(e) => setOpsTotalAmount(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold" />
+              </div>
+              <div>
+                <label className="block text-[10.5px] font-bold text-zinc-500 mb-0.5">Advance / Paid ₹</label>
+                <input type="number" value={opsAdvancePaid} onChange={(e) => setOpsAdvancePaid(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold" />
+              </div>
+              <div>
+                <label className="block text-[10.5px] font-bold text-zinc-500 mb-0.5">Status</label>
+                <select value={opsStatus} onChange={(e) => setOpsStatus(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold">
+                  <option value="CONFIRMED">CONFIRMED</option>
+                  <option value="IN_PROGRESS">IN_PROGRESS</option>
+                  <option value="SETTLED">SETTLED</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#09090B]">Event Employees on {opsModalBooking.eventDate} ({opsCrewList.length})</span>
+                <button
+                  type="button"
+                  onClick={() => setOpsCrewList([...opsCrewList, { name: eventStaff[0]?.name || 'Stage Crew', role: eventStaff[0]?.designation || 'Setup & Pyro', amountPaid: 1000 }])}
+                  className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                >
+                  + Add Employee Row
+                </button>
+              </div>
+              {opsCrewList.map((row, idx) => (
+                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                  <select
+                    value={row.staffId || ''}
+                    onChange={(e) => {
+                      const st = staffList.find((x) => x.id === e.target.value);
+                      const next = [...opsCrewList];
+                      next[idx] = { ...next[idx], staffId: e.target.value, name: st?.name || next[idx].name, role: st?.designation || next[idx].role };
+                      setOpsCrewList(next);
+                    }}
+                    className="col-span-4 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]"
+                  >
+                    <option value="">{row.name || 'Pick Employee'}</option>
+                    {eventStaff.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <input placeholder="Work / Role" value={row.role} onChange={(e) => { const next = [...opsCrewList]; next[idx].role = e.target.value; setOpsCrewList(next); }} className="col-span-4 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+                  <input type="number" placeholder="Paid ₹" value={row.amountPaid} onChange={(e) => { const next = [...opsCrewList]; next[idx].amountPaid = Number(e.target.value || 0); setOpsCrewList(next); }} className="col-span-3 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px] font-bold" />
+                  <button type="button" onClick={() => setOpsCrewList(opsCrewList.filter((_, i) => i !== idx))} className="col-span-1 border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={13} /></button>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 bg-[#F8F5F0] p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#09090B]">Investment, Material &amp; Travel / Ghumnai ({opsInvestList.length})</span>
+                <button
+                  type="button"
+                  onClick={() => setOpsInvestList([...opsInvestList, { category: 'Travel / Ghumnai Tour', description: '', amount: 0 }])}
+                  className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                >
+                  + Add Expense Row
+                </button>
+              </div>
+              {opsInvestList.map((row, idx) => (
+                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                  <select value={row.category} onChange={(e) => { const next = [...opsInvestList]; next[idx].category = e.target.value; setOpsInvestList(next); }} className="col-span-4 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]">
+                    <option value="Travel / Ghumnai Tour">Travel / Ghumnai</option>
+                    <option value="Material & Decor">Material &amp; Decor</option>
+                    <option value="Pyro / Fog Refill">Pyro / Fog Refill</option>
+                    <option value="Food & Stay">Food &amp; Stay</option>
+                  </select>
+                  <input placeholder="Details" value={row.description} onChange={(e) => { const next = [...opsInvestList]; next[idx].description = e.target.value; setOpsInvestList(next); }} className="col-span-4 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px]" />
+                  <input type="number" placeholder="Cost ₹" value={row.amount} onChange={(e) => { const next = [...opsInvestList]; next[idx].amount = Number(e.target.value || 0); setOpsInvestList(next); }} className="col-span-3 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-[11px] font-bold" />
+                  <button type="button" onClick={() => setOpsInvestList(opsInvestList.filter((_, i) => i !== idx))} className="col-span-1 border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={13} /></button>
+                </div>
+              ))}
+            </div>
+
+            {(() => {
+              const tot = Number(opsTotalAmount || 0);
+              const crewSum = opsCrewList.reduce((s, c) => s + Number(c.amountPaid || 0), 0);
+              const invSum = opsInvestList.reduce((s, m) => s + Number(m.amount || 0), 0);
+              const net = tot - crewSum - invSum;
+              return (
+                <div className="rounded-xl bg-[#09090B] text-white p-3.5 grid grid-cols-4 gap-2 text-center text-xs">
+                  <div><span className="text-[10px] text-zinc-400 block">Bill Total</span><strong className="mono-num">₹{tot.toLocaleString('en-IN')}</strong></div>
+                  <div><span className="text-[10px] text-zinc-400 block">Crew Paid</span><strong className="mono-num">₹{crewSum.toLocaleString('en-IN')}</strong></div>
+                  <div><span className="text-[10px] text-zinc-400 block">Invest/Travel</span><strong className="mono-num">₹{invSum.toLocaleString('en-IN')}</strong></div>
+                  <div><span className="text-[10px] text-zinc-400 block">Net Profit</span><strong className={`mono-num ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>₹{net.toLocaleString('en-IN')}</strong></div>
+                </div>
+              );
+            })()}
+
+            <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+              Save Crew Wages, Expenses &amp; Net Profit
+            </button>
+          </form>
+        )}
+      </ModernModal>
+
+      {/* Quick Create Event Employee Modal */}
+      <ModernModal open={quickEmpModal} onClose={() => setQuickEmpModal(false)} title="Quick Add Event Employee / Crew" maxWidth="max-w-md">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await adminService.createStaff({
+              name: quickEmp.name,
+              phone: quickEmp.phone,
+              designation: quickEmp.designation,
+              verticalBusiness: 'EVENTS',
+              salary: Number(quickEmp.salary || 15000),
+              status: 'ACTIVE',
+            });
+            setQuickEmpModal(false);
+            setQuickEmp({ name: '', phone: '', designation: 'Event Rigging & Pyro Crew', salary: '15000' });
+            setMsg('Event Employee added to Events HR & Crew!');
+            onRefresh();
+          }}
+          className="space-y-3"
+        >
+          <input required placeholder="Employee Full Name *" value={quickEmp.name} onChange={(e) => setQuickEmp({ ...quickEmp, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <input required placeholder="Phone *" value={quickEmp.phone} onChange={(e) => setQuickEmp({ ...quickEmp, phone: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <input placeholder="Role / Work (e.g. Pyro Technician, Stage Erector)" value={quickEmp.designation} onChange={(e) => setQuickEmp({ ...quickEmp, designation: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <input type="number" placeholder="Base Salary ₹" value={quickEmp.salary} onChange={(e) => setQuickEmp({ ...quickEmp, salary: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+            Save Event Employee
+          </button>
+        </form>
+      </ModernModal>
     </div>
   );
 }

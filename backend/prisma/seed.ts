@@ -2433,7 +2433,7 @@ async function main() {
               permanentLocation: 'Varanasi, Uttar Pradesh',
               pincode: '221007',
               state: 'Uttar Pradesh',
-              photos: ['/images/verticals/commercial-rent.jpg'],
+              photos: ['https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/ff91d0ed-fd38-47d5-2415-daad012c1900/l'],
               servicesOffered: [
                 { id: 'int-1', name: 'Modular Kitchen & Wardrobe Turnkey', price: '145000', description: 'Soft-close Hettich hardware & marine ply.' },
                 { id: 'int-2', name: 'POP False Ceiling & Warm Cove Lighting', price: '28000', description: 'Complete hall ceiling & Philips LED setup.' },
@@ -2465,7 +2465,7 @@ async function main() {
               permanentLocation: 'Varanasi, Uttar Pradesh',
               pincode: '221007',
               state: 'Uttar Pradesh',
-              photos: ['/images/verticals/commercial-rent.jpg'],
+              photos: ['https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/ff91d0ed-fd38-47d5-2415-daad012c1900/l'],
               servicesOffered: [
                 { id: 'int-1', name: 'Modular Kitchen & Wardrobe Turnkey', price: '145000', description: 'Soft-close Hettich hardware & marine ply.' },
                 { id: 'int-2', name: 'POP False Ceiling & Warm Cove Lighting', price: '28000', description: 'Complete hall ceiling & Philips LED setup.' },
@@ -2887,7 +2887,7 @@ async function main() {
           facing: 'North-East Corner',
           landmark: '800m from Sarnath Chauraha & Nai Bazzar HQ',
           amenities: ['Park Facing', 'Underground Sewer', 'CCTV Main Gate', 'Immediate Registry'],
-          images: ['/images/verticals/plotting-colony.jpg', '/images/verticals/construction-site.jpg'],
+          images: ['https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/9bb4fad1-4c16-4dd7-e2e7-f95e0e02f000/l', 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/edb97fb8-aa07-4c99-3597-16f783f1ec00/l'],
           status: 'AVAILABLE',
           tokenAmount: 51000,
         },
@@ -2909,7 +2909,7 @@ async function main() {
           facing: 'East Facing',
           landmark: 'Near Ring Road Crossing, Sarnath',
           amenities: ['Electricity Transformer', 'Temple & Park', 'Street Lights'],
-          images: ['/images/verticals/plotting-colony.jpg'],
+          images: ['https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/9bb4fad1-4c16-4dd7-e2e7-f95e0e02f000/l'],
           status: 'AVAILABLE',
           tokenAmount: 51000,
         },
@@ -3001,7 +3001,7 @@ async function main() {
           landmark: pl.landmark || '500m from Ring Road Phase 2 & Sarnath Highway',
           images: pl.images?.length
             ? pl.images
-            : ['/images/verticals/plotting-colony.jpg', '/images/verticals/construction-site.jpg'],
+            : ['https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/9bb4fad1-4c16-4dd7-e2e7-f95e0e02f000/l', 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/edb97fb8-aa07-4c99-3597-16f783f1ec00/l'],
           familyZone: pl.familyZone || JSON.stringify({
             videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
             mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sarnath+Ring+Road+Varanasi',
@@ -3101,7 +3101,7 @@ async function main() {
     }
     const imageUrl =
       s.imageUrl ||
-      (nm.includes('bridal') || nm.includes('makeup') ? '/images/promo-presenter.jpg' : '/images/verticals/parlour-studio.jpg');
+      (nm.includes('bridal') || nm.includes('makeup') ? '/images/promo-presenter.jpg' : 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l');
     await prisma.service.update({
       where: { id: s.id },
       data: {
@@ -3130,7 +3130,7 @@ async function main() {
     await prisma.parlourPlan.update({
       where: { id: pl.id },
       data: {
-        imageUrl: pl.imageUrl || '/images/verticals/parlour-studio.jpg',
+        imageUrl: pl.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
         features: pl.features?.length ? pl.features : ['Live Client Hands-On Practicum', 'Government/ISO Verified Certificate', 'Small Batch Mentorship', 'Salon Career & Business Setup Guidance'],
       },
     });
@@ -3142,7 +3142,7 @@ async function main() {
       await prisma.course.update({
         where: { id: cr.id },
         data: {
-          imageUrl: cr.vertical === 'PARLOUR' ? '/images/verticals/parlour-studio.jpg' : '/images/verticals/software-studio.jpg',
+          imageUrl: cr.vertical === 'PARLOUR' ? 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l' : 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
         },
       });
     }
@@ -3171,7 +3171,7 @@ async function main() {
     await prisma.softwareService.update({
       where: { id: sws.id },
       data: {
-        imageUrl: sws.imageUrl || '/images/verticals/software-studio.jpg',
+        imageUrl: sws.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
         approxTime: sws.approxTime || '2–6 Weeks End-to-End',
         techStack: sws.techStack || 'Next.js 15, NestJS, Prisma, PostgreSQL & Cloud CDN',
         features: sws.features?.length
@@ -3192,8 +3192,8 @@ async function main() {
         imageUrl:
           swp.imageUrl ||
           (isParlour
-            ? '/images/verticals/parlour-studio.jpg'
-            : '/images/verticals/software-studio.jpg'),
+            ? 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'
+            : 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l'),
         domainName:
           swp.domainName ||
           (isParlour
@@ -3229,7 +3229,7 @@ async function main() {
               : '/images/electronics/ro-fan.jpg';
     const currentOnline = Number(el.onlinePrice || el.shopPrice || 12000);
     const currentMrp = Number(el.mrpPrice || 0);
-    const shouldRefreshImg = !el.imageUrl || el.imageUrl === '/images/verticals/solar-electronics.jpg';
+    const shouldRefreshImg = !el.imageUrl || el.imageUrl === 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e4b047c7-69d8-426a-ecd0-68cd8f660900/l';
     await prisma.electronicsProduct.update({
       where: { id: el.id },
       data: {
@@ -3244,7 +3244,7 @@ async function main() {
     if (!pp.imageUrl) {
       await prisma.photographyPackage.update({
         where: { id: pp.id },
-        data: { imageUrl: '/images/verticals/videography-cinema.jpg' },
+        data: { imageUrl: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l' },
       });
     }
   }
@@ -3254,7 +3254,7 @@ async function main() {
     await prisma.vehicleMaster.update({
       where: { id: vh.id },
       data: {
-        imageUrl: vh.imageUrl || '/images/verticals/car-fleet.jpg',
+        imageUrl: vh.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l',
         features: vh.features?.length
           ? vh.features
           : [

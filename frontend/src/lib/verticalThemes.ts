@@ -344,6 +344,18 @@ export const VERTICAL_THEMES: Record<VerticalThemeId, VerticalBrandTheme> = {
   },
 };
 
+export const CLOUDFLARE_VERTICAL_IMAGES = {
+  BEAUTY: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
+  EVENTS: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/50754a7d-2367-4048-c54a-45ea04b49200/l',
+  PLOTTING: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/9bb4fad1-4c16-4dd7-e2e7-f95e0e02f000/l',
+  RENT: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/ff91d0ed-fd38-47d5-2415-daad012c1900/l',
+  SOFTWARE: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
+  ELECTRONICS: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e4b047c7-69d8-426a-ecd0-68cd8f660900/l',
+  VIDEOGRAPHY: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l',
+  CAR_BOOKING: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l',
+  CONSTRUCTION: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/edb97fb8-aa07-4c99-3597-16f783f1ec00/l',
+} as const;
+
 export function getVerticalTheme(pathname?: string | null): VerticalBrandTheme {
   if (!pathname) return VERTICAL_THEMES.kashi;
   const keys: VerticalThemeId[] = [

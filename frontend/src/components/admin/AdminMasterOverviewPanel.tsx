@@ -474,7 +474,7 @@ export function AdminMasterOverviewPanel({
             sub: 'Staff and employee records',
             icon: Users,
             accent: '#4F46E5',
-            onClick: () => onNavigateTab('team'),
+            onClick: () => onNavigateTab('parlour-hr'),
           },
           {
             label: 'Academy Students',
@@ -482,7 +482,7 @@ export function AdminMasterOverviewPanel({
             sub: 'Parlour, Computer & Tech',
             icon: UserCheck,
             accent: '#0284C7',
-            onClick: () => onNavigateTab('parlour-academy'),
+            onClick: () => onNavigateTab('students'),
           },
           {
             label: "Today's Customers",

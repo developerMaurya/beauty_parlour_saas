@@ -150,6 +150,13 @@ export class VerticalsService {
     const totalAmount = Number(body.totalAmount || body.budget || 0);
     const advancePaid = Number(body.advancePaid || body.paidAmount || 0);
     const balanceAmount = Math.max(0, totalAmount - advancePaid);
+    const crewAssignments = Array.isArray(body.crewAssignments) ? body.crewAssignments : [];
+    const materialUsage = Array.isArray(body.materialUsage) ? body.materialUsage : [];
+    const addOnCharges = Array.isArray(body.addOnCharges) ? body.addOnCharges : [];
+    const crewCost = crewAssignments.reduce((s: number, c: any) => s + Number(c?.amountPaid || c?.wage || 0), 0);
+    const materialCost = materialUsage.reduce((s: number, m: any) => s + Number(m?.amount || m?.cost || 0), 0);
+    const expensesTotal = body.expensesTotal !== undefined ? Number(body.expensesTotal) : crewCost + materialCost;
+    const netProfit = totalAmount - expensesTotal;
 
     const booking = await this.prisma.eventBooking.create({
       data: {
@@ -167,6 +174,11 @@ export class VerticalsService {
         totalAmount,
         advancePaid,
         balanceAmount,
+        expensesTotal,
+        netProfit,
+        crewAssignments,
+        materialUsage,
+        addOnCharges,
         paymentMode: (body.paymentMode || 'CASH').toUpperCase(),
         status: body.status || 'CONFIRMED',
         notes: body.notes || '',
@@ -239,7 +251,115 @@ export class VerticalsService {
     });
 
     await this.syncColonyCounts(tenantId, plot.colonyId);
+
+    if (body.agentName || body.commissionRate !== undefined || body.commissionAmount !== undefined) {
+      await this.upsertPlotCommissionEntry(tenantId, booking.id, {
+        plotId: plot.id,
+        plotNumber: plot.number,
+        colonyName: plot.colonyName,
+        buyerName: booking.buyerName,
+        totalPrice,
+        agentStaffId: body.agentStaffId || '',
+        agentName: body.agentName || '',
+        commissionType: body.commissionType || 'PERCENT',
+        commissionRate: Number(body.commissionRate ?? 2),
+        commissionAmount: body.commissionAmount !== undefined ? Number(body.commissionAmount) : undefined,
+        paidAmount: Number(body.commissionPaid || 0),
+        notes: body.commissionNotes || '',
+      });
+    }
+
     return booking;
+  }
+
+  async getPlottingCommissions(tenantId: string) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const comm = (extra.plottingCommissions || {}) as Record<string, any>;
+    return {
+      plotRules: (comm.plotRules || {}) as Record<string, any>,
+      ledger: Array.isArray(comm.ledger) ? comm.ledger : [],
+    };
+  }
+
+  async savePlotCommissionRule(tenantId: string, plotId: string, body: Record<string, any>) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const comm = (extra.plottingCommissions || {}) as Record<string, any>;
+    const plotRules = { ...(comm.plotRules || {}) };
+    plotRules[plotId] = {
+      commissionType: String(body.commissionType || 'PERCENT').toUpperCase(),
+      rate: Number(body.rate ?? body.commissionRate ?? 2),
+      defaultAgentId: body.defaultAgentId || '',
+      defaultAgentName: body.defaultAgentName || '',
+      updatedAt: new Date().toISOString(),
+    };
+    const nextComm = { ...comm, plotRules, ledger: Array.isArray(comm.ledger) ? comm.ledger : [] };
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, plottingCommissions: nextComm } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { plottingCommissions: nextComm } },
+    });
+    return nextComm;
+  }
+
+  async upsertPlotCommissionEntry(tenantId: string, bookingId: string, body: Record<string, any>) {
+    const config = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (config?.extra || {}) as Record<string, any>;
+    const comm = (extra.plottingCommissions || {}) as Record<string, any>;
+    const ledger: any[] = Array.isArray(comm.ledger) ? [...comm.ledger] : [];
+    const plotRule = (comm.plotRules || {})[body.plotId || ''];
+
+    const commissionType = String(body.commissionType || plotRule?.commissionType || 'PERCENT').toUpperCase();
+    const rate = Number(body.commissionRate ?? plotRule?.rate ?? 2);
+    const totalPrice = Number(body.totalPrice || 0);
+    const commissionAmount =
+      body.commissionAmount !== undefined
+        ? Number(body.commissionAmount)
+        : commissionType === 'FLAT'
+          ? rate
+          : Number(((totalPrice * rate) / 100).toFixed(2));
+    const idx = ledger.findIndex((x) => x.bookingId === bookingId);
+    const prevPaid = idx >= 0 ? Number(ledger[idx].paidAmount || 0) : 0;
+    const paidAmount =
+      body.addPayment !== undefined
+        ? prevPaid + Number(body.addPayment || 0)
+        : body.paidAmount !== undefined
+          ? Number(body.paidAmount)
+          : prevPaid;
+    const balanceCommission = Math.max(0, commissionAmount - paidAmount);
+    const status = balanceCommission <= 0 && commissionAmount > 0 ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'PENDING';
+
+    const entry = {
+      ...(idx >= 0 ? ledger[idx] : {}),
+      bookingId,
+      plotId: body.plotId ?? ledger[idx]?.plotId ?? '',
+      plotNumber: body.plotNumber ?? ledger[idx]?.plotNumber ?? '',
+      colonyName: body.colonyName ?? ledger[idx]?.colonyName ?? '',
+      buyerName: body.buyerName ?? ledger[idx]?.buyerName ?? '',
+      totalPrice,
+      agentStaffId: body.agentStaffId ?? ledger[idx]?.agentStaffId ?? '',
+      agentName: body.agentName ?? ledger[idx]?.agentName ?? 'Agent',
+      commissionType,
+      rate,
+      commissionAmount,
+      paidAmount,
+      balanceCommission,
+      status,
+      notes: body.notes ?? ledger[idx]?.notes ?? '',
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (idx >= 0) ledger[idx] = entry;
+    else ledger.unshift(entry);
+
+    const nextComm = { plotRules: comm.plotRules || {}, ledger };
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, plottingCommissions: nextComm } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { plottingCommissions: nextComm } },
+    });
+    return entry;
   }
 
   async updatePlotBooking(id: string, body: Record<string, any>) {
@@ -460,6 +580,57 @@ export class VerticalsService {
           ...cycle,
           history: nextHistory,
           paymentStatus: nextHistory[0]?.paymentStatus || cycle.paymentStatus,
+        },
+      },
+    });
+    return { ...updated, _id: updated.id };
+  }
+
+  async recordLeaseRentPayment(
+    id: string,
+    body: {
+      date?: string;
+      month?: string;
+      rentAmount?: number;
+      electricityAmount?: number;
+      totalPaid?: number;
+      mode?: string;
+      notes?: string;
+      receivedBy?: string;
+    },
+  ) {
+    const lease = await this.prisma.rentalLease.findUnique({ where: { id } });
+    if (!lease) throw new NotFoundException('Rental lease not found');
+    const cycle = (lease.electricityBillingCycle || {}) as Record<string, any>;
+    const rentPayments = Array.isArray(cycle.rentPayments) ? cycle.rentPayments : [];
+    const rentAmount = Number(body.rentAmount ?? lease.monthlyRent ?? 0);
+    const electricityAmount = Number(body.electricityAmount ?? 0);
+    const totalPaid = Number(body.totalPaid ?? rentAmount + electricityAmount);
+    const paymentDate = body.date || new Date().toISOString().split('T')[0];
+
+    const entry = {
+      id: `RPY-${Date.now().toString().slice(-6)}`,
+      date: paymentDate,
+      month: body.month || paymentDate.slice(0, 7),
+      rentAmount,
+      electricityAmount,
+      totalPaid,
+      mode: String(body.mode || 'UPI').toUpperCase(),
+      notes: body.notes || '',
+      receivedBy: body.receivedBy || 'Admin',
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextAdvancePaid = Number(lease.advancePaid || 0) + totalPaid;
+    const updated = await this.prisma.rentalLease.update({
+      where: { id },
+      data: {
+        advancePaid: nextAdvancePaid,
+        electricityBillingCycle: {
+          ...cycle,
+          rentPayments: [entry, ...rentPayments],
+          lastPaymentDate: paymentDate,
+          lastPaymentAmount: totalPaid,
         },
       },
     });

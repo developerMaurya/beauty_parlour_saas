@@ -25,6 +25,7 @@ interface Props {
   students: any[];
   staffLeaves: any[];
   studentLeaves: any[];
+  initialVertical?: string;
   onRefresh: () => void | Promise<void>;
   setMsg: (message: string) => void;
 }
@@ -59,11 +60,17 @@ export function AdminLeaveManagementPanel({
   students,
   staffLeaves,
   studentLeaves,
+  initialVertical,
   onRefresh,
   setMsg,
 }: Props) {
   const [personType, setPersonType] = useState<LeavePersonType>('EMPLOYEE');
-  const [vertical, setVertical] = useState('ALL');
+  const [vertical, setVertical] = useState(initialVertical ? normalizeVertical(initialVertical) : 'ALL');
+
+  React.useEffect(() => {
+    setVertical(initialVertical ? normalizeVertical(initialVertical) : 'ALL');
+    setPersonId('');
+  }, [initialVertical]);
   const [personId, setPersonId] = useState('');
   const [leaveType, setLeaveType] = useState('casual');
   const [fromDate, setFromDate] = useState(new Date().toISOString().slice(0, 10));

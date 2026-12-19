@@ -38,7 +38,7 @@ const DEFAULT_PARLOUR_MEDIA: MediaGalleryItem[] = [
     mediaType: 'PHOTO',
     category: 'Bridal & Makeup Suite',
     title: 'Golden Beauty Signature Bridal Studio',
-    url: '/images/verticals/parlour-studio.jpg',
+    url: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
     notes: 'Golden Beauty Flagship Salon — Nai Bazzar, Sarnath',
   },
   {
@@ -143,7 +143,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
           <div className="hidden lg:block lg:col-span-4">
             <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#09090B]">
               <img
-                src="/images/verticals/parlour-studio.jpg"
+                src="https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l"
                 alt="Golden Beauty Parlour Studio"
                 className="h-36 w-full object-cover"
               />
@@ -259,7 +259,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                 <div>
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                     <img
-                      src={srv.imageUrl || '/images/verticals/parlour-studio.jpg'}
+                      src={srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'}
                       alt={srv.name}
                       className="h-full w-full object-cover"
                     />
@@ -323,8 +323,8 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                           productsUsed: srv.productsUsed || 'Authentic Salon-Grade Kits & Sterilized Single-Use Tools',
                           whatWeDo: srv.highlights || undefined,
                           details: srv.description || 'Luxury studio ritual crafted by senior cosmetologists.',
-                          imageUrl: srv.imageUrl || '/images/verticals/parlour-studio.jpg',
-                          gallery: srv.gallery?.length ? srv.gallery : [srv.imageUrl || '/images/verticals/parlour-studio.jpg'],
+                          imageUrl: srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
+                          gallery: srv.gallery?.length ? srv.gallery : [srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'],
                           specs:
                             srv.features && srv.features.length > 0
                               ? srv.features
@@ -452,7 +452,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                   <div key={crs.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <img
-                        src={crs.imageUrl || '/images/verticals/parlour-studio.jpg'}
+                        src={crs.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'}
                         alt={crs.name}
                         className="h-12 w-14 shrink-0 rounded-xl object-cover border border-[#E6E0D5]"
                       />
@@ -477,7 +477,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                             serviceMode: 'Classroom + Live Client Practicum',
                             productsUsed: 'Academy Starter Kit, Dummy Head, Pro Makeup Palettes & Salon Equipment',
                             details: crs.description || 'Hands-on certified beauty & cosmetology training with live salon practice.',
-                            imageUrl: crs.imageUrl || '/images/verticals/parlour-studio.jpg',
+                            imageUrl: crs.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
                             specs: crs.skills?.length ? crs.skills : ['Live Model Practical', 'Verified Diploma Certificate', 'Job & Salon Setup Support'],
                           })
                         }

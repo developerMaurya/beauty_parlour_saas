@@ -8,10 +8,15 @@ import {
   Trash2,
   UserPlus,
   Edit3,
+  Calendar,
+  Building,
+  KeyRound,
 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { AdminLeaveManagementPanel } from '@/components/admin/AdminLeaveManagementPanel';
+import { AdminVerticalOrgSetupPanel } from '@/components/admin/AdminMasterEntriesPanel';
 
 export type VerticalHrCode =
   | 'SOFTWARE'
@@ -22,8 +27,9 @@ export type VerticalHrCode =
   | 'ELECTRONICS'
   | 'CONSTRUCTION'
   | 'VIDEOGRAPHY'
-  | 'CAR_BOOKING';
-export type VerticalHrSubTab = 'team' | 'attendance' | 'salaries';
+  | 'CAR_BOOKING'
+  | 'OTHER';
+export type VerticalHrSubTab = 'team' | 'attendance' | 'leaves' | 'salaries' | 'org';
 
 interface Props {
   vertical: VerticalHrCode;
@@ -32,10 +38,22 @@ interface Props {
   onSubTabChange?: (sub: VerticalHrSubTab) => void;
   staffList: any[];
   usersList?: any[];
+  students?: any[];
   attendance: any[];
+  staffLeaves?: any[];
+  studentLeaves?: any[];
   salaries: any[];
   onRefresh: () => void;
   setMsg: (m: string) => void;
+}
+
+function matchesVerticalCode(raw: unknown, vUpper: string): boolean {
+  const val = String(raw || '').toUpperCase();
+  if (!val) return false;
+  if (val === vUpper) return true;
+  if (vUpper === 'BEAUTY' || vUpper === 'PARLOUR') return val === 'BEAUTY' || val === 'PARLOUR';
+  if (vUpper === 'EVENTS' || vUpper === 'EVENT') return val === 'EVENTS' || val === 'EVENT';
+  return false;
 }
 
 export function AdminVerticalHrPanel({
@@ -45,7 +63,10 @@ export function AdminVerticalHrPanel({
   onSubTabChange,
   staffList,
   usersList = [],
+  students = [],
   attendance,
+  staffLeaves = [],
+  studentLeaves = [],
   salaries,
   onRefresh,
   setMsg,
@@ -53,6 +74,17 @@ export function AdminVerticalHrPanel({
   const [sub, setSub] = useState<VerticalHrSubTab>(initialSubTab);
   const [showAllVerticals, setShowAllVerticals] = useState(false);
   const [empModalOpen, setEmpModalOpen] = useState(false);
+  const [userModalOpen, setUserModalOpen] = useState(false);
+  const [userForm, setUserForm] = useState({
+    id: '',
+    name: '',
+    email: '',
+    phone: '',
+    password: 'Password@123',
+    role: 'STAFF',
+    designation: 'Executive',
+    status: 'active',
+  });
 
   useEffect(() => {
     setSub(initialSubTab);
@@ -64,30 +96,70 @@ export function AdminVerticalHrPanel({
   }
 
   const vUpper = vertical.toUpperCase();
+  const normalizedTargetBusiness = vUpper === 'BEAUTY' ? 'PARLOUR' : vUpper;
   const filteredStaff = showAllVerticals
     ? staffList
-    : staffList.filter((s) => String(s.businessVertical || '').toUpperCase() === vUpper);
+    : staffList.filter((s) => matchesVerticalCode(s.businessVertical, vUpper));
   const filteredUsers = showAllVerticals
     ? usersList
     : usersList.filter(
         (u) =>
-          String(u.targetBusiness || '').toUpperCase() === vUpper ||
-          String(u.staffProfile?.businessVertical || '').toUpperCase() === vUpper,
+          matchesVerticalCode(u.targetBusiness, vUpper) ||
+          matchesVerticalCode(u.staffProfile?.businessVertical, vUpper),
       );
   const filteredAttendance = showAllVerticals
     ? attendance
     : attendance.filter(
         (a) =>
-          String(a.staff?.businessVertical || '').toUpperCase() === vUpper ||
+          matchesVerticalCode(a.staff?.businessVertical, vUpper) ||
           filteredStaff.some((s) => s.id === a.staffId),
       );
   const filteredSalaries = showAllVerticals
     ? salaries
     : salaries.filter(
         (s) =>
-          String(s.staff?.businessVertical || '').toUpperCase() === vUpper ||
+          matchesVerticalCode(s.staff?.businessVertical, vUpper) ||
           filteredStaff.some((st) => st.id === s.staffId),
       );
+
+  async function handleSavePortalUser(e: React.FormEvent) {
+    e.preventDefault();
+    if (userForm.id) {
+      await adminService.updateUser(userForm.id, {
+        name: userForm.name,
+        phone: userForm.phone,
+        role: userForm.role,
+        targetBusiness: normalizedTargetBusiness,
+        status: userForm.status,
+        ...(userForm.password ? { password: userForm.password } : {}),
+      });
+      setMsg(`Updated portal user ${userForm.name} (${verticalLabel})`);
+    } else {
+      await adminService.createUser({
+        name: userForm.name,
+        email: userForm.email,
+        phone: userForm.phone,
+        password: userForm.password || 'Password@123',
+        role: userForm.role,
+        targetBusiness: normalizedTargetBusiness,
+        businessVertical: vUpper,
+        designation: userForm.designation,
+      });
+      setMsg(`Created portal login for ${userForm.name} in ${verticalLabel}!`);
+    }
+    setUserForm({
+      id: '',
+      name: '',
+      email: '',
+      phone: '',
+      password: 'Password@123',
+      role: 'STAFF',
+      designation: 'Executive',
+      status: 'active',
+    });
+    setUserModalOpen(false);
+    onRefresh();
+  }
 
   // Team / Employee form
   const [empForm, setEmpForm] = useState({
@@ -172,9 +244,11 @@ export function AdminVerticalHrPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'team' as VerticalHrSubTab, label: `Users & Employees (${filteredStaff.length})`, icon: Users },
+            { id: 'team' as VerticalHrSubTab, label: `Employees & Users (${filteredStaff.length}/${filteredUsers.length})`, icon: Users },
             { id: 'attendance' as VerticalHrSubTab, label: `Attendance (${filteredAttendance.length})`, icon: Clock },
+            { id: 'leaves' as VerticalHrSubTab, label: 'Leave Records', icon: Calendar },
             { id: 'salaries' as VerticalHrSubTab, label: `Salary & Payroll (${filteredSalaries.length})`, icon: IndianRupee },
+            { id: 'org' as VerticalHrSubTab, label: 'Branches, Roles & Holidays', icon: Building },
           ].map((t) => {
             const Icon = t.icon;
             const active = sub === t.id;
@@ -437,19 +511,129 @@ export function AdminVerticalHrPanel({
                 ]}
               />
 
-              {filteredUsers.length > 0 && (
-                <ModernDataList
-                  title={`${verticalLabel} Linked Users & Login Access (${filteredUsers.length})`}
-                  rows={filteredUsers}
-                  getRowId={(u) => u.id}
-                  searchKeys={(u) => `${u.name} ${u.email} ${u.role} ${u.userType}`}
-                  columns={[
-                    { key: 'n', label: 'User', render: (u) => <div><p className="font-bold text-[#09090B] m-0">{u.name}</p><p className="text-[11px] text-zinc-500 m-0">{u.email}</p></div> },
-                    { key: 'r', label: 'Type & Role', render: (u) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{u.userType} • {u.role}</span> },
-                    { key: 's', label: 'Status', align: 'right', render: (u) => <span className="text-xs font-bold uppercase text-emerald-700">{u.status}</span> },
-                  ]}
-                />
-              )}
+              <ModernDataList
+                title={`${verticalLabel} Linked Users & Login Access (${filteredUsers.length})`}
+                subtitle="Create, edit role/password, activate or remove portal users for this business"
+                rows={filteredUsers}
+                getRowId={(u) => u.id}
+                searchKeys={(u) => `${u.name} ${u.email} ${u.role} ${u.userType}`}
+                headerRight={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserForm({
+                        id: '',
+                        name: '',
+                        email: '',
+                        phone: '',
+                        password: 'Password@123',
+                        role: 'STAFF',
+                        designation: 'Executive',
+                        status: 'active',
+                      });
+                      setUserModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#09090B] px-3.5 py-2 text-xs font-bold text-white border-0 cursor-pointer"
+                  >
+                    <KeyRound size={14} /> Create Portal User
+                  </button>
+                }
+                columns={[
+                  { key: 'n', label: 'User', render: (u) => <div><p className="font-bold text-[#09090B] m-0">{u.name}</p><p className="text-[11px] text-zinc-500 m-0">{u.email} • {u.phone || 'No phone'}</p></div> },
+                  { key: 'r', label: 'Role & Access', render: (u) => <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">{u.userType || 'STAFF'} • {u.role}</span> },
+                  {
+                    key: 's',
+                    label: 'Status',
+                    render: (u) => (
+                      <select
+                        value={u.status || 'active'}
+                        onChange={async (e) => {
+                          await adminService.updateUser(u.id, { status: e.target.value });
+                          setMsg(`${u.name} marked ${e.target.value}`);
+                          onRefresh();
+                        }}
+                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    ),
+                  },
+                  {
+                    key: 'act',
+                    label: 'Manage',
+                    align: 'right',
+                    render: (u) => (
+                      <div className="inline-flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUserForm({
+                              id: u.id,
+                              name: u.name || '',
+                              email: u.email || '',
+                              phone: u.phone || '',
+                              password: '',
+                              role: u.role || 'STAFF',
+                              designation: 'Executive',
+                              status: u.status || 'active',
+                            });
+                            setUserModalOpen(true);
+                          }}
+                          className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs text-[#09090B] cursor-pointer"
+                        >
+                          <Edit3 size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminService.deleteUser(u.id);
+                            setMsg(`Removed user ${u.name}`);
+                            onRefresh();
+                          }}
+                          className="border-0 bg-transparent text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
+
+              <ModernModal
+                open={userModalOpen}
+                onClose={() => setUserModalOpen(false)}
+                title={userForm.id ? `Edit ${verticalLabel} User` : `Create ${verticalLabel} Portal User`}
+                subtitle={`Scoped to ${verticalLabel}`}
+              >
+                <form onSubmit={handleSavePortalUser} className="space-y-3">
+                  <input required placeholder="Full Name *" value={userForm.name} onChange={(e) => setUserForm({ ...userForm, name: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                  {!userForm.id && (
+                    <input required type="email" placeholder="Login Email *" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <input placeholder="Phone" value={userForm.phone} onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+                    <select value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold">
+                      <option value="STAFF">STAFF</option>
+                      <option value="MANAGER">MANAGER</option>
+                      <option value="ADMIN">ADMIN</option>
+                      <option value="STUDENT">STUDENT</option>
+                    </select>
+                  </div>
+                  <input
+                    type="password"
+                    required={!userForm.id}
+                    placeholder={userForm.id ? 'New Password (leave blank to keep)' : 'Login Password *'}
+                    value={userForm.password}
+                    onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                    className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs"
+                  />
+                  <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+                    {userForm.id ? 'Save User Changes' : 'Create Portal User'}
+                  </button>
+                </form>
+              </ModernModal>
             </div>
           </div>
         </div>
@@ -546,6 +730,19 @@ export function AdminVerticalHrPanel({
             ]}
           />
         </div>
+      )}
+
+      {/* 3. LEAVE RECORDS */}
+      {sub === 'leaves' && (
+        <AdminLeaveManagementPanel
+          staffList={staffList}
+          students={students}
+          staffLeaves={staffLeaves}
+          studentLeaves={studentLeaves}
+          initialVertical={normalizedTargetBusiness}
+          onRefresh={onRefresh}
+          setMsg={setMsg}
+        />
       )}
 
       {/* 4. SALARY & PAYSLIPS */}
@@ -647,6 +844,15 @@ export function AdminVerticalHrPanel({
             />
           </div>
         </div>
+      )}
+
+      {/* 5. ORG SETUP: BRANCHES, DEPARTMENTS, DESIGNATIONS, SKILLS, ROLES & HOLIDAYS */}
+      {sub === 'org' && (
+        <AdminVerticalOrgSetupPanel
+          verticalLabel={verticalLabel}
+          defaultBusiness={normalizedTargetBusiness}
+          setMsg={setMsg}
+        />
       )}
     </div>
   );

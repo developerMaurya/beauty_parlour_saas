@@ -146,6 +146,11 @@ export const verticalsService = {
     apiRequest(`/plotting/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deletePlotBooking: (id: string) => apiRequest(`/plotting/bookings/${id}`, { method: 'DELETE' }),
   getPlotBookings: () => apiRequest<any[]>('/plotting/bookings'),
+  getPlottingCommissions: () => apiRequest<any>('/plotting/commissions'),
+  savePlotCommissionRule: (plotId: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/plotting/plots/${plotId}/commission`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  savePlotBookingCommission: (bookingId: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/plotting/bookings/${bookingId}/commission`, { method: 'POST', body: JSON.stringify(payload) }),
 
   getRentConfig: () => apiRequest<any>('/rent/config'),
   updateRentConfig: (payload: Record<string, unknown>) =>
@@ -184,6 +189,8 @@ export const verticalsService = {
     apiRequest(`/rent/leases/${id}/electricity`, { method: 'POST', body: JSON.stringify(payload) }),
   toggleRentalElectricityPayment: (id: string, entryId: string, paymentStatus?: string) =>
     apiRequest(`/rent/leases/${id}/electricity/${entryId}`, { method: 'PATCH', body: JSON.stringify({ paymentStatus }) }),
+  recordRentalLeasePayment: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/rent/leases/${id}/payments`, { method: 'POST', body: JSON.stringify(payload) }),
 
   getSoftwareOverview: () => apiRequest('/software/overview'),
   getSoftwareServices: () => apiRequest<any[]>('/software/services'),

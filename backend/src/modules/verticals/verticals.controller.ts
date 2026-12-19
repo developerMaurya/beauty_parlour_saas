@@ -357,6 +357,29 @@ export class VerticalsController {
     };
   }
 
+  @Get(['plotting/commissions', 'platform/plotting/commissions', 'kashi/plotting/commissions'])
+  async getPlottingCommissions(@CurrentTenantId() tenantId: string) {
+    return { success: true, data: await this.verticals.getPlottingCommissions(tenantId) };
+  }
+
+  @Patch(['plotting/plots/:id/commission', 'platform/plotting/plots/:id/commission', 'kashi/plotting/plots/:id/commission'])
+  async savePlotCommissionRule(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return { success: true, data: await this.verticals.savePlotCommissionRule(tenantId, id, body) };
+  }
+
+  @Post(['plotting/bookings/:id/commission', 'platform/plotting/bookings/:id/commission', 'kashi/plotting/bookings/:id/commission'])
+  async upsertPlotBookingCommission(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return { success: true, data: await this.verticals.upsertPlotCommissionEntry(tenantId, id, body) };
+  }
+
   // =========================================================================
   // 3. OFFICE & COMMERCIAL RENT + ELECTRICITY METER
   // =========================================================================
@@ -648,6 +671,11 @@ export class VerticalsController {
     @Body() body: { paymentStatus?: string },
   ) {
     return { success: true, data: await this.verticals.toggleRentalElectricityPayment(id, entryId, body?.paymentStatus) };
+  }
+
+  @Post(['rent/leases/:id/payments', 'platform/rent/leases/:id/payments', 'kashi/rent/leases/:id/payments'])
+  async recordLeasePayment(@Param('id') id: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.verticals.recordLeaseRentPayment(id, body) };
   }
 
   // =========================================================================

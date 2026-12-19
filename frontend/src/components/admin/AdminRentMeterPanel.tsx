@@ -12,21 +12,40 @@ import {
   Edit3,
   ClipboardList,
   Compass,
+  History,
+  IndianRupee,
 } from 'lucide-react';
-import { verticalsService } from '@/services/apiServices';
+import { adminService, verticalsService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
+import { ModernModal } from '@/components/shell/ModernModal';
+
+export type RentSubTab = 'owners' | 'units' | 'leases' | 'bijli' | 'payments';
 
 interface Props {
   floors: any[];
   leases: any[];
+  customers?: any[];
+  initialSubTab?: RentSubTab;
+  onSubTabChange?: (sub: RentSubTab) => void;
   onRefresh: () => void;
   setMsg: (m: string) => void;
 }
 
-type RentSubTab = 'owners' | 'units' | 'leases' | 'bijli';
-
-export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props) {
-  const [sub, setSub] = useState<RentSubTab>('units');
+export function AdminRentMeterPanel({
+  floors,
+  leases,
+  customers = [],
+  initialSubTab = 'units',
+  onSubTabChange,
+  onRefresh,
+  setMsg,
+}: Props) {
+  const [sub, setSub] = useState<RentSubTab>(initialSubTab);
+  React.useEffect(() => { setSub(initialSubTab); }, [initialSubTab]);
+  function switchSub(next: RentSubTab) {
+    setSub(next);
+    onSubTabChange?.(next);
+  }
   const [rentConfig, setRentConfig] = useState<any>({
     defaultRatePerUnit: 10,
     defaultFixedCharge: 250,
@@ -82,10 +101,20 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
     tenantName: '',
     tenantPhone: '',
     tenantEmail: '',
+    checkInDate: new Date().toISOString().split('T')[0],
     monthlyRent: '28000',
     securityDeposit: '56000',
     meterUnitRate: '10',
     startingReading: '0',
+  });
+  const [payModalLease, setPayModalLease] = useState<any>(null);
+  const [payForm, setPayForm] = useState({
+    date: new Date().toISOString().split('T')[0],
+    month: new Date().toISOString().slice(0, 7),
+    rentAmount: '0',
+    electricityAmount: '0',
+    mode: 'UPI',
+    notes: 'Monthly Office Rent & Bijli',
   });
 
   const [meterForm, setMeterForm] = useState({
@@ -239,6 +268,8 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
       tenantName: leaseForm.tenantName,
       tenantPhone: leaseForm.tenantPhone,
       tenantEmail: leaseForm.tenantEmail,
+      checkInDate: leaseForm.checkInDate || new Date().toISOString().split('T')[0],
+      bookingDate: leaseForm.checkInDate || new Date().toISOString().split('T')[0],
       monthlyRent: Number(leaseForm.monthlyRent || 0),
       securityDeposit: Number(leaseForm.securityDeposit || 0),
       meterUnitRate: unitRate,
@@ -252,6 +283,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
         ownerName: leaseForm.ownerName,
         ownerPhone: leaseForm.ownerPhone,
         history: [],
+        rentPayments: [],
       },
       features: [
         leaseForm.floorName ? `Floor: ${leaseForm.floorName}` : '',
@@ -259,6 +291,16 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
         leaseForm.ownerName ? `House Owner: ${leaseForm.ownerName} (${leaseForm.ownerPhone})` : '',
       ].filter(Boolean),
     });
+    if (leaseForm.tenantName.trim() && leaseForm.tenantPhone.trim()) {
+      await adminService
+        .createCustomer({
+          name: leaseForm.tenantName.trim(),
+          phone: leaseForm.tenantPhone.trim(),
+          email: leaseForm.tenantEmail.trim(),
+          notes: `Commercial Tenant — ${leaseForm.houseName}`,
+        })
+        .catch(() => undefined);
+    }
     setLeaseForm({
       ...leaseForm,
       houseName: '',
@@ -266,7 +308,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
       tenantPhone: '',
       tenantEmail: '',
     });
-    setMsg('Tenant Lease & Electricity Sub-Meter activated!');
+    setMsg('Tenant Lease, Start Date & Electricity Sub-Meter activated!');
     onRefresh();
   }
 
@@ -342,10 +384,11 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
       {/* Sub-Menu Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'units' as RentSubTab, label: `Add Office, Floor & Landmark (${floors.length})`, icon: Building2 },
-          { id: 'owners' as RentSubTab, label: `House Owners Directory (${houseOwners.length})`, icon: Users },
-          { id: 'leases' as RentSubTab, label: `Online Rent Requests & Leases (${applications.filter((a) => a.status === 'NEW').length} new / ${leases.length})`, icon: ClipboardList },
-          { id: 'bijli' as RentSubTab, label: `Bijli Bill (Old / New Reading)`, icon: Zap },
+          { id: 'units' as RentSubTab, label: `Floors & Units (${floors.length})`, icon: Building2 },
+          { id: 'owners' as RentSubTab, label: `Owners Directory (${houseOwners.length})`, icon: Users },
+          { id: 'leases' as RentSubTab, label: `Customers & Leases (${applications.filter((a) => a.status === 'NEW').length} new / ${leases.length})`, icon: ClipboardList },
+          { id: 'bijli' as RentSubTab, label: `Bijli Meter & History`, icon: Zap },
+          { id: 'payments' as RentSubTab, label: `Rent + Bijli Payment History`, icon: History },
         ].map((t) => {
           const Icon = t.icon;
           const active = sub === t.id;
@@ -353,7 +396,7 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
             <button
               key={t.id}
               type="button"
-              onClick={() => setSub(t.id)}
+              onClick={() => switchSub(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
                 active ? 'border-0 bg-[#09090B] text-white' : 'border border-zinc-300 bg-white text-[#09090B]'
               }`}
@@ -609,16 +652,44 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
           )}
 
           <form onSubmit={handleCreateLease} className="rounded-2xl border border-[#E6E0D5] bg-white p-5 space-y-3">
-            <h3 className="text-sm font-extrabold text-[#09090B] m-0">+ Assign Tenant Lease &amp; Sub-Meter Direct</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-[#09090B] m-0">+ Add Customer / Tenant Lease &amp; Sub-Meter</h3>
+              {customers.length > 0 && (
+                <select
+                  onChange={(e) => {
+                    const c = customers.find((x) => x.id === e.target.value);
+                    if (c) setLeaseForm((p) => ({ ...p, tenantName: c.name || '', tenantPhone: c.phone || '', tenantEmail: c.email || '' }));
+                  }}
+                  className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold"
+                >
+                  <option value="">Quick-fill Saved Customer...</option>
+                  {customers.slice(0, 60).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>)}
+                </select>
+              )}
+            </div>
             <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
               <input required placeholder="Office / Suite / House Name *" value={leaseForm.houseName} onChange={(e) => setLeaseForm({ ...leaseForm, houseName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input placeholder="Which Floor? (e.g. 2nd Floor)" value={leaseForm.floorName} onChange={(e) => setLeaseForm({ ...leaseForm, floorName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input placeholder="Road Direction & Address" value={leaseForm.location} onChange={(e) => setLeaseForm({ ...leaseForm, location: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input placeholder="Landmark" value={leaseForm.landmark} onChange={(e) => setLeaseForm({ ...leaseForm, landmark: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-              <input required placeholder="Tenant Name *" value={leaseForm.tenantName} onChange={(e) => setLeaseForm({ ...leaseForm, tenantName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <input required placeholder="Tenant / Customer Name *" value={leaseForm.tenantName} onChange={(e) => setLeaseForm({ ...leaseForm, tenantName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input required placeholder="Tenant Phone *" value={leaseForm.tenantPhone} onChange={(e) => setLeaseForm({ ...leaseForm, tenantPhone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
-              <input placeholder="House Owner Name" value={leaseForm.ownerName} onChange={(e) => setLeaseForm({ ...leaseForm, ownerName: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <select
+                value={leaseForm.ownerName}
+                onChange={(e) => {
+                  const o = houseOwners.find((x) => x.ownerName === e.target.value);
+                  setLeaseForm({ ...leaseForm, ownerName: e.target.value, ownerPhone: o?.phone || leaseForm.ownerPhone });
+                }}
+                className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="">Select House Owner...</option>
+                {houseOwners.map((o) => <option key={o.id} value={o.ownerName}>{o.ownerName} ({o.phone})</option>)}
+              </select>
               <input placeholder="Owner Phone" value={leaseForm.ownerPhone} onChange={(e) => setLeaseForm({ ...leaseForm, ownerPhone: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Lease Start Date (Kab se shuru)</label>
+                <input required type="date" value={leaseForm.checkInDate} onChange={(e) => setLeaseForm({ ...leaseForm, checkInDate: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs" />
+              </div>
               <input required type="number" placeholder="Monthly Rent ₹ *" value={leaseForm.monthlyRent} onChange={(e) => setLeaseForm({ ...leaseForm, monthlyRent: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input type="number" placeholder="Security Deposit ₹" value={leaseForm.securityDeposit} onChange={(e) => setLeaseForm({ ...leaseForm, securityDeposit: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
               <input required type="number" placeholder="Bijli Rate ₹/Unit" value={leaseForm.meterUnitRate} onChange={(e) => setLeaseForm({ ...leaseForm, meterUnitRate: e.target.value })} className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
@@ -681,18 +752,45 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
           {leases.map((l) => {
             const cycle = (l.electricityBillingCycle || {}) as Record<string, any>;
             const history = Array.isArray(cycle.history) ? cycle.history : [];
+            const rentPayments = Array.isArray(cycle.rentPayments) ? cycle.rentPayments : [];
+            const totalBijliAllTime = history.reduce((s: number, h: any) => s + Number(h.electricityBill || 0), 0);
+            const totalPaymentsEver = rentPayments.reduce((s: number, rp: any) => s + Number(rp.totalPaid || 0), 0) + Number(l.advancePaid || 0);
+            const startedOn = l.checkInDate || l.bookingDate || String(l.createdAt || '').slice(0, 10);
             return (
               <div key={l.id} className="rounded-2xl border border-[#E6E0D5] bg-white p-5 text-xs">
                 <div className="flex flex-wrap justify-between gap-2">
                   <div>
-                    <strong className="text-sm text-[#09090B]">{l.houseName}</strong> • Tenant: <strong>{l.tenantName}</strong> ({l.tenantPhone})
+                    <strong className="text-sm text-[#09090B]">{l.houseName}</strong> • Customer: <strong>{l.tenantName}</strong> ({l.tenantPhone})
                     <div className="text-[11px] text-zinc-600 mt-0.5">
                       {l.location ? `${l.location} • ` : ''}
                       {cycle.ownerName ? `Owner: ${cycle.ownerName} • ` : ''}
-                      Rent: <strong>₹{Number(l.monthlyRent).toLocaleString('en-IN')}</strong> • Rate: <strong>₹{Number(l.meterUnitRate)}/unit</strong> • Old Meter: <strong>{cycle.previousReading ?? 0}</strong> → Current Meter: <strong>{cycle.currentReading ?? 0}</strong>
+                      Started On: <strong className="text-[#09090B]">{startedOn}</strong> • Rent: <strong>₹{Number(l.monthlyRent).toLocaleString('en-IN')}/mo</strong> • Rate: <strong>₹{Number(l.meterUnitRate)}/unit</strong> • Meter: <strong>{cycle.previousReading ?? 0} → {cycle.currentReading ?? 0}</strong>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-3 text-[11px] font-bold">
+                      <span className="text-emerald-700">Total Collected Ever: ₹{totalPaymentsEver.toLocaleString('en-IN')}</span>
+                      <span className="text-amber-700">All-Time Bijli Billed: ₹{totalBijliAllTime.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
-                  <button type="button" onClick={async () => { await verticalsService.deleteRentalLease(l.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
+                  <div className="flex items-center gap-2 h-fit">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayModalLease(l);
+                        setPayForm({
+                          date: new Date().toISOString().split('T')[0],
+                          month: new Date().toISOString().slice(0, 7),
+                          rentAmount: String(Number(l.monthlyRent || 0)),
+                          electricityAmount: String(Number(cycle.electricityBill || 0)),
+                          mode: 'UPI',
+                          notes: 'Monthly Office Rent & Bijli Payment',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                    >
+                      <IndianRupee size={12} /> Record Rent Payment
+                    </button>
+                    <button type="button" onClick={async () => { await verticalsService.deleteRentalLease(l.id); onRefresh(); }} className="border-0 bg-transparent text-rose-600 cursor-pointer"><Trash2 size={15} /></button>
+                  </div>
                 </div>
 
                 {history.length > 0 && (
@@ -738,6 +836,185 @@ export function AdminRentMeterPanel({ floors, leases, onRefresh, setMsg }: Props
           })}
         </div>
       )}
+      {/* TAB 5: COMPLETE RENT + BIJLI PAYMENT HISTORY EVER */}
+      {sub === 'payments' && (() => {
+        const allReceipts = leases.flatMap((l) => {
+          const cycle = (l.electricityBillingCycle || {}) as Record<string, any>;
+          const startDate = l.checkInDate || l.bookingDate || String(l.createdAt || '').slice(0, 10);
+          const rentPays = (Array.isArray(cycle.rentPayments) ? cycle.rentPayments : []).map((rp: any) => ({
+            ...rp,
+            leaseId: l.id,
+            houseName: l.houseName,
+            tenantName: l.tenantName,
+            tenantPhone: l.tenantPhone,
+            ownerName: cycle.ownerName || 'Owner',
+            startDate,
+            type: 'RENT_RECEIPT',
+          }));
+          const bijliPays = (Array.isArray(cycle.history) ? cycle.history : []).map((bh: any) => ({
+            id: bh.id,
+            date: String(bh.updatedAt || '').slice(0, 10) || bh.month,
+            month: bh.month,
+            rentAmount: Number(bh.monthlyRent || l.monthlyRent || 0),
+            electricityAmount: Number(bh.electricityBill || 0),
+            totalPaid: bh.paymentStatus === 'PAID' ? Number(bh.totalPayable || 0) : 0,
+            totalBilled: Number(bh.totalPayable || 0),
+            mode: 'METER_BILL',
+            paymentStatus: bh.paymentStatus || 'UNPAID',
+            notes: `${bh.previousReading}→${bh.currentReading} (${bh.unitsConsumed}u × ₹${bh.ratePerUnit})`,
+            leaseId: l.id,
+            houseName: l.houseName,
+            tenantName: l.tenantName,
+            tenantPhone: l.tenantPhone,
+            ownerName: cycle.ownerName || 'Owner',
+            startDate,
+            type: 'BIJLI_CYCLE',
+          }));
+          return [...rentPays, ...bijliPays];
+        });
+        const everRentCollected = allReceipts.reduce((s, r) => s + Number(r.totalPaid || 0), 0);
+        const everBijliBilled = allReceipts.reduce((s, r) => s + Number(r.electricityAmount || 0), 0);
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+                <span className="text-[10px] font-bold uppercase text-zinc-500">Active Leases</span>
+                <div className="mono-num mt-1 text-xl font-black text-[#09090B]">{leases.length}</div>
+              </div>
+              <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+                <span className="text-[10px] font-bold uppercase text-zinc-500">Total Collected Ever</span>
+                <div className="mono-num mt-1 text-xl font-black text-emerald-700">₹{everRentCollected.toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+                <span className="text-[10px] font-bold uppercase text-zinc-500">Total Bijli Billed Ever</span>
+                <div className="mono-num mt-1 text-xl font-black text-amber-700">₹{everBijliBilled.toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-2xl border border-[#E6E0D5] bg-white p-4">
+                <span className="text-[10px] font-bold uppercase text-zinc-500">Payment Entries</span>
+                <div className="mono-num mt-1 text-xl font-black text-[#09090B]">{allReceipts.length}</div>
+              </div>
+            </div>
+
+            <ModernDataList
+              title={`Complete Rent & Electricity Payment History Ever (${allReceipts.length})`}
+              subtitle="When lease started, monthly bijli charges, and every payment ever received by date"
+              rows={allReceipts}
+              getRowId={(r) => `${r.leaseId}-${r.id}`}
+              searchKeys={(r) => `${r.houseName} ${r.tenantName} ${r.ownerName} ${r.month} ${r.date} ${r.notes || ''}`}
+              columns={[
+                {
+                  key: 'prop',
+                  label: 'Office, Customer & Owner',
+                  render: (r) => (
+                    <div>
+                      <p className="font-bold text-[#09090B] m-0">{r.houseName} • {r.tenantName} ({r.tenantPhone})</p>
+                      <p className="text-[11px] text-zinc-500 m-0">Owner: {r.ownerName} • Started: <strong>{r.startDate}</strong></p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'when',
+                  label: 'Date / Month & Reading',
+                  render: (r) => (
+                    <div className="text-xs">
+                      <p className="font-bold text-[#09090B] m-0">{r.date} ({r.month})</p>
+                      <p className="text-[11px] text-zinc-500 m-0">{r.notes || r.mode}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'amt',
+                  label: 'Rent / Bijli / Paid',
+                  align: 'right',
+                  render: (r) => (
+                    <div className="text-right text-xs">
+                      <p className="mono-num font-semibold text-zinc-600 m-0">Rent ₹{Number(r.rentAmount || 0).toLocaleString('en-IN')} + Bijli ₹{Number(r.electricityAmount || 0).toLocaleString('en-IN')}</p>
+                      <p className="mono-num font-black text-emerald-700 m-0">Paid ₹{Number(r.totalPaid || 0).toLocaleString('en-IN')}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'act',
+                  label: 'Status',
+                  align: 'right',
+                  render: (r) =>
+                    r.type === 'BIJLI_CYCLE' ? (
+                      <button
+                        type="button"
+                        onClick={async () => { await verticalsService.toggleRentalElectricityPayment(r.leaseId, r.id); onRefresh(); }}
+                        className={`rounded-full px-2.5 py-0.5 border-0 text-[10px] font-bold cursor-pointer ${r.paymentStatus === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}
+                      >
+                        {r.paymentStatus}
+                      </button>
+                    ) : (
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">PAID ({r.mode})</span>
+                    ),
+                },
+              ]}
+            />
+          </div>
+        );
+      })()}
+
+      {/* Record Rent + Bijli Payment Receipt Modal */}
+      <ModernModal
+        open={Boolean(payModalLease)}
+        onClose={() => setPayModalLease(null)}
+        title={`Record Rent & Bijli Payment — ${payModalLease?.houseName || ''}`}
+        subtitle={`Customer: ${payModalLease?.tenantName || ''} • Lease Started: ${payModalLease?.checkInDate || payModalLease?.bookingDate || ''}`}
+        maxWidth="max-w-md"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!payModalLease) return;
+            await verticalsService.recordRentalLeasePayment(payModalLease.id, {
+              date: payForm.date,
+              month: payForm.month,
+              rentAmount: Number(payForm.rentAmount || 0),
+              electricityAmount: Number(payForm.electricityAmount || 0),
+              totalPaid: Number(payForm.rentAmount || 0) + Number(payForm.electricityAmount || 0),
+              mode: payForm.mode,
+              notes: payForm.notes,
+            });
+            setPayModalLease(null);
+            setMsg('Rent & Bijli payment receipt saved to permanent history!');
+            onRefresh();
+          }}
+          className="space-y-3"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500">Payment Date</label>
+              <input type="date" required value={payForm.date} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500">Billing Month</label>
+              <input type="month" required value={payForm.month} onChange={(e) => setPayForm({ ...payForm, month: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500">Rent Paid ₹</label>
+              <input type="number" required value={payForm.rentAmount} onChange={(e) => setPayForm({ ...payForm, rentAmount: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500">Bijli Paid ₹</label>
+              <input type="number" value={payForm.electricityAmount} onChange={(e) => setPayForm({ ...payForm, electricityAmount: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <select value={payForm.mode} onChange={(e) => setPayForm({ ...payForm, mode: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold">
+            <option value="UPI">UPI</option>
+            <option value="CASH">Cash</option>
+            <option value="BANK">Bank Transfer</option>
+          </select>
+          <input placeholder="Receipt Note / Ref" value={payForm.notes} onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs" />
+          <div className="rounded-xl bg-[#09090B] text-white p-3 text-center text-xs font-bold">
+            Total Payment Receipt: ₹{(Number(payForm.rentAmount || 0) + Number(payForm.electricityAmount || 0)).toLocaleString('en-IN')}
+          </div>
+          <button type="submit" className="w-full rounded-xl bg-[#09090B] border-0 py-2.5 text-xs font-bold text-white cursor-pointer">
+            Save Payment to Ledger
+          </button>
+        </form>
+      </ModernModal>
     </div>
   );
 }

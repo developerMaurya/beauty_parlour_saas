@@ -49,7 +49,7 @@ const DEFAULT_PARLOUR_MEDIA_ITEMS: MediaGalleryItem[] = [
     mediaType: 'PHOTO',
     category: 'Bridal Studio',
     title: 'Golden Beauty Signature Bridal Salon',
-    url: '/images/verticals/parlour-studio.jpg',
+    url: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
   },
   {
     id: 'sub-parlour-2',
@@ -433,7 +433,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                       <div key={s.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-xs transition hover:-translate-y-0.5" style={{ borderColor: theme.borderTintHex }}>
                         <div>
                           <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
-                            <img src={s.imageUrl || '/images/verticals/parlour-studio.jpg'} alt={s.name} className="h-full w-full object-cover" />
+                            <img src={s.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'} alt={s.name} className="h-full w-full object-cover" />
                             <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
                               <span className="rounded-full bg-white/95 px-2.5 py-0.5" style={{ color: theme.badgeTextHex }}>{s.category?.name || 'Salon Treatment'}</span>
                               {s.homeServiceAllowed && <span className="rounded-full bg-[#09090B]/90 px-2 py-0.5 text-white">Home Visit</span>}
@@ -468,7 +468,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                                   productsUsed: s.productsUsed || 'Authentic Salon-Grade Kits & Sterilized Tools',
                                   whatWeDo: s.highlights || undefined,
                                   details: s.description || 'Sterilized luxury cosmetology ritual.',
-                                  imageUrl: s.imageUrl || '/images/verticals/parlour-studio.jpg',
+                                  imageUrl: s.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
                                   specs: Array.isArray(s.features) && s.features.length ? s.features : ['In-Salon Studio', 'Sterile Single-Use Kit'],
                                 })
                               }
@@ -984,7 +984,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                   productsUsed: (proj.services || []).join(', ') || proj.hostingProvider || 'Next.js, NestJS & PostgreSQL',
                   details: proj.description,
                   metaChips: metaChips.length ? metaChips : undefined,
-                  imageUrl: proj.imageUrl || '/images/verticals/software-studio.jpg',
+                  imageUrl: proj.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
                   externalLink: liveUrl,
                   externalLinkLabel: proj.domainName ? `Open Live Website (${proj.domainName})` : 'Open Live Project Website',
                   specs: Array.isArray(proj.features) && proj.features.length ? proj.features : proj.services,
@@ -1000,7 +1000,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                       onKeyDown={(e) => e.key === 'Enter' && openProjectModal()}
                       className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 cursor-pointer group"
                     >
-                      <img src={proj.imageUrl || '/images/verticals/software-studio.jpg'} alt={proj.name} className="h-full w-full object-cover transition group-hover:scale-105" />
+                      <img src={proj.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l'} alt={proj.name} className="h-full w-full object-cover transition group-hover:scale-105" />
                       <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs font-bold">
                         <span className="rounded-full px-3 py-0.5 text-[10px] text-white" style={{ background: theme.accentHex }}>
                           {proj.categoryName || 'SaaS'}
@@ -1064,7 +1064,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
             {(data?.overview?.services || []).map((srv: any) => (
               <div key={srv.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
                 <div>
-                  <img src={srv.imageUrl || '/images/verticals/software-studio.jpg'} alt={srv.name} className="aspect-[16/9] w-full object-cover" />
+                  <img src={srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l'} alt={srv.name} className="aspect-[16/9] w-full object-cover" />
                   <div className="p-5 pb-0">
                     <span className="mono-num text-xs font-bold" style={{ color: theme.accentHex }}>{srv.priceRange || 'Custom SLA'}</span>
                     <h3 className="font-display mt-1.5 text-lg font-bold text-[#09090B] m-0">{srv.name}</h3>
@@ -1083,7 +1083,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                         serviceMode: 'Dedicated RB Engineering Sprint',
                         productsUsed: srv.techStack || 'Next.js 15, NestJS, Prisma & PostgreSQL',
                         details: srv.description,
-                        imageUrl: srv.imageUrl || '/images/verticals/software-studio.jpg',
+                        imageUrl: srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/0b23d99f-ccaa-4090-4530-c41c69d21f00/l',
                         specs: Array.isArray(srv.features) && srv.features.length ? srv.features : ['Figma Prototype', 'Clean Cloud Source Code', '90-Day SLA Support'],
                       })
                     }
@@ -1320,7 +1320,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                 <div key={pkg.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs" style={{ borderColor: theme.borderTintHex }}>
                   <div>
                     <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
-                      <img src={pkg.imageUrl || '/images/verticals/videography-cinema.jpg'} alt={pkg.name} className="h-full w-full object-cover" />
+                      <img src={pkg.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l'} alt={pkg.name} className="h-full w-full object-cover" />
                       <span className="absolute top-3 left-3 rounded-full px-3 py-0.5 text-[10px] font-bold text-white" style={{ background: theme.accentHex }}>{pkg.teamSize || '4K + Drone'}</span>
                     </div>
                     <div className="p-6 pb-0">
@@ -1342,7 +1342,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                             approxTime: 'Full Ceremony Coverage + 30-Day Edit Delivery',
                             productsUsed: pkg.albumDetails || 'Sony Alpha Cinema + Mavic Drone + Canvera Album',
                             details: pkg.description,
-                            imageUrl: pkg.imageUrl || '/images/verticals/videography-cinema.jpg',
+                            imageUrl: pkg.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l',
                             specs: Array.isArray(pkg.deliverables) ? pkg.deliverables : [],
                           })
                         }
@@ -1415,7 +1415,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                 return (
                   <div key={v.id} className={`flex flex-col justify-between overflow-hidden rounded-3xl border bg-white ${picked ? 'ring-2 ring-[#09090B]' : ''}`} style={{ borderColor: theme.borderTintHex }}>
                     <div>
-                      <img src={v.imageUrl || '/images/verticals/car-fleet.jpg'} alt={v.vehicleName} className="aspect-[16/9] w-full object-cover" />
+                      <img src={v.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l'} alt={v.vehicleName} className="aspect-[16/9] w-full object-cover" />
                       <div className="p-6 pb-0">
                         <div className="flex items-center justify-between text-[11px] font-bold text-zinc-500">
                           <span>{v.vehicleNumber}</span>
@@ -1439,7 +1439,7 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                               approxTime: '24 Hr Event Dispatch',
                               serviceMode: v.isAc ? 'AC Chauffeur-Driven Car' : 'Non-AC Carrier',
                               productsUsed: `Driver: ${v.driverName || 'Captain'} • ${v.decorationIncluded ? 'Floral Dulha Ribbon Trim' : 'Executive Trim'}`,
-                              imageUrl: v.imageUrl || '/images/verticals/car-fleet.jpg',
+                              imageUrl: v.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l',
                               specs: Array.isArray(v.features) && v.features.length ? v.features : [`${v.seatingCapacity} Seater`, 'Verified Documents & Permit'],
                             })
                           }

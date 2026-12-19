@@ -690,6 +690,9 @@ export class AdminOpsController {
         discountType: body.discountType || 'percentage',
         discountValue: Number(body.discountValue || 10),
         minimumAmount: Number(body.minimumAmount || 0),
+        maximumDiscount: Number(body.maximumDiscount || 0),
+        customerType: body.customerType || 'all',
+        ...(body.validUntil ? { validUntil: new Date(body.validUntil) } : {}),
       },
     });
     await this.cache.del(`public:website:${tenantId}`);

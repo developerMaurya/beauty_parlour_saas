@@ -122,12 +122,12 @@ export function ModernDataList<T>({
       <div className="flex flex-col gap-3 border-b border-[#E5E7EB] bg-[#F8FAFC]/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="m-0 text-sm font-extrabold text-[#1F2937] sm:text-base">{title}</h3>
-            <span className="mono-num rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#09090B]">
+            <h3 className="m-0 text-base font-semibold text-[#1F2937] sm:text-lg">{title}</h3>
+            <span className="mono-num rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-xs font-semibold text-[#09090B]">
               {indexedRows.length}
             </span>
           </div>
-          {subtitle && <p className="mt-0.5 text-xs text-[#6B7280]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[13px] text-[#6B7280]">{subtitle}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -184,9 +184,9 @@ export function ModernDataList<T>({
 
       {/* Unified Responsive Table (Same Web Layout Across Desktop & Mobile with Horizontal Scroll) */}
       <div className="w-full overflow-x-auto">
-        <table className="min-w-[660px] w-full border-collapse text-left text-xs">
+        <table className="min-w-[660px] w-full border-collapse text-left text-[13px]">
           <thead>
-            <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+            <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
               <th className="w-12 px-4 py-3 text-center">#</th>
               {columns.map((col) => (
                 <th

@@ -52,7 +52,7 @@ function getDiscountPct(p: any): number {
 }
 
 function getProductImage(p: any): string {
-  if (p.imageUrl && p.imageUrl !== '/images/verticals/solar-electronics.jpg') return p.imageUrl;
+  if (p.imageUrl && p.imageUrl !== 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e4b047c7-69d8-426a-ecd0-68cd8f660900/l') return p.imageUrl;
   const cat = classifyProduct(p);
   if (cat === 'AC_COOLING') return '/images/electronics/ac-split.jpg';
   if (cat === 'SOLAR_POWER') return '/images/electronics/solar-hybrid.jpg';

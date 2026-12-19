@@ -50,7 +50,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: 'Precision Climate Control, Power Backup & PM Subsidy Solar',
     subtitle:
       'Transparent online & counter pricing with official GST billing, genuine brand warranties, doorstep technician dispatch, and 3kW–10kW rooftop solar engineering.',
-    heroImage: '/images/verticals/solar-electronics.jpg',
+    heroImage: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e4b047c7-69d8-426a-ecd0-68cd8f660900/l',
     heroCaption: 'Inverters • Split ACs • PM Surya Ghar Solar Kits',
     primaryCta: 'Order / Request Quote',
     secondaryCta: 'Book Appliance Repair',
@@ -72,7 +72,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: 'From 2D Vastu Blueprints to Turnkey Supervision',
     subtitle:
       'Compare verified cement, TMT steel & aggregate market rates, compute exact material BOQ quantities before breaking ground, and schedule senior engineer site inspections.',
-    heroImage: '/images/verticals/construction-site.jpg',
+    heroImage: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/edb97fb8-aa07-4c99-3597-16f783f1ec00/l',
     heroCaption: '2D/3D Elevations • BOQ Estimation • Site Supervision',
     primaryCta: 'Book Site Inspection',
     secondaryCta: 'Open BOQ Estimator',
@@ -94,7 +94,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: '4K Wedding Cinema, Candid Portraiture & Heritage Drone Films',
     subtitle:
       'Multi-function coverage across Haldi, Mehndi, Sangeet & Shaadi with Sony Alpha cinema rigs, licensed drone pilots, conflict-free date reservations, and archival Canvera albums.',
-    heroImage: '/images/verticals/videography-cinema.jpg',
+    heroImage: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l',
     heroCaption: 'Sony A7S III • Mavic 3 Cine Drone • Canvera Albums',
     primaryCta: 'Reserve Shoot Date',
     secondaryCta: 'Check Date Availability',
@@ -116,7 +116,7 @@ const VERTICAL_CONFIGS: Record<VerticalSlug, VerticalConfig> = {
     headline: 'Chauffeur-Driven Dulha Luxury Cars & Coordinated Baraat Fleets',
     subtitle:
       'Reserve decorated luxury sedans for Dulha-Dulhan entries, multiple air-conditioned SUVs for family convoys, or commercial carriers — with real-time conflict-free date locking.',
-    heroImage: '/images/verticals/car-fleet.jpg',
+    heroImage: 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l',
     heroCaption: 'Fortuner Legender • Scorpio-N • Decorated Wedding Fleet',
     primaryCta: 'Book Fleet Convoy',
     secondaryCta: 'Check Fleet Date',
@@ -524,7 +524,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                 <div>
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                     <img
-                      src={pkg.imageUrl || '/images/verticals/videography-cinema.jpg'}
+                      src={pkg.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l'}
                       alt={pkg.name}
                       className="h-full w-full object-cover"
                     />
@@ -577,7 +577,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                           serviceMode: pkg.teamSize,
                           productsUsed: `Sony Alpha 4K Cinema Rigs, Gimbal, Drone • ${pkg.albumDetails}`,
                           details: pkg.description || `${pkg.teamSize}. Delivered with ${pkg.albumDetails}.`,
-                          imageUrl: pkg.imageUrl || '/images/verticals/videography-cinema.jpg',
+                          imageUrl: pkg.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/add108d0-702c-4591-4174-27634ca28800/l',
                           specs: Array.isArray(pkg.deliverables) ? pkg.deliverables : [],
                         })
                       }
@@ -697,7 +697,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                       <div>
                         <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                           <img
-                            src={v.imageUrl || '/images/verticals/car-fleet.jpg'}
+                            src={v.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l'}
                             alt={v.vehicleName}
                             className="h-full w-full object-cover"
                           />
@@ -751,7 +751,7 @@ export function NewVerticalPublicClient({ vertical }: { vertical: VerticalSlug }
                                 serviceMode: v.isAc ? 'AC Chauffeur-Driven Vehicle' : 'Non-AC Fleet Carrier',
                                 productsUsed: `Chauffeur: ${v.driverName || 'Verified Captain'} • ${v.decorationIncluded ? 'Floral Dulha Hood & Ribbon Decor Included' : 'Clean Executive Cabin'}`,
                                 details: `${v.vehicleName} (${v.modelYear || '2024'}) with verified insurance, PUC, permit and punctual baraat/venue reporting.`,
-                                imageUrl: v.imageUrl || '/images/verticals/car-fleet.jpg',
+                                imageUrl: v.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/e880456c-eadd-42e4-6b87-90eefcb6a000/l',
                                 specs: Array.isArray(v.features) && v.features.length ? v.features : [`${v.seatingCapacity} Seater Cabin`, 'Uniformed Chauffeur', 'GPS + Sanitized Seating'],
                               })
                             }

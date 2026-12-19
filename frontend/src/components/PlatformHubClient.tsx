@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { publicService } from '@/services/apiServices';
 import { KASHI_HQ } from '@/lib/format';
-import { getVerticalTheme } from '@/lib/verticalThemes';
+import { CLOUDFLARE_VERTICAL_IMAGES, getVerticalTheme } from '@/lib/verticalThemes';
 import { ModernModal } from '@/components/shell/ModernModal';
 import type { OtherCompanyRecord } from '@/types';
 
@@ -64,7 +64,7 @@ export function PlatformHubClient({
     }
   }
 
-  // Strictly the 5 core Kashi Service dedicated websites
+  // All 9 core Kashi Service dedicated websites with unique Cloudflare CDN cover photos
   const serviceCards = [
     {
       id: 'BEAUTY',
@@ -73,6 +73,7 @@ export function PlatformHubClient({
       subtitle: 'Bridal artistry, hair couture, skin studio & instant slot booking.',
       href: '/golden-beauty',
       icon: Scissors,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.BEAUTY,
     },
     {
       id: 'EVENTS',
@@ -81,6 +82,7 @@ export function PlatformHubClient({
       subtitle: 'Aadiyogi stages, royal mandaps, cold pyro & wedding productions.',
       href: '/events',
       icon: Calendar,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.EVENTS,
     },
     {
       id: 'PLOTTING',
@@ -89,6 +91,7 @@ export function PlatformHubClient({
       subtitle: 'Freehold gated colonies, EMI calculator & instant plot holds.',
       href: '/plotting',
       icon: Compass,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.PLOTTING,
     },
     {
       id: 'RENT',
@@ -97,6 +100,7 @@ export function PlatformHubClient({
       subtitle: 'Highway showrooms, IT offices, halls & sub-meter transparency.',
       href: '/rent',
       icon: Home,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.RENT,
     },
     {
       id: 'SOFTWARE',
@@ -105,6 +109,7 @@ export function PlatformHubClient({
       subtitle: 'Enterprise SaaS, web portals, mobile apps & engineering.',
       href: '/software',
       icon: Wrench,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.SOFTWARE,
     },
     {
       id: 'ELECTRONICS',
@@ -113,6 +118,7 @@ export function PlatformHubClient({
       subtitle: 'Appliances, inverters, repairs & PM Surya Ghar solar.',
       href: '/electronics',
       icon: Zap,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.ELECTRONICS,
     },
     {
       id: 'CONSTRUCTION',
@@ -121,6 +127,7 @@ export function PlatformHubClient({
       subtitle: '2D/3D house plans, material rates & site inspections.',
       href: '/construction',
       icon: HardHat,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.CONSTRUCTION,
     },
     {
       id: 'VIDEOGRAPHY',
@@ -129,6 +136,7 @@ export function PlatformHubClient({
       subtitle: 'Candid shaadi shoots, drone cinema & Canvera albums.',
       href: '/videography',
       icon: Camera,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.VIDEOGRAPHY,
     },
     {
       id: 'CAR_BOOKING',
@@ -137,6 +145,7 @@ export function PlatformHubClient({
       subtitle: 'Dulha luxury cars, Baraat SUV convoys & pickup carriers.',
       href: '/car-booking',
       icon: Car,
+      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.CAR_BOOKING,
     },
   ];
 
@@ -295,37 +304,48 @@ export function PlatformHubClient({
                   <Link
                     key={card.id}
                     href={card.href}
-                    className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white p-5 shadow-[0_8px_24px_-10px_rgba(15,12,8,0.1)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_20px_40px_-14px_rgba(0,0,0,0.2)] no-underline"
+                    className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-[#E6E0D5] bg-white shadow-[0_8px_24px_-10px_rgba(15,12,8,0.1)] transition duration-200 hover:-translate-y-1 hover:border-[#09090B] hover:shadow-[0_20px_40px_-14px_rgba(0,0,0,0.2)] no-underline"
                   >
-                    <span
-                      className="absolute inset-x-0 top-0 h-1 transition-opacity opacity-80 group-hover:opacity-100"
-                      style={{ background: `linear-gradient(90deg, ${vTheme.accentHex}, ${vTheme.accentSecondaryHex})` }}
-                    />
                     <div>
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <div
-                          className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-xs transition-transform group-hover:scale-105"
-                          style={{ background: vTheme.accentHex }}
-                        >
-                          <CardIcon size={20} />
-                        </div>
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-900">
+                        <img
+                          src={card.imageUrl}
+                          alt={card.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                         <span
-                          className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                          style={{ background: vTheme.canvasBgHex, color: vTheme.badgeTextHex }}
-                        >
-                          {card.tag}
-                        </span>
+                          className="absolute inset-x-0 top-0 h-1 transition-opacity opacity-90 group-hover:opacity-100"
+                          style={{ background: `linear-gradient(90deg, ${vTheme.accentHex}, ${vTheme.accentSecondaryHex})` }}
+                        />
+                        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+                          <div
+                            className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md backdrop-blur-sm"
+                            style={{ background: vTheme.accentHex }}
+                          >
+                            <CardIcon size={17} />
+                          </div>
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm"
+                            style={{ background: vTheme.canvasBgHex, color: vTheme.badgeTextHex }}
+                          >
+                            {card.tag}
+                          </span>
+                        </div>
                       </div>
 
-                      <h3 className="font-sans mt-4 text-[16px] font-bold text-[#09090B] m-0">
-                        {card.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
-                        {card.subtitle}
-                      </p>
+                      <div className="p-5 pb-2">
+                        <h3 className="font-sans text-[16px] font-bold text-[#09090B] m-0">
+                          {card.title}
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 m-0">
+                          {card.subtitle}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-bold" style={{ color: vTheme.accentHex }}>
+                    <div className="mx-5 mt-3 mb-4 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs font-bold" style={{ color: vTheme.accentHex }}>
                       <span>Launch Brand Website</span>
                       <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
                     </div>
@@ -378,7 +398,7 @@ export function PlatformHubClient({
                   <Building size={28} className="mx-auto text-zinc-400 mb-2" />
                   <p className="text-sm font-bold text-[#09090B] m-0">No Partner Companies Published Yet</p>
                   <p className="mt-1 text-xs text-zinc-600 m-0">
-                    Admin can add new partner companies with photos, WhatsApp, and services under Master Folder → Other Companies.
+                    Admin can add new partner companies with photos, WhatsApp, and services under Admin → Other Companies.
                   </p>
                 </div>
               ) : (
