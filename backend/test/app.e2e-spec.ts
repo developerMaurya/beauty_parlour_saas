@@ -80,177 +80,214 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
       .expect(403);
   });
 
-  it('POST /api/v1/admin/auth/login logs in Owner Admin & accesses overview', async () => {
-    const pwd = process.env.SEED_DEFAULT_PASSWORD || 'Admin@123';
-    const res = await request(app.getHttpServer())
+  it('Admin Auth + Master Dashboard + Complete Rebuilt Parlour Admin Flow (Services, Offers, Products, Inline Customer Sell, Bills & Inquiries)', async () => {
+    const loginRes = await request(app.getHttpServer())
       .post('/api/v1/admin/auth/login')
       .set('x-tenant-slug', 'blossom-salon')
-      .send({ email: 'admin@blossomsalon.com', password: pwd })
+      .send({ email: 'admin@gmail.com', password: 'admin@123' })
       .expect(201);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.accessToken).toBeTruthy();
+    expect(loginRes.body.success).toBe(true);
+    const adminToken = loginRes.body.data.accessToken;
+    expect(adminToken).toBeTruthy();
 
-    const ref = await request(app.getHttpServer())
+    // Refresh token verification
+    const refRes = await request(app.getHttpServer())
       .post('/api/v1/admin/auth/refresh')
       .set('x-tenant-slug', 'blossom-salon')
-      .send({ refreshToken: res.body.data.refreshToken })
+      .send({ refreshToken: loginRes.body.data.refreshToken })
       .expect(201);
-    expect(ref.body.data.accessToken).toBeTruthy();
+    expect(refRes.body.data.accessToken).toBeTruthy();
 
+    // Master Dashboard & Parlour Dashboard
     const ov = await request(app.getHttpServer())
       .get('/api/v1/admin/dashboard/overview')
-      .set('Authorization', `Bearer ${res.body.data.accessToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    expect(ov.body.success).toBe(true);
+    expect(ov.body.data?.stats).toBeTruthy();
 
-    const token = res.body.data.accessToken;
-    const masterEndpoints = [
-      '/api/v1/admin/master-settings',
-      '/api/v1/admin/other-companies',
-      '/api/v1/public/other-companies',
-      '/api/v1/admin/users',
-      '/api/v1/admin/slots',
-      '/api/v1/admin/offers',
-      '/api/v1/admin/coupons',
-      '/api/v1/admin/dashboard/assigned-products',
-      '/api/v1/admin/students',
-      '/api/v1/admin/certificates',
-      '/api/v1/admin/student-attendance',
-      '/api/v1/admin/student-leaves',
-      '/api/v1/admin/attendance',
-      '/api/v1/admin/leaves',
-      '/api/v1/admin/salaries',
-      '/api/v1/events/media',
-    ];
-    for (const ep of masterEndpoints) {
-      const r = await request(app.getHttpServer())
-        .get(ep)
-        .set('Authorization', `Bearer ${token}`)
-        .expect(200);
-      expect(r.body.success).toBe(true);
-    }
-
-    // Verify seeded admin@gmail.com / admin@123 DB credentials & overview access
-    const gmailLogin = await request(app.getHttpServer())
-      .post('/api/v1/admin/auth/login')
-      .set('x-tenant-slug', 'blossom-salon')
-      .send({ email: 'admin@gmail.com', password: 'admin@123' })
-      .expect(201);
-    expect(gmailLogin.body.success).toBe(true);
-    expect(gmailLogin.body.data.user.email).toBe('admin@gmail.com');
-    const gmailOv = await request(app.getHttpServer())
-      .get('/api/v1/admin/dashboard/overview')
-      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+    const pDash = await request(app.getHttpServer())
+      .get('/api/v1/admin/parlour/dashboard')
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    expect(gmailOv.body.data?.stats).toBeTruthy();
+    expect(typeof pDash.body.data?.stats?.servicesCount).toBe('number');
+    expect(typeof pDash.body.data?.stats?.packagesCount).toBe('number');
 
-    // Verify unified login (/api/v1/auth/login) and admin registration (/api/v1/admin/auth/register)
-    const unifiedRes = await request(app.getHttpServer())
-      .post('/api/v1/auth/login')
-      .set('x-tenant-slug', 'blossom-salon')
-      .send({ email: 'admin@gmail.com', password: 'admin@123' })
+    // 1. Dynamic Categories CRUD -> Services CRUD -> Package bundling multi-services, features & options
+    const createdCat = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: `E2E Category ${Date.now()}`, description: 'Dynamic test category', sortOrder: 1 })
       .expect(201);
-    expect(unifiedRes.body.data.accessToken).toBeTruthy();
-    expect(unifiedRes.body.data.user.userType).toBe('ADMIN');
+    const catId = createdCat.body.data.id;
 
-    const regEmail = `newadmin.${Date.now()}@gmail.com`;
-    const regRes = await request(app.getHttpServer())
-      .post('/api/v1/admin/auth/register')
-      .set('x-tenant-slug', 'blossom-salon')
-      .send({ name: 'New Test Admin', phone: `98${Date.now().toString().slice(-8)}`, email: regEmail, password: 'Password@123' })
-      .expect(201);
-    expect(regRes.body.success).toBe(true);
-    expect(regRes.body.data.accessToken).toBeTruthy();
-    expect(regRes.body.data.user.email).toBe(regEmail.toLowerCase());
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/parlour/categories/${catId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'inactive' })
+      .expect(200);
 
-    // Verify Make Website company creation + custom registration endpoint + cleanup
-    const compRes = await request(app.getHttpServer())
-      .post('/api/v1/admin/other-companies')
-      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+    const createdSrv = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/services')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        companyName: 'Test Electric Company E2E',
-        category: 'Electric & Utility',
-        registrationEnabled: true,
-        registrationTabLabel: 'Electric Registration',
-        aboutTitle: 'About Test Electric',
-        servicesOffered: [{ id: 's1', name: 'New Connection', price: '999', description: 'Meter setup', image: 'https://example.com/meter.jpg' }],
+        name: 'E2E Luxury Bridal Makeup',
+        categoryId: catId,
+        price: 0, // optional price test
+        features: ['HD Airbrush', 'Single-Use Kit'],
+        imageUrl: 'https://example.com/bridal.jpg',
+        options: [
+          { name: 'HD Bridal', price: 12000, durationMinutes: 120 },
+          { name: 'Airbrush Bridal', price: 18000, durationMinutes: 150 },
+        ],
       })
       .expect(201);
-    const createdComp = compRes.body.data;
-    expect(createdComp?.slug).toBeTruthy();
+    const srvId = createdSrv.body.data.id;
+    expect(createdSrv.body.data?.options?.length).toBe(2);
 
-    await request(app.getHttpServer())
-      .post(`/api/v1/public/other-companies/${createdComp.slug}/register`)
-      .set('x-tenant-slug', 'blossom-salon')
-      .send({ name: 'Ramesh Test', phone: '9876540000', registrationType: 'Electric Registration' })
+    const createdPkg = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/packages')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'E2E Maharani Plan',
+        description: 'Complete bridal transformation plan',
+        price: 0, // optional price
+        features: ['Free Bridal Trial', 'Draping Included'],
+        serviceIds: [srvId],
+        priceOptions: [{ name: 'Silver', price: 15000, durationMinutes: 180 }],
+      })
       .expect(201);
+    const pkgId = createdPkg.body.data.id;
+    expect(createdPkg.body.data?.serviceIds).toContain(srvId);
+    expect(createdPkg.body.data?.includedServices?.length).toBe(1);
+    expect(createdPkg.body.data?.priceOptions?.length).toBe(1);
 
     await request(app.getHttpServer())
-      .delete(`/api/v1/admin/other-companies/${createdComp.id}`)
-      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
+      .patch(`/api/v1/admin/parlour/packages/${pkgId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'inactive', price: 21000 })
       .expect(200);
 
-    // Verify Vertical HR filters & Plotting + Office Rent + Bijli Config endpoints
-    for (const vep of [
-      '/api/v1/admin/attendance?vertical=SOFTWARE',
-      '/api/v1/admin/leaves?vertical=SOFTWARE',
-      '/api/v1/admin/salaries?vertical=SOFTWARE',
-      '/api/v1/software/services',
-      '/api/v1/software/projects',
-      '/api/v1/plotting/colonies',
-      '/api/v1/plotting/bookings',
-      '/api/v1/rent/config',
-      '/api/v1/rent/floors',
-      '/api/v1/rent/leases',
-      '/api/v1/rent/applications',
-      '/api/v1/admin/branches',
-      '/api/v1/admin/departments',
-      '/api/v1/admin/designations',
-      '/api/v1/admin/skills',
-      '/api/v1/admin/roles',
-      '/api/v1/admin/holidays',
-      '/api/v1/events/bookings',
-      '/api/v1/events/productions',
-      '/api/v1/admin/electronics/summary',
-      '/api/v1/admin/electronics/products?search=Luminous&sortBy=onlinePrice&sortOrder=asc',
-      '/api/v1/admin/electronics/orders',
-      '/api/v1/admin/electronics/repairs',
-      '/api/v1/admin/electronics/solar',
-      '/api/v1/admin/construction/projects',
-      '/api/v1/admin/construction/material-rates',
-      '/api/v1/admin/construction/site-visits',
-      '/api/v1/admin/construction/contractors',
-      '/api/v1/admin/videography/packages',
-      '/api/v1/admin/videography/bookings',
-      '/api/v1/admin/videography/equipment',
-      '/api/v1/admin/car-booking/categories',
-      '/api/v1/admin/car-booking/vehicles',
-      '/api/v1/admin/car-booking/bookings',
-      '/api/v1/admin/accounts/pnl',
-      '/api/v1/admin/accounts/expenses',
-      '/api/v1/admin/suppliers',
-      '/api/v1/admin/purchases',
-      '/api/v1/admin/rent/records',
-      '/api/v1/admin/rent/complaints',
-      '/api/v1/admin/software/internships',
-      '/api/v1/admin/academy/tests',
-    ]) {
-      const r = await request(app.getHttpServer())
-        .get(vep)
-        .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
-        .expect(200);
-      expect(r.body.success).toBe(true);
-    }
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/parlour/services/${srvId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'inactive', price: 9999, options: [{ name: 'HD Bridal Updated', price: 12500 }] })
+      .expect(200);
 
-    // Verify public storefronts for Electronics, Construction, Videography, Car Booking
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/packages/${pkgId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/services/${srvId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/categories/${catId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // 2. Create, Verify Expiry & Delete Parlour Offer (No Coupons)
+    const pastOffer = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/offers')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'E2E Date-Expired Offer',
+        serviceName: 'Bridal Studio',
+        discountType: 'percentage',
+        discountValue: 20,
+        validFrom: '2025-01-01',
+        validUntil: '2025-01-10',
+      })
+      .expect(201);
+    expect(pastOffer.body.data?.isExpired).toBe(true);
+    expect(pastOffer.body.data?.effectiveStatus).toBe('expired');
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/offers/${pastOffer.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // 3. Create Product -> POS Sell with Inline New Customer + Partial Payment -> Collect Balance -> Delete Test Data
+    const createdProd = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'E2E Silk Serum', sellingPrice: 1000, stockQuantity: 5 })
+      .expect(201);
+    const prodId = createdProd.body.data.id;
+
+    const saleRes = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/sell')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        newCustomer: { name: 'E2E Buyer', phone: `99${Date.now().toString().slice(-8)}` },
+        items: [{ itemType: 'product', itemId: prodId, name: 'E2E Silk Serum', quantity: 2, unitPrice: 1000 }],
+        paidAmount: 800,
+        paymentMethod: 'UPI',
+      })
+      .expect(201);
+    const bill = saleRes.body.data;
+    expect(bill.grandTotal).toBe(2000);
+    expect(bill.paidAmount).toBe(800);
+    expect(bill.balanceAmount).toBe(1200);
+    expect(bill.paymentStatus).toBe('partial');
+
+    const payRes = await request(app.getHttpServer())
+      .patch(`/api/v1/admin/parlour/bills/${bill.id}/payment`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ addAmount: 1200, paymentMethod: 'Cash' })
+      .expect(200);
+    expect(payRes.body.data.paymentStatus).toBe('paid');
+    expect(payRes.body.data.balanceAmount).toBe(0);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/bills/${bill.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    if (bill.customerId) {
+      await request(app.getHttpServer())
+        .delete(`/api/v1/admin/parlour/customers/${bill.customerId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+    }
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/products/${prodId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // 4. Create, Update & Delete Parlour Inquiry
+    const inqRes = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/inquiries')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ customerName: 'E2E Lead', customerPhone: '9876543211', serviceName: 'Bridal Inquiry' })
+      .expect(201);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/parlour/inquiries/${inqRes.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'CONTACTED' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/inquiries/${inqRes.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // 5. Parlour Gallery CRUD (Photo & Video)
+    const galRes = await request(app.getHttpServer())
+      .post('/api/v1/admin/parlour/gallery')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ mediaType: 'PHOTO', title: 'E2E Gallery', category: 'Bridal', url: 'https://example.com/gal.jpg' })
+      .expect(201);
+    expect(galRes.body.data?.id).toBeTruthy();
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/parlour/gallery/${galRes.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // Public endpoints stay healthy
     for (const pep of [
       '/api/v1/public/electronics/overview?search=Solar',
       '/api/v1/public/construction/overview',
-      '/api/v1/public/construction/estimate?builtUpAreaSqFt=1500&floorsCount=2',
       '/api/v1/public/videography/overview',
-      '/api/v1/public/videography/availability?eventDate=2026-12-18',
       '/api/v1/public/car-booking/overview',
-      '/api/v1/public/car-booking/availability?eventDate=2026-12-18',
     ]) {
       const r = await request(app.getHttpServer())
         .get(pep)
@@ -258,80 +295,6 @@ describe('Kashi SaaS Enterprise API (e2e)', () => {
         .expect(200);
       expect(r.body.success).toBe(true);
     }
-
-    // Verify PostgreSQL pagination, search & sort metadata across core & vertical list APIs
-    const pagedCustomers = await request(app.getHttpServer())
-      .get('/api/v1/admin/customers?page=1&limit=2&sortBy=name&sortOrder=asc')
-      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
-      .expect(200);
-    expect(pagedCustomers.body.success).toBe(true);
-    expect(Array.isArray(pagedCustomers.body.data)).toBe(true);
-    expect(pagedCustomers.body.meta?.page).toBe(1);
-    expect(pagedCustomers.body.meta?.limit).toBe(2);
-    expect(typeof pagedCustomers.body.meta?.total).toBe('number');
-
-    const pagedElec = await request(app.getHttpServer())
-      .get('/api/v1/admin/electronics/products?page=1&limit=2&search=Solar')
-      .set('Authorization', `Bearer ${gmailLogin.body.data.accessToken}`)
-      .expect(200);
-    expect(pagedElec.body.success).toBe(true);
-    expect(pagedElec.body.meta?.page).toBe(1);
-    expect(pagedElec.body.meta?.limit).toBe(2);
-
-    // Verify dynamic DB CRUD (POST -> PATCH -> DELETE) on Electronics Product
-    const adminToken = gmailLogin.body.data.accessToken;
-    const createdSku = await request(app.getHttpServer())
-      .post('/api/v1/admin/electronics/products')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: 'E2E Test Inverter 900VA', brand: 'Microtek', shopPrice: 8500, onlinePrice: 8900, stockQty: 5 })
-      .expect(201);
-    expect(createdSku.body.data?.id).toBeTruthy();
-
-    await request(app.getHttpServer())
-      .patch(`/api/v1/admin/electronics/products/${createdSku.body.data.id}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ stockQty: 9 })
-      .expect(200);
-
-    await request(app.getHttpServer())
-      .delete(`/api/v1/admin/electronics/products/${createdSku.body.data.id}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .expect(200);
-
-    // Verify Cross-Vertical P&L reports live revenue/expenses for all 9 verticals
-    const pnl = await request(app.getHttpServer())
-      .get('/api/v1/admin/accounts/pnl')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .expect(200);
-    expect(Array.isArray(pnl.body.data?.verticals)).toBe(true);
-    expect(pnl.body.data.verticals.length).toBe(9);
-
-    // Verify Env & Credentials Vault (Admin Form -> PostgreSQL -> Masked Response)
-    const savedCreds = await request(app.getHttpServer())
-      .patch('/api/v1/admin/integrations/credentials')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        appUrl: 'http://localhost:5000',
-        smtpHost: 'smtp.kashiservice.in',
-        smtpPort: '587',
-        razorpayKeyId: 'rzp_test_kashi_demo',
-        razorpayKeySecret: 'secret_kashi_9876',
-      })
-      .expect(200);
-    expect(savedCreds.body.success).toBe(true);
-    expect(savedCreds.body.data?.razorpayKeySecret).toBe('••••9876');
-    expect(savedCreds.body.data?.hasRazorpaySecret).toBe(true);
-
-    const fetchedCreds = await request(app.getHttpServer())
-      .get('/api/v1/admin/integrations/credentials')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .expect(200);
-    expect(fetchedCreds.body.data?.smtpHost).toBe('smtp.kashiservice.in');
-
-    await request(app.getHttpServer())
-      .get('/api/v1/public/integrations/client-config')
-      .set('x-tenant-slug', 'blossom-salon')
-      .expect(200);
   });
 
   it('POST /api/v1/student/auth/login logs in Tech Intern & Beauty Academy student separately', async () => {

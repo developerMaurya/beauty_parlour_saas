@@ -2705,6 +2705,7 @@ model Offer {
   id              String    @id @default(cuid())
   tenantId        String
   name            String
+  serviceName     String    @default("")
   description     String    @default("")
   discountType    String    @default("percentage")
   discountValue   Decimal   @db.Decimal(10, 2)

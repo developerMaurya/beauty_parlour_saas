@@ -55,7 +55,15 @@ export class PublicGuestService {
           include: { category: true },
           orderBy: { createdAt: 'desc' },
         },
-        packages: { where: { status: 'active' }, orderBy: { createdAt: 'desc' } },
+        packages: {
+          where: { status: 'active' },
+          include: {
+            services: {
+              include: { service: { include: { category: true, options: true } } },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
         offers: { where: { status: 'active' } },
         coupons: { where: { status: 'active' } },
         staff: {
@@ -102,20 +110,48 @@ export class PublicGuestService {
         discountPrice: Number(s.discountPrice || 0),
         taxRate: Number(s.taxRate || 0),
       })),
-      packages: t.packages.map((p) => ({
-        ...p,
-        _id: p.id,
-        price: Number(p.price || 0),
-        originalPrice: Number(p.originalPrice || 0),
-        discountPrice: Number((p as any).discountPrice || 0),
-      })),
-      offers: t.offers.map((o) => ({
-        ...o,
-        _id: o.id,
-        discountValue: Number(o.discountValue || 0),
-        minimumAmount: Number(o.minimumAmount || 0),
-        maximumDiscount: Number(o.maximumDiscount || 0),
-      })),
+      packages: t.packages.map((p) => {
+        const parsedOptions = (Array.isArray(p.options) ? p.options : [])
+          .map((raw) => {
+            if (typeof raw !== 'string') return raw;
+            try {
+              return JSON.parse(raw);
+            } catch {
+              return { name: raw, price: 0 };
+            }
+          })
+          .filter((o: any) => o && (o.name || o.title));
+        const includedServices = (p.services || [])
+          .map((ps) => ps.service)
+          .filter(Boolean)
+          .map((srv: any) => ({
+            ...srv,
+            _id: srv.id,
+            price: Number(srv.price || 0),
+            discountPrice: Number(srv.discountPrice || 0),
+            options: (srv.options || []).map((o: any) => ({ ...o, price: Number(o.price || 0) })),
+          }));
+        return {
+          ...p,
+          _id: p.id,
+          price: Number(p.price || 0),
+          originalPrice: Number(p.originalPrice || 0),
+          discountPrice: Number((p as any).discountPrice || 0),
+          features: Array.isArray(p.customText) ? p.customText : [],
+          priceOptions: parsedOptions,
+          serviceIds: (p.services || []).map((ps) => ps.serviceId).filter(Boolean),
+          includedServices,
+        };
+      }),
+      offers: t.offers
+        .filter((o) => !o.validUntil || new Date(o.validUntil) >= new Date())
+        .map((o) => ({
+          ...o,
+          _id: o.id,
+          discountValue: Number(o.discountValue || 0),
+          minimumAmount: Number(o.minimumAmount || 0),
+          maximumDiscount: Number(o.maximumDiscount || 0),
+        })),
       coupons: t.coupons.map((c) => ({ ...c, _id: c.id })),
       staff: t.staff.map((st) => ({ ...st, _id: st.id })),
       courses: t.courses.map((c) => ({
@@ -147,7 +183,7 @@ export class PublicGuestService {
   async getPackages(tenantId: string) {
     const pkgs = await this.prisma.package.findMany({
       where: { tenantId, status: 'active' },
-      include: { services: { include: { service: true } } },
+      include: { services: { include: { service: { include: { category: true, options: true } } } } },
       orderBy: { createdAt: 'desc' },
     });
     return pkgs.map((p) => ({
@@ -155,16 +191,39 @@ export class PublicGuestService {
       _id: p.id,
       price: Number(p.price || 0),
       originalPrice: Number(p.originalPrice || 0),
+      discountPrice: Number((p as any).discountPrice || 0),
+      features: Array.isArray(p.customText) ? p.customText : [],
+      priceOptions: (Array.isArray(p.options) ? p.options : []).map((raw) => {
+        if (typeof raw !== 'string') return raw;
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return { name: raw, price: 0 };
+        }
+      }),
+      serviceIds: (p.services || []).map((ps) => ps.serviceId).filter(Boolean),
+      includedServices: (p.services || [])
+        .map((ps) => ps.service)
+        .filter(Boolean)
+        .map((srv: any) => ({
+          ...srv,
+          _id: srv.id,
+          price: Number(srv.price || 0),
+          discountPrice: Number(srv.discountPrice || 0),
+        })),
     }));
   }
 
   async getOffers(tenantId: string) {
+    const now = new Date();
     const [offers, coupons] = await Promise.all([
       this.prisma.offer.findMany({ where: { tenantId, status: 'active' } }),
       this.prisma.coupon.findMany({ where: { tenantId, status: 'active' } }),
     ]);
     return {
-      offers: offers.map((o) => ({ ...o, _id: o.id })),
+      offers: offers
+        .filter((o) => !o.validUntil || new Date(o.validUntil) >= now)
+        .map((o) => ({ ...o, _id: o.id })),
       coupons: coupons.map((c) => ({ ...c, _id: c.id })),
     };
   }

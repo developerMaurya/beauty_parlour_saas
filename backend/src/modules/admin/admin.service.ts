@@ -1,884 +1,1284 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import * as crypto from 'crypto';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { AppCacheService } from '../../common/cache/cache.service';
-import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 @Injectable()
 export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: AppCacheService,
-    private readonly realtime: RealtimeGateway,
   ) {}
 
-  async getDashboardOverview(tenantId: string) {
-    const cacheKey = `admin:dashboard:${tenantId}`;
-    const cached = await this.cache.get<Record<string, unknown>>(cacheKey);
-    if (cached) return cached;
-
-    const today = new Date().toISOString().split('T')[0];
-    const branchesCount = await this.prisma.branch.count({ where: { tenantId, status: 'active' } });
-    const staffCount = await this.prisma.staff.count({ where: { tenantId, status: 'active' } });
-    const studentsCount = await this.prisma.student.count({ where: { tenantId } });
-    const customersCount = await this.prisma.customer.count({ where: { tenantId } });
-    const servicesCount = await this.prisma.service.count({ where: { tenantId, status: 'active' } });
-    const appointmentsToday = await this.prisma.appointment.count({ where: { tenantId, date: today } });
-    const billsAgg = await this.prisma.bill.aggregate({
-      where: { tenantId, paymentStatus: { in: ['paid', 'partially_paid'] } },
-      _sum: { paidAmount: true, grandTotal: true },
-      _count: true,
-    });
-    const lowStockProducts = await this.prisma.product.findMany({
-      where: { tenantId, stockQuantity: { lte: 10 } },
-      take: 10,
-    });
-    const recentAppointments = await this.prisma.appointment.findMany({
-      where: { tenantId },
-      include: {
-        customer: { select: { id: true, name: true, phone: true } },
-        staff: { select: { id: true, name: true, designation: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 10,
-    });
-    const recentInquiries = await this.prisma.inquiry.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-      take: 8,
-    });
-
-    const result = {
-      stats: {
-        branchesCount,
-        staffCount,
-        studentsCount,
-        customersCount,
-        servicesCount,
-        appointmentsToday,
-        totalRevenue: Number(billsAgg._sum.paidAmount || 0),
-        billsCount: billsAgg._count,
-      },
-      lowStockProducts,
-      recentAppointments: recentAppointments.map((a) => ({ ...a, _id: a.id })),
-      recentInquiries: recentInquiries.map((i) => ({ ...i, _id: i.id })),
-    };
-
-    await this.cache.set(cacheKey, result, 30);
-    return result;
+  private async invalidatePublicCache(tenantId: string) {
+    await Promise.all([
+      this.cache.del(`public:website:${tenantId}`),
+      this.cache.del(`public:business:${tenantId}`),
+    ]);
   }
 
-  async createStaffMember(tenantId: string, body: Record<string, any>) {
-    const branch = body.branchId
-      ? await this.prisma.branch.findUnique({ where: { id: body.branchId } })
-      : await this.prisma.branch.findFirst({ where: { tenantId, isDefault: true } }) ||
-        await this.prisma.branch.findFirst({ where: { tenantId } });
-    if (!branch) throw new NotFoundException('Default branch not found');
-
-    const passwordHash = await bcrypt.hash(body.password || 'Staff@123', 10);
-    const email = (body.email || `staff.${Date.now()}@kashi.local`).toLowerCase().trim();
-    const vertical = (body.businessVertical || body.targetBusiness || 'BEAUTY').toUpperCase();
-
-    return this.prisma.$transaction(async (tx) => {
-      let user = await tx.tenantUser.findFirst({ where: { tenantId, email } });
-      if (!user) {
-        const baseUsername = (body.username || email.split('@')[0]).replace(/[^a-z0-9._-]/gi, '');
-        const existingUsername = await tx.tenantUser.findFirst({ where: { tenantId, username: baseUsername } });
-        user = await tx.tenantUser.create({
-          data: {
-            tenantId,
-            name: body.name,
-            email,
-            phone: body.phone || '',
-            username: existingUsername ? `${baseUsername}.${Date.now().toString().slice(-4)}` : baseUsername,
-            passwordHash,
-            role: 'STAFF',
-            userType: 'STAFF',
-            targetBusiness: vertical,
-            branchId: branch.id,
-            status: 'active',
-          },
-        });
-      }
-
-      const staff = await tx.staff.create({
+  private async resolveDefaultBranchId(tenantId: string): Promise<string> {
+    let branch = await this.prisma.branch.findFirst({ where: { tenantId }, orderBy: { createdAt: 'asc' } });
+    if (!branch) {
+      branch = await this.prisma.branch.create({
         data: {
           tenantId,
-          userId: user.id,
-          branchId: branch.id,
-          name: body.name,
-          phone: body.phone || '',
-          email,
-          designation: body.designation || 'Specialist',
-          department: body.department || 'Operations',
-          gender: body.gender || 'female',
-          dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null,
-          salary: Number(body.salary || 0),
-          commissionRate: Number(body.commissionRate || 0),
-          photo: body.photo || '',
-          employeeId: body.employeeId || `EMP-${Date.now().toString().slice(-4)}`,
-          businessVertical: vertical,
-          verticalRole: body.verticalRole || 'STAFF',
+          name: 'Kashi Main Branch',
+          code: 'MAIN-01',
+          address: 'Nai Bazzar, Sarnath, Varanasi',
+          phone: '7651972973',
           status: 'active',
         },
       });
-
-      return { ...staff, _id: staff.id };
-    });
+    }
+    return branch.id;
   }
 
-  async createTenantUser(tenantId: string, body: Record<string, any>) {
-    const roleUpper = String(body.role || 'STAFF').toUpperCase();
-    if (roleUpper === 'STAFF') {
-      return this.createStaffMember(tenantId, body);
-    }
-    if (roleUpper === 'STUDENT') {
-      return this.createStudentRecord(tenantId, {
-        ...body,
-        vertical: body.targetBusiness || body.businessVertical || 'PARLOUR',
-      });
-    }
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 1. MASTER & PARLOUR DASHBOARDS
+  // ═══════════════════════════════════════════════════════════════════════════
+  async getMasterOverview(tenantId: string) {
+    const parlour = await this.getParlourDashboard(tenantId);
+    return {
+      stats: parlour.stats,
+      recentBills: parlour.recentBills,
+      recentInquiries: parlour.recentInquiries,
+      lowStockProducts: parlour.lowStockProducts,
+      expiringOffers: parlour.expiringOffers,
+    };
+  }
 
-    const branch = body.branchId
-      ? await this.prisma.branch.findUnique({ where: { id: body.branchId } })
-      : (await this.prisma.branch.findFirst({ where: { tenantId, isDefault: true } })) ||
-        (await this.prisma.branch.findFirst({ where: { tenantId } }));
+  async getParlourDashboard(tenantId: string) {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    const email = (body.email || `admin.${Date.now()}@kashi.local`).toLowerCase().trim();
-    const passwordHash = await bcrypt.hash(body.password || 'Admin@123', 10);
-    const targetBusiness = (body.targetBusiness || body.businessVertical || 'ALL').toUpperCase();
+    const [categoriesCount, services, packages, offers, products, customers, bills, inquiries] = await Promise.all([
+      this.prisma.serviceCategory.count({ where: { tenantId } }),
+      this.prisma.service.findMany({ where: { tenantId }, select: { id: true, status: true, homeServiceAllowed: true } }),
+      this.prisma.package.findMany({ where: { tenantId }, select: { id: true, status: true } }),
+      this.prisma.offer.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.product.findMany({ where: { tenantId }, orderBy: { stockQuantity: 'asc' } }),
+      this.prisma.customer.count({ where: { tenantId } }),
+      this.prisma.bill.findMany({
+        where: { tenantId },
+        include: { items: true, customer: { select: { id: true, name: true, phone: true } } },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.inquiry.findMany({
+        where: { tenantId },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
 
-    const baseUsername = (body.username || email.split('@')[0]).replace(/[^a-z0-9._-]/gi, '') || 'user';
-    const existingUsername = await this.prisma.tenantUser.findFirst({ where: { tenantId, username: baseUsername } });
+    const normalizedOffers = offers.map((o) => this.serializeOffer(o));
+    const activeOffers = normalizedOffers.filter((o) => o.effectiveStatus === 'active');
+    const expiredOffers = normalizedOffers.filter((o) => o.effectiveStatus === 'expired');
 
-    const created = await this.prisma.tenantUser.create({
+    const lowStockProducts = products
+      .filter((p) => Number(p.stockQuantity || 0) <= Number(p.minStockAlert || 5))
+      .slice(0, 8)
+      .map((p) => ({
+        ...p,
+        costPrice: Number(p.costPrice || 0),
+        sellingPrice: Number(p.sellingPrice || 0),
+      }));
+
+    const totalBilled = bills.reduce((s, b) => s + Number(b.grandTotal || 0), 0);
+    const totalCollected = bills.reduce((s, b) => s + Number(b.paidAmount || 0), 0);
+    const totalBalanceDue = bills.reduce((s, b) => s + Number(b.balanceAmount || 0), 0);
+    const todayBills = bills.filter((b) => new Date(b.createdAt) >= todayStart);
+    const todayRevenue = todayBills.reduce((s, b) => s + Number(b.paidAmount || 0), 0);
+
+    const openInquiriesCount = inquiries.filter((i) => !['CONVERTED', 'CLOSED'].includes(String(i.status || '').toUpperCase())).length;
+
+    return {
+      stats: {
+        categoriesCount,
+        servicesCount: services.length,
+        activeServicesCount: services.filter((s) => s.status === 'active').length,
+        packagesCount: packages.length,
+        activePackagesCount: packages.filter((p) => p.status === 'active').length,
+        offersCount: offers.length,
+        activeOffersCount: activeOffers.length,
+        expiredOffersCount: expiredOffers.length,
+        productsCount: products.length,
+        lowStockCount: lowStockProducts.length,
+        customersCount: customers,
+        billsCount: bills.length,
+        todayBillsCount: todayBills.length,
+        todayRevenue,
+        totalBilled,
+        totalCollected,
+        totalBalanceDue,
+        inquiriesCount: inquiries.length,
+        openInquiriesCount,
+      },
+      lowStockProducts,
+      expiringOffers: activeOffers.slice(0, 5),
+      recentBills: bills.slice(0, 8).map((b) => this.serializeBill(b)),
+      recentInquiries: inquiries.slice(0, 8),
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 2. PARLOUR SERVICES CRUD (Image, Features, Optional Price, Price Options)
+  // ═══════════════════════════════════════════════════════════════════════════
+  async listServiceCategories(tenantId: string) {
+    const rows = await this.prisma.serviceCategory.findMany({
+      where: { tenantId },
+      include: { _count: { select: { services: true } } },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    return rows.map((c) => ({
+      ...c,
+      _id: c.id,
+      servicesCount: c._count?.services || 0,
+    }));
+  }
+
+  async createServiceCategory(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new BadRequestException('Category name is required');
+    const baseSlug =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `cat-${Date.now()}`;
+    const existingSlug = await this.prisma.serviceCategory.findFirst({
+      where: { tenantId, slug: baseSlug },
+      select: { id: true },
+    });
+    const slug = existingSlug ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug;
+
+    const created = await this.prisma.serviceCategory.create({
       data: {
         tenantId,
-        name: body.name || 'Portal Admin',
-        email,
-        phone: body.phone || '',
-        username: existingUsername ? `${baseUsername}.${Date.now().toString().slice(-4)}` : baseUsername,
-        passwordHash,
-        role: roleUpper === 'ADMIN' ? 'TENANT_ADMIN' : roleUpper,
-        userType: 'ADMIN',
-        targetBusiness,
-        permissions: Array.isArray(body.permissions) ? body.permissions : ['*'],
-        branchId: branch?.id || null,
-        status: 'active',
+        name,
+        slug,
+        icon: String(body.icon || 'Sparkles').trim() || 'Sparkles',
+        description: String(body.description || ''),
+        sortOrder: Math.max(0, Number(body.sortOrder || 0)),
+        status: String(body.status || 'active').toLowerCase(),
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        username: true,
-        role: true,
-        userType: true,
-        targetBusiness: true,
-        status: true,
-        createdAt: true,
-      },
+      include: { _count: { select: { services: true } } },
     });
-    return { ...created, _id: created.id };
+    await this.invalidatePublicCache(tenantId);
+    return { ...created, _id: created.id, servicesCount: created._count?.services || 0 };
   }
 
-  async updateTenantUser(id: string, body: Record<string, any>) {
-    const data: Record<string, any> = {
-      ...(body.name !== undefined ? { name: body.name } : {}),
-      ...(body.phone !== undefined ? { phone: body.phone } : {}),
-      ...(body.email !== undefined ? { email: String(body.email).toLowerCase().trim() } : {}),
-      ...(body.role !== undefined
-        ? {
-            role: String(body.role).toUpperCase(),
-            userType: ['ADMIN', 'TENANT_ADMIN', 'OWNER', 'MANAGER', 'BRANCH_MANAGER'].includes(String(body.role).toUpperCase())
-              ? 'ADMIN'
-              : String(body.role).toUpperCase() === 'STUDENT'
-                ? 'STUDENT'
-                : 'STAFF',
-          }
-        : {}),
-      ...(body.targetBusiness !== undefined ? { targetBusiness: String(body.targetBusiness).toUpperCase() } : {}),
-      ...(body.status !== undefined ? { status: body.status } : {}),
-    };
-    if (body.password && String(body.password).trim().length >= 4) {
-      data.passwordHash = await bcrypt.hash(String(body.password).trim(), 10);
+  async updateServiceCategory(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.serviceCategory.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Category not found');
+
+    const updated = await this.prisma.serviceCategory.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+        ...(body.icon !== undefined ? { icon: String(body.icon || 'Sparkles').trim() } : {}),
+        ...(body.description !== undefined ? { description: String(body.description || '') } : {}),
+        ...(body.sortOrder !== undefined ? { sortOrder: Math.max(0, Number(body.sortOrder || 0)) } : {}),
+        ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+      },
+      include: { _count: { select: { services: true } } },
+    });
+    await this.invalidatePublicCache(tenantId);
+    return { ...updated, _id: updated.id, servicesCount: updated._count?.services || 0 };
+  }
+
+  async deleteServiceCategory(tenantId: string, id: string) {
+    const existing = await this.prisma.serviceCategory.findFirst({
+      where: { id, tenantId },
+      include: { _count: { select: { services: true } } },
+    });
+    if (!existing) throw new NotFoundException('Category not found');
+    if ((existing._count?.services || 0) > 0) {
+      throw new BadRequestException(
+        `Reassign or delete the ${existing._count.services} service(s) in "${existing.name}" first.`,
+      );
     }
-
-    const updated = await this.prisma.tenantUser.update({
-      where: { id },
-      data,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        username: true,
-        role: true,
-        userType: true,
-        targetBusiness: true,
-        status: true,
-        lastLoginAt: true,
-        createdAt: true,
-      },
-    });
-    return { ...updated, _id: updated.id };
+    await this.prisma.serviceCategory.delete({ where: { id: existing.id } });
+    await this.invalidatePublicCache(tenantId);
+    return { deleted: true };
   }
 
-  async createStudentRecord(tenantId: string, body: Record<string, any>) {
-    const email = (body.email || `student.${Date.now()}@academy.local`).toLowerCase().trim();
-    const passwordHash = await bcrypt.hash(body.password || 'Student@123', 10);
+  private async resolveCategoryId(tenantId: string, categoryId?: string, categoryName?: string): Promise<string> {
+    if (categoryId) {
+      const existing = await this.prisma.serviceCategory.findFirst({ where: { id: categoryId, tenantId } });
+      if (existing) return existing.id;
+    }
+    const cleanName = String(categoryName || 'Beauty Services').trim();
+    let byName = await this.prisma.serviceCategory.findFirst({
+      where: { tenantId, name: { equals: cleanName, mode: 'insensitive' } },
+    });
+    if (!byName) {
+      const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `cat-${Date.now()}`;
+      byName = await this.prisma.serviceCategory.create({
+        data: { tenantId, name: cleanName, slug, status: 'active' },
+      });
+    }
+    return byName.id;
+  }
 
-    return this.prisma.$transaction(async (tx) => {
-      let user = await tx.tenantUser.findFirst({ where: { tenantId, email } });
-      if (!user) {
-        user = await tx.tenantUser.create({
-          data: {
+  async listServices(tenantId: string) {
+    const rows = await this.prisma.service.findMany({
+      where: { tenantId },
+      include: { category: true, options: { orderBy: { createdAt: 'asc' } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((s) => ({
+      ...s,
+      _id: s.id,
+      price: Number(s.price || 0),
+      discountPrice: Number(s.discountPrice || 0),
+      taxRate: Number(s.taxRate || 0),
+      subserviceIds: Array.isArray(s.subserviceIds) ? s.subserviceIds : [],
+      options: (s.options || []).map((opt) => ({
+        ...opt,
+        price: Number(opt.price || 0),
+      })),
+    }));
+  }
+
+  async createService(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new BadRequestException('Service name is required');
+    const categoryId = await this.resolveCategoryId(tenantId, body.categoryId, body.categoryName);
+    const price = Number(body.price || 0);
+    const discountPrice = Number(body.discountPrice || 0);
+    const options: any[] = Array.isArray(body.options) ? body.options : [];
+    const features: string[] = Array.isArray(body.features)
+      ? body.features.map((f: any) => String(f).trim()).filter(Boolean)
+      : [];
+    const subserviceIds: string[] = Array.isArray(body.subserviceIds)
+      ? body.subserviceIds.map((id: any) => String(id).trim()).filter(Boolean)
+      : [];
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const srv = await tx.service.create({
+        data: {
+          tenantId,
+          categoryId,
+          name,
+          description: String(body.description || ''),
+          durationMinutes: Math.max(5, Number(body.durationMinutes || 45)),
+          price: Number.isFinite(price) && price > 0 ? price : 0,
+          discountPrice: Number.isFinite(discountPrice) && discountPrice > 0 ? discountPrice : 0,
+          features,
+          subserviceIds,
+          productsUsed: String(body.productsUsed || ''),
+          imageUrl: String(body.imageUrl || ''),
+          homeServiceAllowed: Boolean(body.homeServiceAllowed),
+          status: String(body.status || 'active').toLowerCase(),
+        },
+      });
+
+      const validOptions = options.filter((o) => o && String(o.name || '').trim());
+      if (validOptions.length > 0) {
+        await tx.serviceOption.createMany({
+          data: validOptions.map((o) => ({
             tenantId,
-            name: body.name,
-            email,
-            phone: body.phone || '',
-            username: email.split('@')[0],
-            passwordHash,
-            role: 'STUDENT',
-            userType: 'STUDENT',
-            targetBusiness: (body.vertical || 'PARLOUR').toUpperCase(),
-            branchId: body.branchId || null,
-          },
+            serviceId: srv.id,
+            name: String(o.name).trim(),
+            price: Math.max(0, Number(o.price || 0)),
+            durationMinutes: Math.max(0, Number(o.durationMinutes || 0)),
+            description: String(o.description || ''),
+          })),
         });
       }
 
-      const student = await tx.student.create({
-        data: {
-          tenantId,
-          userId: user.id,
-          branchId: body.branchId || null,
-          studentId: body.studentId || `STU-${Date.now().toString().slice(-5)}`,
-          admissionNumber: body.admissionNumber || `ADM-${Date.now().toString().slice(-4)}`,
-          name: body.name,
-          phone: body.phone || '',
-          email,
-          gender: body.gender || 'female',
-          dateOfBirth: body.dateOfBirth ? String(body.dateOfBirth).slice(0, 10) : null,
-          course: body.course || '',
-          enrolledCourses: Array.isArray(body.enrolledCourses)
-            ? body.enrolledCourses
-            : body.course
-              ? [body.course]
-              : [],
-          batch: body.batch || 'Morning Batch',
-          planId: body.planId || null,
-          planName: body.planName || '',
-          totalAmount: Number(body.totalAmount || body.tuitionFee || 0),
-          paidAmount: Number(body.paidAmount || body.paidFee || 0),
-          vertical: (body.vertical || 'PARLOUR').toUpperCase(),
-          college: body.college || '',
-          degree: body.degree || '',
-          projectAssigned: body.projectAssigned || '',
-          status: body.status || 'active',
-          notes: body.notes || '',
-        },
+      return tx.service.findUnique({
+        where: { id: srv.id },
+        include: { category: true, options: true },
       });
-
-      return { ...student, _id: student.id };
     });
+
+    await this.invalidatePublicCache(tenantId);
+    return {
+      ...created,
+      price: Number(created?.price || 0),
+      discountPrice: Number(created?.discountPrice || 0),
+      options: (created?.options || []).map((o) => ({ ...o, price: Number(o.price || 0) })),
+    };
   }
 
-  async createBillWithItems(tenantId: string, body: Record<string, any>) {
-    const branch = body.branchId
-      ? await this.prisma.branch.findUnique({ where: { id: body.branchId } })
-      : await this.prisma.branch.findFirst({ where: { tenantId, isDefault: true } }) ||
-        await this.prisma.branch.findFirst({ where: { tenantId } });
-    if (!branch) throw new NotFoundException('Branch not found');
+  async updateService(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.service.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Service not found');
 
-    const items = Array.isArray(body.items) ? body.items : [];
-    const subtotal = Number(body.subtotal ?? items.reduce((s, i) => s + Number(i.totalPrice || i.unitPrice || 0), 0));
-    const discountTotal = Number(body.discountTotal || 0);
-    const taxTotal = Number(body.taxTotal || 0);
-    const grandTotal = Number(body.grandTotal ?? Math.max(0, subtotal - discountTotal + taxTotal));
-    const paidAmount = Number(body.paidAmount ?? grandTotal);
+    const categoryId =
+      body.categoryId || body.categoryName
+        ? await this.resolveCategoryId(tenantId, body.categoryId, body.categoryName)
+        : undefined;
 
-    return this.prisma.$transaction(async (tx) => {
-      const bill = await tx.bill.create({
+    const options: any[] | null = Array.isArray(body.options) ? body.options : null;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.service.update({
+        where: { id: existing.id },
         data: {
-          tenantId,
-          billNumber: body.billNumber || `INV-${Date.now().toString().slice(-6)}`,
-          billType: body.billType || 'SERVICE',
-          branchId: branch.id,
-          customerId: body.customerId || null,
-          studentId: body.studentId || null,
-          staffId: body.staffId || null,
-          customerName: body.customerName || 'Walk-in Client',
-          customerPhone: body.customerPhone || '',
-          billedByName: body.billedByName || 'Admin Cashier',
-          appointmentId: body.appointmentId || null,
-          subtotal,
-          discountTotal,
-          taxTotal,
-          grandTotal,
-          paidAmount,
-          balanceAmount: Math.max(0, grandTotal - paidAmount),
-          paymentStatus: paidAmount >= grandTotal ? 'paid' : paidAmount > 0 ? 'partially_paid' : 'unpaid',
-          paymentMethod: body.paymentMethod || 'Cash',
-          notes: body.notes || '',
-          items: {
-            create: items.map((i: any) => ({
-              itemType: i.itemType || 'service',
-              itemId: i.itemId || null,
-              name: i.name || 'Item',
-              quantity: Number(i.quantity || 1),
-              unitPrice: Number(i.unitPrice || i.price || 0),
-              discountAmount: Number(i.discountAmount || 0),
-              taxAmount: Number(i.taxAmount || 0),
-              totalPrice: Number(i.totalPrice || i.unitPrice || i.price || 0),
-              staffId: i.staffId || null,
-            })),
-          },
+          ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+          ...(categoryId ? { categoryId } : {}),
+          ...(body.description !== undefined ? { description: String(body.description || '') } : {}),
+          ...(body.durationMinutes !== undefined ? { durationMinutes: Math.max(5, Number(body.durationMinutes || 45)) } : {}),
+          ...(body.price !== undefined ? { price: Math.max(0, Number(body.price || 0)) } : {}),
+          ...(body.discountPrice !== undefined ? { discountPrice: Math.max(0, Number(body.discountPrice || 0)) } : {}),
+          ...(Array.isArray(body.features)
+            ? { features: body.features.map((f: any) => String(f).trim()).filter(Boolean) }
+            : {}),
+          ...(Array.isArray(body.subserviceIds)
+            ? { subserviceIds: body.subserviceIds.map((sid: any) => String(sid).trim()).filter(Boolean) }
+            : {}),
+          ...(body.productsUsed !== undefined ? { productsUsed: String(body.productsUsed || '') } : {}),
+          ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl || '') } : {}),
+          ...(body.homeServiceAllowed !== undefined ? { homeServiceAllowed: Boolean(body.homeServiceAllowed) } : {}),
+          ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
         },
-        include: { items: true },
       });
 
-      // Deduct stock if retail products are billed
-      for (const item of items) {
-        if (item.itemType === 'product' && item.itemId) {
-          const qty = Number(item.quantity || 1);
-          const prod = await tx.product.findUnique({ where: { id: item.itemId } });
+      if (options !== null) {
+        await tx.serviceOption.deleteMany({ where: { serviceId: existing.id } });
+        const validOptions = options.filter((o) => o && String(o.name || '').trim());
+        if (validOptions.length > 0) {
+          await tx.serviceOption.createMany({
+            data: validOptions.map((o) => ({
+              tenantId,
+              serviceId: existing.id,
+              name: String(o.name).trim(),
+              price: Math.max(0, Number(o.price || 0)),
+              durationMinutes: Math.max(0, Number(o.durationMinutes || 0)),
+              description: String(o.description || ''),
+            })),
+          });
+        }
+      }
+
+      return tx.service.findUnique({
+        where: { id: existing.id },
+        include: { category: true, options: true },
+      });
+    });
+
+    await this.invalidatePublicCache(tenantId);
+    return {
+      ...updated,
+      price: Number(updated?.price || 0),
+      discountPrice: Number(updated?.discountPrice || 0),
+      options: (updated?.options || []).map((o) => ({ ...o, price: Number(o.price || 0) })),
+    };
+  }
+
+  async deleteService(tenantId: string, id: string) {
+    const existing = await this.prisma.service.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Service not found');
+    await this.prisma.service.delete({ where: { id: existing.id } });
+    await this.invalidatePublicCache(tenantId);
+    return { deleted: true };
+  }
+
+  // ── 2b. PARLOUR PACKAGES / PLANS CRUD (Bundled Multi-Services + Options + Features) ─
+  private serializePackage(p: any) {
+    const priceOptions = (Array.isArray(p.options) ? p.options : [])
+      .map((raw: any) => {
+        if (typeof raw !== 'string') return raw;
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return { name: raw, price: 0, durationMinutes: 0 };
+        }
+      })
+      .filter((o: any) => o && String(o.name || '').trim())
+      .map((o: any) => ({
+        name: String(o.name || '').trim(),
+        price: Math.max(0, Number(o.price || 0)),
+        durationMinutes: Math.max(0, Number(o.durationMinutes || 0)),
+      }));
+
+    const includedServices = (p.services || [])
+      .map((ps: any) => ps.service)
+      .filter(Boolean)
+      .map((srv: any) => ({
+        ...srv,
+        _id: srv.id,
+        price: Number(srv.price || 0),
+        discountPrice: Number(srv.discountPrice || 0),
+        options: (srv.options || []).map((o: any) => ({ ...o, price: Number(o.price || 0) })),
+      }));
+
+    return {
+      ...p,
+      _id: p.id,
+      price: Number(p.price || 0),
+      originalPrice: Number(p.originalPrice || 0),
+      discountPrice: Number(p.discountPrice || 0),
+      features: Array.isArray(p.customText) ? p.customText : [],
+      priceOptions,
+      serviceIds: (p.services || []).map((ps: any) => ps.serviceId).filter(Boolean),
+      includedServices,
+    };
+  }
+
+  private encodePackageOptions(optionsInput: any): string[] {
+    if (!Array.isArray(optionsInput)) return [];
+    return optionsInput
+      .filter((o) => o && String(o.name || '').trim())
+      .map((o) =>
+        JSON.stringify({
+          name: String(o.name).trim(),
+          price: Math.max(0, Number(o.price || 0)),
+          durationMinutes: Math.max(0, Number(o.durationMinutes || 0)),
+        }),
+      );
+  }
+
+  async listPackages(tenantId: string) {
+    const rows = await this.prisma.package.findMany({
+      where: { tenantId },
+      include: {
+        services: {
+          include: {
+            service: {
+              include: { category: true, options: { orderBy: { createdAt: 'asc' } } },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((p) => this.serializePackage(p));
+  }
+
+  async createPackage(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new BadRequestException('Package name is required');
+    const price = Math.max(0, Number(body.price || 0));
+    const discountPrice = Math.max(0, Number(body.discountPrice || 0));
+    const originalPrice = Math.max(0, Number(body.originalPrice || 0));
+    const features: string[] = Array.isArray(body.features)
+      ? body.features.map((f: any) => String(f).trim()).filter(Boolean)
+      : [];
+    const options = this.encodePackageOptions(body.priceOptions || body.options);
+    const serviceIds: string[] = Array.isArray(body.serviceIds)
+      ? Array.from(new Set(body.serviceIds.map((id: any) => String(id).trim()).filter(Boolean)))
+      : [];
+
+    const matchedServices =
+      serviceIds.length > 0
+        ? await this.prisma.service.findMany({
+            where: { tenantId, id: { in: serviceIds } },
+            select: { id: true, name: true },
+          })
+        : [];
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const pkg = await tx.package.create({
+        data: {
+          tenantId,
+          name,
+          description: String(body.description || ''),
+          imageUrl: String(body.imageUrl || ''),
+          price,
+          originalPrice,
+          discountPrice,
+          durationMinutes: Math.max(10, Number(body.durationMinutes || 120)),
+          validityDays: Math.max(1, Number(body.validityDays || 90)),
+          options,
+          customText: features,
+          homeServiceAllowed: Boolean(body.homeServiceAllowed),
+          status: String(body.status || 'active').toLowerCase(),
+        },
+      });
+
+      if (matchedServices.length > 0) {
+        await tx.packageService.createMany({
+          data: matchedServices.map((srv) => ({
+            packageId: pkg.id,
+            serviceId: srv.id,
+            name: srv.name,
+            quantity: 1,
+          })),
+        });
+      }
+
+      return tx.package.findUnique({
+        where: { id: pkg.id },
+        include: {
+          services: {
+            include: {
+              service: { include: { category: true, options: { orderBy: { createdAt: 'asc' } } } },
+            },
+          },
+        },
+      });
+    });
+
+    await this.invalidatePublicCache(tenantId);
+    return this.serializePackage(created);
+  }
+
+  async updatePackage(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.package.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Package not found');
+
+    const serviceIds: string[] | null = Array.isArray(body.serviceIds)
+      ? Array.from(new Set(body.serviceIds.map((sid: any) => String(sid).trim()).filter(Boolean)))
+      : null;
+
+    const matchedServices =
+      serviceIds !== null && serviceIds.length > 0
+        ? await this.prisma.service.findMany({
+            where: { tenantId, id: { in: serviceIds } },
+            select: { id: true, name: true },
+          })
+        : [];
+
+    const optionsInput = body.priceOptions !== undefined ? body.priceOptions : body.options;
+    const encodedOptions = optionsInput !== undefined ? this.encodePackageOptions(optionsInput) : null;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.package.update({
+        where: { id: existing.id },
+        data: {
+          ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+          ...(body.description !== undefined ? { description: String(body.description || '') } : {}),
+          ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl || '') } : {}),
+          ...(body.price !== undefined ? { price: Math.max(0, Number(body.price || 0)) } : {}),
+          ...(body.originalPrice !== undefined ? { originalPrice: Math.max(0, Number(body.originalPrice || 0)) } : {}),
+          ...(body.discountPrice !== undefined ? { discountPrice: Math.max(0, Number(body.discountPrice || 0)) } : {}),
+          ...(body.durationMinutes !== undefined
+            ? { durationMinutes: Math.max(10, Number(body.durationMinutes || 120)) }
+            : {}),
+          ...(body.validityDays !== undefined ? { validityDays: Math.max(1, Number(body.validityDays || 90)) } : {}),
+          ...(Array.isArray(body.features)
+            ? { customText: body.features.map((f: any) => String(f).trim()).filter(Boolean) }
+            : {}),
+          ...(encodedOptions !== null ? { options: encodedOptions } : {}),
+          ...(body.homeServiceAllowed !== undefined ? { homeServiceAllowed: Boolean(body.homeServiceAllowed) } : {}),
+          ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+        },
+      });
+
+      if (serviceIds !== null) {
+        await tx.packageService.deleteMany({ where: { packageId: existing.id } });
+        if (matchedServices.length > 0) {
+          await tx.packageService.createMany({
+            data: matchedServices.map((srv) => ({
+              packageId: existing.id,
+              serviceId: srv.id,
+              name: srv.name,
+              quantity: 1,
+            })),
+          });
+        }
+      }
+
+      return tx.package.findUnique({
+        where: { id: existing.id },
+        include: {
+          services: {
+            include: {
+              service: { include: { category: true, options: { orderBy: { createdAt: 'asc' } } } },
+            },
+          },
+        },
+      });
+    });
+
+    await this.invalidatePublicCache(tenantId);
+    return this.serializePackage(updated);
+  }
+
+  async deletePackage(tenantId: string, id: string) {
+    const existing = await this.prisma.package.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Package not found');
+    await this.prisma.package.delete({ where: { id: existing.id } });
+    await this.invalidatePublicCache(tenantId);
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 3. PARLOUR OFFERS CRUD (No Coupons • Validity From–To Date • Price Optional)
+  // ═══════════════════════════════════════════════════════════════════════════
+  private serializeOffer(o: any) {
+    const now = Date.now();
+    const validUntilMs = o.validUntil ? new Date(o.validUntil).getTime() : null;
+    const validFromMs = o.validFrom ? new Date(o.validFrom).getTime() : null;
+    const isExpired = Boolean(validUntilMs && validUntilMs < now);
+    const isScheduled = Boolean(validFromMs && validFromMs > now);
+    const effectiveStatus =
+      o.status === 'inactive' ? 'inactive' : isExpired ? 'expired' : isScheduled ? 'scheduled' : 'active';
+    return {
+      ...o,
+      _id: o.id,
+      discountValue: Number(o.discountValue || 0),
+      minimumAmount: Number(o.minimumAmount || 0),
+      maximumDiscount: Number(o.maximumDiscount || 0),
+      isExpired,
+      isScheduled,
+      effectiveStatus,
+    };
+  }
+
+  async listOffers(tenantId: string) {
+    const rows = await this.prisma.offer.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((o) => this.serializeOffer(o));
+  }
+
+  async createOffer(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new BadRequestException('Offer title is required');
+
+    const serviceIds: string[] = Array.isArray(body.serviceIds)
+      ? body.serviceIds.map((x: any) => String(x)).filter(Boolean)
+      : body.serviceId
+        ? [String(body.serviceId)]
+        : [];
+
+    let serviceName = String(body.serviceName || '').trim();
+    if (!serviceName && serviceIds.length > 0) {
+      const matched = await this.prisma.service.findMany({
+        where: { id: { in: serviceIds }, tenantId },
+        select: { name: true },
+      });
+      serviceName = matched.map((m) => m.name).join(', ');
+    }
+
+    const offer = await this.prisma.offer.create({
+      data: {
+        tenantId,
+        name,
+        serviceName: serviceName || 'All Parlour Services',
+        description: String(body.description || ''),
+        discountType: String(body.discountType || 'optional'), // percentage | flat | fixed_price | optional
+        discountValue: Math.max(0, Number(body.discountValue || 0)),
+        minimumAmount: Math.max(0, Number(body.minimumAmount || 0)),
+        maximumDiscount: Math.max(0, Number(body.maximumDiscount || 0)),
+        serviceIds,
+        validFrom: body.validFrom ? new Date(body.validFrom) : new Date(),
+        validUntil: body.validUntil ? new Date(body.validUntil) : null,
+        customerType: String(body.customerType || 'PARLOUR'),
+        status: String(body.status || 'active').toLowerCase(),
+      },
+    });
+    await this.invalidatePublicCache(tenantId);
+    return this.serializeOffer(offer);
+  }
+
+  async updateOffer(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.offer.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Offer not found');
+
+    const serviceIds = Array.isArray(body.serviceIds)
+      ? body.serviceIds.map((x: any) => String(x)).filter(Boolean)
+      : undefined;
+
+    let serviceName = body.serviceName !== undefined ? String(body.serviceName).trim() : undefined;
+    if (serviceName === '' && serviceIds && serviceIds.length > 0) {
+      const matched = await this.prisma.service.findMany({
+        where: { id: { in: serviceIds }, tenantId },
+        select: { name: true },
+      });
+      serviceName = matched.map((m) => m.name).join(', ');
+    }
+
+    const updated = await this.prisma.offer.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+        ...(serviceName !== undefined ? { serviceName } : {}),
+        ...(body.description !== undefined ? { description: String(body.description || '') } : {}),
+        ...(body.discountType !== undefined ? { discountType: String(body.discountType) } : {}),
+        ...(body.discountValue !== undefined ? { discountValue: Math.max(0, Number(body.discountValue || 0)) } : {}),
+        ...(body.minimumAmount !== undefined ? { minimumAmount: Math.max(0, Number(body.minimumAmount || 0)) } : {}),
+        ...(serviceIds !== undefined ? { serviceIds } : {}),
+        ...(body.validFrom !== undefined ? { validFrom: body.validFrom ? new Date(body.validFrom) : new Date() } : {}),
+        ...(body.validUntil !== undefined ? { validUntil: body.validUntil ? new Date(body.validUntil) : null } : {}),
+        ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+      },
+    });
+    await this.invalidatePublicCache(tenantId);
+    return this.serializeOffer(updated);
+  }
+
+  async deleteOffer(tenantId: string, id: string) {
+    const existing = await this.prisma.offer.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Offer not found');
+    await this.prisma.offer.delete({ where: { id: existing.id } });
+    await this.invalidatePublicCache(tenantId);
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4. PARLOUR PRODUCTS CRUD
+  // ═══════════════════════════════════════════════════════════════════════════
+  async listProducts(tenantId: string) {
+    const rows = await this.prisma.product.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((p) => ({
+      ...p,
+      _id: p.id,
+      costPrice: Number(p.costPrice || 0),
+      sellingPrice: Number(p.sellingPrice || 0),
+    }));
+  }
+
+  async createProduct(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new BadRequestException('Product name is required');
+    const created = await this.prisma.product.create({
+      data: {
+        tenantId,
+        name,
+        sku: String(body.sku || `SKU-${Date.now().toString().slice(-5)}`),
+        category: String(body.category || 'Beauty Products'),
+        brand: String(body.brand || ''),
+        description: String(body.description || ''),
+        costPrice: Math.max(0, Number(body.costPrice || 0)),
+        sellingPrice: Math.max(0, Number(body.sellingPrice || 0)),
+        stockQuantity: Math.max(0, Number(body.stockQuantity || 0)),
+        minStockAlert: Math.max(1, Number(body.minStockAlert || 5)),
+        unit: String(body.unit || 'pcs'),
+        imageUrl: String(body.imageUrl || ''),
+        status: String(body.status || 'active').toLowerCase(),
+      },
+    });
+    return { ...created, costPrice: Number(created.costPrice), sellingPrice: Number(created.sellingPrice) };
+  }
+
+  async updateProduct(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.product.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Product not found');
+    const updated = await this.prisma.product.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+        ...(body.sku !== undefined ? { sku: String(body.sku) } : {}),
+        ...(body.category !== undefined ? { category: String(body.category) } : {}),
+        ...(body.brand !== undefined ? { brand: String(body.brand) } : {}),
+        ...(body.description !== undefined ? { description: String(body.description) } : {}),
+        ...(body.costPrice !== undefined ? { costPrice: Math.max(0, Number(body.costPrice || 0)) } : {}),
+        ...(body.sellingPrice !== undefined ? { sellingPrice: Math.max(0, Number(body.sellingPrice || 0)) } : {}),
+        ...(body.stockQuantity !== undefined ? { stockQuantity: Math.max(0, Number(body.stockQuantity || 0)) } : {}),
+        ...(body.minStockAlert !== undefined ? { minStockAlert: Math.max(1, Number(body.minStockAlert || 5)) } : {}),
+        ...(body.unit !== undefined ? { unit: String(body.unit) } : {}),
+        ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl) } : {}),
+        ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+      },
+    });
+    return { ...updated, costPrice: Number(updated.costPrice), sellingPrice: Number(updated.sellingPrice) };
+  }
+
+  async deleteProduct(tenantId: string, id: string) {
+    const existing = await this.prisma.product.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Product not found');
+    await this.prisma.product.delete({ where: { id: existing.id } });
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. PARLOUR CUSTOMERS CRM CRUD
+  // ═══════════════════════════════════════════════════════════════════════════
+  async listCustomers(tenantId: string) {
+    const rows = await this.prisma.customer.findMany({
+      where: { tenantId },
+      include: { _count: { select: { bills: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((c) => ({
+      ...c,
+      _id: c.id,
+      totalSpend: Number(c.totalSpend || 0),
+      billsCount: c._count?.bills || 0,
+    }));
+  }
+
+  async getCustomerHistory(tenantId: string, id: string) {
+    const customer = await this.prisma.customer.findFirst({ where: { id, tenantId } });
+    if (!customer) throw new NotFoundException('Customer not found');
+    const bills = await this.prisma.bill.findMany({
+      where: { tenantId, customerId: customer.id },
+      include: { items: true, payments: { orderBy: { paidAt: 'desc' } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return {
+      customer: { ...customer, totalSpend: Number(customer.totalSpend || 0) },
+      bills: bills.map((b) => this.serializeBill(b)),
+    };
+  }
+
+  async createCustomer(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    const phone = String(body.phone || '').trim();
+    if (!name || !phone) throw new BadRequestException('Customer name and phone are required');
+
+    const existing = await this.prisma.customer.findFirst({ where: { tenantId, phone } });
+    if (existing) return { ...existing, totalSpend: Number(existing.totalSpend || 0) };
+
+    const created = await this.prisma.customer.create({
+      data: {
+        tenantId,
+        customerId: `CUST-${Date.now().toString().slice(-6)}`,
+        name,
+        phone,
+        email: String(body.email || '').trim(),
+        address: String(body.address || ''),
+        notes: String(body.notes || ''),
+        dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null,
+        status: 'active',
+      },
+    });
+    return { ...created, totalSpend: Number(created.totalSpend || 0) };
+  }
+
+  async updateCustomer(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.customer.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Customer not found');
+    const updated = await this.prisma.customer.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+        ...(body.phone !== undefined ? { phone: String(body.phone).trim() } : {}),
+        ...(body.email !== undefined ? { email: String(body.email || '').trim() } : {}),
+        ...(body.address !== undefined ? { address: String(body.address || '') } : {}),
+        ...(body.notes !== undefined ? { notes: String(body.notes || '') } : {}),
+        ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+        ...(body.dateOfBirth !== undefined
+          ? { dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null }
+          : {}),
+      },
+    });
+    return { ...updated, totalSpend: Number(updated.totalSpend || 0) };
+  }
+
+  async deleteCustomer(tenantId: string, id: string) {
+    const existing = await this.prisma.customer.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Customer not found');
+    await this.prisma.customer.delete({ where: { id: existing.id } });
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 6. PARLOUR SELL (POS) + BILLS & PAYMENTS MANAGEMENT
+  // ═══════════════════════════════════════════════════════════════════════════
+  private serializeBill(b: any) {
+    return {
+      ...b,
+      _id: b.id,
+      subtotal: Number(b.subtotal || 0),
+      discountTotal: Number(b.discountTotal || 0),
+      taxTotal: Number(b.taxTotal || 0),
+      grandTotal: Number(b.grandTotal || 0),
+      paidAmount: Number(b.paidAmount || 0),
+      balanceAmount: Number(b.balanceAmount || 0),
+      items: (b.items || []).map((it: any) => ({
+        ...it,
+        unitPrice: Number(it.unitPrice || 0),
+        discountAmount: Number(it.discountAmount || 0),
+        totalPrice: Number(it.totalPrice || 0),
+      })),
+      payments: (b.payments || []).map((p: any) => ({
+        ...p,
+        amount: Number(p.amount || 0),
+      })),
+    };
+  }
+
+  async listBills(tenantId: string) {
+    const rows = await this.prisma.bill.findMany({
+      where: { tenantId },
+      include: {
+        items: true,
+        payments: { orderBy: { paidAt: 'desc' } },
+        customer: { select: { id: true, name: true, phone: true, email: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((b) => this.serializeBill(b));
+  }
+
+  async createSellBill(tenantId: string, body: Record<string, any>) {
+    const itemsInput: any[] = Array.isArray(body.items) ? body.items : [];
+    if (itemsInput.length === 0) {
+      throw new BadRequestException('Select at least one product or service to sell.');
+    }
+    const branchId = await this.resolveDefaultBranchId(tenantId);
+
+    const createdBill = await this.prisma.$transaction(async (tx) => {
+      // 1. Resolve or inline-create customer
+      let customer: any = null;
+      if (body.customerId) {
+        customer = await tx.customer.findFirst({ where: { id: String(body.customerId), tenantId } });
+      } else if (body.newCustomer?.name && body.newCustomer?.phone) {
+        const phone = String(body.newCustomer.phone).trim();
+        customer = await tx.customer.findFirst({ where: { tenantId, phone } });
+        if (!customer) {
+          customer = await tx.customer.create({
+            data: {
+              tenantId,
+              customerId: `CUST-${Date.now().toString().slice(-6)}`,
+              name: String(body.newCustomer.name).trim(),
+              phone,
+              email: String(body.newCustomer.email || '').trim(),
+              address: String(body.newCustomer.address || ''),
+              status: 'active',
+            },
+          });
+        }
+      }
+
+      const customerName = customer?.name || String(body.customerName || 'Walk-in Customer');
+      const customerPhone = customer?.phone || String(body.customerPhone || '');
+
+      // 2. Prepare bill items & adjust product inventory cleanly
+      const preparedItems: any[] = [];
+      let hasProduct = false;
+      let hasService = false;
+      let hasPackage = false;
+
+      for (const raw of itemsInput) {
+        const itemType = String(raw.itemType || 'product').toLowerCase();
+        const qty = Math.max(1, Number(raw.quantity || 1));
+        const unitPrice = Math.max(0, Number(raw.unitPrice || 0));
+        const totalPrice = qty * unitPrice;
+
+        if (itemType === 'product' && raw.itemId) {
+          hasProduct = true;
+          const prod = await tx.product.findFirst({ where: { id: String(raw.itemId), tenantId } });
           if (prod) {
-            const nextStock = Math.max(0, prod.stockQuantity - qty);
+            const prevStock = Number(prod.stockQuantity || 0);
+            const nextStock = Math.max(0, prevStock - qty);
             await tx.product.update({ where: { id: prod.id }, data: { stockQuantity: nextStock } });
             await tx.inventoryTransaction.create({
               data: {
                 tenantId,
                 productId: prod.id,
-                branchId: branch.id,
+                branchId,
                 type: 'STOCK_OUT',
                 quantity: qty,
-                previousStock: prod.stockQuantity,
+                previousStock: prevStock,
                 currentStock: nextStock,
-                reason: `POS Bill ${bill.billNumber}`,
+                reason: `POS Sale to ${customerName}`,
               },
             });
           }
+        } else if (itemType === 'package') {
+          hasPackage = true;
+        } else if (itemType === 'service') {
+          hasService = true;
         }
+
+        preparedItems.push({
+          itemType,
+          itemId: raw.itemId ? String(raw.itemId) : null,
+          name: String(raw.name || 'Item'),
+          quantity: qty,
+          unitPrice,
+          discountAmount: 0,
+          taxAmount: 0,
+          totalPrice,
+        });
       }
+
+      const subtotal = preparedItems.reduce((s, it) => s + it.totalPrice, 0);
+      const discountTotal = Math.max(0, Math.min(subtotal, Number(body.discountTotal || 0)));
+      const grandTotal = Math.max(0, subtotal - discountTotal);
+      const paidAmount = Math.max(
+        0,
+        Math.min(grandTotal, body.paidAmount !== undefined ? Number(body.paidAmount) : grandTotal),
+      );
+      const balanceAmount = Math.max(0, grandTotal - paidAmount);
+      const paymentStatus = balanceAmount <= 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
+      const paymentMethod = String(body.paymentMethod || 'Cash');
+      const billNumber = `INV-${Date.now().toString().slice(-6)}`;
+      const billType =
+        hasProduct && (hasService || hasPackage)
+          ? 'MIXED'
+          : hasProduct
+            ? 'PRODUCT'
+            : hasPackage
+              ? 'PACKAGE'
+              : 'SERVICE';
+
+      const bill = await tx.bill.create({
+        data: {
+          tenantId,
+          billNumber,
+          billType,
+          branchId,
+          customerId: customer?.id || null,
+          customerName,
+          customerPhone,
+          billedByName: 'Kashi Parlour Admin',
+          subtotal,
+          discountTotal,
+          taxTotal: 0,
+          grandTotal,
+          paidAmount,
+          balanceAmount,
+          paymentStatus,
+          paymentMethod,
+          notes: String(body.notes || ''),
+          items: { create: preparedItems },
+        },
+        include: { items: true, customer: true },
+      });
 
       if (paidAmount > 0) {
         await tx.payment.create({
           data: {
             tenantId,
             billId: bill.id,
-            branchId: branch.id,
-            customerId: body.customerId || null,
-            appointmentId: body.appointmentId || null,
+            branchId,
+            customerId: customer?.id || null,
             amount: paidAmount,
             totalAmount: grandTotal,
-            paymentType: body.billType || 'POS_PAYMENT',
-            paymentMethod: body.paymentMethod || 'Cash',
-            invoiceNumber: bill.billNumber,
+            paymentType: `${billType}_SALE`,
+            paymentMethod,
+            invoiceNumber: billNumber,
             status: 'success',
+            notes: 'POS Checkout Payment',
           },
         });
       }
 
-      await this.cache.del(`admin:dashboard:${tenantId}`);
-      return { ...bill, _id: bill.id };
-    });
-  }
+      if (customer) {
+        await tx.customer.update({
+          where: { id: customer.id },
+          data: {
+            totalVisits: { increment: 1 },
+            totalSpend: { increment: paidAmount },
+            lastVisitDate: new Date(),
+          },
+        });
+      }
 
-  async transitionAppointment(tenantId: string, appointmentId: string, status: string, queueStatus?: string) {
-    const appt = await this.prisma.appointment.update({
-      where: { id: appointmentId },
-      data: {
-        status,
-        ...(queueStatus ? { queueStatus } : {}),
-        ...(status === 'working' ? { actualStartTime: new Date() } : {}),
-        ...(status === 'completed' ? { actualEndTime: new Date() } : {}),
-      },
-      include: { customer: true, staff: true },
-    });
-    await this.prisma.appointmentStatusHistory.create({
-      data: {
-        tenantId,
-        appointmentId: appt.id,
-        status,
-        toStatus: status,
-      },
-    });
-    this.realtime.emitQueueUpdate(tenantId, { action: 'STATUS_CHANGED', appointment: appt });
-    await this.cache.del(`admin:dashboard:${tenantId}`);
-    return { ...appt, _id: appt.id };
-  }
-
-  async createCustomerQuick(tenantId: string, body: Record<string, any>) {
-    const customer = await this.prisma.customer.create({
-      data: {
-        tenantId,
-        customerId: crypto.randomUUID(),
-        customerNumber: `CUST-${Math.floor(1000 + Math.random() * 9000)}`,
-        name: body.name,
-        phone: body.phone || '',
-        email: (body.email || '').toLowerCase(),
-        gender: body.gender || 'female',
-        dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null,
-        city: body.city || '',
-        address: body.address || {},
-        businessVertical: (body.businessVertical || 'BEAUTY').toUpperCase(),
-        targetBusiness: (body.targetBusiness || 'ALL').toUpperCase(),
-        registrationMethod: 'ADMIN_ENTRY',
-        notes: body.notes || '',
-      },
-    });
-    return { ...customer, _id: customer.id };
-  }
-
-  private computeBirthdayOffset(dobVal: Date | string | null | undefined, refDate: Date) {
-    if (!dobVal) return null;
-    const dob = new Date(dobVal);
-    if (Number.isNaN(dob.getTime())) return null;
-    const month = dob.getUTCMonth();
-    const day = dob.getUTCDate();
-    const todayUtc = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), refDate.getUTCDate()));
-    let next = new Date(Date.UTC(refDate.getUTCFullYear(), month, day));
-    if (next < todayUtc) {
-      next = new Date(Date.UTC(refDate.getUTCFullYear() + 1, month, day));
-    }
-    const daysUntil = Math.round((next.getTime() - todayUtc.getTime()) / 86400000);
-    return {
-      dobIso: dob.toISOString().slice(0, 10),
-      daysUntil,
-      isToday: daysUntil === 0,
-    };
-  }
-
-  async getMasterAnalytics(
-    tenantId: string,
-    opts: { vertical?: string; period?: string; date?: string },
-  ) {
-    const targetDate = (opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)
-      ? opts.date
-      : new Date().toISOString().split('T')[0]);
-    const refDate = new Date(`${targetDate}T12:00:00.000Z`);
-    const period = (opts.period || 'today').toLowerCase();
-    const verticalFilter = String(opts.vertical || 'ALL').toUpperCase();
-
-    let periodStart: Date | undefined;
-    let periodEnd: Date | undefined;
-    if (period === 'today') {
-      periodStart = new Date(`${targetDate}T00:00:00.000Z`);
-      periodEnd = new Date(`${targetDate}T23:59:59.999Z`);
-    } else if (period === 'week') {
-      periodStart = new Date(refDate.getTime() - 6 * 86400000);
-      periodStart.setUTCHours(0, 0, 0, 0);
-      periodEnd = new Date(`${targetDate}T23:59:59.999Z`);
-    } else if (period === 'month') {
-      periodStart = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), 1));
-      periodEnd = new Date(`${targetDate}T23:59:59.999Z`);
-    }
-    const dateRange = periodStart && periodEnd ? { gte: periodStart, lte: periodEnd } : undefined;
-    const todayRange = {
-      gte: new Date(`${targetDate}T00:00:00.000Z`),
-      lte: new Date(`${targetDate}T23:59:59.999Z`),
-    };
-
-    const [
-      staffRows,
-      studentRows,
-      customerRows,
-      attendanceRows,
-      appointmentsToday,
-      inquiries,
-      swInquiries,
-      billsAll,
-      billsToday,
-      stuPayAll,
-      stuPayToday,
-      eventsAll,
-      eventsToday,
-      elecAll,
-      elecToday,
-      plotsAll,
-      carAll,
-      rentAll,
-      bijliAll,
-      swAll,
-      photoAll,
-      constAll,
-      wishedNotes,
-    ] = await Promise.all([
-      this.prisma.staff.findMany({
-        where: { tenantId, status: 'active' },
-        select: { id: true, name: true, phone: true, email: true, dateOfBirth: true, designation: true, department: true, businessVertical: true, photo: true },
-      }),
-      this.prisma.student.findMany({
-        where: { tenantId },
-        select: { id: true, name: true, phone: true, email: true, dateOfBirth: true, course: true, vertical: true, photo: true, status: true },
-      }),
-      this.prisma.customer.findMany({
-        where: { tenantId },
-        select: { id: true, name: true, phone: true, email: true, dateOfBirth: true, profilePhoto: true, businessVertical: true, totalSpend: true, createdAt: true },
-      }),
-      this.prisma.attendance.findMany({
-        where: { tenantId, ...(period === 'today' ? { date: targetDate } : {}) },
-        include: { staff: { select: { id: true, name: true, designation: true, businessVertical: true } } },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-        take: 60,
-      }),
-      this.prisma.appointment.findMany({
-        where: { tenantId, ...(period === 'today' ? { date: targetDate } : {}) },
-        include: {
-          customer: { select: { id: true, name: true, phone: true } },
-          staff: { select: { id: true, name: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 40,
-      }),
-      this.prisma.inquiry.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' }, take: 50 }),
-      this.prisma.softwareInquiry.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' }, take: 30 }),
-      this.prisma.bill.findMany({
-        where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) },
-        select: { id: true, billNumber: true, customerName: true, customerPhone: true, paidAmount: true, grandTotal: true, paymentStatus: true, billType: true, createdAt: true },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.bill.aggregate({ where: { tenantId, createdAt: todayRange }, _sum: { paidAmount: true } }),
-      this.prisma.studentPayment.aggregate({ where: { tenantId, ...(dateRange ? { paymentDate: dateRange } : {}) }, _sum: { finalAmount: true }, _count: { id: true } }),
-      this.prisma.studentPayment.aggregate({ where: { tenantId, paymentDate: todayRange }, _sum: { finalAmount: true } }),
-      this.prisma.eventBooking.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { totalAmount: true, advancePaid: true }, _count: { id: true } }),
-      this.prisma.eventBooking.aggregate({ where: { tenantId, createdAt: todayRange }, _sum: { advancePaid: true } }),
-      this.prisma.electronicsOrder.findMany({
-        where: { tenantId, orderStatus: { not: 'CANCELLED' }, ...(dateRange ? { createdAt: dateRange } : {}) },
-        select: { id: true, orderNumber: true, customerName: true, customerPhone: true, grandTotal: true, paidAmount: true, orderStatus: true, createdAt: true },
-      }),
-      this.prisma.electronicsOrder.aggregate({ where: { tenantId, orderStatus: { not: 'CANCELLED' }, createdAt: todayRange }, _sum: { paidAmount: true } }),
-      this.prisma.plotBooking.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { totalPrice: true, tokenPaid: true }, _count: { id: true } }),
-      this.prisma.vehicleBooking.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { totalAmount: true, advancePaid: true }, _count: { id: true } }),
-      this.prisma.rentalLease.aggregate({ where: { tenantId, status: 'ACTIVE' }, _sum: { monthlyRent: true }, _count: { id: true } }),
-      this.prisma.electricityBill.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { totalAmount: true }, _count: { id: true } }),
-      this.prisma.softwareProject.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { price: true, amcFee: true }, _count: { id: true } }),
-      this.prisma.photographyBooking.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { totalAmount: true, advancePaid: true }, _count: { id: true } }),
-      this.prisma.constructionProject.aggregate({ where: { tenantId, ...(dateRange ? { createdAt: dateRange } : {}) }, _sum: { quotedAmount: true, paidAmount: true }, _count: { id: true } }),
-      this.prisma.staffNotification.findMany({
-        where: { tenantId, type: 'birthday_wish', createdAt: todayRange },
-        select: { metadata: true },
-      }),
-    ]);
-
-    const wishedSet = new Set(
-      wishedNotes
-        .map((n) => (n.metadata as any)?.personKey)
-        .filter(Boolean)
-        .map(String),
-    );
-
-    const revenueByVerticalRaw = [
-      {
-        vertical: 'PARLOUR',
-        label: 'Golden Beauty Parlour & Academy',
-        color: '#E11D48',
-        collected: billsAll.reduce((s, b) => s + Number(b.paidAmount || 0), 0) + Number(stuPayAll._sum.finalAmount || 0),
-        billed: billsAll.reduce((s, b) => s + Number(b.grandTotal || 0), 0) + Number(stuPayAll._sum.finalAmount || 0),
-        count: billsAll.length + (stuPayAll._count.id || 0),
-      },
-      {
-        vertical: 'EVENT',
-        label: 'Jay Gurudev Events & Stage',
-        color: '#7C3AED',
-        collected: Number(eventsAll._sum.advancePaid || 0),
-        billed: Number(eventsAll._sum.totalAmount || 0),
-        count: eventsAll._count.id || 0,
-      },
-      {
-        vertical: 'ELECTRONICS',
-        label: 'Electronics & Solar Shop',
-        color: '#0284C7',
-        collected: elecAll.reduce((s, o) => s + Number(o.paidAmount || 0), 0),
-        billed: elecAll.reduce((s, o) => s + Number(o.grandTotal || 0), 0),
-        count: elecAll.length,
-      },
-      {
-        vertical: 'PLOTTING',
-        label: 'Plotting & Townships',
-        color: '#D97706',
-        collected: Number(plotsAll._sum.tokenPaid || 0),
-        billed: Number(plotsAll._sum.totalPrice || 0),
-        count: plotsAll._count.id || 0,
-      },
-      {
-        vertical: 'CAR_BOOKING',
-        label: 'Car Booking & Fleet',
-        color: '#059669',
-        collected: Number(carAll._sum.advancePaid || 0),
-        billed: Number(carAll._sum.totalAmount || 0),
-        count: carAll._count.id || 0,
-      },
-      {
-        vertical: 'RENT',
-        label: 'Office Rent & Bijli',
-        color: '#0F766E',
-        collected: Number(rentAll._sum.monthlyRent || 0),
-        billed: Number(rentAll._sum.monthlyRent || 0) + Number(bijliAll._sum.totalAmount || 0),
-        count: (rentAll._count.id || 0) + (bijliAll._count.id || 0),
-      },
-      {
-        vertical: 'SOFTWARE',
-        label: 'RB Software & Tech Institute',
-        color: '#4F46E5',
-        collected: Number(swAll._sum.price || 0),
-        billed: Number(swAll._sum.price || 0) + Number(swAll._sum.amcFee || 0),
-        count: swAll._count.id || 0,
-      },
-      {
-        vertical: 'VIDEOGRAPHY',
-        label: 'Photo & Videography',
-        color: '#DB2777',
-        collected: Number(photoAll._sum.advancePaid || 0),
-        billed: Number(photoAll._sum.totalAmount || 0),
-        count: photoAll._count.id || 0,
-      },
-      {
-        vertical: 'CONSTRUCTION',
-        label: 'Building Construction',
-        color: '#B45309',
-        collected: Number(constAll._sum.paidAmount || 0),
-        billed: Number(constAll._sum.quotedAmount || 0),
-        count: constAll._count.id || 0,
-      },
-    ];
-
-    const revenueByVertical =
-      verticalFilter === 'ALL'
-        ? revenueByVerticalRaw
-        : revenueByVerticalRaw.filter((r) => r.vertical === verticalFilter);
-
-    const periodCollected = revenueByVertical.reduce((s, r) => s + r.collected, 0);
-    const periodBilled = revenueByVertical.reduce((s, r) => s + r.billed, 0);
-    const todayRevenue =
-      Number(billsToday._sum.paidAmount || 0) +
-      Number(stuPayToday._sum.finalAmount || 0) +
-      Number(eventsToday._sum.advancePaid || 0) +
-      Number(elecToday._sum.paidAmount || 0);
-
-    const birthdays = [
-      ...staffRows.map((st) => {
-        const meta = this.computeBirthdayOffset(st.dateOfBirth, refDate);
-        return meta
-          ? {
-              id: st.id,
-              personKey: `STAFF:${st.id}`,
-              role: 'STAFF' as const,
-              name: st.name,
-              phone: st.phone,
-              email: st.email,
-              photo: st.photo || '/images/avatars/staff-stylist.jpg',
-              subtitle: `${st.designation || 'Team Member'} • ${st.businessVertical || 'BEAUTY'}`,
-              vertical: st.businessVertical || 'BEAUTY',
-              wishedToday: wishedSet.has(`STAFF:${st.id}`),
-              ...meta,
-            }
-          : null;
-      }),
-      ...studentRows.map((stu) => {
-        const meta = this.computeBirthdayOffset(stu.dateOfBirth, refDate);
-        return meta
-          ? {
-              id: stu.id,
-              personKey: `STUDENT:${stu.id}`,
-              role: 'STUDENT' as const,
-              name: stu.name,
-              phone: stu.phone,
-              email: stu.email,
-              photo: stu.photo || '/images/avatars/student-scholar.jpg',
-              subtitle: `${stu.course || 'Academy Scholar'} • ${stu.vertical || 'PARLOUR'}`,
-              vertical: stu.vertical || 'PARLOUR',
-              wishedToday: wishedSet.has(`STUDENT:${stu.id}`),
-              ...meta,
-            }
-          : null;
-      }),
-      ...customerRows.map((c) => {
-        const meta = this.computeBirthdayOffset(c.dateOfBirth, refDate);
-        return meta
-          ? {
-              id: c.id,
-              personKey: `CUSTOMER:${c.id}`,
-              role: 'CUSTOMER' as const,
-              name: c.name,
-              phone: c.phone,
-              email: c.email,
-              photo: c.profilePhoto || '/images/avatars/customer-vip.jpg',
-              subtitle: `VIP Customer • ${c.businessVertical || 'BEAUTY'}`,
-              vertical: c.businessVertical || 'BEAUTY',
-              wishedToday: wishedSet.has(`CUSTOMER:${c.id}`),
-              ...meta,
-            }
-          : null;
-      }),
-    ]
-      .filter((x): x is NonNullable<typeof x> => Boolean(x))
-      .sort((a, b) => a.daysUntil - b.daysUntil);
-
-    const attendanceFeed = [
-      ...attendanceRows.map((a) => ({
-        id: a.id,
-        kind: 'STAFF' as const,
-        name: a.staff?.name || 'Employee',
-        sub: a.staff?.designation || a.staff?.businessVertical || 'STAFF',
-        vertical: a.staff?.businessVertical || 'BEAUTY',
-        date: a.date,
-        checkIn: a.checkIn ? a.checkIn.toISOString() : null,
-        checkOut: a.checkOut ? a.checkOut.toISOString() : null,
-        status: a.checkOut ? 'CHECKED_OUT' : a.checkIn ? 'CHECKED_IN' : String(a.status || 'present').toUpperCase(),
-      })),
-      ...appointmentsToday.map((ap) => ({
-        id: ap.id,
-        kind: 'CUSTOMER' as const,
-        name: ap.customer?.name || 'Salon Guest',
-        sub: `${ap.tokenDisplay || ap.appointmentNumber} • ${ap.staff?.name || 'Stylist'}`,
-        vertical: 'PARLOUR',
-        date: ap.date,
-        checkIn: ap.actualStartTime ? ap.actualStartTime.toISOString() : null,
-        checkOut: ap.actualEndTime ? ap.actualEndTime.toISOString() : null,
-        status: String(ap.queueStatus || ap.status || 'CONFIRMED').toUpperCase(),
-      })),
-    ];
-
-    const todayCustomersMap = new Map<string, any>();
-    for (const ap of appointmentsToday) {
-      const key = ap.customer?.phone || ap.customer?.id || ap.id;
-      todayCustomersMap.set(`AP:${key}`, {
-        id: ap.id,
-        name: ap.customer?.name || 'Walk-in Client',
-        phone: ap.customer?.phone || '',
-        vertical: 'PARLOUR',
-        service: `${ap.tokenDisplay || ap.appointmentNumber} • ${ap.scheduledStartTime || ''}`,
-        amount: Number(ap.totalAmount || 0),
-        status: ap.queueStatus || ap.status,
-        date: ap.date,
+      return tx.bill.findUnique({
+        where: { id: bill.id },
+        include: { items: true, payments: true, customer: true },
       });
-    }
-    for (const b of billsAll) {
-      todayCustomersMap.set(`BL:${b.id}`, {
-        id: b.id,
-        name: b.customerName || 'Client',
-        phone: b.customerPhone || '',
-        vertical: 'PARLOUR',
-        service: `Bill ${b.billNumber} (${b.billType})`,
-        amount: Number(b.paidAmount || b.grandTotal || 0),
-        status: b.paymentStatus,
-        date: b.createdAt.toISOString().slice(0, 10),
-      });
-    }
-    for (const o of elecAll) {
-      todayCustomersMap.set(`EL:${o.id}`, {
-        id: o.id,
-        name: o.customerName,
-        phone: o.customerPhone,
-        vertical: 'ELECTRONICS',
-        service: `Order ${o.orderNumber}`,
-        amount: Number(o.paidAmount || o.grandTotal || 0),
-        status: o.orderStatus,
-        date: o.createdAt.toISOString().slice(0, 10),
-      });
-    }
-
-    const todayCustomers = Array.from(todayCustomersMap.values()).filter(
-      (c) => verticalFilter === 'ALL' || c.vertical === verticalFilter,
-    );
-
-    const inquiriesFeed = [
-      ...inquiries.map((iq) => ({
-        id: iq.id,
-        kind: 'INQUIRY' as const,
-        code: iq.inquiryNumber || 'INQ',
-        name: iq.customerName,
-        phone: iq.customerPhone,
-        vertical: String(iq.serviceType || 'parlour').toUpperCase(),
-        subject: iq.serviceName,
-        notes: iq.notes,
-        status: String(iq.status || 'new').toUpperCase(),
-        date: iq.createdAt.toISOString().slice(0, 10),
-      })),
-      ...swInquiries.map((sq) => ({
-        id: sq.id,
-        kind: 'SOFTWARE' as const,
-        code: sq.inquiryCode,
-        name: sq.clientName,
-        phone: sq.phone,
-        vertical: 'SOFTWARE',
-        subject: sq.projectType || 'Software Build',
-        notes: sq.details,
-        status: String(sq.status || 'NEW').toUpperCase(),
-        date: sq.createdAt.toISOString().slice(0, 10),
-      })),
-    ].filter((iq) => verticalFilter === 'ALL' || iq.vertical === verticalFilter);
-
-    return {
-      filter: { vertical: verticalFilter, period, date: targetDate },
-      summary: {
-        staffCount: staffRows.length,
-        checkedInToday: attendanceRows.filter((a) => a.checkIn && !a.checkOut).length,
-        checkedOutToday: attendanceRows.filter((a) => Boolean(a.checkOut)).length,
-        studentsCount: studentRows.length,
-        customersCount: customerRows.length,
-        todayCustomersCount: todayCustomers.length,
-        todayRevenue,
-        periodCollected,
-        periodBilled,
-        totalTransactions: revenueByVertical.reduce((s, r) => s + Number(r.count || 0), 0),
-        pendingInquiriesCount: inquiriesFeed.filter((i) => ['NEW', 'PENDING'].includes(i.status)).length,
-        birthdaysTodayCount: birthdays.filter((b) => b.isToday).length,
-      },
-      revenueByVertical,
-      birthdays,
-      attendanceFeed,
-      todayCustomers,
-      inquiriesFeed,
-    };
-  }
-
-  async wishBirthday(tenantId: string, body: Record<string, any>) {
-    const role = String(body.role || 'STAFF').toUpperCase();
-    const id = String(body.id || '').trim();
-    const name = String(body.name || 'Friend').trim();
-    const phone = String(body.phone || '').replace(/[^0-9]/g, '');
-    const customMsg =
-      String(body.message || '').trim() ||
-      `Warm Birthday Wishes to ${name} from Kashi Service Ecosystem & Golden Beauty Parlour! Wishing you joy, health & success ahead.`;
-
-    await this.prisma.staffNotification.create({
-      data: {
-        tenantId,
-        staffId: role === 'STAFF' && id ? id : null,
-        userType: role,
-        title: `Birthday Wish Sent to ${name}`,
-        message: customMsg,
-        type: 'birthday_wish',
-        metadata: { personKey: `${role}:${id}`, role, name, phone },
-      },
     });
 
-    if (role === 'CUSTOMER' && id) {
-      await this.prisma.customerNote
-        .create({
+    return this.serializeBill(createdBill);
+  }
+
+  async updateBillPayment(tenantId: string, billId: string, body: Record<string, any>) {
+    const bill = await this.prisma.bill.findFirst({ where: { id: billId, tenantId } });
+    if (!bill) throw new NotFoundException('Bill not found');
+
+    const addAmount = Math.max(0, Number(body.addAmount || 0));
+    const paymentMethod = String(body.paymentMethod || bill.paymentMethod || 'Cash');
+    const grandTotal = Number(bill.grandTotal || 0);
+    const currentPaid = Number(bill.paidAmount || 0);
+
+    let nextPaid = currentPaid + addAmount;
+    if (body.markFullPaid) nextPaid = grandTotal;
+    nextPaid = Math.max(0, Math.min(grandTotal, nextPaid));
+    const nextBalance = Math.max(0, grandTotal - nextPaid);
+    const nextStatus =
+      body.paymentStatus || (nextBalance <= 0 ? 'paid' : nextPaid > 0 ? 'partial' : 'unpaid');
+    const deltaPaid = Math.max(0, nextPaid - currentPaid);
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (deltaPaid > 0) {
+        await tx.payment.create({
           data: {
             tenantId,
-            customerId: id,
-            note: `[Birthday Wish] ${customMsg}`,
-            createdBy: 'Admin',
+            billId: bill.id,
+            branchId: bill.branchId,
+            customerId: bill.customerId,
+            amount: deltaPaid,
+            totalAmount: grandTotal,
+            paymentType: 'BALANCE_COLLECTION',
+            paymentMethod,
+            invoiceNumber: bill.billNumber,
+            status: 'success',
+            notes: String(body.notes || 'Due Balance Collected'),
           },
-        })
-        .catch(() => undefined);
-    }
+        });
 
-    const whatsappPhone = phone.length === 10 ? `91${phone}` : phone;
-    const whatsappUrl = whatsappPhone
-      ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(customMsg)}`
-      : null;
+        if (bill.customerId) {
+          await tx.customer.update({
+            where: { id: bill.customerId },
+            data: { totalSpend: { increment: deltaPaid } },
+          });
+        }
+      }
 
-    return {
-      success: true,
-      message: `Birthday wish recorded for ${name}!`,
-      whatsappUrl,
+      return tx.bill.update({
+        where: { id: bill.id },
+        data: {
+          paidAmount: nextPaid,
+          balanceAmount: nextBalance,
+          paymentStatus: nextStatus,
+          paymentMethod,
+          ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
+        },
+        include: { items: true, payments: { orderBy: { paidAt: 'desc' } }, customer: true },
+      });
+    });
+
+    return this.serializeBill(updated);
+  }
+
+  async deleteBill(tenantId: string, id: string) {
+    const existing = await this.prisma.bill.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Bill not found');
+    await this.prisma.bill.delete({ where: { id: existing.id } });
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 7. PARLOUR INQUIRIES CRUD & CONVERSION
+  // ═══════════════════════════════════════════════════════════════════════════
+  async listInquiries(tenantId: string) {
+    return this.prisma.inquiry.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createInquiry(tenantId: string, body: Record<string, any>) {
+    const customerName = String(body.customerName || '').trim();
+    if (!customerName) throw new BadRequestException('Customer name is required');
+    return this.prisma.inquiry.create({
+      data: {
+        tenantId,
+        inquiryNumber: `INQ-${Date.now().toString().slice(-6)}`,
+        customerName,
+        customerPhone: String(body.customerPhone || ''),
+        customerEmail: String(body.customerEmail || ''),
+        customerAddress: String(body.customerAddress || ''),
+        serviceType: 'parlour',
+        serviceName: String(body.serviceName || 'Parlour Service Inquiry'),
+        preferredDate: String(body.preferredDate || ''),
+        preferredTime: String(body.preferredTime || ''),
+        budget: String(body.budget || ''),
+        source: String(body.source || 'ADMIN_DESK'),
+        status: String(body.status || 'NEW').toUpperCase(),
+        notes: String(body.notes || ''),
+        assignedStaff: String(body.assignedStaff || ''),
+        followUpDate: String(body.followUpDate || ''),
+      },
+    });
+  }
+
+  async updateInquiry(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.inquiry.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Inquiry not found');
+    return this.prisma.inquiry.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
+        ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
+        ...(body.assignedStaff !== undefined ? { assignedStaff: String(body.assignedStaff) } : {}),
+        ...(body.followUpDate !== undefined ? { followUpDate: String(body.followUpDate) } : {}),
+        ...(body.preferredDate !== undefined ? { preferredDate: String(body.preferredDate) } : {}),
+        ...(body.preferredTime !== undefined ? { preferredTime: String(body.preferredTime) } : {}),
+        ...(body.budget !== undefined ? { budget: String(body.budget) } : {}),
+        ...(body.serviceName !== undefined ? { serviceName: String(body.serviceName) } : {}),
+      },
+    });
+  }
+
+  async convertInquiryToCustomer(tenantId: string, id: string) {
+    const inq = await this.prisma.inquiry.findFirst({ where: { id, tenantId } });
+    if (!inq) throw new NotFoundException('Inquiry not found');
+
+    const customer = await this.createCustomer(tenantId, {
+      name: inq.customerName,
+      phone: inq.customerPhone || `99${Date.now().toString().slice(-8)}`,
+      email: inq.customerEmail || undefined,
+      address: inq.customerAddress,
+      notes: `Converted from Inquiry ${inq.inquiryNumber} (${inq.serviceName})`,
+    });
+    const updatedInq = await this.prisma.inquiry.update({
+      where: { id: inq.id },
+      data: { status: 'CONVERTED' },
+    });
+    return { customer, inquiry: updatedInq };
+  }
+
+  async deleteInquiry(tenantId: string, id: string) {
+    const existing = await this.prisma.inquiry.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Inquiry not found');
+    await this.prisma.inquiry.delete({ where: { id: existing.id } });
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 8. PARLOUR GALLERY (Cloud Photos, Cloud Videos & YouTube Links)
+  // ═══════════════════════════════════════════════════════════════════════════
+  async listParlourGallery(tenantId: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    return Array.isArray(extra.parlourGallery) ? extra.parlourGallery : [];
+  }
+
+  async addParlourGalleryItem(tenantId: string, body: Record<string, any>) {
+    const url = String(body.url || '').trim();
+    if (!url) throw new BadRequestException('Photo or Video URL is required');
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.parlourGallery) ? extra.parlourGallery : [];
+    const item = {
+      id: `pgal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      mediaType: String(body.mediaType || 'PHOTO').toUpperCase(), // PHOTO | VIDEO | YOUTUBE_VIDEO
+      title: String(body.title || 'Parlour Showcase').trim(),
+      category: String(body.category || 'Bridal & Beauty').trim(),
+      url,
+      notes: String(body.notes || ''),
+      status: String(body.status || 'active').toLowerCase(),
+      createdAt: new Date().toISOString(),
     };
+    const nextList = [item, ...current];
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, parlourGallery: nextList } },
+      create: { tenantId, businessName: 'Golden Beauty Parlour', extra: { parlourGallery: nextList } },
+    });
+    await this.invalidatePublicCache(tenantId);
+    return item;
+  }
+
+  async updateParlourGalleryItem(tenantId: string, id: string, body: Record<string, any>) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.parlourGallery) ? extra.parlourGallery : [];
+    const idx = current.findIndex((x) => x.id === id);
+    if (idx < 0) throw new NotFoundException('Gallery item not found');
+    const updatedItem = {
+      ...current[idx],
+      ...(body.mediaType !== undefined ? { mediaType: String(body.mediaType).toUpperCase() } : {}),
+      ...(body.title !== undefined ? { title: String(body.title).trim() } : {}),
+      ...(body.category !== undefined ? { category: String(body.category).trim() } : {}),
+      ...(body.url !== undefined ? { url: String(body.url).trim() } : {}),
+      ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
+      ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+    };
+    const nextList = current.map((x, i) => (i === idx ? updatedItem : x));
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, parlourGallery: nextList } },
+      create: { tenantId, businessName: 'Golden Beauty Parlour', extra: { parlourGallery: nextList } },
+    });
+    await this.invalidatePublicCache(tenantId);
+    return updatedItem;
+  }
+
+  async deleteParlourGalleryItem(tenantId: string, id: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const current: any[] = Array.isArray(extra.parlourGallery) ? extra.parlourGallery : [];
+    const nextList = current.filter((x) => x.id !== id);
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, parlourGallery: nextList } },
+      create: { tenantId, businessName: 'Golden Beauty Parlour', extra: { parlourGallery: nextList } },
+    });
+    await this.invalidatePublicCache(tenantId);
+    return { deleted: true };
   }
 }
-

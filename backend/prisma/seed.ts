@@ -951,49 +951,48 @@ async function main() {
     customers.push(cust);
   }
 
-  // 10. Beauty Parlour Service Categories, Sub-Services, Packages, Offers, Coupons
+  // 10. Beauty Parlour Service Categories, Services, Packages, Offers, Coupons
   const catBridal = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'bridal-makeup' } },
-    update: { name: 'Makeup Studio', sortOrder: 1 },
-    create: { tenantId: tenant.id, name: 'Makeup Studio', slug: 'bridal-makeup', icon: 'Crown', sortOrder: 1 },
+    update: { name: 'Makeup Studio', description: 'HD, Airbrush & Bridal Signature makeup sessions', sortOrder: 1 },
+    create: { tenantId: tenant.id, name: 'Makeup Studio', slug: 'bridal-makeup', icon: 'Crown', description: 'HD, Airbrush & Bridal Signature makeup sessions', sortOrder: 1 },
   });
   const catHair = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'hair-studio' } },
-    update: { name: 'Hair Cutting & Styling', sortOrder: 2 },
-    create: { tenantId: tenant.id, name: 'Hair Cutting & Styling', slug: 'hair-studio', icon: 'Scissors', sortOrder: 2 },
+    update: { name: 'Hair Cutting & Styling', description: 'Precision cuts, Keratin smooth & Balayage color', sortOrder: 2 },
+    create: { tenantId: tenant.id, name: 'Hair Cutting & Styling', slug: 'hair-studio', icon: 'Scissors', description: 'Precision cuts, Keratin smooth & Balayage color', sortOrder: 2 },
   });
   const catSkin = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'skin-facial' } },
-    update: { name: 'Skin, Massage & Pedicure', sortOrder: 3 },
-    create: { tenantId: tenant.id, name: 'Skin, Massage & Pedicure', slug: 'skin-facial', icon: 'Sparkles', sortOrder: 3 },
+    update: { name: 'Skin, Massage & Pedicure', description: '24K HydraFacial, Aroma massage & spa rituals', sortOrder: 3 },
+    create: { tenantId: tenant.id, name: 'Skin, Massage & Pedicure', slug: 'skin-facial', icon: 'Sparkles', description: '24K HydraFacial, Aroma massage & spa rituals', sortOrder: 3 },
   });
   const catNailsLens = await prisma.serviceCategory.upsert({
     where: { tenantId_slug: { tenantId: tenant.id, slug: 'nails-lens-piercing' } },
-    update: { name: 'Nails, Lens Setting & Ear Piercing', sortOrder: 4 },
-    create: { tenantId: tenant.id, name: 'Nails, Lens Setting & Ear Piercing', slug: 'nails-lens-piercing', icon: 'Sparkles', sortOrder: 4 },
+    update: { name: 'Nails, Lens Setting & Ear Piercing', description: 'Nail extensions, bridal lens fitting & painless piercing', sortOrder: 4 },
+    create: { tenantId: tenant.id, name: 'Nails, Lens Setting & Ear Piercing', slug: 'nails-lens-piercing', icon: 'Sparkles', description: 'Nail extensions, bridal lens fitting & painless piercing', sortOrder: 4 },
   });
 
+  const extraDemoCodes = [
+    'SRV-AIRBRUSH', 'SRV-PARTY-MKP', 'SRV-ENGAGE-MKP',
+    'SRV-HAIR-UCUT', 'SRV-HAIR-VCUT', 'SRV-HAIR-LAYER', 'SRV-KERATIN', 'SRV-BALAYAGE',
+    'SRV-HYDRA', 'SRV-MASSAGE', 'SRV-PEDICURE', 'SRV-MANICURE',
+    'SRV-NAIL-EXT', 'SRV-LENS-SET', 'SRV-EAR-PIERCE',
+  ];
+  await prisma.service.deleteMany({ where: { tenantId: tenant.id, code: { in: extraDemoCodes } } });
+
   const serviceSeeds = [
-    // Makeup Studio sub-services
-    { code: 'SRV-HD-BRIDAL', name: 'Royal HD Bridal Signature Makeup', categoryId: catBridal.id, price: 18500, discountPrice: 15999, durationMinutes: 180, homeServiceAllowed: true, description: 'Full HD waterproof bridal base, saree/lehenga draping, hair styling & floral dupatta setting.' },
-    { code: 'SRV-AIRBRUSH', name: 'Temptu Airbrush Luxury Bridal', categoryId: catBridal.id, price: 24000, discountPrice: 21500, durationMinutes: 210, homeServiceAllowed: true, description: 'Long-wear 24hr silicone airbrush finish crafted by senior bridal directors.' },
-    { code: 'SRV-PARTY-MKP', name: 'Party Makeup & Hair Styling', categoryId: catBridal.id, price: 4200, discountPrice: 3499, durationMinutes: 90, homeServiceAllowed: true, description: 'Dewy glam party makeup, eye lashes & designer bun or soft curls.' },
-    { code: 'SRV-ENGAGE-MKP', name: 'Engagement & Reception Glam Makeup', categoryId: catBridal.id, price: 8500, discountPrice: 7499, durationMinutes: 120, homeServiceAllowed: true, description: 'Soft pastel or smokey eye ring-ceremony makeover with jewellery & hair setting.' },
-    // Hair Cutting & Styling sub-services
-    { code: 'SRV-HAIR-UCUT', name: 'Classic U-Cut Haircut & Blowdry', categoryId: catHair.id, price: 650, discountPrice: 499, durationMinutes: 40, homeServiceAllowed: false, description: 'Precision U-shape trim with nourishing wash & volume blowdry finish.' },
-    { code: 'SRV-HAIR-VCUT', name: 'Layered V-Cut & Feather Styling', categoryId: catHair.id, price: 850, discountPrice: 699, durationMinutes: 45, homeServiceAllowed: false, description: 'Sharp V-cut contour with bouncy front feather framing.' },
-    { code: 'SRV-HAIR-LAYER', name: 'Multi-Layer & Step Haircut', categoryId: catHair.id, price: 950, discountPrice: 799, durationMinutes: 50, homeServiceAllowed: false, description: 'Volume-boosting step & multi-layer styling tailored to face structure.' },
-    { code: 'SRV-KERATIN', name: 'Brazilian Keratin Smooth Infusion', categoryId: catHair.id, price: 6500, discountPrice: 5499, durationMinutes: 120, homeServiceAllowed: false, description: 'Formaldehyde-free frizz control & mirror-shine smoothing therapy.' },
-    { code: 'SRV-BALAYAGE', name: 'Parisian Balayage & Global Glow', categoryId: catHair.id, price: 5800, discountPrice: 4999, durationMinutes: 110, homeServiceAllowed: false, description: 'Seamless ammonia-free highlights and root-to-tip gloss colouring.' },
-    // Skin, Massage & Pedicure sub-services
-    { code: 'SRV-HYDRA', name: '24K Gold HydraFacial Glow Therapy', categoryId: catSkin.id, price: 4200, discountPrice: 3499, durationMinutes: 60, homeServiceAllowed: true, description: 'Deep vacuum pore detox, hyaluronic serum infusion & radiant bridal glow.' },
-    { code: 'SRV-MASSAGE', name: 'Full Body Aroma & De-Stress Massage', categoryId: catSkin.id, price: 2400, discountPrice: 1999, durationMinutes: 60, homeServiceAllowed: true, description: 'Relaxing essential-oil body massage & tension-release scalp therapy.' },
-    { code: 'SRV-PEDICURE', name: 'Rose Crystal Spa Pedicure & Heel Care', categoryId: catSkin.id, price: 1400, discountPrice: 1199, durationMinutes: 50, homeServiceAllowed: false, description: 'Exfoliating rose-salt soak, callus smoothing, paraffin mask & gel polish.' },
-    { code: 'SRV-MANICURE', name: 'Luxury French Manicure & De-Tan', categoryId: catSkin.id, price: 1100, discountPrice: 899, durationMinutes: 45, homeServiceAllowed: false, description: 'Cuticle grooming, brightening hand pack & glossy French nail finish.' },
-    // Nails, Lens Setting & Ear Piercing sub-services
-    { code: 'SRV-NAIL-EXT', name: 'Gel & Acrylic Bridal Nail Extension', categoryId: catNailsLens.id, price: 2200, discountPrice: 1799, durationMinutes: 75, homeServiceAllowed: false, description: 'Custom-length soft-gel extensions with chrome, glitter or French nail art.' },
-    { code: 'SRV-LENS-SET', name: 'Contact Lens Setting & 3D Eye Lashes', categoryId: catNailsLens.id, price: 899, discountPrice: 699, durationMinutes: 30, homeServiceAllowed: true, description: 'Gentle eye contact lens placement, tear-safe liner & faux mink lash application.' },
-    { code: 'SRV-EAR-PIERCE', name: 'Sterile Painless Gun Ear Piercing', categoryId: catNailsLens.id, price: 499, discountPrice: 399, durationMinutes: 20, homeServiceAllowed: false, description: 'Single-use sterile surgical stud gun piercing with soothing aftercare lotion.' },
+    {
+      code: 'SRV-HD-BRIDAL',
+      name: 'Royal HD Bridal Signature Makeup',
+      categoryId: catBridal.id,
+      price: 18500,
+      discountPrice: 15999,
+      durationMinutes: 180,
+      homeServiceAllowed: true,
+      imageUrl: '/images/verticals/parlour-studio.jpg',
+      description: 'Full HD waterproof bridal base, saree/lehenga draping, hair styling & floral dupatta setting.',
+    },
   ];
 
   const createdServices: any[] = [];
@@ -1009,6 +1008,7 @@ async function main() {
             code: s.code,
             name: s.name,
             description: s.description,
+            imageUrl: s.imageUrl,
             price: s.price,
             discountPrice: s.discountPrice,
             durationMinutes: s.durationMinutes,
@@ -1017,6 +1017,15 @@ async function main() {
           },
         }),
     );
+    const optCount = await prisma.serviceOption.count({ where: { serviceId: srv.id } });
+    if (optCount === 0) {
+      await prisma.serviceOption.createMany({
+        data: [
+          { tenantId: tenant.id, serviceId: srv.id, name: 'HD Bridal Studio', price: 12500, durationMinutes: 150, description: 'Full HD base + hair & draping' },
+          { tenantId: tenant.id, serviceId: srv.id, name: 'Airbrush Luxury', price: 15999, durationMinutes: 180, description: 'Waterproof Temptu Airbrush finish' },
+        ],
+      });
+    }
     createdServices.push(srv);
   }
 
@@ -1031,15 +1040,35 @@ async function main() {
           name: 'Maharani Complete Pre-Bridal & Wedding Package',
           code: 'PKG-MAHARANI',
           description: 'Includes 24K Gold HydraFacial, Keratin Spa, Engagement & Royal HD Wedding Makeup.',
+          imageUrl: '/images/promo-presenter.jpg',
           price: 22999,
           originalPrice: 29200,
           discountPrice: 22999,
           durationMinutes: 360,
           validityDays: 90,
+          customText: ['Free Bridal Trial', 'Draping & Floral Setting', 'Senior Artist Supervision'],
+          options: [
+            JSON.stringify({ name: 'Silver Plan', price: 18999, durationMinutes: 240 }),
+            JSON.stringify({ name: 'Royal Gold Plan', price: 22999, durationMinutes: 360 }),
+          ],
           homeServiceAllowed: true,
         },
       }),
   );
+  await prisma.package.update({
+    where: { id: bridalPkg.id },
+    data: {
+      imageUrl: bridalPkg.imageUrl || '/images/promo-presenter.jpg',
+      customText:
+        Array.isArray(bridalPkg.customText) && bridalPkg.customText.length > 0
+          ? bridalPkg.customText
+          : ['Free Bridal Trial', 'Draping & Floral Setting', 'Senior Artist Supervision'],
+      options: [
+        JSON.stringify({ name: 'Silver Plan', price: 18999, durationMinutes: 240 }),
+        JSON.stringify({ name: 'Royal Gold Plan', price: 22999, durationMinutes: 360 }),
+      ],
+    },
+  });
 
   await ensureFirst(
     () => prisma.packageService.findFirst({ where: { packageId: bridalPkg.id, serviceId: createdServices[0].id } }),
@@ -1064,37 +1093,79 @@ async function main() {
     },
   });
 
-  await ensureFirst(
+  const seededOffer = await ensureFirst(
     () => prisma.offer.findFirst({ where: { tenantId: tenant.id, name: 'Festive Bridal Trio Flash Offer' } }),
     () =>
       prisma.offer.create({
         data: {
           tenantId: tenant.id,
           name: 'Festive Bridal Trio Flash Offer',
+          serviceName: createdServices[0].name,
+          serviceIds: [createdServices[0].id],
           description: 'Complimentary Hair Spa + 15% savings on Bridal combos.',
           discountType: 'percentage',
           discountValue: 15,
           minimumAmount: 5000,
+          validFrom: new Date(),
+          validUntil: new Date(Date.now() + 30 * 86400000),
+          customerType: 'PARLOUR',
+          status: 'active',
         },
       }),
   );
+  if (!seededOffer.serviceName || !seededOffer.validUntil) {
+    await prisma.offer.update({
+      where: { id: seededOffer.id },
+      data: {
+        serviceName: seededOffer.serviceName || createdServices[0].name,
+        serviceIds: seededOffer.serviceIds?.length ? seededOffer.serviceIds : [createdServices[0].id],
+        validFrom: seededOffer.validFrom || new Date(),
+        validUntil: seededOffer.validUntil || new Date(Date.now() + 30 * 86400000),
+        customerType: 'PARLOUR',
+      },
+    });
+  }
 
-  // 11. 5 Salon Inventory Products
+  // 11. 5 Salon Inventory Products (Clean Images for Sell POS & Inventory)
   const productSeeds = [
-    { sku: 'PRD-ARGAN-01', name: 'MoroccanPure 24K Argan Repair Serum', category: 'Hair Care', brand: 'Moroccanoil', costPrice: 750, sellingPrice: 1350, stockQuantity: 28 },
-    { sku: 'PRD-KERATIN-02', name: 'Schwarzkopf Keratin Smooth Mask 500ml', category: 'Hair Treatment', brand: 'Schwarzkopf', costPrice: 920, sellingPrice: 1650, stockQuantity: 19 },
-    { sku: 'PRD-BRIDAL-03', name: 'MAC Studio Fix HD Bridal Base Palette', category: 'Bridal Pro', brand: 'MAC Cosmetics', costPrice: 2800, sellingPrice: 4400, stockQuantity: 12 },
-    { sku: 'PRD-GOLD-04', name: 'O3+ Radiant 24K Gold Facial Kit', category: 'Skin Ritual', brand: 'O3+', costPrice: 1100, sellingPrice: 2100, stockQuantity: 22 },
-    { sku: 'PRD-NAIL-05', name: 'Gelish Luxury French Manicure UV Kit', category: 'Nail Studio', brand: 'Gelish', costPrice: 650, sellingPrice: 1250, stockQuantity: 35 },
+    { sku: 'PRD-ARGAN-01', name: 'MoroccanPure 24K Argan Repair Serum', category: 'Hair Care', brand: 'Moroccanoil', costPrice: 750, sellingPrice: 1350, stockQuantity: 28, imageUrl: '/images/verticals/parlour-studio.jpg' },
+    { sku: 'PRD-KERATIN-02', name: 'Schwarzkopf Keratin Smooth Mask 500ml', category: 'Hair Treatment', brand: 'Schwarzkopf', costPrice: 920, sellingPrice: 1650, stockQuantity: 19, imageUrl: '/images/promo-presenter.jpg' },
+    { sku: 'PRD-BRIDAL-03', name: 'MAC Studio Fix HD Bridal Base Palette', category: 'Bridal Pro', brand: 'MAC Cosmetics', costPrice: 2800, sellingPrice: 4400, stockQuantity: 12, imageUrl: '/images/verticals/parlour-studio.jpg' },
+    { sku: 'PRD-GOLD-04', name: 'O3+ Radiant 24K Gold Facial Kit', category: 'Skin Ritual', brand: 'O3+', costPrice: 1100, sellingPrice: 2100, stockQuantity: 22, imageUrl: '/images/promo-presenter.jpg' },
+    { sku: 'PRD-NAIL-05', name: 'Gelish Luxury French Manicure UV Kit', category: 'Nail Studio', brand: 'Gelish', costPrice: 650, sellingPrice: 1250, stockQuantity: 35, imageUrl: '/images/verticals/parlour-studio.jpg' },
   ];
   for (const p of productSeeds) {
-    await ensureFirst(
+    const existingProd = await ensureFirst(
       () => prisma.product.findFirst({ where: { tenantId: tenant.id, sku: p.sku } }),
       () =>
         prisma.product.create({
           data: { tenantId: tenant.id, branchId: flagshipBranch.id, ...p },
         }),
     );
+    if (!existingProd.imageUrl) {
+      await prisma.product.update({ where: { id: existingProd.id }, data: { imageUrl: p.imageUrl } });
+    }
+  }
+
+  // 11b. Ensure 1 Parlour Inquiry exists for Inquiries tab
+  const existingParlourInqCount = await prisma.inquiry.count({ where: { tenantId: tenant.id } });
+  if (existingParlourInqCount === 0) {
+    await prisma.inquiry.create({
+      data: {
+        tenantId: tenant.id,
+        inquiryNumber: 'INQ-PARLOUR-01',
+        customerName: 'Anjali Tiwari',
+        customerPhone: '9839011223',
+        customerEmail: 'anjali.tiwari@example.com',
+        customerAddress: 'Sarnath, Varanasi',
+        serviceName: createdServices[0].name,
+        preferredDate: todayStr,
+        preferredTime: '11:00 AM',
+        budget: '₹18,000',
+        notes: 'Bridal HD makeup trial & draping inquiry for wedding next week.',
+        status: 'NEW',
+      },
+    });
   }
 
   // 12. 5 Live Appointments (with Queue Tokens) + Sample Bill
@@ -3120,7 +3191,54 @@ async function main() {
       data: {
         imageUrl: pk.imageUrl || '/images/promo-presenter.jpg',
         products: pk.products?.length ? pk.products : ['MAC Studio Fix HD', 'Temptu Airbrush', 'O3+ 24K Gold Kit', 'Schwarzkopf Keratin Mask'],
-        options: pk.options?.length ? pk.options : ['Pre-Bridal Skin Prep Session', 'Full Trial Hair & Draping', 'Priority Bridal Suite Access', 'Touch-Up Finishing Kit'],
+        customText:
+          Array.isArray(pk.customText) && pk.customText.length > 0
+            ? pk.customText
+            : ['Free Bridal Trial', 'Draping & Floral Setting', 'Senior Artist Supervision'],
+      },
+    });
+  }
+
+  // Ensure Parlour Gallery has at least 1 Photo in WebsiteConfig.extra.parlourGallery
+  const galCfg = await prisma.websiteConfig.findUnique({ where: { tenantId: tenant.id } });
+  const galExtra = (galCfg?.extra || {}) as Record<string, any>;
+  if (!Array.isArray(galExtra.parlourGallery) || galExtra.parlourGallery.length === 0) {
+    await prisma.websiteConfig.upsert({
+      where: { tenantId: tenant.id },
+      update: {
+        extra: {
+          ...galExtra,
+          parlourGallery: [
+            {
+              id: 'pgal-seed-1',
+              mediaType: 'PHOTO',
+              title: 'Golden Beauty Signature Bridal Look',
+              category: 'Bridal Makeup',
+              url: '/images/verticals/parlour-studio.jpg',
+              notes: 'HD Airbrush bridal makeover at Sarnath studio.',
+              status: 'active',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        },
+      },
+      create: {
+        tenantId: tenant.id,
+        businessName: 'Golden Beauty Parlour',
+        extra: {
+          parlourGallery: [
+            {
+              id: 'pgal-seed-1',
+              mediaType: 'PHOTO',
+              title: 'Golden Beauty Signature Bridal Look',
+              category: 'Bridal Makeup',
+              url: '/images/verticals/parlour-studio.jpg',
+              notes: 'HD Airbrush bridal makeover at Sarnath studio.',
+              status: 'active',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        },
       },
     });
   }
