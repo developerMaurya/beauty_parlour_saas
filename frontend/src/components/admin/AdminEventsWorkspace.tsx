@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Calendar,
   Edit3,
   Image as ImageIcon,
@@ -470,6 +471,108 @@ export function AdminEventsWorkspace({
     } finally {
       setSavingForm(false);
     }
+  }
+
+  // Dedicated Full-Page Sub-Views for Pay Ledger & Spend Kharcha Ledger
+  const [subPage, setSubPage] = useState<{ mode: 'pay' | 'spend'; bookingId: string } | null>(null);
+  const [showAddPayForm, setShowAddPayForm] = useState(false);
+  const [showAddSpendForm, setShowAddSpendForm] = useState(false);
+  const [newSpendForm, setNewSpendForm] = useState({
+    category: 'Labor',
+    name: '',
+    qty: '1',
+    rate: '',
+  });
+
+  const activeSubBooking = useMemo(
+    () => (subPage ? bookings.find((b) => b.id === subPage.bookingId) || null : null),
+    [subPage, bookings],
+  );
+
+  function openPayPage(b: any) {
+    setFormError('');
+    setShowAddPayForm(false);
+    setPayForm({
+      amount: String(Math.max(0, Number(b.balanceAmount || 0))),
+      date: new Date().toISOString().slice(0, 10),
+      mode: b.paymentMode || 'CASH',
+      paidBy: b.customerName || '',
+      note: '',
+    });
+    setSubPage({ mode: 'pay', bookingId: b.id });
+  }
+
+  function openSpendPage(b: any) {
+    setFormError('');
+    setShowAddSpendForm(false);
+    setNewSpendForm({ category: 'Labor', name: '', qty: '1', rate: '' });
+    setSubPage({ mode: 'spend', bookingId: b.id });
+  }
+
+  async function handleSaveSingleSpend(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeSubBooking) return;
+    const cat = newSpendForm.category.trim() || 'Other';
+    const qty = Math.max(0, Number(newSpendForm.qty || 1));
+    const rate = Math.max(0, Number(newSpendForm.rate || 0));
+    const total = qty * rate;
+
+    const existingCrew = Array.isArray(activeSubBooking.crewAssignments) ? [...activeSubBooking.crewAssignments] : [];
+    const existingMats = Array.isArray(activeSubBooking.materialUsage) ? [...activeSubBooking.materialUsage] : [];
+    const entry = {
+      id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      category: cat,
+      name: newSpendForm.name.trim() || cat,
+      qty,
+      rate,
+      total,
+    };
+
+    if (/labor|driver|crew|staff|helper/i.test(cat)) {
+      existingCrew.push(entry);
+    } else {
+      existingMats.push(entry);
+    }
+
+    const expensesTotal = [...existingCrew, ...existingMats].reduce(
+      (s: number, x: any) => s + Number(x?.total ?? Number(x?.qty || 1) * Number(x?.rate || x?.amount || 0)),
+      0,
+    );
+
+    setFormError('');
+    setSavingForm(true);
+    try {
+      await verticalsService.updateEventBooking(activeSubBooking.id, {
+        crewAssignments: existingCrew,
+        materialUsage: existingMats,
+        expensesTotal,
+        netProfit: Number(activeSubBooking.totalAmount || 0) - expensesTotal,
+      });
+      setMsg(`Added spend "${entry.name}" (₹${total.toLocaleString('en-IN')}).`);
+      setNewSpendForm({ category: 'Labor', name: '', qty: '1', rate: '' });
+      setShowAddSpendForm(false);
+      await onRefresh();
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to save spend');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  async function handleDeleteSingleSpend(booking: any, targetId: string) {
+    const existingCrew = (Array.isArray(booking.crewAssignments) ? booking.crewAssignments : []).filter((x: any) => x.id !== targetId);
+    const existingMats = (Array.isArray(booking.materialUsage) ? booking.materialUsage : []).filter((x: any) => x.id !== targetId);
+    const expensesTotal = [...existingCrew, ...existingMats].reduce(
+      (s: number, x: any) => s + Number(x?.total ?? Number(x?.qty || 1) * Number(x?.rate || x?.amount || 0)),
+      0,
+    );
+    await verticalsService.updateEventBooking(booking.id, {
+      crewAssignments: existingCrew,
+      materialUsage: existingMats,
+      expensesTotal,
+      netProfit: Number(booking.totalAmount || 0) - expensesTotal,
+    });
+    setMsg('Expense entry deleted.');
   }
 
   // Add Payment (Installment) Modal
@@ -982,7 +1085,339 @@ export function AdminEventsWorkspace({
       )}
 
       {/* 5. EVENT BOOKINGS, PAYMENTS & SPEND CALCULATOR */}
-      {activeTab === 'events-bookings' && (
+      {activeTab === 'events-bookings' && subPage?.mode === 'pay' && activeSubBooking && (() => {
+        const b = activeSubBooking;
+        const history: any[] = Array.isArray(b.addOnCharges) ? b.addOnCharges : [];
+        return (
+          <div className="w-full min-w-0 space-y-4">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setSubPage(null)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                >
+                  <ArrowLeft size={14} /> Back to Bookings
+                </button>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-[#09090B] truncate">
+                    Payments — {b.customerName} ({b.customerPhone})
+                  </div>
+                  <div className="text-xs text-zinc-500 truncate">
+                    {b.itemName} • {b.eventDate} • {b.venue || 'Varanasi'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError('');
+                  setPayForm({
+                    amount: String(Math.max(0, Number(b.balanceAmount || 0))),
+                    date: new Date().toISOString().slice(0, 10),
+                    mode: b.paymentMode || 'CASH',
+                    paidBy: b.customerName || '',
+                    note: '',
+                  });
+                  setShowAddPayForm((v) => !v);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700"
+              >
+                <Plus size={14} /> {showAddPayForm ? 'Close Form' : 'Add Payment'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Total Deal Price</div>
+                <div className="mono-num text-lg font-extrabold text-[#09090B]">₹{Number(b.totalAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-emerald-700">Total Paid (Jama)</div>
+                <div className="mono-num text-lg font-extrabold text-emerald-800">₹{Number(b.advancePaid || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-rose-700">Remaining Due</div>
+                <div className="mono-num text-lg font-extrabold text-rose-700">₹{Number(b.balanceAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Payments Count</div>
+                <div className="mono-num text-lg font-extrabold text-indigo-700">{history.length}</div>
+              </div>
+            </div>
+
+            {showAddPayForm && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setFormError('');
+                  setSavingForm(true);
+                  try {
+                    await verticalsService.updateEventBooking(b.id, {
+                      addPayment: {
+                        amount: Number(payForm.amount || 0),
+                        date: payForm.date,
+                        mode: payForm.mode,
+                        paidBy: payForm.paidBy.trim() || b.customerName,
+                        note: payForm.note.trim() || 'Installment Payment',
+                      },
+                      paymentMode: payForm.mode,
+                    });
+                    setMsg(`Added ₹${Number(payForm.amount || 0).toLocaleString('en-IN')} payment for ${b.customerName}.`);
+                    setShowAddPayForm(false);
+                    await onRefresh();
+                  } catch (err: any) {
+                    setFormError(err?.message || 'Failed to add payment');
+                  } finally {
+                    setSavingForm(false);
+                  }
+                }}
+                className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3"
+              >
+                {formError && <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+                <div className="grid gap-2.5 sm:grid-cols-4">
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Amount ₹ *</label>
+                    <input required type="number" min={1} value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Payment Date *</label>
+                    <input required type="date" value={payForm.date} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Mode</label>
+                    <select value={payForm.mode} onChange={(e) => setPayForm({ ...payForm, mode: e.target.value })} className={`${inputCls} bg-white`}>
+                      <option value="CASH">Cash</option>
+                      <option value="UPI">UPI</option>
+                      <option value="BANK">Bank</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Who Paid (Kisne Diya) *</label>
+                    <input required placeholder="Name" value={payForm.paidBy} onChange={(e) => setPayForm({ ...payForm, paidBy: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input placeholder="Note (e.g. Second installment / final payment)" value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} className={`${inputCls} bg-white flex-1 min-w-[200px]`} />
+                  <button type="submit" disabled={savingForm} className="rounded-xl bg-emerald-600 border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700">
+                    {savingForm ? 'Saving...' : 'Save Payment'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden">
+              <div className="px-4 py-3 border-b border-zinc-200 font-bold text-sm text-[#09090B]">
+                Payment History Ledger (Kisne Kab Kitna Diya)
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+                  <thead className="bg-zinc-50 text-[10.5px] font-bold uppercase text-zinc-500">
+                    <tr>
+                      <th className="px-4 py-2.5 w-10 text-center">#</th>
+                      <th className="px-4 py-2.5">Date</th>
+                      <th className="px-4 py-2.5">Who Paid</th>
+                      <th className="px-4 py-2.5">Mode</th>
+                      <th className="px-4 py-2.5">Note</th>
+                      <th className="px-4 py-2.5 text-right">Amount ₹</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {history.length === 0 ? (
+                      <tr><td colSpan={6} className="px-4 py-8 text-center text-zinc-500">No installment payments recorded yet. Click &quot;Add Payment&quot; above.</td></tr>
+                    ) : (
+                      history.map((pm: any, idx: number) => (
+                        <tr key={pm.id || idx}>
+                          <td className="px-4 py-3 text-center text-zinc-500 mono-num">{idx + 1}</td>
+                          <td className="px-4 py-3 font-semibold">{pm.date || '—'}</td>
+                          <td className="px-4 py-3 font-bold text-[#09090B]">{pm.paidBy || b.customerName}</td>
+                          <td className="px-4 py-3"><span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-800">{pm.mode || 'CASH'}</span></td>
+                          <td className="px-4 py-3 text-zinc-600">{pm.note || 'Installment'}</td>
+                          <td className="px-4 py-3 text-right mono-num font-extrabold text-emerald-700">+₹{Number(pm.amount || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {activeTab === 'events-bookings' && subPage?.mode === 'spend' && activeSubBooking && (() => {
+        const b = activeSubBooking;
+        const allSpends: any[] = [
+          ...(Array.isArray(b.crewAssignments) ? b.crewAssignments : []),
+          ...(Array.isArray(b.materialUsage) ? b.materialUsage : []),
+        ];
+        const totalSpendVal = allSpends.reduce(
+          (s: number, x: any) => s + Number(x?.total ?? Number(x?.qty || 1) * Number(x?.rate || x?.amount || 0)),
+          0,
+        );
+        const netMarginVal = Number(b.totalAmount || 0) - totalSpendVal;
+        const formPreviewTotal = Math.max(0, Number(newSpendForm.qty || 0)) * Math.max(0, Number(newSpendForm.rate || 0));
+
+        return (
+          <div className="w-full min-w-0 space-y-4">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setSubPage(null)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                >
+                  <ArrowLeft size={14} /> Back to Bookings
+                </button>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-[#09090B] truncate">
+                    Event Spend / Kharcha — {b.customerName}
+                  </div>
+                  <div className="text-xs text-zinc-500 truncate">
+                    {b.itemName} • {b.eventDate} • {b.venue || 'Varanasi'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError('');
+                  setShowAddSpendForm((v) => !v);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-amber-700"
+              >
+                <Plus size={14} /> {showAddSpendForm ? 'Close Form' : 'Add Spend'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Event Deal Price</div>
+                <div className="mono-num text-lg font-extrabold text-[#09090B]">₹{Number(b.totalAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-amber-800">Total Spend (Kharcha)</div>
+                <div className="mono-num text-lg font-extrabold text-amber-900">₹{totalSpendVal.toLocaleString('en-IN')}</div>
+              </div>
+              <div className={`rounded-xl border p-3.5 ${netMarginVal >= 0 ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50'}`}>
+                <div className={`text-[10px] font-bold uppercase ${netMarginVal >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>Net Bachat (Profit)</div>
+                <div className={`mono-num text-lg font-extrabold ${netMarginVal >= 0 ? 'text-emerald-800' : 'text-rose-800'}`}>₹{netMarginVal.toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Entries Count</div>
+                <div className="mono-num text-lg font-extrabold text-indigo-700">{allSpends.length}</div>
+              </div>
+            </div>
+
+            {showAddSpendForm && (
+              <form onSubmit={handleSaveSingleSpend} className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 space-y-3">
+                {formError && <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold text-zinc-600 mr-1">Quick Type:</span>
+                  {['Labor', 'Driver', 'Decoration', 'Magic', 'Fog', 'Pyro', 'DJ / Sound', 'Other'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setNewSpendForm((prev) => ({ ...prev, category: t, name: prev.name || t }))}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                        newSpendForm.category.toLowerCase() === t.toLowerCase()
+                          ? 'bg-[#09090B] text-white border-[#09090B]'
+                          : 'bg-white text-zinc-700 border-zinc-200'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-12 items-end">
+                  <div className="sm:col-span-3">
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Type (Khud Type Karein) *</label>
+                    <input required placeholder="e.g. Labor / Driver / Fog" value={newSpendForm.category} onChange={(e) => setNewSpendForm({ ...newSpendForm, category: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Name / Item *</label>
+                    <input required placeholder="e.g. Stage Helpers" value={newSpendForm.name} onChange={(e) => setNewSpendForm({ ...newSpendForm, name: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Persons / Qty</label>
+                    <input required type="number" min={1} value={newSpendForm.qty} onChange={(e) => setNewSpendForm({ ...newSpendForm, qty: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Price / Rate ₹ *</label>
+                    <input required type="number" min={0} placeholder="0" value={newSpendForm.rate} onChange={(e) => setNewSpendForm({ ...newSpendForm, rate: e.target.value })} className={`${inputCls} bg-white`} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <button type="submit" disabled={savingForm} className="w-full rounded-xl bg-amber-600 border-0 px-3 py-2 text-xs font-bold text-white cursor-pointer hover:bg-amber-700">
+                      {savingForm ? 'Saving...' : `Save (₹${formPreviewTotal.toLocaleString('en-IN')})`}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden">
+              <div className="px-4 py-3 border-b border-zinc-200 font-bold text-sm text-[#09090B]">
+                Event Spend History (Total Kharcha: ₹{totalSpendVal.toLocaleString('en-IN')})
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[580px] border-collapse text-left text-xs">
+                  <thead className="bg-zinc-50 text-[10.5px] font-bold uppercase text-zinc-500">
+                    <tr>
+                      <th className="px-4 py-2.5 w-10 text-center">#</th>
+                      <th className="px-4 py-2.5">Type</th>
+                      <th className="px-4 py-2.5">Name / Description</th>
+                      <th className="px-4 py-2.5 text-center">Persons / Qty</th>
+                      <th className="px-4 py-2.5 text-right">Rate ₹</th>
+                      <th className="px-4 py-2.5 text-right">Total ₹</th>
+                      <th className="px-4 py-2.5 w-14 text-center">Del</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {allSpends.length === 0 ? (
+                      <tr><td colSpan={7} className="px-4 py-8 text-center text-zinc-500">No expenses added yet. Click &quot;Add Spend&quot; above.</td></tr>
+                    ) : (
+                      allSpends.map((sp: any, idx: number) => {
+                        const qty = Number(sp.qty ?? 1);
+                        const rate = Number(sp.rate ?? sp.amount ?? sp.amountPaid ?? 0);
+                        const tot = Number(sp.total ?? qty * rate);
+                        return (
+                          <tr key={sp.id || idx}>
+                            <td className="px-4 py-3 text-center text-zinc-500 mono-num">{idx + 1}</td>
+                            <td className="px-4 py-3"><span className="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900">{sp.category || 'Other'}</span></td>
+                            <td className="px-4 py-3 font-bold text-[#09090B]">{sp.name || 'Expense'}</td>
+                            <td className="px-4 py-3 text-center mono-num font-semibold">{qty}</td>
+                            <td className="px-4 py-3 text-right mono-num">₹{rate.toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right mono-num font-extrabold text-[#09090B]">₹{tot.toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    title: `Delete "${sp.name}"?`,
+                                    description: 'Remove this expense line and recalculate net profit?',
+                                    onConfirm: () => handleDeleteSingleSpend(b, sp.id),
+                                  })
+                                }
+                                className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {activeTab === 'events-bookings' && !subPage && (
         <div className="w-full min-w-0">
           <ModernDataList
             title="Event Bookings, Payments & Spend"
@@ -1076,33 +1511,40 @@ export function AdminEventsWorkspace({
                 ),
               },
               {
+                key: 'quickActions',
+                label: 'Action',
+                align: 'center',
+                render: (b) => (
+                  <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => openPayPage(b)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 border-0 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer hover:bg-emerald-700"
+                    >
+                      <Wallet size={11} /> Pay
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openSpendPage(b)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 cursor-pointer hover:bg-amber-100"
+                    >
+                      <Wrench size={11} /> Spend
+                    </button>
+                  </div>
+                ),
+              },
+              {
                 key: 'actions',
                 label: 'Manage',
                 align: 'right',
                 render: (b) => (
-                  <div className="inline-flex flex-wrap items-center justify-end gap-1">
-                    {Number(b.balanceAmount || 0) > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => openAddPaymentModal(b)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 border-0 px-2 py-1 text-[10.5px] font-bold text-white cursor-pointer hover:bg-emerald-700 whitespace-nowrap"
-                      >
-                        <Wallet size={11} /> + Pay
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => openSpendModal(b)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-bold text-amber-900 cursor-pointer hover:bg-amber-100 whitespace-nowrap"
-                    >
-                      <Wrench size={11} /> Spend
-                    </button>
+                  <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => openEditBookingModal(b)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
                     >
-                      <Edit3 size={11} />
+                      <Edit3 size={11} /> Edit
                     </button>
                     <button
                       type="button"
@@ -1117,8 +1559,9 @@ export function AdminEventsWorkspace({
                         })
                       }
                       className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                      title="Delete Booking"
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 ),
@@ -1593,50 +2036,128 @@ export function AdminEventsWorkspace({
         )}
       </ModernModal>
 
-      {/* Event Booking View Modal (Details + Installment History) */}
+      {/* Event Booking View Modal (Full Details + Payment History + Spend Ledger) */}
       <ModernModal
         open={Boolean(viewBooking)}
         onClose={() => setViewBooking(null)}
         title={`Booking — ${viewBooking?.customerName || ''}`}
         subtitle={`${viewBooking?.eventDate || ''} • ${viewBooking?.venue || ''}`}
-        maxWidth="max-w-lg"
+        maxWidth="max-w-2xl"
       >
-        {viewBooking && (
-          <div className="space-y-3 text-xs">
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 space-y-1">
-              <div className="font-bold text-[#09090B]">{viewBooking.itemName}</div>
-              <div className="text-zinc-600"><MapPin size={11} className="inline mr-1" />{viewBooking.venue || 'Varanasi'}</div>
-              <div className="text-zinc-600">Phone: {viewBooking.customerPhone} • Status: <strong>{viewBooking.status}</strong></div>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-zinc-100 p-2.5"><div className="text-[10px] font-bold text-zinc-500">TOTAL</div><div className="mono-num font-bold">₹{Number(viewBooking.totalAmount || 0).toLocaleString('en-IN')}</div></div>
-              <div className="rounded-xl bg-emerald-50 p-2.5"><div className="text-[10px] font-bold text-emerald-700">PAID</div><div className="mono-num font-bold text-emerald-700">₹{Number(viewBooking.advancePaid || 0).toLocaleString('en-IN')}</div></div>
-              <div className="rounded-xl bg-rose-50 p-2.5"><div className="text-[10px] font-bold text-rose-700">DUE</div><div className="mono-num font-bold text-rose-700">₹{Number(viewBooking.balanceAmount || 0).toLocaleString('en-IN')}</div></div>
-            </div>
+        {viewBooking && (() => {
+          const payHistory: any[] = Array.isArray(viewBooking.addOnCharges) ? viewBooking.addOnCharges : [];
+          const spendItems: any[] = [
+            ...(Array.isArray(viewBooking.crewAssignments) ? viewBooking.crewAssignments : []),
+            ...(Array.isArray(viewBooking.materialUsage) ? viewBooking.materialUsage : []),
+          ];
+          const calcSpend = spendItems.reduce(
+            (s: number, x: any) => s + Number(x?.total ?? Number(x?.qty || 1) * Number(x?.rate || x?.amount || x?.amountPaid || 0)),
+            0,
+          );
+          const calcProfit = Number(viewBooking.totalAmount || 0) - calcSpend;
 
-            {Array.isArray(viewBooking.addOnCharges) && viewBooking.addOnCharges.length > 0 && (
-              <div className="rounded-xl border border-zinc-200 p-3 space-y-1.5">
-                <div className="text-[10.5px] font-bold uppercase text-zinc-500">Payment History (Kisne Kab Kitna Diya)</div>
-                {viewBooking.addOnCharges.map((pm: any, idx: number) => (
-                  <div key={pm.id || idx} className="flex items-center justify-between text-[11px] border-b border-zinc-100 pb-1 last:border-0">
-                    <span>
-                      <strong>{pm.date}</strong> • {pm.paidBy || viewBooking.customerName} ({pm.mode}) {pm.note ? `— ${pm.note}` : ''}
-                    </span>
-                    <strong className="mono-num text-emerald-700">+₹{Number(pm.amount || 0).toLocaleString('en-IN')}</strong>
-                  </div>
-                ))}
+          return (
+            <div className="space-y-3.5 text-xs">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="font-bold text-sm text-[#09090B]">{viewBooking.itemName}</div>
+                  <div className="text-zinc-600"><MapPin size={11} className="inline mr-1" />{viewBooking.venue || 'Varanasi'} • Phone: {viewBooking.customerPhone}</div>
+                </div>
+                <span className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold uppercase ${getBookingStatusStyle(viewBooking.status)}`}>
+                  {viewBooking.status || 'CONFIRMED'}
+                </span>
               </div>
-            )}
 
-            <div className="flex flex-wrap justify-end gap-2">
-              {Number(viewBooking.balanceAmount || 0) > 0 && (
-                <button type="button" onClick={() => openAddPaymentModal(viewBooking)} className="rounded-xl bg-emerald-600 border-0 px-3 py-2 text-xs font-bold text-white cursor-pointer">+ Add Payment</button>
-              )}
-              <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openSpendModal(b); }} className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer">Spend Payment</button>
-              <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openEditBookingModal(b); }} className={btnPrimaryCls}>Edit</button>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div className="rounded-xl bg-zinc-100 p-2.5"><div className="text-[10px] font-bold text-zinc-500">DEAL TOTAL</div><div className="mono-num font-bold text-[#09090B]">₹{Number(viewBooking.totalAmount || 0).toLocaleString('en-IN')}</div></div>
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5"><div className="text-[10px] font-bold text-emerald-700">PAID (JAMA)</div><div className="mono-num font-bold text-emerald-700">₹{Number(viewBooking.advancePaid || 0).toLocaleString('en-IN')}</div></div>
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-2.5"><div className="text-[10px] font-bold text-rose-700">DUE (BAAKI)</div><div className="mono-num font-bold text-rose-700">₹{Number(viewBooking.balanceAmount || 0).toLocaleString('en-IN')}</div></div>
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5"><div className="text-[10px] font-bold text-amber-800">TOTAL SPEND</div><div className="mono-num font-bold text-amber-900">₹{calcSpend.toLocaleString('en-IN')}</div></div>
+                <div className={`rounded-xl border p-2.5 col-span-2 sm:col-span-1 ${calcProfit >= 0 ? 'bg-indigo-50 border-indigo-200' : 'bg-rose-50 border-rose-200'}`}>
+                  <div className={`text-[10px] font-bold ${calcProfit >= 0 ? 'text-indigo-700' : 'text-rose-700'}`}>NET PROFIT</div>
+                  <div className={`mono-num font-bold ${calcProfit >= 0 ? 'text-indigo-900' : 'text-rose-800'}`}>₹{calcProfit.toLocaleString('en-IN')}</div>
+                </div>
+              </div>
+
+              {/* Payment History */}
+              <div className="rounded-xl border border-zinc-200 overflow-hidden">
+                <div className="bg-zinc-50 px-3 py-2 border-b border-zinc-200 flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase text-zinc-600">Payment History ({payHistory.length})</span>
+                  <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openPayPage(b); }} className="border-0 bg-transparent text-[11px] font-bold text-emerald-700 cursor-pointer">
+                    Open Pay Page →
+                  </button>
+                </div>
+                {payHistory.length === 0 ? (
+                  <div className="px-3 py-3 text-zinc-500">No installment payments recorded yet.</div>
+                ) : (
+                  <div className="divide-y divide-zinc-100 max-h-36 overflow-y-auto">
+                    {payHistory.map((pm: any, idx: number) => (
+                      <div key={pm.id || idx} className="px-3 py-2 flex items-center justify-between text-[11px]">
+                        <span><strong>{pm.date}</strong> • {pm.paidBy || viewBooking.customerName} <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 ml-1">{pm.mode}</span> {pm.note ? `— ${pm.note}` : ''}</span>
+                        <strong className="mono-num text-emerald-700">+₹{Number(pm.amount || 0).toLocaleString('en-IN')}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Spend / Kharcha History */}
+              <div className="rounded-xl border border-amber-200 overflow-hidden">
+                <div className="bg-amber-50/70 px-3 py-2 border-b border-amber-200 flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase text-amber-900">Spend / Kharcha History ({spendItems.length})</span>
+                  <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openSpendPage(b); }} className="border-0 bg-transparent text-[11px] font-bold text-amber-900 cursor-pointer">
+                    Open Spend Page →
+                  </button>
+                </div>
+                {spendItems.length === 0 ? (
+                  <div className="px-3 py-3 text-zinc-500">No spend / expenses logged yet.</div>
+                ) : (
+                  <div className="overflow-x-auto max-h-44 overflow-y-auto">
+                    <table className="w-full border-collapse text-left text-[11px]">
+                      <thead className="bg-zinc-50 text-[10px] font-bold uppercase text-zinc-500">
+                        <tr>
+                          <th className="px-3 py-1.5">Type</th>
+                          <th className="px-3 py-1.5">Name</th>
+                          <th className="px-3 py-1.5 text-center">Qty</th>
+                          <th className="px-3 py-1.5 text-right">Rate ₹</th>
+                          <th className="px-3 py-1.5 text-right">Total ₹</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 bg-white">
+                        {spendItems.map((sp: any, idx: number) => {
+                          const q = Number(sp.qty ?? 1);
+                          const r = Number(sp.rate ?? sp.amount ?? sp.amountPaid ?? 0);
+                          const tot = Number(sp.total ?? q * r);
+                          return (
+                            <tr key={sp.id || idx}>
+                              <td className="px-3 py-1.5"><span className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-900">{sp.category || 'Other'}</span></td>
+                              <td className="px-3 py-1.5 font-bold text-[#09090B]">{sp.name || 'Expense'}</td>
+                              <td className="px-3 py-1.5 text-center mono-num">{q}</td>
+                              <td className="px-3 py-1.5 text-right mono-num">₹{r.toLocaleString('en-IN')}</td>
+                              <td className="px-3 py-1.5 text-right mono-num font-bold text-[#09090B]">₹{tot.toLocaleString('en-IN')}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openPayPage(b); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700">
+                  <Wallet size={13} /> Pay Ledger
+                </button>
+                <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openSpendPage(b); }} className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 cursor-pointer hover:bg-amber-100">
+                  <Wrench size={13} /> Spend Payment
+                </button>
+                <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openEditBookingModal(b); }} className={btnPrimaryCls}>
+                  <Edit3 size={13} /> Edit
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </ModernModal>
 
       {/* Event Gallery Upload Modal */}
