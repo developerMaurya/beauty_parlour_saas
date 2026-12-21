@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Calendar,
   Edit3,
-  Film,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -13,7 +12,10 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  UserPlus,
   Users,
+  Wallet,
+  Wrench,
   Youtube,
 } from 'lucide-react';
 import { adminService, verticalsService } from '@/services/apiServices';
@@ -28,6 +30,7 @@ export type EventTabKey =
   | 'events-dashboard'
   | 'events-catalog'
   | 'events-packages'
+  | 'events-customers'
   | 'events-bookings'
   | 'events-gallery';
 
@@ -38,6 +41,7 @@ interface Props {
   bookings: any[];
   productions: any[];
   eventMedia: any[];
+  customers: any[];
   onRefresh: () => Promise<void>;
   setMsg: (m: string) => void;
 }
@@ -56,6 +60,25 @@ const EVENT_CATEGORIES = [
   { code: 'GATE_RECEPTION', label: 'Welcome Gate & Reception' },
   { code: 'COMPLETE_COMBO', label: 'All-Inclusive Event Combo' },
 ];
+
+const EXPENSE_TYPES = [
+  'LABOR',
+  'DECORATION',
+  'MAGIC',
+  'FOG',
+  'PYRO',
+  'DRIVER',
+  'DJ_SOUND',
+  'OTHER',
+] as const;
+
+type ExpenseLine = {
+  id: string;
+  category: string;
+  name: string;
+  qty: string;
+  rate: string;
+};
 
 function toYoutubeEmbed(url: string): string | null {
   try {
@@ -79,6 +102,14 @@ function toYoutubeEmbed(url: string): string | null {
   return null;
 }
 
+function getBookingStatusStyle(st: string) {
+  const s = String(st || 'CONFIRMED').toUpperCase();
+  if (s === 'PAID' || s === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+  if (s === 'PARTIAL' || s === 'ADVANCE') return 'bg-amber-100 text-amber-800 border-amber-200';
+  if (s === 'UNPAID' || s === 'CANCELLED') return 'bg-rose-100 text-rose-800 border-rose-200';
+  return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+}
+
 export function AdminEventsWorkspace({
   activeTab,
   onSelectTab,
@@ -86,6 +117,7 @@ export function AdminEventsWorkspace({
   bookings,
   productions,
   eventMedia,
+  customers,
   onRefresh,
   setMsg,
 }: Props) {
@@ -260,58 +292,126 @@ export function AdminEventsWorkspace({
     }
   }
 
-  // ── 2. EVENT BOOKINGS STATE ────────────────────────────────────────────────
+  // ── 2. EVENT CUSTOMERS CRUD ────────────────────────────────────────────────
+  const [customerModalOpen, setCustomerModalOpen] = useState(false);
+  const [customerForm, setCustomerForm] = useState({
+    id: '',
+    name: '',
+    phone: '',
+    email: '',
+    address: '',
+    notes: '',
+  });
+
+  function openNewCustomerModal() {
+    setFormError('');
+    setCustomerForm({ id: '', name: '', phone: '', email: '', address: '', notes: '' });
+    setCustomerModalOpen(true);
+  }
+
+  function openEditCustomerModal(c: any) {
+    setFormError('');
+    setCustomerForm({
+      id: c.id,
+      name: c.name || '',
+      phone: c.phone || '',
+      email: c.email || '',
+      address: typeof c.address === 'string' ? c.address : '',
+      notes: c.notes || '',
+    });
+    setCustomerModalOpen(true);
+  }
+
+  async function handleSaveCustomer(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: customerForm.name.trim(),
+        phone: customerForm.phone.trim(),
+        email: customerForm.email.trim(),
+        address: customerForm.address.trim(),
+        notes: customerForm.notes.trim(),
+      };
+      if (customerForm.id) {
+        await adminService.updateParlourCustomer(customerForm.id, payload);
+        setMsg(`Updated customer "${payload.name}".`);
+      } else {
+        await adminService.createParlourCustomer(payload);
+        setMsg(`Created customer "${payload.name}".`);
+      }
+      setCustomerModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to save customer');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  // ── 3. EVENT BOOKINGS, INSTALLMENT PAYMENTS & SPEND CALCULATOR ─────────────
   const [viewBooking, setViewBooking] = useState<any | null>(null);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [bookingForm, setBookingForm] = useState({
     id: '',
+    customerId: '',
     customerName: '',
     customerPhone: '',
     customerEmail: '',
     catalogItemId: '',
     itemName: '',
     eventDate: new Date().toISOString().slice(0, 10),
+    paymentDate: new Date().toISOString().slice(0, 10),
     venue: '',
     totalAmount: '',
     advancePaid: '',
     paymentMode: 'CASH',
-    status: 'CONFIRMED',
+    status: 'ADVANCE',
+    notes: '',
   });
 
   function openNewBookingModal(presetCatalog?: any) {
     setFormError('');
     setBookingForm({
       id: '',
+      customerId: '',
       customerName: '',
       customerPhone: '',
       customerEmail: '',
       catalogItemId: presetCatalog?.id || '',
       itemName: presetCatalog?.name || '',
       eventDate: new Date().toISOString().slice(0, 10),
+      paymentDate: new Date().toISOString().slice(0, 10),
       venue: '',
       totalAmount: presetCatalog ? String(Number(presetCatalog.finalPrice || presetCatalog.rate || 0)) : '',
       advancePaid: '',
       paymentMode: 'CASH',
-      status: 'CONFIRMED',
+      status: 'ADVANCE',
+      notes: '',
     });
     setBookingModalOpen(true);
   }
 
   function openEditBookingModal(b: any) {
     setFormError('');
+    const matchedCust = customers.find((c) => c.phone && c.phone === b.customerPhone);
     setBookingForm({
       id: b.id,
+      customerId: matchedCust?.id || '',
       customerName: b.customerName || '',
       customerPhone: b.customerPhone || '',
       customerEmail: b.customerEmail || '',
       catalogItemId: b.catalogItemId || '',
       itemName: b.itemName || '',
       eventDate: b.eventDate ? String(b.eventDate).slice(0, 10) : new Date().toISOString().slice(0, 10),
+      paymentDate: b.paymentDate ? String(b.paymentDate).slice(0, 10) : new Date().toISOString().slice(0, 10),
       venue: b.venue || '',
       totalAmount: String(Number(b.totalAmount || 0)),
       advancePaid: String(Number(b.advancePaid || 0)),
       paymentMode: b.paymentMode || 'CASH',
       status: b.status || 'CONFIRMED',
+      notes: b.notes || '',
     });
     setBookingModalOpen(true);
   }
@@ -321,23 +421,43 @@ export function AdminEventsWorkspace({
     setFormError('');
     setSavingForm(true);
     try {
-      const payload = {
+      const total = Math.max(0, Number(bookingForm.totalAmount || 0));
+      const paid = Math.max(0, Number(bookingForm.advancePaid || 0));
+      const autoSt =
+        bookingForm.status ||
+        (paid >= total && total > 0 ? 'PAID' : paid > 0 ? 'ADVANCE' : 'UNPAID');
+
+      const payload: Record<string, any> = {
         customerName: bookingForm.customerName.trim(),
         customerPhone: bookingForm.customerPhone.trim(),
         customerEmail: bookingForm.customerEmail.trim(),
         catalogItemId: bookingForm.catalogItemId || undefined,
         itemName: bookingForm.itemName.trim() || 'Event Booking',
         eventDate: bookingForm.eventDate,
+        paymentDate: bookingForm.paymentDate,
         venue: bookingForm.venue.trim() || 'Varanasi Venue',
-        totalAmount: Number(bookingForm.totalAmount || 0),
-        advancePaid: Number(bookingForm.advancePaid || 0),
+        totalAmount: total,
+        advancePaid: paid,
         paymentMode: bookingForm.paymentMode,
-        status: bookingForm.status,
+        status: autoSt,
+        notes: bookingForm.notes,
       };
       if (bookingForm.id) {
         await verticalsService.updateEventBooking(bookingForm.id, payload);
         setMsg(`Updated booking for ${payload.customerName}.`);
       } else {
+        if (paid > 0) {
+          payload.addOnCharges = [
+            {
+              id: `pay-${Date.now()}`,
+              amount: paid,
+              date: bookingForm.paymentDate || new Date().toISOString().slice(0, 10),
+              mode: bookingForm.paymentMode,
+              paidBy: payload.customerName,
+              note: paid >= total && total > 0 ? 'Full Booking Payment' : 'Initial Advance Payment',
+            },
+          ];
+        }
         await verticalsService.bookEvent(payload);
         setMsg(`Created booking for ${payload.customerName}.`);
       }
@@ -352,7 +472,142 @@ export function AdminEventsWorkspace({
     }
   }
 
-  // ── 3. EVENT GALLERY STATE ─────────────────────────────────────────────────
+  // Add Payment (Installment) Modal
+  const [payBooking, setPayBooking] = useState<any | null>(null);
+  const [payForm, setPayForm] = useState({
+    amount: '',
+    date: new Date().toISOString().slice(0, 10),
+    mode: 'CASH',
+    paidBy: '',
+    note: '',
+  });
+
+  function openAddPaymentModal(b: any) {
+    setFormError('');
+    setPayBooking(b);
+    setPayForm({
+      amount: String(Math.max(0, Number(b.balanceAmount || 0))),
+      date: new Date().toISOString().slice(0, 10),
+      mode: b.paymentMode || 'CASH',
+      paidBy: b.customerName || '',
+      note: '',
+    });
+  }
+
+  async function handleAddPaymentSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!payBooking) return;
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const res: any = await verticalsService.updateEventBooking(payBooking.id, {
+        addPayment: {
+          amount: Number(payForm.amount || 0),
+          date: payForm.date,
+          mode: payForm.mode,
+          paidBy: payForm.paidBy.trim() || payBooking.customerName,
+          note: payForm.note.trim() || 'Installment Payment',
+        },
+        paymentMode: payForm.mode,
+      });
+      setMsg(`Payment of ₹${Number(payForm.amount || 0).toLocaleString('en-IN')} added for ${payBooking.customerName}.`);
+      if (viewBooking?.id === payBooking.id && res?.data) setViewBooking(res.data);
+      setPayBooking(null);
+      await onRefresh();
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to add payment');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  // Spend Payment (Event Expense & Profit Calculator) Modal
+  const [spendBooking, setSpendBooking] = useState<any | null>(null);
+  const [expenseLines, setExpenseLines] = useState<ExpenseLine[]>([]);
+
+  function openSpendModal(b: any) {
+    setFormError('');
+    setSpendBooking(b);
+    const existingCrew = Array.isArray(b.crewAssignments) ? b.crewAssignments : [];
+    const existingMats = Array.isArray(b.materialUsage) ? b.materialUsage : [];
+    const combined: ExpenseLine[] = [
+      ...existingCrew.map((c: any, idx: number) => ({
+        id: c.id || `crew-${idx}-${Date.now()}`,
+        category: c.category || 'LABOR',
+        name: c.name || 'Labor / Crew',
+        qty: String(c.qty ?? 1),
+        rate: String(c.rate ?? c.amountPaid ?? c.wage ?? 0),
+      })),
+      ...existingMats.map((m: any, idx: number) => ({
+        id: m.id || `mat-${idx}-${Date.now()}`,
+        category: m.category || 'OTHER',
+        name: m.name || 'Material / Item',
+        qty: String(m.qty ?? 1),
+        rate: String(m.rate ?? m.amount ?? m.cost ?? 0),
+      })),
+    ];
+    if (combined.length === 0) {
+      combined.push(
+        { id: `l-${Date.now()}-1`, category: 'LABOR', name: 'Labor / Helpers', qty: '3', rate: '0' },
+        { id: `l-${Date.now()}-2`, category: 'DECORATION', name: 'Decoration Material', qty: '1', rate: '0' },
+        { id: `l-${Date.now()}-3`, category: 'FOG', name: 'Fog Machine & Gas', qty: '1', rate: '0' },
+        { id: `l-${Date.now()}-4`, category: 'PYRO', name: 'Cold Pyro Shots', qty: '4', rate: '0' },
+        { id: `l-${Date.now()}-5`, category: 'DRIVER', name: 'Driver & Transport', qty: '1', rate: '0' },
+      );
+    }
+    setExpenseLines(combined);
+  }
+
+  const totalSpendCalc = useMemo(
+    () => expenseLines.reduce((sum, l) => sum + Math.max(0, Number(l.qty || 0)) * Math.max(0, Number(l.rate || 0)), 0),
+    [expenseLines],
+  );
+  const spendNetProfit = useMemo(
+    () => Number(spendBooking?.totalAmount || 0) - totalSpendCalc,
+    [spendBooking, totalSpendCalc],
+  );
+
+  async function handleSaveExpenses(e: React.FormEvent) {
+    e.preventDefault();
+    if (!spendBooking) return;
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const normalized = expenseLines
+        .filter((l) => l.name.trim())
+        .map((l) => {
+          const qty = Math.max(0, Number(l.qty || 1));
+          const rate = Math.max(0, Number(l.rate || 0));
+          return {
+            id: l.id,
+            category: l.category,
+            name: l.name.trim(),
+            qty,
+            rate,
+            total: qty * rate,
+          };
+        });
+      const crewAssignments = normalized.filter((x) => x.category === 'LABOR' || x.category === 'DRIVER');
+      const materialUsage = normalized.filter((x) => x.category !== 'LABOR' && x.category !== 'DRIVER');
+      const expensesTotal = normalized.reduce((s, x) => s + x.total, 0);
+
+      await verticalsService.updateEventBooking(spendBooking.id, {
+        crewAssignments,
+        materialUsage,
+        expensesTotal,
+        netProfit: Number(spendBooking.totalAmount || 0) - expensesTotal,
+      });
+      setMsg(`Saved expenses (₹${expensesTotal.toLocaleString('en-IN')}) for ${spendBooking.customerName}.`);
+      setSpendBooking(null);
+      await onRefresh();
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to save expenses');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  // ── 4. EVENT GALLERY STATE ─────────────────────────────────────────────────
   const [mediaModalOpen, setMediaModalOpen] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaForm, setMediaForm] = useState({
@@ -405,164 +660,160 @@ export function AdminEventsWorkspace({
   function renderCatalogTable(rows: any[], type: 'EVENT' | 'PACKAGE') {
     const title = type === 'PACKAGE' ? 'Event Combo Packages' : 'Events, Stages & Setups';
     return (
-      <ModernDataList
-        title={title}
-        rows={rows}
-        getRowId={(ev) => ev.id}
-        onViewRow={(ev) => setViewEvent(ev)}
-        onBulkDelete={(selected, clear) => promptBulkDelete(title, selected, clear, verticalsService.deleteEventCatalogItem)}
-        searchKeys={(ev) =>
-          `${ev.name} ${ev.categoryName || ''} ${ev.description || ''} ${(ev.features || []).join(' ')}`
-        }
-        filterOptions={[
-          { value: 'ACTIVE', label: 'Active' },
-          { value: 'INACTIVE', label: 'Inactive' },
-        ]}
-        getFilterValue={(ev) => String(ev.status || 'ACTIVE').toUpperCase()}
-        headerRight={
-          <button type="button" onClick={() => openNewEventModal(type)} className={btnPrimaryCls}>
-            <Plus size={14} /> {type === 'PACKAGE' ? 'Create Event Package' : 'Create Event'}
-          </button>
-        }
-        columns={[
-          {
-            key: 'image',
-            label: 'Image',
-            render: (ev) =>
-              ev.imageUrl ? (
-                <img src={ev.imageUrl} alt={ev.name} className="h-12 w-14 rounded-xl border border-zinc-200 object-cover shrink-0" />
-              ) : (
-                <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
-                  {type === 'PACKAGE' ? <Layers size={18} /> : <Sparkles size={18} />}
+      <div className="w-full min-w-0">
+        <ModernDataList
+          title={title}
+          rows={rows}
+          getRowId={(ev) => ev.id}
+          onViewRow={(ev) => setViewEvent(ev)}
+          onBulkDelete={(selected, clear) => promptBulkDelete(title, selected, clear, verticalsService.deleteEventCatalogItem)}
+          searchKeys={(ev) =>
+            `${ev.name} ${ev.categoryName || ''} ${ev.description || ''} ${(ev.features || []).join(' ')}`
+          }
+          filterOptions={[
+            { value: 'ACTIVE', label: 'Active' },
+            { value: 'INACTIVE', label: 'Inactive' },
+          ]}
+          getFilterValue={(ev) => String(ev.status || 'ACTIVE').toUpperCase()}
+          headerRight={
+            <button type="button" onClick={() => openNewEventModal(type)} className={btnPrimaryCls}>
+              <Plus size={14} /> {type === 'PACKAGE' ? 'Create Package' : 'Create Event'}
+            </button>
+          }
+          columns={[
+            {
+              key: 'image',
+              label: 'Image',
+              render: (ev) =>
+                ev.imageUrl ? (
+                  <img src={ev.imageUrl} alt={ev.name} className="h-11 w-12 rounded-xl border border-zinc-200 object-cover shrink-0" />
+                ) : (
+                  <div className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
+                    {type === 'PACKAGE' ? <Layers size={16} /> : <Sparkles size={16} />}
+                  </div>
+                ),
+            },
+            {
+              key: 'name',
+              label: 'Event Name',
+              sortValue: (ev) => ev.name,
+              render: (ev) => (
+                <div className="min-w-[180px] max-w-[290px]">
+                  <div className="font-bold text-[13px] leading-snug text-[#09090B]">{ev.name}</div>
+                  <div className="mt-0.5 text-[10.5px] font-semibold text-indigo-700">
+                    {ev.categoryName || ev.category || 'Event'}
+                  </div>
                 </div>
               ),
-          },
-          {
-            key: 'name',
-            label: 'Event Name & Category',
-            sortValue: (ev) => ev.name,
-            render: (ev) => (
-              <div className="min-w-[230px] sm:min-w-[300px] max-w-[420px]">
-                <div className="font-extrabold text-[13.5px] leading-snug text-[#09090B]">{ev.name}</div>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
-                    {ev.categoryName || ev.category || 'Event'}
-                  </span>
-                  {Array.isArray(ev.features) && ev.features.length > 0 && (
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
-                      {ev.features.length} feature{ev.features.length === 1 ? '' : 's'}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ),
-          },
-          {
-            key: 'price',
-            label: 'Rate • Discount • Final Pay',
-            align: 'right',
-            sortValue: (ev) => Number(ev.finalPrice || ev.rate || 0),
-            render: (ev) => {
-              const rate = Number(ev.rate || 0);
-              const finalP = Number(ev.finalPrice || 0);
-              if (ev.showPrice === false || (rate <= 0 && finalP <= 0)) {
-                return <span className="text-[11px] font-bold text-zinc-500">Custom Quote</span>;
-              }
-              return (
-                <PriceCutDisplay
-                  price={rate}
-                  discountPrice={finalP > 0 && finalP < rate ? finalP : 0}
-                  align="right"
-                  size="sm"
-                />
-              );
             },
-          },
-          {
-            key: 'status',
-            label: 'Status',
-            render: (ev) => (
-              <select
-                value={String(ev.status || 'ACTIVE').toUpperCase()}
-                onChange={(e) => {
-                  const nextStatus = e.target.value;
-                  void runAction(async () => {
-                    await verticalsService.updateEventCatalogItem(ev.id, { status: nextStatus });
-                    return `"${ev.name}" marked ${nextStatus}.`;
-                  });
-                }}
-                className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
-              >
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="INACTIVE">INACTIVE</option>
-              </select>
-            ),
-          },
-          {
-            key: 'actions',
-            label: 'Manage',
-            align: 'right',
-            render: (ev) => (
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => openEditEventModal(ev)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+            {
+              key: 'price',
+              label: 'Price / Discount',
+              align: 'right',
+              sortValue: (ev) => Number(ev.finalPrice || ev.rate || 0),
+              render: (ev) => {
+                const rate = Number(ev.rate || 0);
+                const finalP = Number(ev.finalPrice || 0);
+                if (ev.showPrice === false || (rate <= 0 && finalP <= 0)) {
+                  return <span className="text-[11px] font-bold text-zinc-500">Quote</span>;
+                }
+                return (
+                  <PriceCutDisplay
+                    price={rate}
+                    discountPrice={finalP > 0 && finalP < rate ? finalP : 0}
+                    align="right"
+                    size="sm"
+                  />
+                );
+              },
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (ev) => (
+                <select
+                  value={String(ev.status || 'ACTIVE').toUpperCase()}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await verticalsService.updateEventCatalogItem(ev.id, { status: nextStatus });
+                      return `"${ev.name}" marked ${nextStatus}.`;
+                    });
+                  }}
+                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
-                  <Edit3 size={11} /> Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDeleteTarget({
-                      title: `Delete "${ev.name}"?`,
-                      description: 'Are you sure you want to delete this event item from Jay Gurudev Events?',
-                      onConfirm: async () => {
-                        await verticalsService.deleteEventCatalogItem(ev.id);
-                        setMsg(`Deleted "${ev.name}".`);
-                      },
-                    })
-                  }
-                  className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
-                  title="Delete Event"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ),
-          },
-        ]}
-      />
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                </select>
+              ),
+            },
+            {
+              key: 'actions',
+              label: 'Manage',
+              align: 'right',
+              render: (ev) => (
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEditEventModal(ev)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <Edit3 size={11} /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete "${ev.name}"?`,
+                        description: 'Are you sure you want to delete this event item?',
+                        onConfirm: async () => {
+                          await verticalsService.deleteEventCatalogItem(ev.id);
+                          setMsg(`Deleted "${ev.name}".`);
+                        },
+                      })
+                    }
+                    className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+        />
+      </div>
     );
   }
 
   const totalBookingValue = bookings.reduce((s, b) => s + Number(b.totalAmount || 0), 0);
   const totalBookingPaid = bookings.reduce((s, b) => s + Number(b.advancePaid || 0), 0);
   const totalBookingDue = bookings.reduce((s, b) => s + Number(b.balanceAmount || 0), 0);
+  const totalEventExpenses = bookings.reduce((s, b) => s + Number(b.expensesTotal || 0), 0);
+  const totalEventProfit = totalBookingValue - totalEventExpenses;
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       {/* 1. EVENTS DASHBOARD */}
       {activeTab === 'events-dashboard' && (
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              { label: 'Total Events', value: eventItems.length, sub: `${activeEventsCount} Active • ${inactiveEventsCount} Inactive`, tab: 'events-catalog' as EventTabKey },
-              { label: 'Event Packages', value: eventPackages.length, sub: 'Combo setups', tab: 'events-packages' as EventTabKey },
-              { label: 'Total Bookings', value: bookings.length, sub: `${productions.length} productions`, tab: 'events-bookings' as EventTabKey },
-              { label: 'Advance Collected', value: `₹${totalBookingPaid.toLocaleString('en-IN')}`, sub: `Total ₹${totalBookingValue.toLocaleString('en-IN')}`, tab: 'events-bookings' as EventTabKey },
-              { label: 'Pending Balance', value: `₹${totalBookingDue.toLocaleString('en-IN')}`, sub: 'Due at venue', tab: 'events-bookings' as EventTabKey },
-              { label: 'Event Gallery', value: eventMedia.length, sub: 'Photos & YouTube', tab: 'events-gallery' as EventTabKey },
+              { label: 'Total Events', value: eventItems.length, sub: `${activeEventsCount} Active • ${inactiveEventsCount} Off`, tab: 'events-catalog' as EventTabKey },
+              { label: 'Packages', value: eventPackages.length, sub: 'Combo setups', tab: 'events-packages' as EventTabKey },
+              { label: 'Bookings', value: bookings.length, sub: `${customers.length} customers`, tab: 'events-bookings' as EventTabKey },
+              { label: 'Paid (Jama)', value: `₹${totalBookingPaid.toLocaleString('en-IN')}`, sub: `Deal ₹${totalBookingValue.toLocaleString('en-IN')}`, tab: 'events-bookings' as EventTabKey },
+              { label: 'Due Balance', value: `₹${totalBookingDue.toLocaleString('en-IN')}`, sub: `Spend ₹${totalEventExpenses.toLocaleString('en-IN')}`, tab: 'events-bookings' as EventTabKey },
+              { label: 'Net Margin', value: `₹${totalEventProfit.toLocaleString('en-IN')}`, sub: `${productions.length} productions`, tab: 'events-bookings' as EventTabKey },
             ].map((k) => (
               <button
                 key={k.label}
                 type="button"
                 onClick={() => onSelectTab(k.tab)}
-                className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-left cursor-pointer hover:border-indigo-400 transition"
+                className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-left cursor-pointer hover:border-indigo-400 transition min-w-0"
               >
-                <span className="text-[10px] font-bold uppercase text-slate-500">{k.label}</span>
-                <p className="mono-num mt-1 text-lg font-extrabold text-[#0F172A] m-0">{k.value}</p>
-                <span className="mt-0.5 block text-[10.5px] text-slate-500">{k.sub}</span>
+                <span className="text-[10px] font-bold uppercase text-slate-500 block truncate">{k.label}</span>
+                <p className="mono-num mt-1 text-base font-extrabold text-[#0F172A] m-0 truncate">{k.value}</p>
+                <span className="mt-0.5 block text-[10.5px] text-slate-500 truncate">{k.sub}</span>
               </button>
             ))}
           </div>
@@ -571,20 +822,23 @@ export function AdminEventsWorkspace({
             <button type="button" onClick={() => openNewEventModal('EVENT')} className={btnPrimaryCls}>
               <Plus size={14} /> Create Event
             </button>
-            <button type="button" onClick={() => openNewEventModal('PACKAGE')} className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-800 cursor-pointer hover:bg-indigo-100">
-              <Layers size={14} /> Create Combo Package
+            <button type="button" onClick={() => openNewEventModal('PACKAGE')} className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-800 cursor-pointer hover:bg-indigo-100">
+              <Layers size={14} /> Create Package
             </button>
-            <button type="button" onClick={() => openNewBookingModal()} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100">
-              <Calendar size={14} /> + New Booking
+            <button type="button" onClick={() => openNewCustomerModal()} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100">
+              <UserPlus size={14} /> Add Customer
+            </button>
+            <button type="button" onClick={() => openNewBookingModal()} className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 cursor-pointer hover:bg-emerald-100">
+              <Calendar size={14} /> Book Event
             </button>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] m-0">Events &amp; Packages Showcase</h3>
-                <button type="button" onClick={() => onSelectTab('events-catalog')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
-                  Manage All ({catalog.length}) →
+          <div className="grid gap-4 lg:grid-cols-2 min-w-0">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#0F172A] m-0 truncate">Events &amp; Packages</h3>
+                <button type="button" onClick={() => onSelectTab('events-catalog')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer shrink-0">
+                  All ({catalog.length}) →
                 </button>
               </div>
               <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
@@ -592,33 +846,35 @@ export function AdminEventsWorkspace({
                   <p className="text-xs text-slate-500">No events created yet.</p>
                 ) : (
                   catalog.slice(0, 6).map((ev) => (
-                    <div key={ev.id} className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                    <div key={ev.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
                         {ev.imageUrl && (
-                          <img src={ev.imageUrl} alt={ev.name} className="h-10 w-12 rounded-lg object-cover border border-zinc-200 shrink-0" />
+                          <img src={ev.imageUrl} alt={ev.name} className="h-9 w-11 rounded-lg object-cover border border-zinc-200 shrink-0" />
                         )}
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="font-bold text-[#09090B] truncate">{ev.name}</div>
                           <div className="text-[10.5px] text-slate-500 truncate">{ev.categoryName || ev.itemType}</div>
                         </div>
                       </div>
-                      <PriceCutDisplay
-                        price={ev.rate}
-                        discountPrice={Number(ev.finalPrice) > 0 && Number(ev.finalPrice) < Number(ev.rate) ? ev.finalPrice : 0}
-                        align="right"
-                        size="xs"
-                      />
+                      <div className="shrink-0">
+                        <PriceCutDisplay
+                          price={ev.rate}
+                          discountPrice={Number(ev.finalPrice) > 0 && Number(ev.finalPrice) < Number(ev.rate) ? ev.finalPrice : 0}
+                          align="right"
+                          size="xs"
+                        />
+                      </div>
                     </div>
                   ))
                 )}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] m-0">Recent Event Bookings</h3>
-                <button type="button" onClick={() => onSelectTab('events-bookings')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
-                  View All ({bookings.length}) →
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 space-y-2.5 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#0F172A] m-0 truncate">Recent Bookings</h3>
+                <button type="button" onClick={() => onSelectTab('events-bookings')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer shrink-0">
+                  All ({bookings.length}) →
                 </button>
               </div>
               <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
@@ -626,13 +882,13 @@ export function AdminEventsWorkspace({
                   <p className="text-xs text-slate-500">No bookings yet.</p>
                 ) : (
                   bookings.slice(0, 6).map((b) => (
-                    <div key={b.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                      <div className="min-w-0 pr-2">
+                    <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="font-bold text-[#09090B] truncate">{b.customerName} • {b.itemName}</div>
                         <div className="text-[10.5px] text-slate-500 truncate">{b.eventDate} • {b.venue}</div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="mono-num font-bold text-emerald-700">Paid ₹{Number(b.advancePaid || 0).toLocaleString('en-IN')}</div>
+                        <div className="mono-num font-bold text-emerald-700">₹{Number(b.advancePaid || 0).toLocaleString('en-IN')}</div>
                         {Number(b.balanceAmount || 0) > 0 && (
                           <div className="mono-num text-[10px] font-bold text-rose-600">Due ₹{Number(b.balanceAmount).toLocaleString('en-IN')}</div>
                         )}
@@ -646,131 +902,233 @@ export function AdminEventsWorkspace({
         </div>
       )}
 
-      {/* 2. EVENTS CATALOG LIST (FULL CRUD) */}
+      {/* 2. EVENTS CATALOG LIST */}
       {activeTab === 'events-catalog' && renderCatalogTable(eventItems, 'EVENT')}
 
       {/* 3. EVENT PACKAGES LIST */}
       {activeTab === 'events-packages' && renderCatalogTable(eventPackages, 'PACKAGE')}
 
-      {/* 4. EVENT BOOKINGS & PAYMENTS */}
-      {activeTab === 'events-bookings' && (
-        <ModernDataList
-          title="Event Bookings & Payments"
-          rows={bookings}
-          getRowId={(b) => b.id}
-          onViewRow={(b) => setViewBooking(b)}
-          onBulkDelete={(selected, clear) => promptBulkDelete('Event Bookings', selected, clear, verticalsService.deleteEventBooking)}
-          searchKeys={(b) => `${b.bookingNumber || ''} ${b.customerName} ${b.customerPhone} ${b.itemName} ${b.venue || ''}`}
-          filterOptions={[
-            { value: 'CONFIRMED', label: 'Confirmed' },
-            { value: 'IN_PROGRESS', label: 'In Progress' },
-            { value: 'COMPLETED', label: 'Completed' },
-            { value: 'CANCELLED', label: 'Cancelled' },
-          ]}
-          getFilterValue={(b) => String(b.status || 'CONFIRMED').toUpperCase()}
-          headerRight={
-            <button type="button" onClick={() => openNewBookingModal()} className={btnPrimaryCls}>
-              <Plus size={14} /> Add Event Booking
-            </button>
-          }
-          columns={[
-            {
-              key: 'customer',
-              label: 'Client & Event',
-              sortValue: (b) => b.customerName,
-              render: (b) => (
-                <div className="min-w-[220px]">
-                  <div className="font-bold text-[#09090B]">{b.customerName} ({b.customerPhone})</div>
-                  <div className="text-[11px] font-semibold text-indigo-700 mt-0.5">{b.itemName}</div>
-                </div>
-              ),
-            },
-            {
-              key: 'date',
-              label: 'Date & Venue',
-              sortValue: (b) => b.eventDate || '',
-              render: (b) => (
-                <div className="text-xs">
-                  <div className="font-bold text-[#09090B]">{b.eventDate || 'TBD'}</div>
-                  <div className="text-[11px] text-zinc-500">{b.venue || 'Varanasi'}</div>
-                </div>
-              ),
-            },
-            {
-              key: 'amt',
-              label: 'Advance / Due',
-              align: 'right',
-              sortValue: (b) => Number(b.totalAmount || 0),
-              render: (b) => (
-                <div className="text-right">
-                  <div className="mono-num font-bold text-[#09090B]">
-                    ₹{Number(b.advancePaid || 0).toLocaleString('en-IN')} / ₹{Number(b.totalAmount || 0).toLocaleString('en-IN')}
+      {/* 4. EVENT CUSTOMERS CRUD */}
+      {activeTab === 'events-customers' && (
+        <div className="w-full min-w-0">
+          <ModernDataList
+            title="Event Customers"
+            rows={customers}
+            getRowId={(c) => c.id}
+            onBulkDelete={(selected, clear) => promptBulkDelete('Customers', selected, clear, adminService.deleteParlourCustomer)}
+            searchKeys={(c) => `${c.name} ${c.phone} ${c.email || ''} ${typeof c.address === 'string' ? c.address : ''}`}
+            headerRight={
+              <button type="button" onClick={openNewCustomerModal} className={btnPrimaryCls}>
+                <UserPlus size={14} /> Add Customer
+              </button>
+            }
+            columns={[
+              {
+                key: 'name',
+                label: 'Customer Name',
+                sortValue: (c) => c.name,
+                render: (c) => (
+                  <div>
+                    <div className="font-bold text-[#09090B]">{c.name}</div>
+                    {c.email && <div className="text-[11px] text-zinc-500">{c.email}</div>}
                   </div>
-                  {Number(b.balanceAmount || 0) > 0 && (
-                    <div className="mono-num text-[10.5px] font-bold text-rose-600">Due: ₹{Number(b.balanceAmount).toLocaleString('en-IN')}</div>
-                  )}
-                </div>
-              ),
-            },
-            {
-              key: 'status',
-              label: 'Status',
-              render: (b) => (
-                <select
-                  value={String(b.status || 'CONFIRMED').toUpperCase()}
-                  onChange={(e) => {
-                    const nextStatus = e.target.value;
-                    void runAction(async () => {
-                      await verticalsService.updateEventBooking(b.id, { status: nextStatus });
-                      return `Booking marked ${nextStatus}.`;
-                    });
-                  }}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
-                >
-                  <option value="CONFIRMED">CONFIRMED</option>
-                  <option value="IN_PROGRESS">IN PROGRESS</option>
-                  <option value="COMPLETED">COMPLETED</option>
-                  <option value="CANCELLED">CANCELLED</option>
-                </select>
-              ),
-            },
-            {
-              key: 'actions',
-              label: 'Manage',
-              align: 'right',
-              render: (b) => (
-                <div className="inline-flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => openEditBookingModal(b)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
-                  >
-                    <Edit3 size={11} /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteTarget({
-                        title: `Delete Booking "${b.customerName}"?`,
-                        description: 'Remove this event booking permanently?',
-                        onConfirm: async () => {
-                          await verticalsService.deleteEventBooking(b.id);
-                          setMsg(`Deleted booking for ${b.customerName}`);
-                        },
-                      })
-                    }
-                    className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ),
-            },
-          ]}
-        />
+                ),
+              },
+              { key: 'phone', label: 'Phone', render: (c) => <span className="mono-num font-semibold">{c.phone}</span> },
+              {
+                key: 'address',
+                label: 'Address / Notes',
+                render: (c) => (
+                  <span className="text-xs text-zinc-600 line-clamp-1">
+                    {typeof c.address === 'string' && c.address ? c.address : c.notes || '—'}
+                  </span>
+                ),
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (c) => (
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditCustomerModal(c)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      <Edit3 size={11} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteTarget({
+                          title: `Delete Customer "${c.name}"?`,
+                          description: 'Remove this customer permanently?',
+                          onConfirm: async () => {
+                            await adminService.deleteParlourCustomer(c.id);
+                            setMsg(`Deleted customer "${c.name}".`);
+                          },
+                        })
+                      }
+                      className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
       )}
 
-      {/* 5. EVENT GALLERY */}
+      {/* 5. EVENT BOOKINGS, PAYMENTS & SPEND CALCULATOR */}
+      {activeTab === 'events-bookings' && (
+        <div className="w-full min-w-0">
+          <ModernDataList
+            title="Event Bookings, Payments & Spend"
+            rows={bookings}
+            getRowId={(b) => b.id}
+            onViewRow={(b) => setViewBooking(b)}
+            onBulkDelete={(selected, clear) => promptBulkDelete('Event Bookings', selected, clear, verticalsService.deleteEventBooking)}
+            searchKeys={(b) => `${b.bookingNumber || ''} ${b.customerName} ${b.customerPhone} ${b.itemName} ${b.venue || ''}`}
+            filterOptions={[
+              { value: 'ADVANCE', label: 'Advance' },
+              { value: 'PARTIAL', label: 'Partial' },
+              { value: 'PAID', label: 'Paid / Complete' },
+              { value: 'UNPAID', label: 'Unpaid' },
+              { value: 'COMPLETED', label: 'Completed' },
+              { value: 'CONFIRMED', label: 'Confirmed' },
+            ]}
+            getFilterValue={(b) => String(b.status || 'CONFIRMED').toUpperCase()}
+            headerRight={
+              <button type="button" onClick={() => openNewBookingModal()} className={btnPrimaryCls}>
+                <Plus size={14} /> Book Event
+              </button>
+            }
+            columns={[
+              {
+                key: 'customer',
+                label: 'Client & Event',
+                sortValue: (b) => b.customerName,
+                render: (b) => (
+                  <div className="min-w-[170px]">
+                    <div className="font-bold text-[#09090B]">{b.customerName}</div>
+                    <div className="text-[11px] text-zinc-500">{b.customerPhone}</div>
+                    <div className="text-[11px] font-semibold text-indigo-700 mt-0.5 line-clamp-1">{b.itemName}</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'date',
+                label: 'Date & Venue',
+                sortValue: (b) => b.eventDate || '',
+                render: (b) => (
+                  <div className="text-xs min-w-[110px]">
+                    <div className="font-bold text-[#09090B]">{b.eventDate || 'TBD'}</div>
+                    <div className="text-[11px] text-zinc-500 line-clamp-1">{b.venue || 'Varanasi'}</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'amt',
+                label: 'Paid / Due / Spend',
+                align: 'right',
+                sortValue: (b) => Number(b.totalAmount || 0),
+                render: (b) => (
+                  <div className="text-right whitespace-nowrap">
+                    <div className="mono-num font-bold text-[#09090B]">
+                      ₹{Number(b.advancePaid || 0).toLocaleString('en-IN')} / ₹{Number(b.totalAmount || 0).toLocaleString('en-IN')}
+                    </div>
+                    {Number(b.balanceAmount || 0) > 0 && (
+                      <div className="mono-num text-[10.5px] font-bold text-rose-600">Due: ₹{Number(b.balanceAmount).toLocaleString('en-IN')}</div>
+                    )}
+                    {Number(b.expensesTotal || 0) > 0 && (
+                      <div className="mono-num text-[10px] font-semibold text-indigo-700">
+                        Spend: ₹{Number(b.expensesTotal).toLocaleString('en-IN')} • Net ₹{Number(b.netProfit || 0).toLocaleString('en-IN')}
+                      </div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (b) => (
+                  <select
+                    value={String(b.status || 'CONFIRMED').toUpperCase()}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      void runAction(async () => {
+                        await verticalsService.updateEventBooking(b.id, { status: nextStatus });
+                        return `Booking marked ${nextStatus}.`;
+                      });
+                    }}
+                    className={`rounded-lg border px-2 py-1 text-[10.5px] font-bold cursor-pointer ${getBookingStatusStyle(b.status)}`}
+                  >
+                    <option value="ADVANCE">ADVANCE</option>
+                    <option value="PARTIAL">PARTIAL</option>
+                    <option value="PAID">PAID</option>
+                    <option value="UNPAID">UNPAID</option>
+                    <option value="CONFIRMED">CONFIRMED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                  </select>
+                ),
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (b) => (
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                    {Number(b.balanceAmount || 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openAddPaymentModal(b)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 border-0 px-2 py-1 text-[10.5px] font-bold text-white cursor-pointer hover:bg-emerald-700 whitespace-nowrap"
+                      >
+                        <Wallet size={11} /> + Pay
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openSpendModal(b)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-bold text-amber-900 cursor-pointer hover:bg-amber-100 whitespace-nowrap"
+                    >
+                      <Wrench size={11} /> Spend
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditBookingModal(b)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      <Edit3 size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteTarget({
+                          title: `Delete Booking "${b.customerName}"?`,
+                          description: 'Remove this event booking permanently?',
+                          onConfirm: async () => {
+                            await verticalsService.deleteEventBooking(b.id);
+                            setMsg(`Deleted booking for ${b.customerName}`);
+                          },
+                        })
+                      }
+                      className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      {/* 6. EVENT GALLERY */}
       {activeTab === 'events-gallery' && (
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -833,134 +1191,69 @@ export function AdminEventsWorkspace({
       )}
 
       {/* ── MODALS ─────────────────────────────────────────────────────────── */}
-      {/* Create / Edit Event or Package Modal */}
+      {/* Create / Edit Event or Package */}
       <ModernModal
         open={eventModalOpen}
         onClose={() => setEventModalOpen(false)}
-        title={eventForm.id ? `Edit ${eventForm.itemType === 'PACKAGE' ? 'Package' : 'Event'}: ${eventForm.name}` : `Create ${eventForm.itemType === 'PACKAGE' ? 'Event Package' : 'New Event'}`}
-        subtitle="Set Event Name, Cloud Image, Description, Multiple Features, Base Price, Discount & Final Payable Amount"
+        title={eventForm.id ? `Edit ${eventForm.itemType === 'PACKAGE' ? 'Package' : 'Event'}` : `Create ${eventForm.itemType === 'PACKAGE' ? 'Event Package' : 'New Event'}`}
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSaveEvent} className="space-y-3">
-          {formError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
-              {formError}
-            </div>
-          )}
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
 
           <div>
             <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Event / Package Name *</label>
-            <input
-              required
-              placeholder="e.g. Royal Aadiyogi Theme Wedding Stage & Cold Pyro Entry"
-              value={eventForm.name}
-              onChange={(e) => setEventForm({ ...eventForm, name: e.target.value })}
-              className={inputCls}
-            />
+            <input required placeholder="e.g. Royal Aadiyogi Theme Wedding Stage" value={eventForm.name} onChange={(e) => setEventForm({ ...eventForm, name: e.target.value })} className={inputCls} />
           </div>
 
           <div className="grid gap-2 sm:grid-cols-3">
             <div>
               <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Type</label>
-              <select
-                value={eventForm.itemType}
-                onChange={(e) => setEventForm({ ...eventForm, itemType: e.target.value === 'PACKAGE' ? 'PACKAGE' : 'EVENT' })}
-                className={inputCls}
-              >
-                <option value="EVENT">Event / Individual Setup</option>
-                <option value="PACKAGE">Combo Event Package</option>
+              <select value={eventForm.itemType} onChange={(e) => setEventForm({ ...eventForm, itemType: e.target.value === 'PACKAGE' ? 'PACKAGE' : 'EVENT' })} className={inputCls}>
+                <option value="EVENT">Event</option>
+                <option value="PACKAGE">Package</option>
               </select>
             </div>
             <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Category Preset</label>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Category</label>
               <select
                 value={eventForm.category}
                 onChange={(e) => {
                   const found = EVENT_CATEGORIES.find((c) => c.code === e.target.value);
-                  setEventForm({
-                    ...eventForm,
-                    category: e.target.value,
-                    categoryName: found ? found.label : eventForm.categoryName,
-                  });
+                  setEventForm({ ...eventForm, category: e.target.value, categoryName: found ? found.label : eventForm.categoryName });
                 }}
                 className={inputCls}
               >
                 {EVENT_CATEGORIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.label}
-                  </option>
+                  <option key={c.code} value={c.code}>{c.label}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Category Display Label</label>
-              <input
-                placeholder="Stage Decoration & Setup"
-                value={eventForm.categoryName}
-                onChange={(e) => setEventForm({ ...eventForm, categoryName: e.target.value })}
-                className={inputCls}
-              />
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Display Label</label>
+              <input value={eventForm.categoryName} onChange={(e) => setEventForm({ ...eventForm, categoryName: e.target.value })} className={inputCls} />
             </div>
           </div>
 
-          {/* Pricing, Discount & Final Pay */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2.5">
-            <div className="grid gap-2 sm:grid-cols-3">
-              <div>
-                <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Price / Rate (₹) *</label>
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="e.g. 45000"
-                  value={eventForm.rate}
-                  onChange={(e) => setEventForm({ ...eventForm, rate: e.target.value })}
-                  className={`${inputCls} bg-white`}
-                />
-              </div>
-              <div>
-                <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount / Chhoot (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="e.g. 5000"
-                  value={eventForm.discount}
-                  onChange={(e) => setEventForm({ ...eventForm, discount: e.target.value })}
-                  className={`${inputCls} bg-white`}
-                />
-              </div>
-              <div>
-                <label className="block text-[10.5px] font-bold text-emerald-800 mb-0.5">Final Price to Pay (₹)</label>
-                <input
-                  readOnly
-                  value={rateNum > 0 ? `₹${finalPricePreview.toLocaleString('en-IN')}` : 'Custom Quote'}
-                  className={`${inputCls} bg-white font-extrabold text-emerald-700`}
-                />
-              </div>
+          <div className="grid gap-2 sm:grid-cols-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Price (₹) *</label>
+              <input type="number" min={0} value={eventForm.rate} onChange={(e) => setEventForm({ ...eventForm, rate: e.target.value })} className={`${inputCls} bg-white`} />
             </div>
-
-            {rateNum > 0 && (
-              <div className="rounded-lg bg-[#09090B] px-3 py-2 text-white text-[11px] flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  Base Rate: <strong className="mono-num line-through text-zinc-400">₹{rateNum.toLocaleString('en-IN')}</strong>
-                </span>
-                {discountNum > 0 && (
-                  <span className="text-emerald-300 font-bold">
-                    Discount: -₹{discountNum.toLocaleString('en-IN')} ({Math.round((discountNum / rateNum) * 100)}% OFF)
-                  </span>
-                )}
-                <span className="text-amber-300 font-extrabold">
-                  Final Pay: ₹{finalPricePreview.toLocaleString('en-IN')}
-                </span>
-              </div>
-            )}
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount (₹)</label>
+              <input type="number" min={0} value={eventForm.discount} onChange={(e) => setEventForm({ ...eventForm, discount: e.target.value })} className={`${inputCls} bg-white`} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-emerald-800 mb-0.5">Final Pay (₹)</label>
+              <input readOnly value={rateNum > 0 ? `₹${finalPricePreview.toLocaleString('en-IN')}` : 'Quote'} className={`${inputCls} bg-white font-extrabold text-emerald-700`} />
+            </div>
           </div>
 
           {eventForm.itemType === 'PACKAGE' && eventItems.length > 0 && (
             <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-indigo-950">
-                  Included Events ({eventForm.includedServiceIds.length})
-                </span>
+                <span className="text-[11px] font-bold text-indigo-950">Included Events ({eventForm.includedServiceIds.length})</span>
                 <select
                   value=""
                   onChange={(e) => {
@@ -968,18 +1261,14 @@ export function AdminEventsWorkspace({
                     if (!id) return;
                     setEventForm((prev) => ({
                       ...prev,
-                      includedServiceIds: prev.includedServiceIds.includes(id)
-                        ? prev.includedServiceIds
-                        : [...prev.includedServiceIds, id],
+                      includedServiceIds: prev.includedServiceIds.includes(id) ? prev.includedServiceIds : [...prev.includedServiceIds, id],
                     }));
                   }}
                   className={`${inputCls} w-auto bg-white py-1`}
                 >
-                  <option value="">+ Add Event to Package...</option>
+                  <option value="">+ Add Event...</option>
                   {eventItems.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name} {Number(it.finalPrice || it.rate || 0) > 0 ? `(₹${Number(it.finalPrice || it.rate).toLocaleString('en-IN')})` : ''}
-                    </option>
+                    <option key={it.id} value={it.id}>{it.name}</option>
                   ))}
                 </select>
               </div>
@@ -988,20 +1277,9 @@ export function AdminEventsWorkspace({
                   {eventForm.includedServiceIds.map((sid) => {
                     const srv = eventItems.find((x) => x.id === sid);
                     return (
-                      <span key={sid} className="inline-flex items-center gap-1 rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-[11px] font-bold text-[#09090B]">
+                      <span key={sid} className="inline-flex items-center gap-1 rounded-lg bg-white border border-indigo-200 px-2 py-0.5 text-[11px] font-bold">
                         {srv?.name || sid}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEventForm((prev) => ({
-                              ...prev,
-                              includedServiceIds: prev.includedServiceIds.filter((x) => x !== sid),
-                            }))
-                          }
-                          className="border-0 bg-transparent text-rose-600 font-bold cursor-pointer p-0"
-                        >
-                          ×
-                        </button>
+                        <button type="button" onClick={() => setEventForm((prev) => ({ ...prev, includedServiceIds: prev.includedServiceIds.filter((x) => x !== sid) }))} className="border-0 bg-transparent text-rose-600 cursor-pointer p-0">×</button>
                       </span>
                     );
                   })}
@@ -1010,193 +1288,112 @@ export function AdminEventsWorkspace({
             </div>
           )}
 
-          <div>
-            <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Event Description</label>
-            <textarea
-              rows={2}
-              placeholder="Complete event decoration details, stage size, lighting & guest experience..."
-              value={eventForm.description}
-              onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}
-              className={inputCls}
-            />
-          </div>
+          <textarea rows={2} placeholder="Event description..." value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className={inputCls} />
 
           <MultiFeatureInput
-            label="Multiple Features (Add 1 by 1)"
+            label="Features (Multiple)"
             values={eventForm.features}
             onChange={(next) => setEventForm({ ...eventForm, features: next })}
-            placeholder="Add event feature (e.g. 15-Ft Floral Arch, 8 Cold Pyro Shots)..."
-            suggestions={[
-              '3D Floral Stage Backdrop',
-              'Cold Pyro & Fog SFX',
-              'JBL Line-Array DJ Setup',
-              'DMX Moving Head Lighting',
-              'Dedicated 6-Crew Team',
-            ]}
+            placeholder="Add feature..."
+            suggestions={['3D Floral Stage', 'Cold Pyro SFX', 'JBL DJ Setup', 'DMX Lighting', '6-Crew Team']}
           />
 
           <CloudinaryImagePicker
-            label="Event Cover Photo (Cloud Upload / URL)"
+            label="Cover Photo"
             folder="jay-gurudev-events"
             value={eventForm.imageUrl}
             onChange={(url) => setEventForm({ ...eventForm, imageUrl: url })}
           />
 
           <div className="grid gap-2 sm:grid-cols-3">
-            <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Setup Time</label>
-              <input value={eventForm.setupTime} onChange={(e) => setEventForm({ ...eventForm, setupTime: e.target.value })} className={inputCls} />
-            </div>
-            <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Crew Size</label>
-              <input value={eventForm.crewSize} onChange={(e) => setEventForm({ ...eventForm, crewSize: e.target.value })} className={inputCls} />
-            </div>
-            <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Status</label>
-              <select value={eventForm.status} onChange={(e) => setEventForm({ ...eventForm, status: e.target.value })} className={inputCls}>
-                <option value="ACTIVE">ACTIVE (Visible on Website)</option>
-                <option value="INACTIVE">INACTIVE (Hidden)</option>
-              </select>
-            </div>
+            <input placeholder="Setup Time" value={eventForm.setupTime} onChange={(e) => setEventForm({ ...eventForm, setupTime: e.target.value })} className={inputCls} />
+            <input placeholder="Crew Size" value={eventForm.crewSize} onChange={(e) => setEventForm({ ...eventForm, crewSize: e.target.value })} className={inputCls} />
+            <select value={eventForm.status} onChange={(e) => setEventForm({ ...eventForm, status: e.target.value })} className={inputCls}>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="INACTIVE">INACTIVE</option>
+            </select>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#09090B]">
-            <input
-              type="checkbox"
-              checked={eventForm.showPrice}
-              onChange={(e) => setEventForm({ ...eventForm, showPrice: e.target.checked })}
-            />
-            Display price on public Events website
-          </label>
-
           <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
-            {savingForm ? 'Saving...' : eventForm.id ? 'Update Event' : 'Save & Publish Event'}
+            {savingForm ? 'Saving...' : eventForm.id ? 'Update Event' : 'Save Event'}
           </button>
         </form>
       </ModernModal>
 
-      {/* Event Full Details View Modal */}
-      <ModernModal
-        open={Boolean(viewEvent)}
-        onClose={() => setViewEvent(null)}
-        title={viewEvent?.name || 'Event Details'}
-        subtitle={`${viewEvent?.categoryName || 'Event'} • ${viewEvent?.setupTime || '4-6 Hours'}`}
-        maxWidth="max-w-xl"
-      >
+      {/* Event Full Details View */}
+      <ModernModal open={Boolean(viewEvent)} onClose={() => setViewEvent(null)} title={viewEvent?.name || 'Event Details'} maxWidth="max-w-xl">
         {viewEvent && (
-          <div className="space-y-4 text-xs">
-            {viewEvent.imageUrl && (
-              <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
-                <img src={viewEvent.imageUrl} alt={viewEvent.name} className="h-full w-full object-cover" />
-              </div>
-            )}
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                <div className="text-[10px] font-bold uppercase text-zinc-500">Base Rate</div>
-                <div className="mono-num mt-1 text-base font-extrabold text-zinc-700">
-                  ₹{Number(viewEvent.rate || 0).toLocaleString('en-IN')}
-                </div>
-              </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <div className="text-[10px] font-bold uppercase text-emerald-700">Discount (Chhoot)</div>
-                <div className="mono-num mt-1 text-base font-extrabold text-emerald-700">
-                  -₹{Number(viewEvent.discount || 0).toLocaleString('en-IN')}
-                </div>
-              </div>
-              <div className="rounded-xl border border-indigo-200 bg-[#09090B] p-3 text-white">
-                <div className="text-[10px] font-bold uppercase text-amber-300">Final Payable</div>
-                <div className="mono-num mt-1 text-base font-extrabold text-white">
-                  ₹{Number(viewEvent.finalPrice || viewEvent.rate || 0).toLocaleString('en-IN')}
-                </div>
-              </div>
+          <div className="space-y-3 text-xs">
+            {viewEvent.imageUrl && <img src={viewEvent.imageUrl} alt={viewEvent.name} className="w-full aspect-[16/9] object-cover rounded-2xl border border-zinc-200" />}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-zinc-100 p-2.5"><div className="text-[10px] font-bold text-zinc-500">RATE</div><div className="mono-num font-bold">₹{Number(viewEvent.rate || 0).toLocaleString('en-IN')}</div></div>
+              <div className="rounded-xl bg-emerald-50 p-2.5"><div className="text-[10px] font-bold text-emerald-700">DISCOUNT</div><div className="mono-num font-bold text-emerald-700">-₹{Number(viewEvent.discount || 0).toLocaleString('en-IN')}</div></div>
+              <div className="rounded-xl bg-[#09090B] text-white p-2.5"><div className="text-[10px] font-bold text-amber-300">FINAL PAY</div><div className="mono-num font-bold">₹{Number(viewEvent.finalPrice || viewEvent.rate || 0).toLocaleString('en-IN')}</div></div>
             </div>
-
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-zinc-100 border border-zinc-200 px-3 py-1 font-bold text-[#09090B]">
-                Setup: {viewEvent.setupTime || '4-6 Hours'}
-              </span>
-              <span className="rounded-full bg-zinc-100 border border-zinc-200 px-3 py-1 font-bold text-[#09090B]">
-                <Users size={11} className="inline mr-1" /> {viewEvent.crewSize || '6 Crew Members'}
-              </span>
-              <span className="rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 font-bold text-indigo-800">
-                Status: {String(viewEvent.status || 'ACTIVE').toUpperCase()}
-              </span>
-            </div>
-
-            {viewEvent.description && (
-              <div className="rounded-xl border border-zinc-200 p-3">
-                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Event Description</div>
-                <p className="m-0 text-zinc-700 leading-relaxed">{viewEvent.description}</p>
-              </div>
-            )}
-
+            {viewEvent.description && <p className="m-0 text-zinc-700 rounded-xl border border-zinc-200 p-3">{viewEvent.description}</p>}
             {Array.isArray(viewEvent.features) && viewEvent.features.length > 0 && (
-              <div className="rounded-xl border border-zinc-200 p-3">
-                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-2">Included Features</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {viewEvent.features.map((ft: string, idx: number) => (
-                    <span key={idx} className="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-                      ✓ {ft}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {Array.isArray(viewEvent.includedServices) && viewEvent.includedServices.length > 0 && (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-1.5">
-                <div className="text-[10.5px] font-bold uppercase text-indigo-900">Bundled Events</div>
-                {viewEvent.includedServices.map((srv: any) => (
-                  <div key={srv.id} className="flex items-center justify-between rounded-lg bg-white border border-indigo-200/70 px-3 py-1.5">
-                    <span className="font-bold text-[#09090B]">{srv.name}</span>
-                    <span className="mono-num font-bold text-indigo-700">₹{Number(srv.finalPrice || srv.rate || 0).toLocaleString('en-IN')}</span>
-                  </div>
+              <div className="flex flex-wrap gap-1.5">
+                {viewEvent.features.map((ft: string, i: number) => (
+                  <span key={i} className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">✓ {ft}</span>
                 ))}
               </div>
             )}
-
-            <div className="flex flex-wrap justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = viewEvent;
-                  setViewEvent(null);
-                  openNewBookingModal(target);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
-              >
-                <Calendar size={13} /> Book This Event
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = viewEvent;
-                  setViewEvent(null);
-                  openEditEventModal(target);
-                }}
-                className={btnPrimaryCls}
-              >
-                <Edit3 size={13} /> Edit Event
-              </button>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => { const t = viewEvent; setViewEvent(null); openNewBookingModal(t); }} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold cursor-pointer">Book Event</button>
+              <button type="button" onClick={() => { const t = viewEvent; setViewEvent(null); openEditEventModal(t); }} className={btnPrimaryCls}>Edit</button>
             </div>
           </div>
         )}
       </ModernModal>
 
-      {/* Add / Edit Event Booking Modal */}
-      <ModernModal
-        open={bookingModalOpen}
-        onClose={() => setBookingModalOpen(false)}
-        title={bookingForm.id ? `Edit Booking: ${bookingForm.customerName}` : 'Add Event Booking'}
-        maxWidth="max-w-lg"
-      >
+      {/* Event Customer Create/Edit Modal */}
+      <ModernModal open={customerModalOpen} onClose={() => setCustomerModalOpen(false)} title={customerForm.id ? 'Edit Customer' : 'Create Event Customer'}>
+        <form onSubmit={handleSaveCustomer} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+          <input required placeholder="Full Name *" value={customerForm.name} onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })} className={inputCls} />
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Phone *" value={customerForm.phone} onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })} className={inputCls} />
+            <input type="email" placeholder="Email (Opt)" value={customerForm.email} onChange={(e) => setCustomerForm({ ...customerForm, email: e.target.value })} className={inputCls} />
+          </div>
+          <input placeholder="Address" value={customerForm.address} onChange={(e) => setCustomerForm({ ...customerForm, address: e.target.value })} className={inputCls} />
+          <textarea rows={2} placeholder="Notes..." value={customerForm.notes} onChange={(e) => setCustomerForm({ ...customerForm, notes: e.target.value })} className={inputCls} />
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5`}>{savingForm ? 'Saving...' : 'Save Customer'}</button>
+        </form>
+      </ModernModal>
+
+      {/* Create / Edit Event Booking Modal (With DB Customer Dropdown) */}
+      <ModernModal open={bookingModalOpen} onClose={() => setBookingModalOpen(false)} title={bookingForm.id ? 'Edit Event Booking' : 'Book Event'} maxWidth="max-w-lg">
         <form onSubmit={handleSaveBooking} className="space-y-3">
           {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+
+          <div>
+            <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Select Customer from DB (Optional)</label>
+            <select
+              value={bookingForm.customerId}
+              onChange={(e) => {
+                const c = customers.find((x) => x.id === e.target.value);
+                setBookingForm({
+                  ...bookingForm,
+                  customerId: e.target.value,
+                  customerName: c ? c.name : bookingForm.customerName,
+                  customerPhone: c ? c.phone : bookingForm.customerPhone,
+                  customerEmail: c ? c.email || '' : bookingForm.customerEmail,
+                });
+              }}
+              className={inputCls}
+            >
+              <option value="">-- Choose Saved Customer or Type Below --</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-2">
             <input required placeholder="Client Name *" value={bookingForm.customerName} onChange={(e) => setBookingForm({ ...bookingForm, customerName: e.target.value })} className={inputCls} />
             <input required placeholder="Phone *" value={bookingForm.customerPhone} onChange={(e) => setBookingForm({ ...bookingForm, customerPhone: e.target.value })} className={inputCls} />
           </div>
+
           <select
             value={bookingForm.catalogItemId}
             onChange={(e) => {
@@ -1210,84 +1407,240 @@ export function AdminEventsWorkspace({
             }}
             className={inputCls}
           >
-            <option value="">Select Event / Package (Optional)</option>
+            <option value="">-- Select Event / Package --</option>
             {catalog.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} — ₹{Number(c.finalPrice || c.rate || 0).toLocaleString('en-IN')}
-              </option>
+              <option key={c.id} value={c.id}>{c.name} — ₹{Number(c.finalPrice || c.rate || 0).toLocaleString('en-IN')}</option>
             ))}
           </select>
-          <input required placeholder="Event / Package Title *" value={bookingForm.itemName} onChange={(e) => setBookingForm({ ...bookingForm, itemName: e.target.value })} className={inputCls} />
+
+          <input required placeholder="Event Title *" value={bookingForm.itemName} onChange={(e) => setBookingForm({ ...bookingForm, itemName: e.target.value })} className={inputCls} />
+
           <div className="grid grid-cols-2 gap-2">
-            <input required type="date" value={bookingForm.eventDate} onChange={(e) => setBookingForm({ ...bookingForm, eventDate: e.target.value })} className={inputCls} />
-            <input placeholder="Venue / Address" value={bookingForm.venue} onChange={(e) => setBookingForm({ ...bookingForm, venue: e.target.value })} className={inputCls} />
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Event Date *</label>
+              <input required type="date" value={bookingForm.eventDate} onChange={(e) => setBookingForm({ ...bookingForm, eventDate: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Payment Date</label>
+              <input type="date" value={bookingForm.paymentDate} onChange={(e) => setBookingForm({ ...bookingForm, paymentDate: e.target.value })} className={inputCls} />
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <input type="number" min={0} placeholder="Total Amount ₹" value={bookingForm.totalAmount} onChange={(e) => setBookingForm({ ...bookingForm, totalAmount: e.target.value })} className={inputCls} />
-            <input type="number" min={0} placeholder="Advance Paid ₹" value={bookingForm.advancePaid} onChange={(e) => setBookingForm({ ...bookingForm, advancePaid: e.target.value })} className={inputCls} />
+
+          <input placeholder="Venue / Location" value={bookingForm.venue} onChange={(e) => setBookingForm({ ...bookingForm, venue: e.target.value })} className={inputCls} />
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input type="number" min={0} placeholder="Total ₹" value={bookingForm.totalAmount} onChange={(e) => setBookingForm({ ...bookingForm, totalAmount: e.target.value })} className={inputCls} />
+            <input type="number" min={0} placeholder="Advance/Paid ₹" value={bookingForm.advancePaid} onChange={(e) => setBookingForm({ ...bookingForm, advancePaid: e.target.value })} className={inputCls} />
             <select value={bookingForm.paymentMode} onChange={(e) => setBookingForm({ ...bookingForm, paymentMode: e.target.value })} className={inputCls}>
               <option value="CASH">Cash</option>
               <option value="UPI">UPI</option>
               <option value="BANK">Bank</option>
             </select>
+            <select value={bookingForm.status} onChange={(e) => setBookingForm({ ...bookingForm, status: e.target.value })} className={inputCls}>
+              <option value="ADVANCE">ADVANCE</option>
+              <option value="PARTIAL">PARTIAL</option>
+              <option value="PAID">PAID</option>
+              <option value="UNPAID">UNPAID</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="COMPLETED">COMPLETED</option>
+            </select>
           </div>
-          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
-            {savingForm ? 'Saving...' : 'Save Event Booking'}
+
+          <input placeholder="Notes (Optional)" value={bookingForm.notes} onChange={(e) => setBookingForm({ ...bookingForm, notes: e.target.value })} className={inputCls} />
+
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5`}>{savingForm ? 'Saving...' : 'Save Event Booking'}</button>
+        </form>
+      </ModernModal>
+
+      {/* Add Payment (Installment) Modal */}
+      <ModernModal
+        open={Boolean(payBooking)}
+        onClose={() => setPayBooking(null)}
+        title={`Add Payment — ${payBooking?.customerName || ''}`}
+        subtitle={`Remaining Due: ₹${Number(payBooking?.balanceAmount || 0).toLocaleString('en-IN')}`}
+      >
+        <form onSubmit={handleAddPaymentSubmit} className="space-y-3 text-xs">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Amount ₹ *</label>
+              <input required type="number" min={1} value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Payment Date *</label>
+              <input required type="date" value={payForm.date} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} className={inputCls} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Mode</label>
+              <select value={payForm.mode} onChange={(e) => setPayForm({ ...payForm, mode: e.target.value })} className={inputCls}>
+                <option value="CASH">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="BANK">Bank</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Who Paid (Kisne Diya) *</label>
+              <input required placeholder="Name" value={payForm.paidBy} onChange={(e) => setPayForm({ ...payForm, paidBy: e.target.value })} className={inputCls} />
+            </div>
+          </div>
+          <input placeholder="Note (e.g. Second installment / final settled)" value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} className={inputCls} />
+          <button type="submit" disabled={savingForm} className="w-full rounded-xl bg-emerald-600 border-0 py-2.5 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700">
+            {savingForm ? 'Saving...' : 'Save Installment Payment'}
           </button>
         </form>
       </ModernModal>
 
-      {/* Event Booking View Modal */}
+      {/* Spend Payment (Event Expense & Profit Calculator) Modal */}
+      <ModernModal
+        open={Boolean(spendBooking)}
+        onClose={() => setSpendBooking(null)}
+        title={`Spend Payment / Kharcha — ${spendBooking?.customerName || ''}`}
+        subtitle={`${spendBooking?.itemName || ''} • Event Date: ${spendBooking?.eventDate || ''}`}
+        maxWidth="max-w-2xl"
+      >
+        {spendBooking && (
+          <form onSubmit={handleSaveExpenses} className="space-y-3 text-xs">
+            {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-zinc-100 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Event Deal Price</div>
+                <div className="mono-num text-sm font-extrabold text-[#09090B]">₹{Number(spendBooking.totalAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-amber-800">Total Spend (Kharcha)</div>
+                <div className="mono-num text-sm font-extrabold text-amber-900">₹{totalSpendCalc.toLocaleString('en-IN')}</div>
+              </div>
+              <div className={`rounded-xl p-2.5 ${spendNetProfit >= 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}`}>
+                <div className={`text-[10px] font-bold uppercase ${spendNetProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>Net Bachat (Profit)</div>
+                <div className={`mono-num text-sm font-extrabold ${spendNetProfit >= 0 ? 'text-emerald-800' : 'text-rose-800'}`}>₹{spendNetProfit.toLocaleString('en-IN')}</div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-zinc-700">Expense Lines (Labor, Decoration, Magic, Fog, Pyro, Driver, Other)</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setExpenseLines((prev) => [
+                    ...prev,
+                    { id: `exp-${Date.now()}`, category: 'OTHER', name: '', qty: '1', rate: '0' },
+                  ])
+                }
+                className="rounded-lg bg-[#09090B] border-0 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+              >
+                + Add Expense
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {expenseLines.map((line, idx) => {
+                const lineTotal = Math.max(0, Number(line.qty || 0)) * Math.max(0, Number(line.rate || 0));
+                return (
+                  <div key={line.id} className="grid grid-cols-12 gap-1.5 items-center rounded-xl border border-zinc-200 bg-zinc-50 p-2">
+                    <select
+                      value={line.category}
+                      onChange={(e) => setExpenseLines((prev) => prev.map((x, i) => (i === idx ? { ...x, category: e.target.value } : x)))}
+                      className={`${inputCls} col-span-3 bg-white py-1.5`}
+                    >
+                      {EXPENSE_TYPES.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    <input
+                      placeholder="Item (e.g. 4 Labor)"
+                      value={line.name}
+                      onChange={(e) => setExpenseLines((prev) => prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
+                      className={`${inputCls} col-span-4 bg-white py-1.5`}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Qty"
+                      value={line.qty}
+                      onChange={(e) => setExpenseLines((prev) => prev.map((x, i) => (i === idx ? { ...x, qty: e.target.value } : x)))}
+                      className={`${inputCls} col-span-1 bg-white py-1.5 px-1.5 text-center`}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Rate ₹"
+                      value={line.rate}
+                      onChange={(e) => setExpenseLines((prev) => prev.map((x, i) => (i === idx ? { ...x, rate: e.target.value } : x)))}
+                      className={`${inputCls} col-span-2 bg-white py-1.5`}
+                    />
+                    <div className="col-span-2 flex items-center justify-end gap-1">
+                      <span className="mono-num font-bold text-[11px] text-[#09090B]">₹{lineTotal.toLocaleString('en-IN')}</span>
+                      <button
+                        type="button"
+                        onClick={() => setExpenseLines((prev) => prev.filter((_, i) => i !== idx))}
+                        className="border-0 bg-transparent text-rose-600 cursor-pointer p-0.5"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5`}>
+              {savingForm ? 'Saving Expenses...' : `Save Total Spend (₹${totalSpendCalc.toLocaleString('en-IN')})`}
+            </button>
+          </form>
+        )}
+      </ModernModal>
+
+      {/* Event Booking View Modal (Details + Installment History) */}
       <ModernModal
         open={Boolean(viewBooking)}
         onClose={() => setViewBooking(null)}
-        title={`Booking ${viewBooking?.bookingNumber || ''} — ${viewBooking?.customerName || ''}`}
+        title={`Booking — ${viewBooking?.customerName || ''}`}
         subtitle={`${viewBooking?.eventDate || ''} • ${viewBooking?.venue || ''}`}
+        maxWidth="max-w-lg"
       >
         {viewBooking && (
           <div className="space-y-3 text-xs">
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 space-y-1">
               <div className="font-bold text-[#09090B]">{viewBooking.itemName}</div>
               <div className="text-zinc-600"><MapPin size={11} className="inline mr-1" />{viewBooking.venue || 'Varanasi'}</div>
-              <div className="text-zinc-600">Phone: {viewBooking.customerPhone}</div>
+              <div className="text-zinc-600">Phone: {viewBooking.customerPhone} • Status: <strong>{viewBooking.status}</strong></div>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-zinc-100 p-2.5">
-                <div className="text-[10px] font-bold uppercase text-zinc-500">Total</div>
-                <div className="mono-num font-bold text-[#09090B]">₹{Number(viewBooking.totalAmount || 0).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-2.5">
-                <div className="text-[10px] font-bold uppercase text-emerald-700">Paid</div>
-                <div className="mono-num font-bold text-emerald-700">₹{Number(viewBooking.advancePaid || 0).toLocaleString('en-IN')}</div>
-              </div>
-              <div className="rounded-xl bg-rose-50 p-2.5">
-                <div className="text-[10px] font-bold uppercase text-rose-700">Due</div>
-                <div className="mono-num font-bold text-rose-700">₹{Number(viewBooking.balanceAmount || 0).toLocaleString('en-IN')}</div>
-              </div>
+              <div className="rounded-xl bg-zinc-100 p-2.5"><div className="text-[10px] font-bold text-zinc-500">TOTAL</div><div className="mono-num font-bold">₹{Number(viewBooking.totalAmount || 0).toLocaleString('en-IN')}</div></div>
+              <div className="rounded-xl bg-emerald-50 p-2.5"><div className="text-[10px] font-bold text-emerald-700">PAID</div><div className="mono-num font-bold text-emerald-700">₹{Number(viewBooking.advancePaid || 0).toLocaleString('en-IN')}</div></div>
+              <div className="rounded-xl bg-rose-50 p-2.5"><div className="text-[10px] font-bold text-rose-700">DUE</div><div className="mono-num font-bold text-rose-700">₹{Number(viewBooking.balanceAmount || 0).toLocaleString('en-IN')}</div></div>
             </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  const b = viewBooking;
-                  setViewBooking(null);
-                  openEditBookingModal(b);
-                }}
-                className={btnPrimaryCls}
-              >
-                <Edit3 size={13} /> Edit / Collect Payment
-              </button>
+
+            {Array.isArray(viewBooking.addOnCharges) && viewBooking.addOnCharges.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 p-3 space-y-1.5">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500">Payment History (Kisne Kab Kitna Diya)</div>
+                {viewBooking.addOnCharges.map((pm: any, idx: number) => (
+                  <div key={pm.id || idx} className="flex items-center justify-between text-[11px] border-b border-zinc-100 pb-1 last:border-0">
+                    <span>
+                      <strong>{pm.date}</strong> • {pm.paidBy || viewBooking.customerName} ({pm.mode}) {pm.note ? `— ${pm.note}` : ''}
+                    </span>
+                    <strong className="mono-num text-emerald-700">+₹{Number(pm.amount || 0).toLocaleString('en-IN')}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2">
+              {Number(viewBooking.balanceAmount || 0) > 0 && (
+                <button type="button" onClick={() => openAddPaymentModal(viewBooking)} className="rounded-xl bg-emerald-600 border-0 px-3 py-2 text-xs font-bold text-white cursor-pointer">+ Add Payment</button>
+              )}
+              <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openSpendModal(b); }} className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer">Spend Payment</button>
+              <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openEditBookingModal(b); }} className={btnPrimaryCls}>Edit</button>
             </div>
           </div>
         )}
       </ModernModal>
 
       {/* Event Gallery Upload Modal */}
-      <ModernModal
-        open={mediaModalOpen}
-        onClose={() => setMediaModalOpen(false)}
-        title="Add Photo or YouTube Video to Event Gallery"
-      >
+      <ModernModal open={mediaModalOpen} onClose={() => setMediaModalOpen(false)} title="Add Photo or YouTube Video">
         <form onSubmit={handleSaveMedia} className="space-y-3">
           {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div className="grid grid-cols-2 gap-2">
@@ -1297,14 +1650,7 @@ export function AdminEventsWorkspace({
             ] as const).map((t) => {
               const Icon = t.icon;
               return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setMediaForm({ ...mediaForm, mediaType: t.id })}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold border cursor-pointer ${
-                    mediaForm.mediaType === t.id ? 'bg-[#09090B] text-white border-[#09090B]' : 'bg-white text-zinc-700 border-zinc-300'
-                  }`}
-                >
+                <button key={t.id} type="button" onClick={() => setMediaForm({ ...mediaForm, mediaType: t.id })} className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold border cursor-pointer ${mediaForm.mediaType === t.id ? 'bg-[#09090B] text-white border-[#09090B]' : 'bg-white text-zinc-700 border-zinc-300'}`}>
                   <Icon size={13} /> {t.label}
                 </button>
               );
@@ -1312,11 +1658,11 @@ export function AdminEventsWorkspace({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <input required placeholder="Title *" value={mediaForm.title} onChange={(e) => setMediaForm({ ...mediaForm, title: e.target.value })} className={inputCls} />
-            <input placeholder="Category (e.g. Stage Entry)" value={mediaForm.category} onChange={(e) => setMediaForm({ ...mediaForm, category: e.target.value })} className={inputCls} />
+            <input placeholder="Category" value={mediaForm.category} onChange={(e) => setMediaForm({ ...mediaForm, category: e.target.value })} className={inputCls} />
           </div>
           {mediaForm.mediaType === 'PHOTO' && (
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-[#09090B]">Upload Photo to Cloud:</span>
+              <span className="text-[11px] font-bold">Upload Photo:</span>
               <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090B] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer">
                 {uploadingMedia ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
                 <span>{uploadingMedia ? 'Uploading...' : 'Choose File'}</span>
@@ -1324,26 +1670,12 @@ export function AdminEventsWorkspace({
               </label>
             </div>
           )}
-          <input
-            required
-            placeholder={mediaForm.mediaType === 'YOUTUBE' ? 'YouTube URL (https://youtu.be/...)' : 'Photo URL...'}
-            value={mediaForm.url}
-            onChange={(e) => setMediaForm({ ...mediaForm, url: e.target.value })}
-            className={inputCls}
-          />
-          <button type="submit" disabled={uploadingMedia || savingForm || !mediaForm.url} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
-            {savingForm ? 'Saving...' : 'Save to Event Gallery'}
-          </button>
+          <input required placeholder={mediaForm.mediaType === 'YOUTUBE' ? 'YouTube URL...' : 'Photo URL...'} value={mediaForm.url} onChange={(e) => setMediaForm({ ...mediaForm, url: e.target.value })} className={inputCls} />
+          <button type="submit" disabled={uploadingMedia || savingForm || !mediaForm.url} className={`${btnPrimaryCls} w-full py-2.5`}>{savingForm ? 'Saving...' : 'Save'}</button>
         </form>
       </ModernModal>
 
-      <AdminConfirmModal
-        target={deleteTarget}
-        loading={deleting}
-        error={deleteError}
-        onConfirm={confirmDelete}
-        onClose={() => setDeleteTarget(null)}
-      />
+      <AdminConfirmModal target={deleteTarget} loading={deleting} error={deleteError} onConfirm={confirmDelete} onClose={() => setDeleteTarget(null)} />
     </div>
   );
 }

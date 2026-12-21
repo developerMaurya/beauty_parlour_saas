@@ -39,6 +39,14 @@ export class VerticalsController {
   }
 
   @Put(['events/catalog/:id', 'platform/events/catalog/:id', 'kashi/events/catalog/:id'])
+  async updateEventCatalogItemPut(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return { success: true, data: await this.verticals.updateEventCatalogItem(tenantId, id, body) };
+  }
+
   @Patch(['events/catalog/:id', 'platform/events/catalog/:id', 'kashi/events/catalog/:id'])
   async updateEventCatalogItem(
     @CurrentTenantId() tenantId: string,
@@ -109,21 +117,102 @@ export class VerticalsController {
   @Patch(['events/bookings/:id', 'platform/events/bookings/:id', 'kashi/events/bookings/:id'])
   async updateEventBooking(@Param('id') id: string, @Body() body: Record<string, any>) {
     const existing = await this.prisma.eventBooking.findUnique({ where: { id } });
-    if (!existing) return { success: false, message: 'Event booking not found' };
+    if (!existing) throw new NotFoundException('Event booking not found');
+
     const totalAmount = body.totalAmount !== undefined ? Number(body.totalAmount) : Number(existing.totalAmount);
-    const advancePaid = body.advancePaid !== undefined ? Number(body.advancePaid) : Number(existing.advancePaid);
+    const existingHistory = Array.isArray(existing.addOnCharges) ? (existing.addOnCharges as any[]) : [];
+    const nextHistory = Array.isArray(body.addOnCharges)
+      ? body.addOnCharges
+      : Array.isArray(body.paymentHistory)
+        ? body.paymentHistory
+        : existingHistory;
+
+    let advancePaid = body.advancePaid !== undefined ? Number(body.advancePaid) : Number(existing.advancePaid);
+    if (body.addPayment && Number(body.addPayment.amount || 0) > 0) {
+      const pAmt = Number(body.addPayment.amount);
+      const entry = {
+        id: `pay-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        amount: pAmt,
+        date: body.addPayment.date || new Date().toISOString().slice(0, 10),
+        mode: String(body.addPayment.mode || body.paymentMode || 'CASH').toUpperCase(),
+        paidBy: String(body.addPayment.paidBy || existing.customerName || 'Client'),
+        note: String(body.addPayment.note || 'Installment Payment'),
+      };
+      nextHistory.push(entry);
+      advancePaid = Math.max(0, advancePaid + pAmt);
+    }
+
+    const balanceAmount = Math.max(0, totalAmount - advancePaid);
+    const crewAssignments = Array.isArray(body.crewAssignments)
+      ? body.crewAssignments
+      : Array.isArray(existing.crewAssignments)
+        ? (existing.crewAssignments as any[])
+        : [];
+    const materialUsage = Array.isArray(body.materialUsage)
+      ? body.materialUsage
+      : Array.isArray(existing.materialUsage)
+        ? (existing.materialUsage as any[])
+        : [];
+
+    const crewCost = crewAssignments.reduce(
+      (s: number, c: any) => s + Number(c?.total ?? Number(c?.qty || 1) * Number(c?.rate || c?.amountPaid || 0)),
+      0,
+    );
+    const materialCost = materialUsage.reduce(
+      (s: number, m: any) => s + Number(m?.total ?? Number(m?.qty || 1) * Number(m?.rate || m?.amount || 0)),
+      0,
+    );
+    const expensesTotal =
+      body.expensesTotal !== undefined ? Number(body.expensesTotal) : crewCost + materialCost;
+    const netProfit = totalAmount - expensesTotal;
+
+    const autoStatus =
+      body.status !== undefined
+        ? String(body.status).toUpperCase()
+        : balanceAmount <= 0 && totalAmount > 0
+          ? 'PAID'
+          : advancePaid > 0
+            ? existing.status === 'CONFIRMED'
+              ? 'PARTIAL'
+              : existing.status
+            : existing.status;
+
     const updated = await this.prisma.eventBooking.update({
       where: { id },
       data: {
-        ...(body.status !== undefined ? { status: body.status } : {}),
-        ...(body.notes !== undefined ? { notes: body.notes } : {}),
-        ...(body.paymentMode !== undefined ? { paymentMode: body.paymentMode } : {}),
+        ...(body.customerName !== undefined ? { customerName: String(body.customerName) } : {}),
+        ...(body.customerPhone !== undefined ? { customerPhone: String(body.customerPhone) } : {}),
+        ...(body.customerEmail !== undefined ? { customerEmail: String(body.customerEmail) } : {}),
+        ...(body.catalogItemId !== undefined ? { catalogItemId: body.catalogItemId || null } : {}),
+        ...(body.itemName !== undefined ? { itemName: String(body.itemName) } : {}),
+        ...(body.eventDate !== undefined ? { eventDate: String(body.eventDate) } : {}),
+        ...(body.paymentDate !== undefined ? { paymentDate: String(body.paymentDate) } : {}),
+        ...(body.venue !== undefined ? { venue: String(body.venue) } : {}),
+        ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
+        ...(body.paymentMode !== undefined ? { paymentMode: String(body.paymentMode).toUpperCase() } : {}),
+        status: autoStatus,
         totalAmount,
         advancePaid,
-        balanceAmount: Math.max(0, totalAmount - advancePaid),
+        balanceAmount,
+        expensesTotal,
+        netProfit,
+        crewAssignments,
+        materialUsage,
+        addOnCharges: nextHistory,
       },
     });
-    return { success: true, data: { ...updated, _id: updated.id } };
+    return {
+      success: true,
+      data: {
+        ...updated,
+        _id: updated.id,
+        totalAmount: Number(updated.totalAmount || 0),
+        advancePaid: Number(updated.advancePaid || 0),
+        balanceAmount: Number(updated.balanceAmount || 0),
+        expensesTotal: Number(updated.expensesTotal || 0),
+        netProfit: Number(updated.netProfit || 0),
+      },
+    };
   }
 
   @Delete(['events/bookings/:id', 'platform/events/bookings/:id', 'kashi/events/bookings/:id'])
