@@ -1168,6 +1168,55 @@ async function main() {
     });
   }
 
+  // 11c. Ensure 1 Parlour Accessory & 1 Purchase/Maintenance record exist
+  const existingAccCount = await prisma.parlourAccessory.count({ where: { tenantId: tenant.id } });
+  let seededChair: any = await prisma.parlourAccessory.findFirst({ where: { tenantId: tenant.id } });
+  if (existingAccCount === 0) {
+    seededChair = await prisma.parlourAccessory.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Hydraulic Bridal Styling Chair (Black & Gold)',
+        category: 'Salon Furniture',
+        quantity: 1,
+        basePrice: 12000,
+        discountAmount: 1000,
+        deliveryCharge: 400,
+        additionalExpense: 250,
+        totalCost: 11650,
+        purchasedFrom: 'Kashi Salon Mart, Lahurabir Varanasi',
+        description: '360-degree heavy duty hydraulic salon chair. Extra ₹250 spent on protective cover & assembly.',
+        imageUrl: '/images/verticals/parlour-studio.jpg',
+        purchaseDate: todayStr,
+        condition: 'good',
+        status: 'active',
+      },
+    });
+  }
+
+  const existingPurCount = await prisma.parlourPurchase.count({ where: { tenantId: tenant.id } });
+  if (existingPurCount === 0) {
+    await prisma.parlourPurchase.create({
+      data: {
+        tenantId: tenant.id,
+        itemName: '18-Inch Bridal Ring Light & Spare Hydraulic Pump',
+        requestType: 'BUY_ACCESSORY',
+        reason: 'Old tripod ring light clamp broke; replacement needed before bridal booking.',
+        linkedItemId: seededChair?.id || '',
+        linkedItemName: seededChair?.name || '',
+        quantity: 1,
+        vendorName: 'Kashi Salon Mart, Varanasi',
+        estimatedCost: 3500,
+        actualCost: 0,
+        discountAmount: 200,
+        extraCharge: 150,
+        priority: 'HIGH',
+        targetDate: todayStr,
+        notes: 'Check warranty card and brass screw clamp when buying.',
+        status: 'PENDING',
+      },
+    });
+  }
+
   // 12. 5 Live Appointments (with Queue Tokens) + Sample Bill
   const existingAppts = await prisma.appointment.count({ where: { tenantId: tenant.id } });
   if (existingAppts === 0) {

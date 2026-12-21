@@ -51,21 +51,83 @@ export class AdminService {
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    const [categoriesCount, services, packages, offers, products, customers, bills, inquiries] = await Promise.all([
+    const [
+      categoriesCount,
+      services,
+      packages,
+      offers,
+      products,
+      customersCount,
+      billAgg,
+      todayBillAgg,
+      recentBills,
+      inquiriesCount,
+      openInquiriesCount,
+      recentInquiries,
+      accAgg,
+      purchasesCount,
+      pendingPurchasesCount,
+      inMaintenanceCount,
+    ] = await Promise.all([
       this.prisma.serviceCategory.count({ where: { tenantId } }),
-      this.prisma.service.findMany({ where: { tenantId }, select: { id: true, status: true, homeServiceAllowed: true } }),
+      this.prisma.service.findMany({ where: { tenantId }, select: { id: true, status: true } }),
       this.prisma.package.findMany({ where: { tenantId }, select: { id: true, status: true } }),
-      this.prisma.offer.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } }),
-      this.prisma.product.findMany({ where: { tenantId }, orderBy: { stockQuantity: 'asc' } }),
-      this.prisma.customer.count({ where: { tenantId } }),
-      this.prisma.bill.findMany({
+      this.prisma.offer.findMany({
         where: { tenantId },
-        include: { items: true, customer: { select: { id: true, name: true, phone: true } } },
+        select: { id: true, name: true, serviceName: true, discountType: true, discountValue: true, validFrom: true, validUntil: true, status: true },
         orderBy: { createdAt: 'desc' },
       }),
+      this.prisma.product.findMany({
+        where: { tenantId },
+        select: { id: true, name: true, stockQuantity: true, minStockAlert: true, sellingPrice: true },
+        orderBy: { stockQuantity: 'asc' },
+      }),
+      this.prisma.customer.count({ where: { tenantId } }),
+      this.prisma.bill.aggregate({
+        where: { tenantId },
+        _sum: { grandTotal: true, paidAmount: true, balanceAmount: true },
+        _count: true,
+      }),
+      this.prisma.bill.aggregate({
+        where: { tenantId, createdAt: { gte: todayStart } },
+        _sum: { paidAmount: true },
+        _count: true,
+      }),
+      this.prisma.bill.findMany({
+        where: { tenantId },
+        take: 8,
+        select: {
+          id: true,
+          billNumber: true,
+          billType: true,
+          customerName: true,
+          customerPhone: true,
+          grandTotal: true,
+          paidAmount: true,
+          balanceAmount: true,
+          paymentStatus: true,
+          paymentMethod: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.inquiry.count({ where: { tenantId } }),
+      this.prisma.inquiry.count({ where: { tenantId, status: { notIn: ['CONVERTED', 'CLOSED'] } } }),
       this.prisma.inquiry.findMany({
         where: { tenantId },
+        take: 8,
+        select: { id: true, inquiryNumber: true, customerName: true, customerPhone: true, serviceName: true, status: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.parlourAccessory.aggregate({
+        where: { tenantId },
+        _sum: { totalCost: true },
+        _count: true,
+      }),
+      this.prisma.parlourPurchase.count({ where: { tenantId } }),
+      this.prisma.parlourPurchase.count({ where: { tenantId, status: { in: ['PENDING', 'APPROVED'] } } }),
+      this.prisma.parlourPurchase.count({
+        where: { tenantId, OR: [{ requestType: 'MAINTENANCE' }, { status: 'IN_MAINTENANCE' }] },
       }),
     ]);
 
@@ -78,17 +140,8 @@ export class AdminService {
       .slice(0, 8)
       .map((p) => ({
         ...p,
-        costPrice: Number(p.costPrice || 0),
         sellingPrice: Number(p.sellingPrice || 0),
       }));
-
-    const totalBilled = bills.reduce((s, b) => s + Number(b.grandTotal || 0), 0);
-    const totalCollected = bills.reduce((s, b) => s + Number(b.paidAmount || 0), 0);
-    const totalBalanceDue = bills.reduce((s, b) => s + Number(b.balanceAmount || 0), 0);
-    const todayBills = bills.filter((b) => new Date(b.createdAt) >= todayStart);
-    const todayRevenue = todayBills.reduce((s, b) => s + Number(b.paidAmount || 0), 0);
-
-    const openInquiriesCount = inquiries.filter((i) => !['CONVERTED', 'CLOSED'].includes(String(i.status || '').toUpperCase())).length;
 
     return {
       stats: {
@@ -102,20 +155,25 @@ export class AdminService {
         expiredOffersCount: expiredOffers.length,
         productsCount: products.length,
         lowStockCount: lowStockProducts.length,
-        customersCount: customers,
-        billsCount: bills.length,
-        todayBillsCount: todayBills.length,
-        todayRevenue,
-        totalBilled,
-        totalCollected,
-        totalBalanceDue,
-        inquiriesCount: inquiries.length,
+        customersCount,
+        billsCount: billAgg._count || 0,
+        todayBillsCount: todayBillAgg._count || 0,
+        todayRevenue: Number(todayBillAgg._sum.paidAmount || 0),
+        totalBilled: Number(billAgg._sum.grandTotal || 0),
+        totalCollected: Number(billAgg._sum.paidAmount || 0),
+        totalBalanceDue: Number(billAgg._sum.balanceAmount || 0),
+        inquiriesCount,
         openInquiriesCount,
+        accessoriesCount: accAgg._count || 0,
+        accessoriesTotalSpend: Number(accAgg._sum.totalCost || 0),
+        purchasesCount,
+        pendingPurchasesCount,
+        inMaintenanceCount,
       },
       lowStockProducts,
       expiringOffers: activeOffers.slice(0, 5),
-      recentBills: bills.slice(0, 8).map((b) => this.serializeBill(b)),
-      recentInquiries: inquiries.slice(0, 8),
+      recentBills: recentBills.map((b) => this.serializeBill(b)),
+      recentInquiries,
     };
   }
 
@@ -147,7 +205,7 @@ export class AdminService {
       where: { tenantId, slug: baseSlug },
       select: { id: true },
     });
-    const slug = existingSlug ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug;
+    const slug = existingSlug ? `${baseSlug}-${Math.random().toString(36).slice(2, 6)}` : baseSlug;
 
     const created = await this.prisma.serviceCategory.create({
       data: {
@@ -779,24 +837,54 @@ export class AdminService {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 5. PARLOUR CUSTOMERS CRM CRUD
+  // 5. PARLOUR CUSTOMERS CRM CRUD (Lean Select — No Secret/Bloated Fields)
   // ═══════════════════════════════════════════════════════════════════════════
+  private readonly customerPublicSelect = {
+    id: true,
+    customerId: true,
+    name: true,
+    phone: true,
+    email: true,
+    address: true,
+    notes: true,
+    dateOfBirth: true,
+    totalVisits: true,
+    totalSpend: true,
+    status: true,
+    createdAt: true,
+  } as const;
+
+  private formatAddress(addr: any): string {
+    if (!addr) return '';
+    if (typeof addr === 'string') return addr;
+    if (typeof addr === 'object') {
+      return Object.values(addr)
+        .filter((v) => typeof v === 'string' && v.trim())
+        .join(', ');
+    }
+    return '';
+  }
+
   async listCustomers(tenantId: string) {
     const rows = await this.prisma.customer.findMany({
       where: { tenantId },
-      include: { _count: { select: { bills: true } } },
+      select: { ...this.customerPublicSelect, _count: { select: { bills: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return rows.map((c) => ({
       ...c,
       _id: c.id,
+      address: this.formatAddress(c.address),
       totalSpend: Number(c.totalSpend || 0),
       billsCount: c._count?.bills || 0,
     }));
   }
 
   async getCustomerHistory(tenantId: string, id: string) {
-    const customer = await this.prisma.customer.findFirst({ where: { id, tenantId } });
+    const customer = await this.prisma.customer.findFirst({
+      where: { id, tenantId },
+      select: this.customerPublicSelect,
+    });
     if (!customer) throw new NotFoundException('Customer not found');
     const bills = await this.prisma.bill.findMany({
       where: { tenantId, customerId: customer.id },
@@ -804,7 +892,11 @@ export class AdminService {
       orderBy: { createdAt: 'desc' },
     });
     return {
-      customer: { ...customer, totalSpend: Number(customer.totalSpend || 0) },
+      customer: {
+        ...customer,
+        address: this.formatAddress(customer.address),
+        totalSpend: Number(customer.totalSpend || 0),
+      },
       bills: bills.map((b) => this.serializeBill(b)),
     };
   }
@@ -814,8 +906,17 @@ export class AdminService {
     const phone = String(body.phone || '').trim();
     if (!name || !phone) throw new BadRequestException('Customer name and phone are required');
 
-    const existing = await this.prisma.customer.findFirst({ where: { tenantId, phone } });
-    if (existing) return { ...existing, totalSpend: Number(existing.totalSpend || 0) };
+    const existing = await this.prisma.customer.findFirst({
+      where: { tenantId, phone },
+      select: this.customerPublicSelect,
+    });
+    if (existing) {
+      return {
+        ...existing,
+        address: this.formatAddress(existing.address),
+        totalSpend: Number(existing.totalSpend || 0),
+      };
+    }
 
     const created = await this.prisma.customer.create({
       data: {
@@ -829,12 +930,17 @@ export class AdminService {
         dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null,
         status: 'active',
       },
+      select: this.customerPublicSelect,
     });
-    return { ...created, totalSpend: Number(created.totalSpend || 0) };
+    return {
+      ...created,
+      address: this.formatAddress(created.address),
+      totalSpend: Number(created.totalSpend || 0),
+    };
   }
 
   async updateCustomer(tenantId: string, id: string, body: Record<string, any>) {
-    const existing = await this.prisma.customer.findFirst({ where: { id, tenantId } });
+    const existing = await this.prisma.customer.findFirst({ where: { id, tenantId }, select: { id: true } });
     if (!existing) throw new NotFoundException('Customer not found');
     const updated = await this.prisma.customer.update({
       where: { id: existing.id },
@@ -849,8 +955,13 @@ export class AdminService {
           ? { dateOfBirth: body.dateOfBirth ? new Date(body.dateOfBirth) : null }
           : {}),
       },
+      select: this.customerPublicSelect,
     });
-    return { ...updated, totalSpend: Number(updated.totalSpend || 0) };
+    return {
+      ...updated,
+      address: this.formatAddress(updated.address),
+      totalSpend: Number(updated.totalSpend || 0),
+    };
   }
 
   async deleteCustomer(tenantId: string, id: string) {
@@ -1279,6 +1390,189 @@ export class AdminService {
       create: { tenantId, businessName: 'Golden Beauty Parlour', extra: { parlourGallery: nextList } },
     });
     await this.invalidatePublicCache(tenantId);
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 9. PARLOUR ACCESSORIES & EQUIPMENT EXPENSE LEDGER CRUD
+  // ═══════════════════════════════════════════════════════════════════════════
+  private computeAccessoryNetCost(basePrice: number, quantity: number, discountAmount: number, deliveryCharge: number, additionalExpense: number): number {
+    const gross = Math.max(0, basePrice) * Math.max(1, quantity);
+    return Math.max(0, gross - Math.max(0, discountAmount) + Math.max(0, deliveryCharge) + Math.max(0, additionalExpense));
+  }
+
+  private serializeAccessory(a: any) {
+    return {
+      ...a,
+      _id: a.id,
+      quantity: Number(a.quantity || 1),
+      basePrice: Number(a.basePrice || 0),
+      discountAmount: Number(a.discountAmount || 0),
+      deliveryCharge: Number(a.deliveryCharge || 0),
+      additionalExpense: Number(a.additionalExpense || 0),
+      totalCost: Number(a.totalCost || 0),
+    };
+  }
+
+  async listAccessories(tenantId: string) {
+    const rows = await this.prisma.parlourAccessory.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((a) => this.serializeAccessory(a));
+  }
+
+  async createAccessory(tenantId: string, body: Record<string, any>) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new BadRequestException('Accessory / item name is required');
+    const quantity = Math.max(1, Number(body.quantity || 1));
+    const basePrice = Math.max(0, Number(body.basePrice || 0));
+    const discountAmount = Math.max(0, Number(body.discountAmount || 0));
+    const deliveryCharge = Math.max(0, Number(body.deliveryCharge || 0));
+    const additionalExpense = Math.max(0, Number(body.additionalExpense || 0));
+    const totalCost = this.computeAccessoryNetCost(basePrice, quantity, discountAmount, deliveryCharge, additionalExpense);
+
+    const created = await this.prisma.parlourAccessory.create({
+      data: {
+        tenantId,
+        name,
+        category: String(body.category || 'Equipment').trim(),
+        quantity,
+        basePrice,
+        discountAmount,
+        deliveryCharge,
+        additionalExpense,
+        totalCost,
+        purchasedFrom: String(body.purchasedFrom || '').trim(),
+        description: String(body.description || ''),
+        imageUrl: String(body.imageUrl || ''),
+        purchaseDate: String(body.purchaseDate || new Date().toISOString().slice(0, 10)),
+        condition: String(body.condition || 'good').toLowerCase(),
+        status: String(body.status || 'active').toLowerCase(),
+      },
+    });
+    return this.serializeAccessory(created);
+  }
+
+  async updateAccessory(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.parlourAccessory.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Accessory not found');
+
+    const quantity = body.quantity !== undefined ? Math.max(1, Number(body.quantity || 1)) : Number(existing.quantity || 1);
+    const basePrice = body.basePrice !== undefined ? Math.max(0, Number(body.basePrice || 0)) : Number(existing.basePrice || 0);
+    const discountAmount = body.discountAmount !== undefined ? Math.max(0, Number(body.discountAmount || 0)) : Number(existing.discountAmount || 0);
+    const deliveryCharge = body.deliveryCharge !== undefined ? Math.max(0, Number(body.deliveryCharge || 0)) : Number(existing.deliveryCharge || 0);
+    const additionalExpense = body.additionalExpense !== undefined ? Math.max(0, Number(body.additionalExpense || 0)) : Number(existing.additionalExpense || 0);
+    const totalCost = this.computeAccessoryNetCost(basePrice, quantity, discountAmount, deliveryCharge, additionalExpense);
+
+    const updated = await this.prisma.parlourAccessory.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+        ...(body.category !== undefined ? { category: String(body.category || 'Equipment').trim() } : {}),
+        quantity,
+        basePrice,
+        discountAmount,
+        deliveryCharge,
+        additionalExpense,
+        totalCost,
+        ...(body.purchasedFrom !== undefined ? { purchasedFrom: String(body.purchasedFrom || '').trim() } : {}),
+        ...(body.description !== undefined ? { description: String(body.description || '') } : {}),
+        ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl || '') } : {}),
+        ...(body.purchaseDate !== undefined ? { purchaseDate: String(body.purchaseDate || '') } : {}),
+        ...(body.condition !== undefined ? { condition: String(body.condition).toLowerCase() } : {}),
+        ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
+      },
+    });
+    return this.serializeAccessory(updated);
+  }
+
+  async deleteAccessory(tenantId: string, id: string) {
+    const existing = await this.prisma.parlourAccessory.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Accessory not found');
+    await this.prisma.parlourAccessory.delete({ where: { id: existing.id } });
+    return { deleted: true };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 10. PARLOUR PURCHASE PLAN & MAINTENANCE LEDGER CRUD
+  // ═══════════════════════════════════════════════════════════════════════════
+  private serializePurchase(p: any) {
+    return {
+      ...p,
+      _id: p.id,
+      quantity: Number(p.quantity || 1),
+      estimatedCost: Number(p.estimatedCost || 0),
+      actualCost: Number(p.actualCost || 0),
+      discountAmount: Number(p.discountAmount || 0),
+      extraCharge: Number(p.extraCharge || 0),
+    };
+  }
+
+  async listPurchases(tenantId: string) {
+    const rows = await this.prisma.parlourPurchase.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((p) => this.serializePurchase(p));
+  }
+
+  async createPurchase(tenantId: string, body: Record<string, any>) {
+    const itemName = String(body.itemName || '').trim();
+    if (!itemName) throw new BadRequestException('Item name / title is required');
+    const created = await this.prisma.parlourPurchase.create({
+      data: {
+        tenantId,
+        itemName,
+        requestType: String(body.requestType || 'NEW_PRODUCT').toUpperCase(),
+        reason: String(body.reason || '').trim(),
+        linkedItemId: String(body.linkedItemId || '').trim(),
+        linkedItemName: String(body.linkedItemName || '').trim(),
+        quantity: Math.max(1, Number(body.quantity || 1)),
+        vendorName: String(body.vendorName || '').trim(),
+        estimatedCost: Math.max(0, Number(body.estimatedCost || 0)),
+        actualCost: Math.max(0, Number(body.actualCost || 0)),
+        discountAmount: Math.max(0, Number(body.discountAmount || 0)),
+        extraCharge: Math.max(0, Number(body.extraCharge || 0)),
+        priority: String(body.priority || 'MEDIUM').toUpperCase(),
+        targetDate: String(body.targetDate || new Date().toISOString().slice(0, 10)),
+        notes: String(body.notes || ''),
+        status: String(body.status || 'PENDING').toUpperCase(),
+      },
+    });
+    return this.serializePurchase(created);
+  }
+
+  async updatePurchase(tenantId: string, id: string, body: Record<string, any>) {
+    const existing = await this.prisma.parlourPurchase.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Purchase / maintenance record not found');
+    const updated = await this.prisma.parlourPurchase.update({
+      where: { id: existing.id },
+      data: {
+        ...(body.itemName !== undefined ? { itemName: String(body.itemName).trim() } : {}),
+        ...(body.requestType !== undefined ? { requestType: String(body.requestType).toUpperCase() } : {}),
+        ...(body.reason !== undefined ? { reason: String(body.reason || '').trim() } : {}),
+        ...(body.linkedItemId !== undefined ? { linkedItemId: String(body.linkedItemId || '').trim() } : {}),
+        ...(body.linkedItemName !== undefined ? { linkedItemName: String(body.linkedItemName || '').trim() } : {}),
+        ...(body.quantity !== undefined ? { quantity: Math.max(1, Number(body.quantity || 1)) } : {}),
+        ...(body.vendorName !== undefined ? { vendorName: String(body.vendorName || '').trim() } : {}),
+        ...(body.estimatedCost !== undefined ? { estimatedCost: Math.max(0, Number(body.estimatedCost || 0)) } : {}),
+        ...(body.actualCost !== undefined ? { actualCost: Math.max(0, Number(body.actualCost || 0)) } : {}),
+        ...(body.discountAmount !== undefined ? { discountAmount: Math.max(0, Number(body.discountAmount || 0)) } : {}),
+        ...(body.extraCharge !== undefined ? { extraCharge: Math.max(0, Number(body.extraCharge || 0)) } : {}),
+        ...(body.priority !== undefined ? { priority: String(body.priority).toUpperCase() } : {}),
+        ...(body.targetDate !== undefined ? { targetDate: String(body.targetDate || '') } : {}),
+        ...(body.notes !== undefined ? { notes: String(body.notes || '') } : {}),
+        ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
+      },
+    });
+    return this.serializePurchase(updated);
+  }
+
+  async deletePurchase(tenantId: string, id: string) {
+    const existing = await this.prisma.parlourPurchase.findFirst({ where: { id, tenantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Purchase / maintenance record not found');
+    await this.prisma.parlourPurchase.delete({ where: { id: existing.id } });
     return { deleted: true };
   }
 }

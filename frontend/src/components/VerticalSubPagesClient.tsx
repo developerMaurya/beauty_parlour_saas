@@ -30,7 +30,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { publicService, verticalsOpsService, verticalsService } from '@/services/apiServices';
-import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
+import { formatOptionalPrice, KASHI_HQ, parseSafeNumber, resolveServicePricing } from '@/lib/format';
+import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
 import { VERTICAL_THEMES, type VerticalThemeId } from '@/lib/verticalThemes';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
 import { ElectronicsStorefrontClient } from '@/components/ElectronicsStorefrontClient';
@@ -428,7 +429,8 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                     );
                   })
                   .map((s: any) => {
-                    const priceStr = formatOptionalPrice(s.discountPrice, s.price);
+                    const pr = resolveServicePricing(s.price, s.discountPrice);
+                    const srvOpts: any[] = Array.isArray(s.options) ? s.options : [];
                     return (
                       <div key={s.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-xs transition hover:-translate-y-0.5" style={{ borderColor: theme.borderTintHex }}>
                         <div>
@@ -436,7 +438,10 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                             <img src={s.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'} alt={s.name} className="h-full w-full object-cover" />
                             <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
                               <span className="rounded-full bg-white/95 px-2.5 py-0.5" style={{ color: theme.badgeTextHex }}>{s.category?.name || 'Salon Treatment'}</span>
-                              {s.homeServiceAllowed && <span className="rounded-full bg-[#09090B]/90 px-2 py-0.5 text-white">Home Visit</span>}
+                              <div className="flex items-center gap-1">
+                                {pr.hasDiscount && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-white">Save {pr.savingsPercent}%</span>}
+                                {s.homeServiceAllowed && <span className="rounded-full bg-[#09090B]/90 px-2 py-0.5 text-white">Home Visit</span>}
+                              </div>
                             </div>
                           </div>
                           <div className="p-5 pb-0">
@@ -449,10 +454,21 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                                 ))}
                               </div>
                             )}
+                            {srvOpts.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {srvOpts.slice(0, 3).map((o: any, idx: number) => (
+                                  <span key={o.id || idx} className="rounded-md bg-rose-50 border border-rose-200/70 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                                    {o.name}{Number(o.price) > 0 ? ` • ₹${Number(o.price).toLocaleString('en-IN')}` : ''}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                         <div className="mx-5 mb-5 mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
-                          {priceStr ? <span className="mono-num text-lg font-extrabold text-[#09090B]">{priceStr}</span> : <span className="text-xs font-semibold text-zinc-500">Custom Consultation</span>}
+                          <div>
+                            <PriceCutDisplay price={s.price} discountPrice={s.discountPrice} align="left" size="lg" emptyLabel="Custom Consultation" />
+                          </div>
                           <div className="flex items-center gap-1.5">
                             <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500"><Clock size={12} /> {s.durationMinutes || 45}m</span>
                             <button
@@ -462,14 +478,19 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                                   serviceType: 'parlour',
                                   title: s.name,
                                   subtitle: s.category?.name || 'Golden Beauty Studio Service',
-                                  priceLabel: priceStr ? `${priceStr} (${s.durationMinutes || 45} min)` : `${s.durationMinutes || 45} min`,
+                                  priceLabel: pr.finalLabel ? `${pr.finalLabel}${pr.regularLabel ? ` (MRP ${pr.regularLabel})` : ''} (${s.durationMinutes || 45} min)` : `${s.durationMinutes || 45} min`,
                                   approxTime: `Approx. ${s.durationMinutes || 45} mins`,
                                   serviceMode: s.homeServiceAllowed ? 'In-Salon Studio & Home Visit' : 'In-Salon Studio',
                                   productsUsed: s.productsUsed || 'Authentic Salon-Grade Kits & Sterilized Tools',
                                   whatWeDo: s.highlights || undefined,
                                   details: s.description || 'Sterilized luxury cosmetology ritual.',
                                   imageUrl: s.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
-                                  specs: Array.isArray(s.features) && s.features.length ? s.features : ['In-Salon Studio', 'Sterile Single-Use Kit'],
+                                  specs:
+                                    srvOpts.length > 0
+                                      ? [...srvOpts.map((o: any) => `${o.name}${Number(o.price) > 0 ? `: ₹${Number(o.price).toLocaleString('en-IN')}` : ''}`), ...(s.features || [])]
+                                      : Array.isArray(s.features) && s.features.length
+                                        ? s.features
+                                        : ['In-Salon Studio', 'Sterile Single-Use Kit'],
                                 })
                               }
                               className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-50"
@@ -493,7 +514,10 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
           <div className="space-y-8">
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {(data?.packages || []).map((pkg: any) => {
-                const priceStr = formatOptionalPrice(pkg.discountPrice, pkg.price);
+                const pr = resolveServicePricing(pkg.price, pkg.discountPrice, pkg.originalPrice);
+                const incServices: any[] = Array.isArray(pkg.includedServices) ? pkg.includedServices : [];
+                const pkgOpts: any[] = Array.isArray(pkg.priceOptions) ? pkg.priceOptions : [];
+                const pkgFeatures: string[] = Array.isArray(pkg.features) ? pkg.features : [];
                 return (
                   <div key={pkg.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-sm" style={{ borderColor: theme.borderTintHex }}>
                     <div>
@@ -506,10 +530,21 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                       <div className="p-6 pb-0">
                         <h3 className="font-display text-xl font-bold text-[#09090B] m-0">{pkg.name}</h3>
                         <p className="mt-1.5 text-xs text-zinc-600 m-0">{pkg.description}</p>
+                        {incServices.length > 0 && (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {incServices.map((srv: any) => (
+                              <span key={srv.id} className="rounded-md bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                                {srv.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="mx-6 mb-6 mt-5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-4">
-                      {priceStr ? <span className="mono-num text-xl font-black text-[#09090B]">{priceStr}</span> : <span className="text-xs font-bold text-zinc-500">Bridal Desk Quote</span>}
+                      <div>
+                        <PriceCutDisplay price={pkg.price} discountPrice={pkg.discountPrice} originalPrice={pkg.originalPrice} align="left" size="lg" emptyLabel="Bridal Desk Quote" />
+                      </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -518,13 +553,20 @@ export function VerticalSubPagesClient({ vertical, section, data }: Props) {
                               serviceType: 'parlour',
                               title: pkg.name,
                               subtitle: 'Bridal & Glam Combo Package',
-                              priceLabel: priceStr || 'Bridal Desk Quote',
+                              priceLabel: pr.finalLabel || 'Bridal Desk Quote',
                               approxTime: `Approx. ${pkg.durationMinutes || 240} mins • Valid ${pkg.validityDays || 90} days`,
                               serviceMode: pkg.homeServiceAllowed ? 'Bridal Suite & Home Visit' : 'Luxury Bridal Suite',
                               productsUsed: Array.isArray(pkg.products) && pkg.products.length ? pkg.products.join(', ') : 'MAC Studio Fix HD, Temptu Airbrush & O3+ 24K Gold',
                               details: pkg.description,
                               imageUrl: pkg.imageUrl || '/images/promo-presenter.jpg',
-                              specs: Array.isArray(pkg.options) && pkg.options.length ? pkg.options : ['Pre-Bridal Consultation', 'Full Trial Hair & Draping', 'Touch-Up Finishing Kit'],
+                              specs:
+                                pkgOpts.length > 0 || incServices.length > 0 || pkgFeatures.length > 0
+                                  ? [
+                                      ...incServices.map((s: any) => `Includes: ${s.name}`),
+                                      ...pkgOpts.map((o: any) => `${o.name}${Number(o.price) > 0 ? ` — ₹${Number(o.price).toLocaleString('en-IN')}` : ''}`),
+                                      ...pkgFeatures,
+                                    ]
+                                  : ['Pre-Bridal Consultation', 'Full Trial Hair & Draping', 'Touch-Up Finishing Kit'],
                             })
                           }
                           className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer"

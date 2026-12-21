@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  Armchair,
   Check,
+  ClipboardList,
   Edit3,
   Eye,
   Film,
@@ -12,7 +14,6 @@ import {
   Loader2,
   PhoneCall,
   Plus,
-  Printer,
   Receipt,
   Scissors,
   Search,
@@ -20,12 +21,16 @@ import {
   Trash2,
   Upload,
   UserPlus,
+  Wrench,
   Youtube,
 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
-import { formatOptionalPrice } from '@/lib/format';
+import { formatOptionalPrice, resolveServicePricing } from '@/lib/format';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
+import { AdminConfirmModal, useCrudRunner } from '@/components/shell/AdminConfirmModal';
+import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
+import { BillReceiptModal } from '@/components/admin/BillReceiptModal';
 import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
 import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
@@ -40,6 +45,8 @@ export type ParlourTabKey =
   | 'parlour-customers'
   | 'parlour-bills'
   | 'parlour-inquiries'
+  | 'parlour-accessories'
+  | 'parlour-purchases'
   | 'parlour-gallery';
 
 interface Props {
@@ -55,6 +62,8 @@ interface Props {
   bills: any[];
   inquiries: any[];
   galleryItems: any[];
+  accessories: any[];
+  purchases: any[];
   onRefresh: () => Promise<void>;
   setMsg: (m: string) => void;
 }
@@ -63,6 +72,17 @@ const inputCls =
   'w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs text-[#09090B] outline-none focus:border-[#09090B] focus:bg-white';
 const btnPrimaryCls =
   'inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#09090B] border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-zinc-800';
+
+function formatAddressText(addr: any): string {
+  if (!addr) return '';
+  if (typeof addr === 'string') return addr;
+  if (typeof addr === 'object') {
+    return Object.values(addr)
+      .filter((v) => typeof v === 'string' && v.trim())
+      .join(', ');
+  }
+  return '';
+}
 
 function formatDateShort(d?: string | Date | null): string {
   if (!d) return 'Open';
@@ -106,10 +126,18 @@ export function AdminParlourWorkspace({
   bills,
   inquiries,
   galleryItems,
+  accessories,
+  purchases,
   onRefresh,
   setMsg,
 }: Props) {
   const stats = parlourDash?.stats || {};
+  const [savingForm, setSavingForm] = useState(false);
+  const [formError, setFormError] = useState('');
+  const { deleteTarget, setDeleteTarget, deleting, confirmDelete, runAction } = useCrudRunner(
+    setMsg,
+    onRefresh,
+  );
 
   // ── 0. DYNAMIC CATEGORIES STATE (NO HARDCODED LIST) ────────────────────────
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -122,11 +150,13 @@ export function AdminParlourWorkspace({
   });
 
   function openNewCategoryModal() {
+    setFormError('');
     setCategoryForm({ id: '', name: '', description: '', sortOrder: String(categories.length + 1), status: 'active' });
     setCategoryModalOpen(true);
   }
 
   function openEditCategoryModal(c: any) {
+    setFormError('');
     setCategoryForm({
       id: c.id,
       name: c.name || '',
@@ -139,24 +169,36 @@ export function AdminParlourWorkspace({
 
   async function handleSaveCategory(e: React.FormEvent) {
     e.preventDefault();
-    const payload = {
-      name: categoryForm.name,
-      description: categoryForm.description,
-      sortOrder: Number(categoryForm.sortOrder || 0),
-      status: categoryForm.status,
-    };
-    if (categoryForm.id) {
-      await adminService.updateParlourCategory(categoryForm.id, payload);
-      setMsg(`Category "${categoryForm.name}" updated.`);
-    } else {
-      await adminService.createParlourCategory(payload);
-      setMsg(`Category "${categoryForm.name}" created.`);
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: categoryForm.name.trim(),
+        description: categoryForm.description,
+        sortOrder: Number(categoryForm.sortOrder || 0),
+        status: categoryForm.status,
+      };
+      if (categoryForm.id) {
+        await adminService.updateParlourCategory(categoryForm.id, payload);
+        setMsg(`Category "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourCategory(payload);
+        setMsg(`Category "${payload.name}" created.`);
+      }
+      setCategoryModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save category';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setCategoryModalOpen(false);
-    await onRefresh();
   }
 
   // ── 1. SERVICES STATE ──────────────────────────────────────────────────────
+  const [viewService, setViewService] = useState<any | null>(null);
+  const [viewPackage, setViewPackage] = useState<any | null>(null);
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
   const [serviceForm, setServiceForm] = useState<{
     id: string;
@@ -187,6 +229,7 @@ export function AdminParlourWorkspace({
   });
 
   function openNewServiceModal() {
+    setFormError('');
     const firstActiveCat = categories.find((c) => String(c.status || 'active').toLowerCase() === 'active') || categories[0];
     setServiceForm({
       id: '',
@@ -206,6 +249,7 @@ export function AdminParlourWorkspace({
   }
 
   function openEditServiceModal(s: any) {
+    setFormError('');
     setServiceForm({
       id: s.id,
       name: s.name || '',
@@ -232,38 +276,50 @@ export function AdminParlourWorkspace({
   async function handleSaveService(e: React.FormEvent) {
     e.preventDefault();
     if (!serviceForm.categoryId) {
-      setMsg('Please create & select a category first.');
+      const m = 'Please create & select a category first.';
+      setFormError(m);
+      setMsg(m);
       return;
     }
-    const payload = {
-      name: serviceForm.name,
-      categoryId: serviceForm.categoryId,
-      price: serviceForm.price ? Number(serviceForm.price) : 0,
-      discountPrice: serviceForm.discountPrice ? Number(serviceForm.discountPrice) : 0,
-      durationMinutes: Number(serviceForm.durationMinutes || 45),
-      description: serviceForm.description,
-      imageUrl: serviceForm.imageUrl,
-      features: serviceForm.features,
-      homeServiceAllowed: serviceForm.homeServiceAllowed,
-      status: serviceForm.status,
-      options: serviceForm.options
-        .filter((o) => o.name.trim())
-        .map((o) => ({
-          name: o.name.trim(),
-          price: o.price ? Number(o.price) : 0,
-          durationMinutes: o.durationMinutes ? Number(o.durationMinutes) : 0,
-        })),
-    };
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: serviceForm.name.trim(),
+        categoryId: serviceForm.categoryId,
+        price: serviceForm.price ? Number(serviceForm.price) : 0,
+        discountPrice: serviceForm.discountPrice ? Number(serviceForm.discountPrice) : 0,
+        durationMinutes: Number(serviceForm.durationMinutes || 45),
+        description: serviceForm.description,
+        imageUrl: serviceForm.imageUrl,
+        features: serviceForm.features,
+        homeServiceAllowed: serviceForm.homeServiceAllowed,
+        status: serviceForm.status,
+        options: serviceForm.options
+          .filter((o) => o.name.trim())
+          .map((o) => ({
+            name: o.name.trim(),
+            price: o.price ? Number(o.price) : 0,
+            durationMinutes: o.durationMinutes ? Number(o.durationMinutes) : 0,
+          })),
+      };
 
-    if (serviceForm.id) {
-      await adminService.updateParlourService(serviceForm.id, payload);
-      setMsg(`Service "${serviceForm.name}" updated.`);
-    } else {
-      await adminService.createParlourService(payload);
-      setMsg(`Service "${serviceForm.name}" added.`);
+      if (serviceForm.id) {
+        await adminService.updateParlourService(serviceForm.id, payload);
+        setMsg(`Service "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourService(payload);
+        setMsg(`Service "${payload.name}" added.`);
+      }
+      setServiceModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save service';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setServiceModalOpen(false);
-    await onRefresh();
   }
 
   // ── 2. PACKAGES / PLANS STATE (Bundled Multi-Services + Details) ───────────
@@ -301,6 +357,7 @@ export function AdminParlourWorkspace({
   });
 
   function openNewPackageModal() {
+    setFormError('');
     setPackageForm({
       id: '',
       name: '',
@@ -321,6 +378,7 @@ export function AdminParlourWorkspace({
   }
 
   function openEditPackageModal(p: any) {
+    setFormError('');
     setPackageForm({
       id: p.id,
       name: p.name || '',
@@ -348,37 +406,47 @@ export function AdminParlourWorkspace({
 
   async function handleSavePackage(e: React.FormEvent) {
     e.preventDefault();
-    const payload = {
-      name: packageForm.name,
-      price: packageForm.price ? Number(packageForm.price) : 0,
-      discountPrice: packageForm.discountPrice ? Number(packageForm.discountPrice) : 0,
-      originalPrice: packageForm.originalPrice ? Number(packageForm.originalPrice) : 0,
-      durationMinutes: Number(packageForm.durationMinutes || 120),
-      validityDays: Number(packageForm.validityDays || 90),
-      description: packageForm.description,
-      imageUrl: packageForm.imageUrl,
-      features: packageForm.features,
-      serviceIds: packageForm.serviceIds,
-      homeServiceAllowed: packageForm.homeServiceAllowed,
-      status: packageForm.status,
-      priceOptions: packageForm.priceOptions
-        .filter((o) => o.name.trim())
-        .map((o) => ({
-          name: o.name.trim(),
-          price: o.price ? Number(o.price) : 0,
-          durationMinutes: o.durationMinutes ? Number(o.durationMinutes) : 0,
-        })),
-    };
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: packageForm.name.trim(),
+        price: packageForm.price ? Number(packageForm.price) : 0,
+        discountPrice: packageForm.discountPrice ? Number(packageForm.discountPrice) : 0,
+        originalPrice: packageForm.originalPrice ? Number(packageForm.originalPrice) : 0,
+        durationMinutes: Number(packageForm.durationMinutes || 120),
+        validityDays: Number(packageForm.validityDays || 90),
+        description: packageForm.description,
+        imageUrl: packageForm.imageUrl,
+        features: packageForm.features,
+        serviceIds: packageForm.serviceIds,
+        homeServiceAllowed: packageForm.homeServiceAllowed,
+        status: packageForm.status,
+        priceOptions: packageForm.priceOptions
+          .filter((o) => o.name.trim())
+          .map((o) => ({
+            name: o.name.trim(),
+            price: o.price ? Number(o.price) : 0,
+            durationMinutes: o.durationMinutes ? Number(o.durationMinutes) : 0,
+          })),
+      };
 
-    if (packageForm.id) {
-      await adminService.updateParlourPackage(packageForm.id, payload);
-      setMsg(`Package "${packageForm.name}" updated.`);
-    } else {
-      await adminService.createParlourPackage(payload);
-      setMsg(`Package "${packageForm.name}" created.`);
+      if (packageForm.id) {
+        await adminService.updateParlourPackage(packageForm.id, payload);
+        setMsg(`Package "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourPackage(payload);
+        setMsg(`Package "${payload.name}" created.`);
+      }
+      setPackageModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save package';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setPackageModalOpen(false);
-    await onRefresh();
   }
 
   // ── 3. OFFERS STATE ────────────────────────────────────────────────────────
@@ -398,6 +466,7 @@ export function AdminParlourWorkspace({
   });
 
   function openNewOfferModal() {
+    setFormError('');
     setOfferForm({
       id: '',
       name: '',
@@ -415,6 +484,7 @@ export function AdminParlourWorkspace({
   }
 
   function openEditOfferModal(o: any) {
+    setFormError('');
     setOfferForm({
       id: o.id,
       name: o.name || '',
@@ -433,28 +503,38 @@ export function AdminParlourWorkspace({
 
   async function handleSaveOffer(e: React.FormEvent) {
     e.preventDefault();
-    const matchedService = services.find((s) => s.id === offerForm.serviceId);
-    const payload = {
-      name: offerForm.name,
-      serviceIds: offerForm.serviceId ? [offerForm.serviceId] : [],
-      serviceName: offerForm.serviceName.trim() || matchedService?.name || 'All Parlour Services',
-      discountType: offerForm.discountType,
-      discountValue: offerForm.discountValue ? Number(offerForm.discountValue) : 0,
-      minimumAmount: offerForm.minimumAmount ? Number(offerForm.minimumAmount) : 0,
-      validFrom: offerForm.validFrom || new Date().toISOString().split('T')[0],
-      validUntil: offerForm.validUntil || null,
-      description: offerForm.description,
-      status: offerForm.status,
-    };
-    if (offerForm.id) {
-      await adminService.updateParlourOffer(offerForm.id, payload);
-      setMsg(`Offer "${offerForm.name}" updated.`);
-    } else {
-      await adminService.createParlourOffer(payload);
-      setMsg(`Offer "${offerForm.name}" created.`);
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const matchedService = services.find((s) => s.id === offerForm.serviceId);
+      const payload = {
+        name: offerForm.name.trim(),
+        serviceIds: offerForm.serviceId ? [offerForm.serviceId] : [],
+        serviceName: offerForm.serviceName.trim() || matchedService?.name || 'All Parlour Services',
+        discountType: offerForm.discountType,
+        discountValue: offerForm.discountValue ? Number(offerForm.discountValue) : 0,
+        minimumAmount: offerForm.minimumAmount ? Number(offerForm.minimumAmount) : 0,
+        validFrom: offerForm.validFrom || new Date().toISOString().split('T')[0],
+        validUntil: offerForm.validUntil || null,
+        description: offerForm.description,
+        status: offerForm.status,
+      };
+      if (offerForm.id) {
+        await adminService.updateParlourOffer(offerForm.id, payload);
+        setMsg(`Offer "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourOffer(payload);
+        setMsg(`Offer "${payload.name}" created.`);
+      }
+      setOfferModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save offer';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setOfferModalOpen(false);
-    await onRefresh();
   }
 
   // ── 4. PRODUCTS & POS SELL STATE ───────────────────────────────────────────
@@ -594,29 +674,39 @@ export function AdminParlourWorkspace({
 
   async function handleSaveProduct(e: React.FormEvent) {
     e.preventDefault();
-    const payload = {
-      name: productForm.name,
-      sku: productForm.sku || undefined,
-      category: productForm.category,
-      brand: productForm.brand,
-      costPrice: productForm.costPrice ? Number(productForm.costPrice) : 0,
-      sellingPrice: productForm.sellingPrice ? Number(productForm.sellingPrice) : 0,
-      stockQuantity: Number(productForm.stockQuantity || 0),
-      minStockAlert: Number(productForm.minStockAlert || 5),
-      unit: productForm.unit,
-      imageUrl: productForm.imageUrl,
-      description: productForm.description,
-      status: productForm.status,
-    };
-    if (productForm.id) {
-      await adminService.updateParlourProduct(productForm.id, payload);
-      setMsg(`Product "${productForm.name}" updated.`);
-    } else {
-      await adminService.createParlourProduct(payload);
-      setMsg(`Product "${productForm.name}" added.`);
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: productForm.name.trim(),
+        sku: productForm.sku || undefined,
+        category: productForm.category || 'General',
+        brand: productForm.brand,
+        costPrice: productForm.costPrice ? Number(productForm.costPrice) : 0,
+        sellingPrice: productForm.sellingPrice ? Number(productForm.sellingPrice) : 0,
+        stockQuantity: Number(productForm.stockQuantity || 0),
+        minStockAlert: Number(productForm.minStockAlert || 5),
+        unit: productForm.unit || 'pcs',
+        imageUrl: productForm.imageUrl,
+        description: productForm.description,
+        status: productForm.status,
+      };
+      if (productForm.id) {
+        await adminService.updateParlourProduct(productForm.id, payload);
+        setMsg(`Product "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourProduct(payload);
+        setMsg(`Product "${payload.name}" added.`);
+      }
+      setProductModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save product';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setProductModalOpen(false);
-    await onRefresh();
   }
 
   // ── 5. CUSTOMERS STATE ─────────────────────────────────────────────────────
@@ -634,17 +724,19 @@ export function AdminParlourWorkspace({
   const [historyModal, setHistoryModal] = useState<any | null>(null);
 
   function openNewCustomerModal() {
+    setFormError('');
     setCustomerForm({ id: '', name: '', phone: '', email: '', address: '', dateOfBirth: '', notes: '', status: 'active' });
     setCustomerModalOpen(true);
   }
 
   function openEditCustomerModal(c: any) {
+    setFormError('');
     setCustomerForm({
       id: c.id,
       name: c.name || '',
       phone: c.phone || '',
       email: c.email || '',
-      address: c.address || '',
+      address: formatAddressText(c.address),
       dateOfBirth: c.dateOfBirth ? String(c.dateOfBirth).slice(0, 10) : '',
       notes: c.notes || '',
       status: c.status || 'active',
@@ -654,24 +746,34 @@ export function AdminParlourWorkspace({
 
   async function handleSaveCustomer(e: React.FormEvent) {
     e.preventDefault();
-    const payload = {
-      name: customerForm.name,
-      phone: customerForm.phone,
-      email: customerForm.email,
-      address: customerForm.address,
-      dateOfBirth: customerForm.dateOfBirth || null,
-      notes: customerForm.notes,
-      status: customerForm.status,
-    };
-    if (customerForm.id) {
-      await adminService.updateParlourCustomer(customerForm.id, payload);
-      setMsg(`Customer "${customerForm.name}" updated.`);
-    } else {
-      await adminService.createParlourCustomer(payload);
-      setMsg(`Customer "${customerForm.name}" created.`);
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: customerForm.name.trim(),
+        phone: customerForm.phone.trim(),
+        email: customerForm.email,
+        address: customerForm.address,
+        dateOfBirth: customerForm.dateOfBirth || null,
+        notes: customerForm.notes,
+        status: customerForm.status,
+      };
+      if (customerForm.id) {
+        await adminService.updateParlourCustomer(customerForm.id, payload);
+        setMsg(`Customer "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourCustomer(payload);
+        setMsg(`Customer "${payload.name}" created.`);
+      }
+      setCustomerModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save customer';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setCustomerModalOpen(false);
-    await onRefresh();
   }
 
   // ── 6. BILLS & INQUIRIES MODALS ────────────────────────────────────────────
@@ -684,14 +786,24 @@ export function AdminParlourWorkspace({
   async function handleCollectBillPayment(e: React.FormEvent) {
     e.preventDefault();
     if (!collectBill) return;
-    await adminService.updateParlourBillPayment(collectBill.id, {
-      addAmount: Number(collectAmount || 0),
-      paymentMethod: collectMethod,
-      notes: collectNotes,
-    });
-    setMsg(`Payment updated for ${collectBill.billNumber}.`);
-    setCollectBill(null);
-    await onRefresh();
+    setFormError('');
+    setSavingForm(true);
+    try {
+      await adminService.updateParlourBillPayment(collectBill.id, {
+        addAmount: Number(collectAmount || 0),
+        paymentMethod: collectMethod,
+        notes: collectNotes,
+      });
+      setMsg(`Payment updated for ${collectBill.billNumber}.`);
+      setCollectBill(null);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to update payment';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
+    }
   }
 
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
@@ -748,23 +860,33 @@ export function AdminParlourWorkspace({
 
   async function handleSaveInquiry(e: React.FormEvent) {
     e.preventDefault();
-    if (inquiryForm.id) {
-      await adminService.updateParlourInquiry(inquiryForm.id, {
-        status: inquiryForm.status,
-        serviceName: inquiryForm.serviceName,
-        preferredDate: inquiryForm.preferredDate,
-        preferredTime: inquiryForm.preferredTime,
-        budget: inquiryForm.budget,
-        followUpDate: inquiryForm.followUpDate,
-        notes: inquiryForm.notes,
-      });
-      setMsg('Inquiry updated.');
-    } else {
-      await adminService.createParlourInquiry(inquiryForm);
-      setMsg('Inquiry saved.');
+    setFormError('');
+    setSavingForm(true);
+    try {
+      if (inquiryForm.id) {
+        await adminService.updateParlourInquiry(inquiryForm.id, {
+          status: inquiryForm.status,
+          serviceName: inquiryForm.serviceName,
+          preferredDate: inquiryForm.preferredDate,
+          preferredTime: inquiryForm.preferredTime,
+          budget: inquiryForm.budget,
+          followUpDate: inquiryForm.followUpDate,
+          notes: inquiryForm.notes,
+        });
+        setMsg('Inquiry updated.');
+      } else {
+        await adminService.createParlourInquiry(inquiryForm);
+        setMsg('Inquiry saved.');
+      }
+      setInquiryModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save inquiry';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setInquiryModalOpen(false);
-    await onRefresh();
   }
 
   // ── 7. GALLERY STATE (Photos & Videos via Cloud) ───────────────────────────
@@ -808,21 +930,247 @@ export function AdminParlourWorkspace({
 
   async function handleSaveGallery(e: React.FormEvent) {
     e.preventDefault();
-    if (galleryForm.id) {
-      await adminService.updateParlourGalleryItem(galleryForm.id, galleryForm);
-      setMsg('Gallery item updated.');
-    } else {
-      await adminService.createParlourGalleryItem(galleryForm);
-      setMsg('Added to Parlour Gallery.');
+    setFormError('');
+    setSavingForm(true);
+    try {
+      if (galleryForm.id) {
+        await adminService.updateParlourGalleryItem(galleryForm.id, galleryForm);
+        setMsg('Gallery item updated.');
+      } else {
+        await adminService.createParlourGalleryItem(galleryForm);
+        setMsg('Added to Parlour Gallery.');
+      }
+      setGalleryModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save gallery item';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
     }
-    setGalleryModalOpen(false);
-    await onRefresh();
   }
 
   const visibleGallery = useMemo(
     () => galleryItems.filter((g) => galleryFilter === 'ALL' || g.mediaType === galleryFilter),
     [galleryItems, galleryFilter],
   );
+
+  // ── 8. ACCESSORIES & EQUIPMENT EXPENSE LEDGER ──────────────────────────────
+  const [accessoryModalOpen, setAccessoryModalOpen] = useState(false);
+  const [accessoryForm, setAccessoryForm] = useState({
+    id: '',
+    name: '',
+    category: 'Equipment',
+    quantity: '1',
+    basePrice: '',
+    discountAmount: '',
+    deliveryCharge: '',
+    additionalExpense: '',
+    purchasedFrom: '',
+    description: '',
+    imageUrl: '',
+    purchaseDate: new Date().toISOString().slice(0, 10),
+    condition: 'good',
+    status: 'active',
+  });
+
+  const accNetPreview = useMemo(() => {
+    const qty = Math.max(1, Number(accessoryForm.quantity || 1));
+    const base = Math.max(0, Number(accessoryForm.basePrice || 0));
+    const disc = Math.max(0, Number(accessoryForm.discountAmount || 0));
+    const deliv = Math.max(0, Number(accessoryForm.deliveryCharge || 0));
+    const extra = Math.max(0, Number(accessoryForm.additionalExpense || 0));
+    return Math.max(0, base * qty - disc + deliv + extra);
+  }, [accessoryForm]);
+
+  function openNewAccessoryModal() {
+    setFormError('');
+    setAccessoryForm({
+      id: '',
+      name: '',
+      category: 'Equipment',
+      quantity: '1',
+      basePrice: '',
+      discountAmount: '',
+      deliveryCharge: '',
+      additionalExpense: '',
+      purchasedFrom: '',
+      description: '',
+      imageUrl: '',
+      purchaseDate: new Date().toISOString().slice(0, 10),
+      condition: 'good',
+      status: 'active',
+    });
+    setAccessoryModalOpen(true);
+  }
+
+  function openEditAccessoryModal(a: any) {
+    setFormError('');
+    setAccessoryForm({
+      id: a.id,
+      name: a.name || '',
+      category: a.category || 'Equipment',
+      quantity: String(a.quantity || 1),
+      basePrice: Number(a.basePrice || 0) > 0 ? String(Number(a.basePrice)) : '',
+      discountAmount: Number(a.discountAmount || 0) > 0 ? String(Number(a.discountAmount)) : '',
+      deliveryCharge: Number(a.deliveryCharge || 0) > 0 ? String(Number(a.deliveryCharge)) : '',
+      additionalExpense: Number(a.additionalExpense || 0) > 0 ? String(Number(a.additionalExpense)) : '',
+      purchasedFrom: a.purchasedFrom || '',
+      description: a.description || '',
+      imageUrl: a.imageUrl || '',
+      purchaseDate: a.purchaseDate || new Date().toISOString().slice(0, 10),
+      condition: a.condition || 'good',
+      status: a.status || 'active',
+    });
+    setAccessoryModalOpen(true);
+  }
+
+  async function handleSaveAccessory(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        name: accessoryForm.name.trim(),
+        category: accessoryForm.category || 'Equipment',
+        quantity: Math.max(1, Number(accessoryForm.quantity || 1)),
+        basePrice: accessoryForm.basePrice ? Number(accessoryForm.basePrice) : 0,
+        discountAmount: accessoryForm.discountAmount ? Number(accessoryForm.discountAmount) : 0,
+        deliveryCharge: accessoryForm.deliveryCharge ? Number(accessoryForm.deliveryCharge) : 0,
+        additionalExpense: accessoryForm.additionalExpense ? Number(accessoryForm.additionalExpense) : 0,
+        purchasedFrom: accessoryForm.purchasedFrom.trim(),
+        description: accessoryForm.description,
+        imageUrl: accessoryForm.imageUrl,
+        purchaseDate: accessoryForm.purchaseDate,
+        condition: accessoryForm.condition,
+        status: accessoryForm.status,
+      };
+      if (accessoryForm.id) {
+        await adminService.updateParlourAccessory(accessoryForm.id, payload);
+        setMsg(`Accessory "${payload.name}" updated.`);
+      } else {
+        await adminService.createParlourAccessory(payload);
+        setMsg(`Accessory "${payload.name}" saved.`);
+      }
+      setAccessoryModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save accessory';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  // ── 9. PURCHASE PLAN & MAINTENANCE TRACKER ─────────────────────────────────
+  const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [purchaseForm, setPurchaseForm] = useState({
+    id: '',
+    itemName: '',
+    requestType: 'NEW_PRODUCT',
+    reason: '',
+    linkedItemId: '',
+    linkedItemName: '',
+    quantity: '1',
+    vendorName: '',
+    estimatedCost: '',
+    actualCost: '',
+    discountAmount: '',
+    extraCharge: '',
+    priority: 'MEDIUM',
+    targetDate: new Date().toISOString().slice(0, 10),
+    notes: '',
+    status: 'PENDING',
+  });
+
+  function openNewPurchaseModal(preset?: Partial<typeof purchaseForm>) {
+    setFormError('');
+    setPurchaseForm({
+      id: '',
+      itemName: '',
+      requestType: 'NEW_PRODUCT',
+      reason: '',
+      linkedItemId: '',
+      linkedItemName: '',
+      quantity: '1',
+      vendorName: '',
+      estimatedCost: '',
+      actualCost: '',
+      discountAmount: '',
+      extraCharge: '',
+      priority: 'MEDIUM',
+      targetDate: new Date().toISOString().slice(0, 10),
+      notes: '',
+      status: 'PENDING',
+      ...preset,
+    });
+    setPurchaseModalOpen(true);
+  }
+
+  function openEditPurchaseModal(p: any) {
+    setFormError('');
+    setPurchaseForm({
+      id: p.id,
+      itemName: p.itemName || '',
+      requestType: p.requestType || 'NEW_PRODUCT',
+      reason: p.reason || '',
+      linkedItemId: p.linkedItemId || '',
+      linkedItemName: p.linkedItemName || '',
+      quantity: String(p.quantity || 1),
+      vendorName: p.vendorName || '',
+      estimatedCost: Number(p.estimatedCost || 0) > 0 ? String(Number(p.estimatedCost)) : '',
+      actualCost: Number(p.actualCost || 0) > 0 ? String(Number(p.actualCost)) : '',
+      discountAmount: Number(p.discountAmount || 0) > 0 ? String(Number(p.discountAmount)) : '',
+      extraCharge: Number(p.extraCharge || 0) > 0 ? String(Number(p.extraCharge)) : '',
+      priority: p.priority || 'MEDIUM',
+      targetDate: p.targetDate || new Date().toISOString().slice(0, 10),
+      notes: p.notes || '',
+      status: p.status || 'PENDING',
+    });
+    setPurchaseModalOpen(true);
+  }
+
+  async function handleSavePurchase(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        itemName: purchaseForm.itemName.trim(),
+        requestType: purchaseForm.requestType,
+        reason: purchaseForm.reason.trim(),
+        linkedItemId: purchaseForm.linkedItemId,
+        linkedItemName: purchaseForm.linkedItemName,
+        quantity: Math.max(1, Number(purchaseForm.quantity || 1)),
+        vendorName: purchaseForm.vendorName.trim(),
+        estimatedCost: purchaseForm.estimatedCost ? Number(purchaseForm.estimatedCost) : 0,
+        actualCost: purchaseForm.actualCost ? Number(purchaseForm.actualCost) : 0,
+        discountAmount: purchaseForm.discountAmount ? Number(purchaseForm.discountAmount) : 0,
+        extraCharge: purchaseForm.extraCharge ? Number(purchaseForm.extraCharge) : 0,
+        priority: purchaseForm.priority,
+        targetDate: purchaseForm.targetDate,
+        notes: purchaseForm.notes,
+        status: purchaseForm.status,
+      };
+      if (purchaseForm.id) {
+        await adminService.updateParlourPurchase(purchaseForm.id, payload);
+        setMsg(`Purchase/maintenance "${payload.itemName}" updated.`);
+      } else {
+        await adminService.createParlourPurchase(payload);
+        setMsg(`Purchase/maintenance "${payload.itemName}" added.`);
+      }
+      setPurchaseModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      const m = err?.message || 'Unable to save purchase entry';
+      setFormError(m);
+      setMsg(m);
+    } finally {
+      setSavingForm(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -849,6 +1197,66 @@ export function AdminParlourWorkspace({
                 <span className="mt-0.5 block text-[11px] text-slate-500">{k.sub}</span>
               </button>
             ))}
+          </div>
+
+          {/* Parlour Home: Live Services & Packages Showcase with Full Price & Discount */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#0F172A] m-0">Active Services &amp; Pricing</h3>
+                <button type="button" onClick={() => onSelectTab('parlour-services')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
+                  Manage All ({services.length}) →
+                </button>
+              </div>
+              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
+                {services.length === 0 ? (
+                  <p className="text-xs text-slate-500">No services added yet.</p>
+                ) : (
+                  services.slice(0, 6).map((s) => (
+                    <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+                      <div className="min-w-0 pr-2">
+                        <p className="font-bold text-[#0F172A] m-0 truncate">{s.name}</p>
+                        <p className="text-[11px] text-slate-500 m-0 truncate">
+                          {s.category?.name || 'Service'} • {s.durationMinutes || 45}m
+                          {Array.isArray(s.options) && s.options.length > 0 ? ` • ${s.options.length} options` : ''}
+                        </p>
+                      </div>
+                      <div className="shrink-0">
+                        <PriceCutDisplay price={s.price} discountPrice={s.discountPrice} align="right" size="xs" />
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#0F172A] m-0">Active Packages &amp; Plans</h3>
+                <button type="button" onClick={() => onSelectTab('parlour-packages')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
+                  Manage All ({packages.length}) →
+                </button>
+              </div>
+              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
+                {packages.length === 0 ? (
+                  <p className="text-xs text-slate-500">No packages created yet.</p>
+                ) : (
+                  packages.slice(0, 6).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200/70 bg-indigo-50/40 px-3 py-2.5 text-xs">
+                      <div className="min-w-0 pr-2">
+                        <p className="font-bold text-[#0F172A] m-0 truncate">{p.name}</p>
+                        <p className="text-[11px] text-slate-500 m-0 truncate">
+                          {(p.includedServices || []).length} services • {p.validityDays || 90}d valid
+                        </p>
+                      </div>
+                      <div className="shrink-0">
+                        <PriceCutDisplay price={p.price} discountPrice={p.discountPrice} originalPrice={p.originalPrice} align="right" size="xs" />
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -964,10 +1372,12 @@ export function AdminParlourWorkspace({
               render: (c) => (
                 <select
                   value={String(c.status || 'active').toLowerCase()}
-                  onChange={async (e) => {
-                    await adminService.updateParlourCategory(c.id, { status: e.target.value });
-                    setMsg(`${c.name} marked ${e.target.value}.`);
-                    await onRefresh();
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await adminService.updateParlourCategory(c.id, { status: nextStatus });
+                      return `${c.name} marked ${nextStatus}.`;
+                    });
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
@@ -991,15 +1401,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      try {
-                        await adminService.deleteParlourCategory(c.id);
-                        setMsg(`Deleted category "${c.name}"`);
-                        await onRefresh();
-                      } catch (err: any) {
-                        setMsg(err?.message || 'Cannot delete category');
-                      }
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Category "${c.name}"?`,
+                        description: 'This removes the category from your database. Any linked services must be reassigned first.',
+                        onConfirm: async () => {
+                          await adminService.deleteParlourCategory(c.id);
+                          setMsg(`Deleted category "${c.name}"`);
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                     title="Delete Category"
                   >
@@ -1018,6 +1429,7 @@ export function AdminParlourWorkspace({
           title="Packages & Plans"
           rows={packages}
           getRowId={(p) => p.id}
+          onViewRow={(p) => setViewPackage(p)}
           searchKeys={(p) =>
             `${p.name} ${p.description || ''} ${(p.includedServices || []).map((srv: any) => srv.name).join(' ')} ${(p.features || []).join(' ')}`
           }
@@ -1033,83 +1445,49 @@ export function AdminParlourWorkspace({
           }
           columns={[
             {
+              key: 'image',
+              label: 'Image',
+              render: (p) =>
+                p.imageUrl ? (
+                  <img src={p.imageUrl} alt={p.name} className="h-12 w-12 rounded-xl border border-zinc-200 object-cover shrink-0" />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
+                    <Layers size={18} />
+                  </div>
+                ),
+            },
+            {
               key: 'name',
-              label: 'Package / Included Services',
+              label: 'Package',
               sortValue: (p) => p.name,
               render: (p) => (
-                <div className="flex items-start gap-2.5">
-                  {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name} className="h-11 w-11 rounded-xl border border-zinc-200 object-cover shrink-0" />
-                  ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
-                      <Layers size={16} />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold text-[#09090B]">{p.name}</span>
-                      <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-bold text-zinc-700">
-                        {p.durationMinutes || 120}m • {p.validityDays || 90}d valid
-                      </span>
-                    </div>
-                    {p.description && <p className="text-[11px] text-zinc-500 m-0 mt-0.5 line-clamp-1">{p.description}</p>}
-                    {Array.isArray(p.includedServices) && p.includedServices.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {p.includedServices.map((srv: any) => (
-                          <span key={srv.id} className="rounded bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800">
-                            {srv.name}
-                            {Number(srv.discountPrice || srv.price || 0) > 0
-                              ? ` (${formatOptionalPrice(srv.discountPrice, srv.price)})`
-                              : ''}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {Array.isArray(p.features) && p.features.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {p.features.slice(0, 3).map((ft: string, idx: number) => (
-                          <span key={idx} className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            ✓ {ft}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                <div className="min-w-0">
+                  <div className="font-bold text-[#09090B]">{p.name}</div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-indigo-700">
+                    {(p.includedServices || []).length} Included Service{(p.includedServices || []).length === 1 ? '' : 's'}
                   </div>
                 </div>
               ),
             },
             {
+              key: 'duration',
+              label: 'Duration / Validity',
+              align: 'center',
+              sortValue: (p) => Number(p.durationMinutes || 120),
+              render: (p) => (
+                <span className="mono-num text-xs font-semibold text-zinc-700 whitespace-nowrap">
+                  {p.durationMinutes || 120}m • {p.validityDays || 90}d
+                </span>
+              ),
+            },
+            {
               key: 'price',
-              label: 'Price / Options',
+              label: 'Price & Discount',
               align: 'right',
-              sortValue: (p) => Number(p.discountPrice || p.price || 0),
-              render: (p) => {
-                const priceLabel = formatOptionalPrice(p.discountPrice, p.price);
-                return (
-                  <div className="text-right">
-                    {priceLabel ? (
-                      <div>
-                        <span className="mono-num font-bold text-[#09090B]">{priceLabel}</span>
-                        {Number(p.originalPrice || 0) > Number(p.discountPrice || p.price || 0) && (
-                          <span className="ml-1 text-[10.5px] text-zinc-400 line-through">
-                            ₹{Number(p.originalPrice).toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-[11px] font-semibold text-zinc-500">Optional</span>
-                    )}
-                    {Array.isArray(p.priceOptions) && p.priceOptions.length > 0 && (
-                      <div className="text-[10.5px] text-indigo-600 font-semibold">
-                        {p.priceOptions
-                          .map((o: any) => `${o.name}${Number(o.price) > 0 ? ` ₹${Number(o.price)}` : ''}`)
-                          .slice(0, 2)
-                          .join(' • ')}
-                      </div>
-                    )}
-                  </div>
-                );
-              },
+              sortValue: (p) => resolveServicePricing(p.price, p.discountPrice, p.originalPrice).finalPrice,
+              render: (p) => (
+                <PriceCutDisplay price={p.price} discountPrice={p.discountPrice} originalPrice={p.originalPrice} align="right" size="sm" />
+              ),
             },
             {
               key: 'status',
@@ -1117,10 +1495,12 @@ export function AdminParlourWorkspace({
               render: (p) => (
                 <select
                   value={String(p.status || 'active').toLowerCase()}
-                  onChange={async (e) => {
-                    await adminService.updateParlourPackage(p.id, { status: e.target.value });
-                    setMsg(`${p.name} marked ${e.target.value}.`);
-                    await onRefresh();
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await adminService.updateParlourPackage(p.id, { status: nextStatus });
+                      return `${p.name} marked ${nextStatus}.`;
+                    });
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
@@ -1144,11 +1524,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.deleteParlourPackage(p.id);
-                      setMsg(`Deleted package "${p.name}"`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Package "${p.name}"?`,
+                        description: 'Are you sure you want to delete this parlour package from the database?',
+                        onConfirm: async () => {
+                          await adminService.deleteParlourPackage(p.id);
+                          setMsg(`Deleted package "${p.name}"`);
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                     title="Delete Package"
                   >
@@ -1167,6 +1552,7 @@ export function AdminParlourWorkspace({
           title="Services"
           rows={services}
           getRowId={(s) => s.id}
+          onViewRow={(s) => setViewService(s)}
           searchKeys={(s) => `${s.name} ${s.category?.name || ''} ${s.description || ''} ${(s.features || []).join(' ')}`}
           filterOptions={[
             { value: 'active', label: 'Active' },
@@ -1180,68 +1566,51 @@ export function AdminParlourWorkspace({
           }
           columns={[
             {
+              key: 'image',
+              label: 'Image',
+              render: (s) =>
+                s.imageUrl ? (
+                  <img src={s.imageUrl} alt={s.name} className="h-12 w-12 rounded-xl border border-zinc-200 object-cover shrink-0" />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-rose-50 text-rose-700">
+                    <Scissors size={18} />
+                  </div>
+                ),
+            },
+            {
               key: 'name',
-              label: 'Service Details',
+              label: 'Service & Category',
               sortValue: (s) => s.name,
               render: (s) => (
-                <div className="flex items-start gap-2.5">
-                  {s.imageUrl ? (
-                    <img src={s.imageUrl} alt={s.name} className="h-10 w-10 rounded-xl border border-zinc-200 object-cover shrink-0" />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-rose-50 text-rose-700">
-                      <Scissors size={15} />
-                    </div>
+                <div className="min-w-0">
+                  <div className="font-bold text-[#09090B]">{s.name}</div>
+                  {s.category?.name && (
+                    <span className="mt-1 inline-block rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                      {s.category.name}
+                    </span>
                   )}
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold text-[#09090B]">{s.name}</span>
-                      {s.category?.name && (
-                        <span className="rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                          {s.category.name}
-                        </span>
-                      )}
-                      {s.durationMinutes && (
-                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
-                          {s.durationMinutes} min
-                        </span>
-                      )}
-                    </div>
-                    {s.description && <p className="text-[11px] text-zinc-500 m-0 mt-0.5 line-clamp-1">{s.description}</p>}
-                    {Array.isArray(s.features) && s.features.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {s.features.slice(0, 3).map((ft: string, idx: number) => (
-                          <span key={idx} className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            ✓ {ft}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 </div>
               ),
             },
             {
+              key: 'duration',
+              label: 'Duration',
+              align: 'center',
+              sortValue: (s) => Number(s.durationMinutes || 45),
+              render: (s) => (
+                <span className="mono-num text-xs font-semibold text-zinc-700 whitespace-nowrap">
+                  {s.durationMinutes || 45} min
+                </span>
+              ),
+            },
+            {
               key: 'price',
-              label: 'Price / Options',
+              label: 'Price & Discount',
               align: 'right',
-              sortValue: (s) => Number(s.discountPrice || s.price || 0),
-              render: (s) => {
-                const priceLabel = formatOptionalPrice(s.discountPrice, s.price);
-                return (
-                  <div className="text-right">
-                    {priceLabel ? (
-                      <span className="mono-num font-bold text-[#09090B]">{priceLabel}</span>
-                    ) : (
-                      <span className="text-[11px] font-semibold text-zinc-500">Optional</span>
-                    )}
-                    {Array.isArray(s.options) && s.options.length > 0 && (
-                      <div className="text-[10.5px] text-indigo-600 font-semibold">
-                        {s.options.map((o: any) => `${o.name}${Number(o.price) > 0 ? ` ₹${Number(o.price)}` : ''}`).slice(0, 2).join(' • ')}
-                      </div>
-                    )}
-                  </div>
-                );
-              },
+              sortValue: (s) => resolveServicePricing(s.price, s.discountPrice).finalPrice,
+              render: (s) => (
+                <PriceCutDisplay price={s.price} discountPrice={s.discountPrice} align="right" size="sm" />
+              ),
             },
             {
               key: 'status',
@@ -1249,10 +1618,12 @@ export function AdminParlourWorkspace({
               render: (s) => (
                 <select
                   value={String(s.status || 'active').toLowerCase()}
-                  onChange={async (e) => {
-                    await adminService.updateParlourService(s.id, { status: e.target.value });
-                    setMsg(`${s.name} marked ${e.target.value}.`);
-                    await onRefresh();
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await adminService.updateParlourService(s.id, { status: nextStatus });
+                      return `${s.name} marked ${nextStatus}.`;
+                    });
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
@@ -1272,11 +1643,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.deleteParlourService(s.id);
-                      setMsg(`Deleted "${s.name}"`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Service "${s.name}"?`,
+                        description: 'Are you sure you want to permanently remove this service?',
+                        onConfirm: async () => {
+                          await adminService.deleteParlourService(s.id);
+                          setMsg(`Deleted "${s.name}"`);
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                     title="Delete Service"
                   >
@@ -1353,10 +1729,12 @@ export function AdminParlourWorkspace({
                 <div className="inline-flex items-center gap-1.5">
                   <select
                     value={String(o.status || 'active').toLowerCase()}
-                    onChange={async (e) => {
-                      await adminService.updateParlourOffer(o.id, { status: e.target.value });
-                      setMsg(`${o.name} updated.`);
-                      await onRefresh();
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      void runAction(async () => {
+                        await adminService.updateParlourOffer(o.id, { status: nextStatus });
+                        return `${o.name} updated.`;
+                      });
                     }}
                     className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                   >
@@ -1380,11 +1758,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.deleteParlourOffer(o.id);
-                      setMsg(`Deleted "${o.name}"`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Offer "${o.name}"?`,
+                        description: 'Are you sure you want to delete this offer?',
+                        onConfirm: async () => {
+                          await adminService.deleteParlourOffer(o.id);
+                          setMsg(`Deleted "${o.name}"`);
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                   >
                     <Trash2 size={14} />
@@ -1474,10 +1857,12 @@ export function AdminParlourWorkspace({
               render: (p) => (
                 <select
                   value={String(p.status || 'active').toLowerCase()}
-                  onChange={async (e) => {
-                    await adminService.updateParlourProduct(p.id, { status: e.target.value });
-                    setMsg(`${p.name} marked ${e.target.value}.`);
-                    await onRefresh();
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await adminService.updateParlourProduct(p.id, { status: nextStatus });
+                      return `${p.name} marked ${nextStatus}.`;
+                    });
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
@@ -1494,11 +1879,12 @@ export function AdminParlourWorkspace({
                 <div className="inline-flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.updateParlourProduct(p.id, { stockQuantity: Number(p.stockQuantity || 0) + 5 });
-                      setMsg(`+5 stock added to ${p.name}`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      void runAction(async () => {
+                        await adminService.updateParlourProduct(p.id, { stockQuantity: Number(p.stockQuantity || 0) + 5 });
+                        return `+5 stock added to ${p.name}`;
+                      })
+                    }
                     className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                   >
                     +5
@@ -1508,11 +1894,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.deleteParlourProduct(p.id);
-                      setMsg(`Deleted "${p.name}"`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Product "${p.name}"?`,
+                        description: 'This deletes the product from inventory.',
+                        onConfirm: async () => {
+                          await adminService.deleteParlourProduct(p.id);
+                          setMsg(`Deleted "${p.name}"`);
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                   >
                     <Trash2 size={14} />
@@ -1930,7 +2321,7 @@ export function AdminParlourWorkspace({
           title="Customers"
           rows={customers}
           getRowId={(c) => c.id}
-          searchKeys={(c) => `${c.name} ${c.phone} ${c.email || ''} ${c.address || ''}`}
+          searchKeys={(c) => `${c.name} ${c.phone} ${c.email || ''} ${formatAddressText(c.address)}`}
           filterOptions={[
             { value: 'active', label: 'Active' },
             { value: 'inactive', label: 'Inactive' },
@@ -1949,7 +2340,7 @@ export function AdminParlourWorkspace({
               render: (c) => (
                 <div>
                   <p className="font-bold text-[#09090B] m-0">{c.name}</p>
-                  <p className="text-[11px] text-zinc-500 m-0">{c.email || c.address || c.customerId}</p>
+                  <p className="text-[11px] text-zinc-500 m-0">{c.email || formatAddressText(c.address) || c.customerId}</p>
                 </div>
               ),
             },
@@ -1968,10 +2359,12 @@ export function AdminParlourWorkspace({
               render: (c) => (
                 <select
                   value={String(c.status || 'active').toLowerCase()}
-                  onChange={async (e) => {
-                    await adminService.updateParlourCustomer(c.id, { status: e.target.value });
-                    setMsg(`${c.name} marked ${e.target.value}.`);
-                    await onRefresh();
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await adminService.updateParlourCustomer(c.id, { status: nextStatus });
+                      return `${c.name} marked ${nextStatus}.`;
+                    });
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                 >
@@ -1993,10 +2386,12 @@ export function AdminParlourWorkspace({
                   )}
                   <button
                     type="button"
-                    onClick={async () => {
-                      const res = await adminService.getParlourCustomerHistory(c.id);
-                      setHistoryModal(res.data || { customer: c, bills: [] });
-                    }}
+                    onClick={() =>
+                      void runAction(async () => {
+                        const res = await adminService.getParlourCustomerHistory(c.id);
+                        setHistoryModal(res.data || { customer: c, bills: [] });
+                      })
+                    }
                     className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                   >
                     <Eye size={11} /> History
@@ -2006,11 +2401,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.deleteParlourCustomer(c.id);
-                      setMsg(`Deleted customer ${c.name}`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Customer "${c.name}"?`,
+                        description: 'Remove this customer record permanently?',
+                        onConfirm: async () => {
+                          await adminService.deleteParlourCustomer(c.id);
+                          setMsg(`Deleted customer ${c.name}`);
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                   >
                     <Trash2 size={14} />
@@ -2120,11 +2520,16 @@ export function AdminParlourWorkspace({
                     )}
                     <button
                       type="button"
-                      onClick={async () => {
-                        await adminService.deleteParlourBill(b.id);
-                        setMsg(`Deleted bill ${b.billNumber}`);
-                        await onRefresh();
-                      }}
+                      onClick={() =>
+                        setDeleteTarget({
+                          title: `Delete Bill ${b.billNumber}?`,
+                          description: `Remove invoice ${b.billNumber} (₹${Number(b.grandTotal || 0).toLocaleString('en-IN')}) permanently?`,
+                          onConfirm: async () => {
+                            await adminService.deleteParlourBill(b.id);
+                            setMsg(`Deleted bill ${b.billNumber}`);
+                          },
+                        })
+                      }
                       className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                     >
                       <Trash2 size={13} />
@@ -2182,10 +2587,12 @@ export function AdminParlourWorkspace({
               render: (i) => (
                 <select
                   value={String(i.status || 'NEW').toUpperCase()}
-                  onChange={async (e) => {
-                    await adminService.updateParlourInquiry(i.id, { status: e.target.value });
-                    setMsg(`Inquiry updated to ${e.target.value}.`);
-                    await onRefresh();
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    void runAction(async () => {
+                      await adminService.updateParlourInquiry(i.id, { status: nextStatus });
+                      return `Inquiry updated to ${nextStatus}.`;
+                    });
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B]"
                 >
@@ -2209,11 +2616,12 @@ export function AdminParlourWorkspace({
                   )}
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.convertParlourInquiry(i.id);
-                      setMsg(`${i.customerName} added to Customers.`);
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      void runAction(async () => {
+                        await adminService.convertParlourInquiry(i.id);
+                        return `${i.customerName} added to Customers.`;
+                      })
+                    }
                     className="rounded-lg bg-indigo-50 border border-indigo-200 px-2 py-1 text-[10.5px] font-bold text-indigo-700 cursor-pointer"
                   >
                     + Customer
@@ -2223,11 +2631,16 @@ export function AdminParlourWorkspace({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await adminService.deleteParlourInquiry(i.id);
-                      setMsg('Inquiry deleted.');
-                      await onRefresh();
-                    }}
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Inquiry ${i.inquiryNumber || ''}?`,
+                        description: `Delete inquiry from ${i.customerName}?`,
+                        onConfirm: async () => {
+                          await adminService.deleteParlourInquiry(i.id);
+                          setMsg('Inquiry deleted.');
+                        },
+                      })
+                    }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                   >
                     <Trash2 size={13} />
@@ -2270,7 +2683,7 @@ export function AdminParlourWorkspace({
                   id: '',
                   mediaType: 'PHOTO',
                   title: '',
-                  category: 'Bridal Makeup',
+                  category: '',
                   url: '',
                   notes: '',
                   status: 'active',
@@ -2313,10 +2726,12 @@ export function AdminParlourWorkspace({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <select
                           value={String(g.status || 'active').toLowerCase()}
-                          onChange={async (e) => {
-                            await adminService.updateParlourGalleryItem(g.id, { status: e.target.value });
-                            setMsg('Gallery status updated.');
-                            await onRefresh();
+                          onChange={(e) => {
+                            const nextStatus = e.target.value;
+                            void runAction(async () => {
+                              await adminService.updateParlourGalleryItem(g.id, { status: nextStatus });
+                              return 'Gallery status updated.';
+                            });
                           }}
                           className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B]"
                         >
@@ -2325,11 +2740,16 @@ export function AdminParlourWorkspace({
                         </select>
                         <button
                           type="button"
-                          onClick={async () => {
-                            await adminService.deleteParlourGalleryItem(g.id);
-                            setMsg('Deleted gallery item.');
-                            await onRefresh();
-                          }}
+                          onClick={() =>
+                            setDeleteTarget({
+                              title: `Delete Gallery Item "${g.title}"?`,
+                              description: 'Remove this photo or video from the Parlour Gallery?',
+                              onConfirm: async () => {
+                                await adminService.deleteParlourGalleryItem(g.id);
+                                setMsg('Deleted gallery item.');
+                              },
+                            })
+                          }
                           className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
                         >
                           <Trash2 size={14} />
@@ -2344,6 +2764,347 @@ export function AdminParlourWorkspace({
         </div>
       )}
 
+      {/* 11. ACCESSORIES & EQUIPMENT EXPENSE LEDGER */}
+      {activeTab === 'parlour-accessories' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Total Accessories</span>
+              <p className="mono-num mt-1 text-lg font-bold text-[#0F172A] m-0">{accessories.length}</p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Total Net Spend</span>
+              <p className="mono-num mt-1 text-lg font-bold text-indigo-700 m-0">
+                ₹{accessories.reduce((s, a) => s + Number(a.totalCost || 0), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Discounts Saved</span>
+              <p className="mono-num mt-1 text-lg font-bold text-emerald-700 m-0">
+                ₹{accessories.reduce((s, a) => s + Number(a.discountAmount || 0), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Delivery + Extra Expense</span>
+              <p className="mono-num mt-1 text-lg font-bold text-amber-700 m-0">
+                ₹{accessories.reduce((s, a) => s + Number(a.deliveryCharge || 0) + Number(a.additionalExpense || 0), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+          </div>
+
+          <ModernDataList
+            title="Parlour Accessories & Equipment"
+            rows={accessories}
+            getRowId={(a) => a.id}
+            searchKeys={(a) => `${a.name} ${a.category || ''} ${a.purchasedFrom || ''} ${a.description || ''}`}
+            filterOptions={[
+              { value: 'good', label: 'Good' },
+              { value: 'needs_repair', label: 'Needs Repair' },
+              { value: 'maintenance', label: 'Maintenance' },
+              { value: 'damaged', label: 'Damaged / Kharab' },
+            ]}
+            getFilterValue={(a) => String(a.condition || 'good').toLowerCase()}
+            headerRight={
+              <button type="button" onClick={openNewAccessoryModal} className={btnPrimaryCls}>
+                <Plus size={14} /> Add Accessory
+              </button>
+            }
+            columns={[
+              {
+                key: 'name',
+                label: 'Accessory & Vendor',
+                sortValue: (a) => a.name,
+                render: (a) => (
+                  <div className="flex items-start gap-2.5">
+                    {a.imageUrl ? (
+                      <img src={a.imageUrl} alt={a.name} className="h-10 w-10 rounded-xl border border-zinc-200 object-cover shrink-0" />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
+                        <Armchair size={16} />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-[#09090B]">{a.name}</span>
+                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
+                          ×{a.quantity || 1} • {a.category || 'Equipment'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-zinc-600 m-0 mt-0.5">
+                        {a.purchasedFrom ? `Shop: ${a.purchasedFrom} • ` : ''}
+                        {a.purchaseDate || formatDateShort(a.createdAt)}
+                      </p>
+                      {a.description && <p className="text-[11px] text-zinc-500 m-0 mt-0.5 line-clamp-2">{a.description}</p>}
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                key: 'cost',
+                label: 'Cost Breakdown (Hisab)',
+                align: 'right',
+                sortValue: (a) => Number(a.totalCost || 0),
+                render: (a) => (
+                  <div className="text-right space-y-0.5">
+                    <div className="mono-num font-extrabold text-[#09090B]">
+                      Net ₹{Number(a.totalCost || 0).toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[10.5px] text-zinc-500 mono-num">
+                      Base ₹{Number(a.basePrice || 0).toLocaleString('en-IN')}
+                      {Number(a.discountAmount || 0) > 0 ? ` • -₹${Number(a.discountAmount).toLocaleString('en-IN')} off` : ''}
+                    </div>
+                    {(Number(a.deliveryCharge || 0) > 0 || Number(a.additionalExpense || 0) > 0) && (
+                      <div className="text-[10.5px] text-amber-700 font-semibold mono-num">
+                        Laane ₹{Number(a.deliveryCharge || 0).toLocaleString('en-IN')} + Extra ₹{Number(a.additionalExpense || 0).toLocaleString('en-IN')}
+                      </div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: 'condition',
+                label: 'Condition',
+                render: (a) => (
+                  <select
+                    value={String(a.condition || 'good').toLowerCase()}
+                    onChange={(e) => {
+                      const nextCondition = e.target.value;
+                      void runAction(async () => {
+                        await adminService.updateParlourAccessory(a.id, { condition: nextCondition });
+                        return `${a.name} condition updated.`;
+                      });
+                    }}
+                    className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                  >
+                    <option value="good">Good</option>
+                    <option value="needs_repair">Needs Repair</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="damaged">Damaged</option>
+                    <option value="replaced">Replaced</option>
+                  </select>
+                ),
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (a) => (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openNewPurchaseModal({
+                          requestType: 'MAINTENANCE',
+                          linkedItemId: a.id,
+                          linkedItemName: a.name,
+                          itemName: `${a.name} — Repair / Replacement`,
+                          reason: a.condition === 'damaged' ? 'Damaged / Kharab — needs repair or replacement' : 'Maintenance check',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10.5px] font-bold text-amber-800 cursor-pointer"
+                      title="Log Maintenance or Replacement Purchase"
+                    >
+                      <Wrench size={11} /> Log Buy/Fix
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditAccessoryModal(a)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      <Edit3 size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteTarget({
+                          title: `Delete Accessory "${a.name}"?`,
+                          description: 'Remove this equipment / expense record permanently?',
+                          onConfirm: async () => {
+                            await adminService.deleteParlourAccessory(a.id);
+                            setMsg(`Deleted accessory "${a.name}"`);
+                          },
+                        })
+                      }
+                      className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      {/* 12. PURCHASE NEEDS & MAINTENANCE TRACKER */}
+      {activeTab === 'parlour-purchases' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Pending to Buy</span>
+              <p className="mono-num mt-1 text-lg font-bold text-amber-700 m-0">
+                {purchases.filter((p) => ['PENDING', 'APPROVED'].includes(String(p.status).toUpperCase())).length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">In Maintenance</span>
+              <p className="mono-num mt-1 text-lg font-bold text-rose-700 m-0">
+                {purchases.filter((p) => p.requestType === 'MAINTENANCE' || p.status === 'IN_MAINTENANCE').length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Purchased / Done</span>
+              <p className="mono-num mt-1 text-lg font-bold text-emerald-700 m-0">
+                {purchases.filter((p) => ['PURCHASED', 'COMPLETED'].includes(String(p.status).toUpperCase())).length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Est. / Actual Spend</span>
+              <p className="mono-num mt-1 text-lg font-bold text-[#0F172A] m-0">
+                ₹{purchases.reduce((s, p) => s + Number(p.actualCost || p.estimatedCost || 0), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+          </div>
+
+          <ModernDataList
+            title="Purchase List & Maintenance Hisab"
+            rows={purchases}
+            getRowId={(p) => p.id}
+            searchKeys={(p) => `${p.itemName} ${p.reason || ''} ${p.vendorName || ''} ${p.notes || ''} ${p.requestType}`}
+            filterOptions={[
+              { value: 'NEW_PRODUCT', label: 'Buy New Product' },
+              { value: 'BUY_ACCESSORY', label: 'Buy Accessory' },
+              { value: 'MAINTENANCE', label: 'Maintenance / Repair' },
+            ]}
+            getFilterValue={(p) => String(p.requestType || 'NEW_PRODUCT').toUpperCase()}
+            headerRight={
+              <button type="button" onClick={() => openNewPurchaseModal()} className={btnPrimaryCls}>
+                <ClipboardList size={14} /> Add Purchase / Repair
+              </button>
+            }
+            columns={[
+              {
+                key: 'itemName',
+                label: 'Item, Type & Damage / Buy Reason',
+                sortValue: (p) => p.itemName,
+                render: (p) => {
+                  const typeLabel =
+                    p.requestType === 'BUY_ACCESSORY'
+                      ? 'Buy Accessory'
+                      : p.requestType === 'MAINTENANCE'
+                        ? 'Maintenance / Repair'
+                        : 'Buy New Product';
+                  const typeCls =
+                    p.requestType === 'MAINTENANCE'
+                      ? 'bg-rose-100 text-rose-800'
+                      : p.requestType === 'BUY_ACCESSORY'
+                        ? 'bg-indigo-100 text-indigo-800'
+                        : 'bg-emerald-100 text-emerald-800';
+                  return (
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-[#09090B]">{p.itemName}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${typeCls}`}>{typeLabel}</span>
+                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-700">
+                          ×{p.quantity || 1} • {p.priority || 'MEDIUM'}
+                        </span>
+                      </div>
+                      {p.reason && <p className="text-[11px] font-semibold text-amber-800 m-0 mt-0.5">Reason: {p.reason}</p>}
+                      {(p.vendorName || p.notes) && (
+                        <p className="text-[11px] text-zinc-500 m-0 mt-0.5">
+                          {p.vendorName ? `Vendor: ${p.vendorName} • ` : ''}
+                          {p.notes}
+                        </p>
+                      )}
+                    </div>
+                  );
+                },
+              },
+              {
+                key: 'cost',
+                label: 'Cost Hisab',
+                align: 'right',
+                sortValue: (p) => Number(p.actualCost || p.estimatedCost || 0),
+                render: (p) => (
+                  <div className="text-right mono-num">
+                    <div className="font-bold text-[#09090B]">
+                      {Number(p.actualCost || 0) > 0
+                        ? `Paid ₹${Number(p.actualCost).toLocaleString('en-IN')}`
+                        : Number(p.estimatedCost || 0) > 0
+                          ? `Est ₹${Number(p.estimatedCost).toLocaleString('en-IN')}`
+                          : 'Budget TBD'}
+                    </div>
+                    {(Number(p.discountAmount || 0) > 0 || Number(p.extraCharge || 0) > 0) && (
+                      <div className="text-[10.5px] text-zinc-500">
+                        {Number(p.discountAmount || 0) > 0 ? `-₹${Number(p.discountAmount)} off` : ''}
+                        {Number(p.extraCharge || 0) > 0 ? ` +₹${Number(p.extraCharge)} extra` : ''}
+                      </div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (p) => (
+                  <select
+                    value={String(p.status || 'PENDING').toUpperCase()}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      void runAction(async () => {
+                        await adminService.updateParlourPurchase(p.id, { status: nextStatus });
+                        return `${p.itemName} marked ${nextStatus}.`;
+                      });
+                    }}
+                    className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                  >
+                    <option value="PENDING">PENDING</option>
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="IN_MAINTENANCE">IN MAINTENANCE</option>
+                    <option value="PURCHASED">PURCHASED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                  </select>
+                ),
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (p) => (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditPurchaseModal(p)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      <Edit3 size={11} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteTarget({
+                          title: `Delete "${p.itemName}"?`,
+                          description: 'Remove this purchase / maintenance entry from your tracker?',
+                          onConfirm: async () => {
+                            await adminService.deleteParlourPurchase(p.id);
+                            setMsg(`Deleted "${p.itemName}"`);
+                          },
+                        })
+                      }
+                      className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
       {/* ── MODALS ─────────────────────────────────────────────────────────── */}
       {/* Add/Edit Dynamic Category Modal */}
       <ModernModal
@@ -2352,6 +3113,11 @@ export function AdminParlourWorkspace({
         title={categoryForm.id ? `Edit Category: ${categoryForm.name}` : 'Create Service Category'}
       >
         <form onSubmit={handleSaveCategory} className="space-y-3">
+          {formError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+              {formError}
+            </div>
+          )}
           <input required placeholder="Category Name *" value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} className={inputCls} />
           <textarea rows={2} placeholder="Category description (Optional)..." value={categoryForm.description} onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2">
@@ -2367,8 +3133,8 @@ export function AdminParlourWorkspace({
               </select>
             </div>
           </div>
-          <button type="submit" className={`${btnPrimaryCls} w-full py-2.5`}>
-            {categoryForm.id ? 'Update Category' : 'Save Category'}
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
+            {savingForm ? 'Saving...' : categoryForm.id ? 'Update Category' : 'Save Category'}
           </button>
         </form>
       </ModernModal>
@@ -2381,6 +3147,7 @@ export function AdminParlourWorkspace({
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSaveService} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div>
               <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Service Name *</label>
@@ -2422,20 +3189,66 @@ export function AdminParlourWorkspace({
             </div>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-4">
             <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Price ₹ (Optional)</label>
-              <input type="number" min={0} placeholder="Optional" value={serviceForm.price} onChange={(e) => setServiceForm({ ...serviceForm, price: e.target.value })} className={inputCls} />
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Service Price ₹</label>
+              <input
+                type="number"
+                min={0}
+                placeholder="e.g. 1500"
+                value={serviceForm.price}
+                onChange={(e) => setServiceForm({ ...serviceForm, price: e.target.value })}
+                className={inputCls}
+              />
             </div>
             <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount Price ₹ (Opt)</label>
-              <input type="number" min={0} placeholder="Optional" value={serviceForm.discountPrice} onChange={(e) => setServiceForm({ ...serviceForm, discountPrice: e.target.value })} className={inputCls} />
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount Less ₹</label>
+              <input
+                type="number"
+                min={0}
+                placeholder="e.g. 300"
+                value={
+                  Number(serviceForm.price || 0) > 0 &&
+                  Number(serviceForm.discountPrice || 0) > 0 &&
+                  Number(serviceForm.discountPrice) < Number(serviceForm.price)
+                    ? String(Math.round(Number(serviceForm.price) - Number(serviceForm.discountPrice)))
+                    : ''
+                }
+                onChange={(e) => {
+                  const base = Number(serviceForm.price || 0);
+                  const less = Math.max(0, Number(e.target.value || 0));
+                  if (!e.target.value) {
+                    setServiceForm({ ...serviceForm, discountPrice: '' });
+                  } else if (base > 0) {
+                    setServiceForm({ ...serviceForm, discountPrice: String(Math.max(0, base - less)) });
+                  }
+                }}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Final Price ₹ (After Cut)</label>
+              <input
+                type="number"
+                min={0}
+                placeholder="e.g. 1200"
+                value={serviceForm.discountPrice}
+                onChange={(e) => setServiceForm({ ...serviceForm, discountPrice: e.target.value })}
+                className={inputCls}
+              />
             </div>
             <div>
               <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Duration (Min)</label>
               <input type="number" min={5} value={serviceForm.durationMinutes} onChange={(e) => setServiceForm({ ...serviceForm, durationMinutes: e.target.value })} className={inputCls} />
             </div>
           </div>
+
+          {(Number(serviceForm.price || 0) > 0 || Number(serviceForm.discountPrice || 0) > 0) && (
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 flex items-center justify-between text-xs">
+              <span className="font-semibold text-zinc-600">Price Display Preview:</span>
+              <PriceCutDisplay price={serviceForm.price} discountPrice={serviceForm.discountPrice} align="right" size="sm" />
+            </div>
+          )}
 
           <CloudinaryImagePicker
             label="Service Photo (Cloud Upload / URL)"
@@ -2549,6 +3362,7 @@ export function AdminParlourWorkspace({
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSavePackage} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div>
               <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Package Name *</label>
@@ -2566,20 +3380,52 @@ export function AdminParlourWorkspace({
             </div>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-4">
             <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Package Price ₹ (Optional)</label>
-              <input type="number" min={0} placeholder="Optional" value={packageForm.price} onChange={(e) => setPackageForm({ ...packageForm, price: e.target.value })} className={inputCls} />
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Package Price ₹ (MRP)</label>
+              <input type="number" min={0} placeholder="e.g. 29000" value={packageForm.price} onChange={(e) => setPackageForm({ ...packageForm, price: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Offer Price ₹ (Opt)</label>
-              <input type="number" min={0} placeholder="Optional" value={packageForm.discountPrice} onChange={(e) => setPackageForm({ ...packageForm, discountPrice: e.target.value })} className={inputCls} />
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount Less ₹</label>
+              <input
+                type="number"
+                min={0}
+                placeholder="e.g. 6000"
+                value={
+                  Number(packageForm.price || 0) > 0 &&
+                  Number(packageForm.discountPrice || 0) > 0 &&
+                  Number(packageForm.discountPrice) < Number(packageForm.price)
+                    ? String(Math.round(Number(packageForm.price) - Number(packageForm.discountPrice)))
+                    : ''
+                }
+                onChange={(e) => {
+                  const base = Number(packageForm.price || 0);
+                  const less = Math.max(0, Number(e.target.value || 0));
+                  if (!e.target.value) {
+                    setPackageForm({ ...packageForm, discountPrice: '' });
+                  } else if (base > 0) {
+                    setPackageForm({ ...packageForm, discountPrice: String(Math.max(0, base - less)) });
+                  }
+                }}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Final Price ₹ (After Cut)</label>
+              <input type="number" min={0} placeholder="e.g. 22999" value={packageForm.discountPrice} onChange={(e) => setPackageForm({ ...packageForm, discountPrice: e.target.value })} className={inputCls} />
             </div>
             <div>
               <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Original MRP ₹ (Opt)</label>
               <input type="number" min={0} placeholder="Optional" value={packageForm.originalPrice} onChange={(e) => setPackageForm({ ...packageForm, originalPrice: e.target.value })} className={inputCls} />
             </div>
           </div>
+
+          {(Number(packageForm.price || 0) > 0 || Number(packageForm.discountPrice || 0) > 0 || Number(packageForm.originalPrice || 0) > 0) && (
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 flex items-center justify-between text-xs">
+              <span className="font-semibold text-zinc-600">Package Price Preview:</span>
+              <PriceCutDisplay price={packageForm.price} discountPrice={packageForm.discountPrice} originalPrice={packageForm.originalPrice} align="right" size="sm" />
+            </div>
+          )}
 
           {/* Multi-Select Services Included in Package */}
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
@@ -2768,6 +3614,7 @@ export function AdminParlourWorkspace({
         maxWidth="max-w-lg"
       >
         <form onSubmit={handleSaveOffer} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <input required placeholder="Offer Name *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className={inputCls} />
           <div className="grid gap-2 sm:grid-cols-2">
             <select
@@ -2822,6 +3669,7 @@ export function AdminParlourWorkspace({
         maxWidth="max-w-lg"
       >
         <form onSubmit={handleSaveProduct} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <input required placeholder="Product Name *" value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2">
             <input placeholder="Brand" value={productForm.brand} onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })} className={inputCls} />
@@ -2850,6 +3698,7 @@ export function AdminParlourWorkspace({
         title={customerForm.id ? `Edit Customer: ${customerForm.name}` : 'Add Customer'}
       >
         <form onSubmit={handleSaveCustomer} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <input required placeholder="Full Name *" value={customerForm.name} onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })} className={inputCls} />
           <div className="grid grid-cols-2 gap-2">
             <input required placeholder="Phone *" value={customerForm.phone} onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })} className={inputCls} />
@@ -2900,6 +3749,7 @@ export function AdminParlourWorkspace({
         subtitle={`Due: ₹${Number(collectBill?.balanceAmount || 0).toLocaleString('en-IN')}`}
       >
         <form onSubmit={handleCollectBillPayment} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div className="grid grid-cols-2 gap-2">
             <input required type="number" min={1} max={Number(collectBill?.balanceAmount || 999999)} value={collectAmount} onChange={(e) => setCollectAmount(e.target.value)} className={inputCls} />
             <select value={collectMethod} onChange={(e) => setCollectMethod(e.target.value)} className={inputCls}>
@@ -2917,164 +3767,221 @@ export function AdminParlourWorkspace({
         </form>
       </ModernModal>
 
-      {/* Complete Printable Invoice / Bill Modal */}
+      {/* Service Full Details View Modal */}
       <ModernModal
-        open={Boolean(viewBill)}
-        onClose={() => setViewBill(null)}
-        title={`Invoice ${viewBill?.billNumber || ''}`}
-        subtitle={`Issued ${formatDateShort(viewBill?.createdAt)} • ${(viewBill?.billType || 'POS').toUpperCase()}`}
-        maxWidth="max-w-2xl"
+        open={Boolean(viewService)}
+        onClose={() => setViewService(null)}
+        title={viewService?.name || 'Service Details'}
+        subtitle={`${viewService?.category?.name || 'Service'} • ${viewService?.durationMinutes || 45} min`}
+        maxWidth="max-w-xl"
       >
-        {viewBill && (
+        {viewService && (
           <div className="space-y-4 text-xs">
-            {/* Parlour & Customer Header */}
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 flex flex-wrap items-start justify-between gap-3">
+            {viewService.imageUrl && (
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
+                <img src={viewService.imageUrl} alt={viewService.name} className="h-full w-full object-cover" />
+              </div>
+            )}
+
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-extrabold text-[#09090B]">Golden Beauty Parlour & Kashi Service</div>
-                <div className="text-[11px] text-zinc-500 mt-0.5">Nai Bazzar, Sarnath, Varanasi • +91 7651972973</div>
-                <div className="text-[11px] text-zinc-500">Billed By: {viewBill.billedByName || 'Kashi Parlour Admin'}</div>
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500">Pricing &amp; Duration</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-white border border-zinc-200 px-2.5 py-0.5 font-bold text-[#09090B]">
+                    Duration: {viewService.durationMinutes || 45} min
+                  </span>
+                  <span className="rounded-full bg-white border border-zinc-200 px-2.5 py-0.5 font-bold text-[#09090B]">
+                    {viewService.homeServiceAllowed ? 'Home Visit Available' : 'In-Salon Studio'}
+                  </span>
+                </div>
               </div>
-              <div className="text-right">
-                <div className="text-[11px] font-bold uppercase text-zinc-400">Customer</div>
-                <div className="font-bold text-[#09090B]">{viewBill.customerName || 'Walk-in Customer'}</div>
-                {(viewBill.customerPhone || viewBill.customer?.phone) && (
-                  <div className="mono-num text-[11px] text-zinc-600">{viewBill.customerPhone || viewBill.customer?.phone}</div>
-                )}
-                <span
-                  className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                    viewBill.paymentStatus === 'paid'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : viewBill.paymentStatus === 'partial'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-rose-100 text-rose-800'
-                  }`}
-                >
-                  {String(viewBill.paymentStatus || 'unpaid').toUpperCase()}
-                </span>
-              </div>
+              <PriceCutDisplay price={viewService.price} discountPrice={viewService.discountPrice} align="right" size="lg" />
             </div>
 
-            {/* Itemized Table */}
-            <div className="overflow-x-auto rounded-xl border border-zinc-200">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-zinc-100 text-[10.5px] font-bold uppercase text-zinc-600">
-                  <tr>
-                    <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">Item Details</th>
-                    <th className="px-3 py-2">Type</th>
-                    <th className="px-3 py-2 text-center">Qty</th>
-                    <th className="px-3 py-2 text-right">Rate</th>
-                    <th className="px-3 py-2 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white">
-                  {(viewBill.items || []).map((it: any, idx: number) => (
-                    <tr key={idx}>
-                      <td className="px-3 py-2 text-zinc-500">{idx + 1}</td>
-                      <td className="px-3 py-2 font-bold text-[#09090B]">{it.name}</td>
-                      <td className="px-3 py-2">
-                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-700">
-                          {it.itemType || 'item'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-center mono-num">{it.quantity}</td>
-                      <td className="px-3 py-2 text-right mono-num">₹{Number(it.unitPrice || 0).toLocaleString('en-IN')}</td>
-                      <td className="px-3 py-2 text-right mono-num font-bold text-[#09090B]">
-                        ₹{Number(it.totalPrice || 0).toLocaleString('en-IN')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {viewService.description && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Description</div>
+                <p className="m-0 text-zinc-700 leading-relaxed">{viewService.description}</p>
+              </div>
+            )}
 
-            {/* Totals Breakdown */}
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-1.5">
-              <div className="flex justify-between text-zinc-600">
-                <span>Subtotal</span>
-                <span className="mono-num font-semibold">₹{Number(viewBill.subtotal || viewBill.grandTotal || 0).toLocaleString('en-IN')}</span>
-              </div>
-              {Number(viewBill.discountTotal || 0) > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Discount</span>
-                  <span className="mono-num font-semibold">- ₹{Number(viewBill.discountTotal).toLocaleString('en-IN')}</span>
-                </div>
-              )}
-              {Number(viewBill.taxTotal || 0) > 0 && (
-                <div className="flex justify-between text-zinc-600">
-                  <span>Tax</span>
-                  <span className="mono-num font-semibold">₹{Number(viewBill.taxTotal).toLocaleString('en-IN')}</span>
-                </div>
-              )}
-              <div className="border-t border-zinc-200 pt-2 flex justify-between text-sm font-extrabold text-[#09090B]">
-                <span>Grand Total</span>
-                <span className="mono-num">₹{Number(viewBill.grandTotal || 0).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-emerald-700 font-bold">
-                <span>Paid ({viewBill.paymentMethod || 'Cash'})</span>
-                <span className="mono-num">₹{Number(viewBill.paidAmount || 0).toLocaleString('en-IN')}</span>
-              </div>
-              {Number(viewBill.balanceAmount || 0) > 0 && (
-                <div className="flex justify-between text-rose-600 font-bold">
-                  <span>Balance Due</span>
-                  <span className="mono-num">₹{Number(viewBill.balanceAmount).toLocaleString('en-IN')}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Payment Ledger History */}
-            {Array.isArray(viewBill.payments) && viewBill.payments.length > 0 && (
-              <div className="rounded-xl border border-zinc-200 p-3 space-y-1.5">
-                <div className="text-[11px] font-bold uppercase text-zinc-500">Payment History</div>
-                {viewBill.payments.map((pm: any) => (
-                  <div key={pm.id} className="flex items-center justify-between text-[11px] text-zinc-700">
-                    <span>
-                      {formatDateShort(pm.paidAt)} • <strong>{pm.paymentMethod}</strong>
-                      {pm.notes ? ` (${pm.notes})` : ''}
+            {Array.isArray(viewService.features) && viewService.features.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-2">Included Features</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {viewService.features.map((ft: string, idx: number) => (
+                    <span key={idx} className="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                      ✓ {ft}
                     </span>
-                    <span className="mono-num font-bold text-emerald-700">₹{Number(pm.amount || 0).toLocaleString('en-IN')}</span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
-            {viewBill.notes && (
-              <div className="rounded-lg bg-indigo-50 px-3 py-2 text-[11px] text-indigo-900">
-                <strong>Note:</strong> {viewBill.notes}
+            {Array.isArray(viewService.options) && viewService.options.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-2">Price Options / Variants</div>
+                <div className="space-y-1.5">
+                  {viewService.options.map((o: any, idx: number) => (
+                    <div key={o.id || idx} className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2 border border-zinc-200/70">
+                      <span className="font-bold text-[#09090B]">
+                        {o.name} {Number(o.durationMinutes) > 0 ? `(${o.durationMinutes} min)` : ''}
+                      </span>
+                      <span className="mono-num font-bold text-indigo-700">
+                        {Number(o.price) > 0 ? `₹${Number(o.price).toLocaleString('en-IN')}` : 'Optional'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
-            {/* Receipt Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex items-center gap-2">
-                {Number(viewBill.balanceAmount || 0) > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = viewBill;
-                      setViewBill(null);
-                      setCollectBill(target);
-                      setCollectAmount(String(Number(target.balanceAmount || 0)));
-                      setCollectMethod(target.paymentMethod || 'Cash');
-                      setCollectNotes('');
-                    }}
-                    className="rounded-xl bg-emerald-600 border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
-                  >
-                    Collect Due ₹
-                  </button>
-                )}
-              </div>
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className={`${btnPrimaryCls}`}
+                onClick={() => {
+                  const target = viewService;
+                  setViewService(null);
+                  openEditServiceModal(target);
+                }}
+                className={btnPrimaryCls}
               >
-                <Printer size={13} /> Print Bill / Save PDF
+                <Edit3 size={13} /> Edit Service
               </button>
             </div>
           </div>
         )}
       </ModernModal>
+
+      {/* Package Full Details View Modal */}
+      <ModernModal
+        open={Boolean(viewPackage)}
+        onClose={() => setViewPackage(null)}
+        title={viewPackage?.name || 'Package Details'}
+        subtitle={`${viewPackage?.durationMinutes || 120} min • Valid ${viewPackage?.validityDays || 90} days`}
+        maxWidth="max-w-xl"
+      >
+        {viewPackage && (
+          <div className="space-y-4 text-xs">
+            {viewPackage.imageUrl && (
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
+                <img src={viewPackage.imageUrl} alt={viewPackage.name} className="h-full w-full object-cover" />
+              </div>
+            )}
+
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500">Package Validity &amp; Mode</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-white border border-zinc-200 px-2.5 py-0.5 font-bold text-[#09090B]">
+                    {viewPackage.durationMinutes || 120} min • {viewPackage.validityDays || 90} days valid
+                  </span>
+                  <span className="rounded-full bg-white border border-zinc-200 px-2.5 py-0.5 font-bold text-[#09090B]">
+                    {viewPackage.homeServiceAllowed ? 'Home Visit Allowed' : 'In-Salon Suite'}
+                  </span>
+                </div>
+              </div>
+              <PriceCutDisplay
+                price={viewPackage.price}
+                discountPrice={viewPackage.discountPrice}
+                originalPrice={viewPackage.originalPrice}
+                align="right"
+                size="lg"
+              />
+            </div>
+
+            {viewPackage.description && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Description</div>
+                <p className="m-0 text-zinc-700 leading-relaxed">{viewPackage.description}</p>
+              </div>
+            )}
+
+            {Array.isArray(viewPackage.includedServices) && viewPackage.includedServices.length > 0 && (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-indigo-800 mb-2">Included Services</div>
+                <div className="space-y-1.5">
+                  {viewPackage.includedServices.map((srv: any) => (
+                    <div key={srv.id} className="flex items-center justify-between rounded-lg bg-white border border-indigo-200/70 px-3 py-2">
+                      <div>
+                        <span className="font-bold text-[#09090B]">{srv.name}</span>
+                        {srv.category?.name && <span className="ml-1.5 text-zinc-500">• {srv.category.name}</span>}
+                      </div>
+                      <PriceCutDisplay price={srv.price} discountPrice={srv.discountPrice} align="right" size="xs" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {Array.isArray(viewPackage.features) && viewPackage.features.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-2">Package Features</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {viewPackage.features.map((ft: string, idx: number) => (
+                    <span key={idx} className="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                      ✓ {ft}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {Array.isArray(viewPackage.priceOptions) && viewPackage.priceOptions.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-2">Plan Tiers / Price Options</div>
+                <div className="space-y-1.5">
+                  {viewPackage.priceOptions.map((o: any, idx: number) => (
+                    <div key={idx} className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2 border border-zinc-200/70">
+                      <span className="font-bold text-[#09090B]">
+                        {o.name} {Number(o.durationMinutes) > 0 ? `(${o.durationMinutes} min)` : ''}
+                      </span>
+                      <span className="mono-num font-bold text-indigo-700">
+                        {Number(o.price) > 0 ? `₹${Number(o.price).toLocaleString('en-IN')}` : 'Optional'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewPackage;
+                  setViewPackage(null);
+                  openEditPackageModal(target);
+                }}
+                className={btnPrimaryCls}
+              >
+                <Edit3 size={13} /> Edit Package
+              </button>
+            </div>
+          </div>
+        )}
+      </ModernModal>
+
+      {/* Complete Printable Invoice & Payment History Receipt */}
+      <BillReceiptModal
+        bill={viewBill}
+        onClose={() => setViewBill(null)}
+        onCollectDue={(target) => {
+          setViewBill(null);
+          setCollectBill(target);
+          setCollectAmount(String(Number(target.balanceAmount || 0)));
+          setCollectMethod(target.paymentMethod || 'Cash');
+          setCollectNotes('');
+        }}
+      />
+
+      {/* Unified Delete Confirmation Popup */}
+      <AdminConfirmModal
+        target={deleteTarget}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
 
       {/* Inquiry Modal */}
       <ModernModal
@@ -3083,6 +3990,7 @@ export function AdminParlourWorkspace({
         title={inquiryForm.id ? `Edit Inquiry: ${inquiryForm.customerName}` : 'Add Inquiry'}
       >
         <form onSubmit={handleSaveInquiry} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div className="grid grid-cols-2 gap-2">
             <input required placeholder="Name *" value={inquiryForm.customerName} onChange={(e) => setInquiryForm({ ...inquiryForm, customerName: e.target.value })} className={inputCls} />
             <input placeholder="Phone" value={inquiryForm.customerPhone} onChange={(e) => setInquiryForm({ ...inquiryForm, customerPhone: e.target.value })} className={inputCls} />
@@ -3113,6 +4021,7 @@ export function AdminParlourWorkspace({
         subtitle="Upload Photos & Videos directly to Cloud, or add a YouTube URL"
       >
         <form onSubmit={handleSaveGallery} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div className="grid grid-cols-3 gap-2">
             {([
               { id: 'PHOTO', label: 'Photo', icon: ImageIcon },
@@ -3171,8 +4080,242 @@ export function AdminParlourWorkspace({
             className={inputCls}
           />
 
-          <button type="submit" disabled={uploadingMedia || !galleryForm.url} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
-            Save to Gallery
+          <button type="submit" disabled={uploadingMedia || savingForm || !galleryForm.url} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
+            {savingForm ? 'Saving...' : 'Save to Gallery'}
+          </button>
+        </form>
+      </ModernModal>
+
+      {/* Add/Edit Accessory & Cost Ledger Modal */}
+      <ModernModal
+        open={accessoryModalOpen}
+        onClose={() => setAccessoryModalOpen(false)}
+        title={accessoryForm.id ? `Edit Accessory: ${accessoryForm.name}` : 'Add Parlour Accessory / Equipment'}
+        subtitle="Track purchase price, vendor/shop, discount, delivery/transport charge & extra repair expense"
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSaveAccessory} className="space-y-3">
+          {formError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+              {formError}
+            </div>
+          )}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Accessory / Item Name *</label>
+              <input required placeholder="e.g. Hydraulic Bridal Styling Chair" value={accessoryForm.name} onChange={(e) => setAccessoryForm({ ...accessoryForm, name: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Purchased From (Shop / Vendor)</label>
+              <input placeholder="e.g. Kashi Salon Mart, Varanasi" value={accessoryForm.purchasedFrom} onChange={(e) => setAccessoryForm({ ...accessoryForm, purchasedFrom: e.target.value })} className={inputCls} />
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-4">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Category / Type</label>
+              <input placeholder="Furniture / Tools" value={accessoryForm.category} onChange={(e) => setAccessoryForm({ ...accessoryForm, category: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Qty</label>
+              <input type="number" min={1} value={accessoryForm.quantity} onChange={(e) => setAccessoryForm({ ...accessoryForm, quantity: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Purchase Date</label>
+              <input type="date" value={accessoryForm.purchaseDate} onChange={(e) => setAccessoryForm({ ...accessoryForm, purchaseDate: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Condition</label>
+              <select value={accessoryForm.condition} onChange={(e) => setAccessoryForm({ ...accessoryForm, condition: e.target.value })} className={inputCls}>
+                <option value="good">Good / Working</option>
+                <option value="needs_repair">Needs Repair</option>
+                <option value="maintenance">Under Maintenance</option>
+                <option value="damaged">Damaged / Kharab</option>
+                <option value="replaced">Replaced</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-4">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Item Price ₹ (Per Unit)</label>
+              <input type="number" min={0} placeholder="0" value={accessoryForm.basePrice} onChange={(e) => setAccessoryForm({ ...accessoryForm, basePrice: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount ₹</label>
+              <input type="number" min={0} placeholder="0" value={accessoryForm.discountAmount} onChange={(e) => setAccessoryForm({ ...accessoryForm, discountAmount: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Delivery / Laane Charge ₹</label>
+              <input type="number" min={0} placeholder="0" value={accessoryForm.deliveryCharge} onChange={(e) => setAccessoryForm({ ...accessoryForm, deliveryCharge: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Additional Kharcha ₹</label>
+              <input type="number" min={0} placeholder="Damage/Fitting ₹" value={accessoryForm.additionalExpense} onChange={(e) => setAccessoryForm({ ...accessoryForm, additionalExpense: e.target.value })} className={inputCls} />
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5 text-white text-xs flex items-center justify-between">
+            <span>Net Total Cost (Hisab):</span>
+            <strong className="mono-num text-sm">₹{accNetPreview.toLocaleString('en-IN')}</strong>
+          </div>
+
+          <CloudinaryImagePicker
+            label="Accessory Photo (Optional Cloud Upload)"
+            folder="parlour-accessories"
+            value={accessoryForm.imageUrl}
+            onChange={(url) => setAccessoryForm({ ...accessoryForm, imageUrl: url })}
+          />
+
+          <textarea
+            rows={2}
+            placeholder="Description, extra damage/fitting expense details, warranty..."
+            value={accessoryForm.description}
+            onChange={(e) => setAccessoryForm({ ...accessoryForm, description: e.target.value })}
+            className={inputCls}
+          />
+
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
+            {savingForm ? 'Saving...' : accessoryForm.id ? 'Update Accessory' : 'Save Accessory'}
+          </button>
+        </form>
+      </ModernModal>
+
+      {/* Add/Edit Purchase Need & Maintenance Entry Modal */}
+      <ModernModal
+        open={purchaseModalOpen}
+        onClose={() => setPurchaseModalOpen(false)}
+        title={purchaseForm.id ? `Edit Entry: ${purchaseForm.itemName}` : 'Add Purchase / Maintenance Entry'}
+        subtitle="Select whether you need to buy a New Product, buy an Accessory, or put an item in Maintenance"
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSavePurchase} className="space-y-3">
+          {formError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+              {formError}
+            </div>
+          )}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Select Type (Product / Accessory / Maintenance) *</label>
+              <select
+                required
+                value={purchaseForm.requestType}
+                onChange={(e) => setPurchaseForm({ ...purchaseForm, requestType: e.target.value, linkedItemId: '', linkedItemName: '' })}
+                className={inputCls}
+              >
+                <option value="NEW_PRODUCT">Buy New Product (New Product Kharidna Hai)</option>
+                <option value="BUY_ACCESSORY">Buy New Accessory (Chair / Tool Kharidna Hai)</option>
+                <option value="MAINTENANCE">Maintenance / Repair (Kharab Hai / Repair)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Link Existing Item (Optional)</label>
+              <select
+                value={purchaseForm.linkedItemId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const pool =
+                    purchaseForm.requestType === 'NEW_PRODUCT'
+                      ? products
+                      : purchaseForm.requestType === 'BUY_ACCESSORY'
+                        ? accessories
+                        : [...accessories, ...products];
+                  const match = pool.find((x) => x.id === id);
+                  setPurchaseForm((prev) => ({
+                    ...prev,
+                    linkedItemId: id,
+                    linkedItemName: match?.name || '',
+                    itemName: prev.itemName || match?.name || '',
+                  }));
+                }}
+                className={inputCls}
+              >
+                <option value="">Custom Item / Not Linked</option>
+                {(purchaseForm.requestType === 'NEW_PRODUCT'
+                  ? products
+                  : purchaseForm.requestType === 'BUY_ACCESSORY'
+                    ? accessories
+                    : [...accessories, ...products]
+                ).map((it) => (
+                  <option key={it.id} value={it.id}>
+                    {it.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Item Name / What Needs Purchase or Repair *</label>
+              <input required placeholder="e.g. Chair #2 Hydraulic Broken / Buy Keratin Refill" value={purchaseForm.itemName} onChange={(e) => setPurchaseForm({ ...purchaseForm, itemName: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Quantity</label>
+              <input type="number" min={1} value={purchaseForm.quantity} onChange={(e) => setPurchaseForm({ ...purchaseForm, quantity: e.target.value })} className={inputCls} />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Reason (Why Buying / What Got Damaged)</label>
+            <input placeholder="e.g. Hydraulic pump kharab ho gaya hai isliye naya kharidna hai" value={purchaseForm.reason} onChange={(e) => setPurchaseForm({ ...purchaseForm, reason: e.target.value })} className={inputCls} />
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-4">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Est. Cost ₹</label>
+              <input type="number" min={0} placeholder="0" value={purchaseForm.estimatedCost} onChange={(e) => setPurchaseForm({ ...purchaseForm, estimatedCost: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Actual Spent ₹</label>
+              <input type="number" min={0} placeholder="0" value={purchaseForm.actualCost} onChange={(e) => setPurchaseForm({ ...purchaseForm, actualCost: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Discount ₹</label>
+              <input type="number" min={0} placeholder="0" value={purchaseForm.discountAmount} onChange={(e) => setPurchaseForm({ ...purchaseForm, discountAmount: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Laane / Extra ₹</label>
+              <input type="number" min={0} placeholder="0" value={purchaseForm.extraCharge} onChange={(e) => setPurchaseForm({ ...purchaseForm, extraCharge: e.target.value })} className={inputCls} />
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-4">
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Vendor / Shop</label>
+              <input placeholder="Shop name" value={purchaseForm.vendorName} onChange={(e) => setPurchaseForm({ ...purchaseForm, vendorName: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Date</label>
+              <input type="date" value={purchaseForm.targetDate} onChange={(e) => setPurchaseForm({ ...purchaseForm, targetDate: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Priority</label>
+              <select value={purchaseForm.priority} onChange={(e) => setPurchaseForm({ ...purchaseForm, priority: e.target.value })} className={inputCls}>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="URGENT">URGENT</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold text-zinc-600 mb-0.5">Status</label>
+              <select value={purchaseForm.status} onChange={(e) => setPurchaseForm({ ...purchaseForm, status: e.target.value })} className={inputCls}>
+                <option value="PENDING">PENDING</option>
+                <option value="APPROVED">APPROVED</option>
+                <option value="IN_MAINTENANCE">IN MAINTENANCE</option>
+                <option value="PURCHASED">PURCHASED</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </div>
+          </div>
+
+          <textarea rows={2} placeholder="Detailed reminder / expense notes..." value={purchaseForm.notes} onChange={(e) => setPurchaseForm({ ...purchaseForm, notes: e.target.value })} className={inputCls} />
+
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
+            {savingForm ? 'Saving...' : purchaseForm.id ? 'Update Entry' : 'Save Purchase / Maintenance Entry'}
           </button>
         </form>
       </ModernModal>

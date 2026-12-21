@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  Armchair,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   ExternalLink,
   Folder,
   FolderTree,
@@ -27,10 +29,28 @@ import {
   X,
 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
+import { invalidateApiCache } from '@/lib/api';
 import { useAuth } from '@/components/Providers';
 import { AdminParlourWorkspace, type ParlourTabKey } from '@/components/admin/AdminParlourWorkspace';
 
 type AdminTab = 'overview' | ParlourTabKey;
+
+const VALID_ADMIN_TABS: AdminTab[] = [
+  'overview',
+  'parlour-dashboard',
+  'parlour-categories',
+  'parlour-packages',
+  'parlour-services',
+  'parlour-offers',
+  'parlour-products',
+  'parlour-sell',
+  'parlour-customers',
+  'parlour-bills',
+  'parlour-inquiries',
+  'parlour-gallery',
+  'parlour-accessories',
+  'parlour-purchases',
+];
 
 export function AdminDashboardClient() {
   const router = useRouter();
@@ -53,6 +73,8 @@ export function AdminDashboardClient() {
   const [bills, setBills] = useState<any[]>([]);
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
+  const [accessories, setAccessories] = useState<any[]>([]);
+  const [purchases, setPurchases] = useState<any[]>([]);
 
   const isAdminSession =
     Boolean(user) &&
@@ -60,6 +82,30 @@ export function AdminDashboardClient() {
       ['TENANT_ADMIN', 'ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER'].includes(
         String(user?.role || '').toUpperCase(),
       ));
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromUrl = () => {
+      const param = new URLSearchParams(window.location.search).get('tab');
+      if (param && VALID_ADMIN_TABS.includes(param as AdminTab)) {
+        setTab(param as AdminTab);
+      } else {
+        setTab('overview');
+      }
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  function navigateTab(next: AdminTab) {
+    if (typeof window !== 'undefined' && next !== tab) {
+      const targetUrl = next === 'overview' ? '/admin' : `/admin?tab=${encodeURIComponent(next)}`;
+      window.history.pushState({ adminTab: next }, '', targetUrl);
+    }
+    setTab(next);
+    setDrawerOpen(false);
+  }
 
   useEffect(() => {
     if (!ready) return;
@@ -73,6 +119,7 @@ export function AdminDashboardClient() {
 
   async function loadAll() {
     try {
+      invalidateApiCache('/admin');
       const results = await Promise.allSettled([
         adminService.getOverview(),
         adminService.getParlourDashboard(),
@@ -85,6 +132,8 @@ export function AdminDashboardClient() {
         adminService.getParlourBills(),
         adminService.getParlourInquiries(),
         adminService.getParlourGallery(),
+        adminService.getParlourAccessories(),
+        adminService.getParlourPurchases(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -110,6 +159,8 @@ export function AdminDashboardClient() {
       setBills(Array.isArray(val(8)) ? val(8) : []);
       setInquiries(Array.isArray(val(9)) ? val(9) : []);
       setGalleryItems(Array.isArray(val(10)) ? val(10) : []);
+      setAccessories(Array.isArray(val(11)) ? val(11) : []);
+      setPurchases(Array.isArray(val(12)) ? val(12) : []);
     } catch {
       // handled gracefully
     }
@@ -152,6 +203,8 @@ export function AdminDashboardClient() {
     { key: 'parlour-customers', label: 'Customers', icon: Users },
     { key: 'parlour-bills', label: 'Bills & Payments', icon: Receipt },
     { key: 'parlour-inquiries', label: 'Inquiries', icon: MessageSquare },
+    { key: 'parlour-accessories', label: 'Accessories', icon: Armchair },
+    { key: 'parlour-purchases', label: 'Purchase & Repair', icon: ClipboardList },
     { key: 'parlour-gallery', label: 'Gallery', icon: ImageIcon },
   ];
 
@@ -206,10 +259,7 @@ export function AdminDashboardClient() {
           <div className="flex-1 overflow-y-auto space-y-2 pr-1">
             <button
               type="button"
-              onClick={() => {
-                setTab('overview');
-                setDrawerOpen(false);
-              }}
+              onClick={() => navigateTab('overview')}
               style={{
                 width: '100%',
                 display: 'flex',
@@ -263,10 +313,7 @@ export function AdminDashboardClient() {
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => {
-                          setTab(item.key);
-                          setDrawerOpen(false);
-                        }}
+                        onClick={() => navigateTab(item.key)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -404,7 +451,7 @@ export function AdminDashboardClient() {
                   <button
                     key={k.label}
                     type="button"
-                    onClick={() => setTab(k.tab)}
+                    onClick={() => navigateTab(k.tab)}
                     className="rounded-2xl p-4 text-left cursor-pointer transition hover:border-indigo-400"
                     style={{ background: cardBg, border: `1px solid ${cardBorder}` }}
                   >
@@ -421,7 +468,7 @@ export function AdminDashboardClient() {
                     <button
                       key={item.key}
                       type="button"
-                      onClick={() => setTab(item.key)}
+                      onClick={() => navigateTab(item.key)}
                       className="rounded-2xl p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-indigo-400 transition"
                       style={{ background: cardBg, border: `1px solid ${cardBorder}` }}
                     >
@@ -440,7 +487,7 @@ export function AdminDashboardClient() {
           ) : (
             <AdminParlourWorkspace
               activeTab={tab}
-              onSelectTab={(next) => setTab(next)}
+              onSelectTab={(next) => navigateTab(next)}
               parlourDash={parlourDash}
               categories={categories}
               services={services}
@@ -451,6 +498,8 @@ export function AdminDashboardClient() {
               bills={bills}
               inquiries={inquiries}
               galleryItems={galleryItems}
+              accessories={accessories}
+              purchases={purchases}
               onRefresh={loadAll}
               setMsg={setMsg}
             />

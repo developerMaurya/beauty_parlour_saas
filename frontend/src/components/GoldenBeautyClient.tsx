@@ -21,7 +21,8 @@ import {
 import type { OfferItem, PackageItem, ServiceItem } from '@/types';
 import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceRequestModal';
 import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaGalleryShowcase';
-import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
+import { formatOptionalPrice, KASHI_HQ, parseSafeNumber, resolveServicePricing } from '@/lib/format';
+import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
 import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 
 interface Props {
@@ -245,11 +246,11 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((srv) => {
-            const saleNum = parseSafeNumber(srv.discountPrice);
-            const mrpNum = parseSafeNumber(srv.price);
-            const primaryPrice = formatOptionalPrice(srv.discountPrice, srv.price);
-            const showStrike = saleNum > 0 && mrpNum > saleNum;
-            const modalPriceLabel = primaryPrice ? `${primaryPrice} (${srv.durationMinutes} min)` : `${srv.durationMinutes} min session`;
+            const pricing = resolveServicePricing(srv.price, srv.discountPrice);
+            const srvOptions: any[] = Array.isArray((srv as any).options) ? (srv as any).options : [];
+            const modalPriceLabel = pricing.finalLabel
+              ? `${pricing.finalLabel}${pricing.regularLabel ? ` (MRP ${pricing.regularLabel})` : ''} (${srv.durationMinutes} min)`
+              : `${srv.durationMinutes} min session`;
 
             return (
               <div
@@ -268,11 +269,18 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                       <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[#09090B] uppercase tracking-wide">
                         {srv.category?.name || 'Beauty Studio'}
                       </span>
-                      {srv.homeServiceAllowed && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-white">
-                          <Home size={10} /> Home Visit
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1">
+                        {pricing.hasDiscount && (
+                          <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-white">
+                            Save {pricing.savingsPercent > 0 ? `${pricing.savingsPercent}%` : `₹${pricing.savingsAmount}`}
+                          </span>
+                        )}
+                        {srv.homeServiceAllowed && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#09090B]/90 px-2.5 py-0.5 text-white">
+                            <Home size={10} /> Home Visit
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="p-5 pb-0">
@@ -289,22 +297,20 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                         ))}
                       </div>
                     )}
+                    {srvOptions.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {srvOptions.slice(0, 3).map((opt: any, idx: number) => (
+                          <span key={opt.id || idx} className="rounded-md bg-rose-50 border border-rose-200/70 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                            {opt.name}{Number(opt.price) > 0 ? ` • ₹${Number(opt.price).toLocaleString('en-IN')}` : ''}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="mx-5 mb-5 mt-4 flex items-center justify-between border-t border-zinc-100 pt-3.5">
                   <div>
-                    {primaryPrice ? (
-                      <>
-                        <span className="mono-num text-lg font-black text-[#09090B]">{primaryPrice}</span>
-                        {showStrike && (
-                          <span className="mono-num ml-1.5 text-xs text-zinc-400 line-through">
-                            ₹{Math.round(mrpNum).toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-xs font-bold text-zinc-500">Custom Consultation</span>
-                    )}
+                    <PriceCutDisplay price={srv.price} discountPrice={srv.discountPrice} align="left" size="lg" emptyLabel="Custom Consultation" />
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500">
@@ -326,11 +332,16 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                           imageUrl: srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l',
                           gallery: srv.gallery?.length ? srv.gallery : [srv.imageUrl || 'https://imagedelivery.net/Ud25niyQxx-TAH-Uqr9bjQ/fdd7d333-27aa-4f02-cc72-d790f5aa3800/l'],
                           specs:
-                            srv.features && srv.features.length > 0
-                              ? srv.features
-                              : srv.homeServiceAllowed
-                                ? ['In-Salon Studio', 'Doorstep Home Visit Available', 'Sterile Disposable Kit']
-                                : ['In-Salon Studio', 'Sterile Disposable Kit'],
+                            srvOptions.length > 0
+                              ? [
+                                  ...srvOptions.map((o: any) => `${o.name}${Number(o.price) > 0 ? `: ₹${Number(o.price).toLocaleString('en-IN')}` : ''}`),
+                                  ...(srv.features || []),
+                                ]
+                              : srv.features && srv.features.length > 0
+                                ? srv.features
+                                : srv.homeServiceAllowed
+                                  ? ['In-Salon Studio', 'Doorstep Home Visit Available', 'Sterile Disposable Kit']
+                                  : ['In-Salon Studio', 'Sterile Disposable Kit'],
                         })
                       }
                       className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#F8F5F0]"
@@ -358,15 +369,16 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
             </h3>
             <div className="space-y-3">
               {packages.map((pkg) => {
-                const pPrice = formatOptionalPrice(pkg.price);
-                const origNum = parseSafeNumber(pkg.originalPrice);
-                const curNum = parseSafeNumber(pkg.price);
+                const pkgPricing = resolveServicePricing(pkg.price, pkg.discountPrice, pkg.originalPrice);
+                const pkgOpts: any[] = Array.isArray((pkg as any).priceOptions) ? (pkg as any).priceOptions : [];
+                const pkgServices: any[] = Array.isArray((pkg as any).includedServices) ? (pkg as any).includedServices : [];
+                const pkgFeatures: string[] = Array.isArray((pkg as any).features) ? (pkg as any).features : [];
                 return (
                   <div
                     key={pkg.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-start gap-3 min-w-0">
                       <img
                         src={pkg.imageUrl || '/images/promo-presenter.jpg'}
                         alt={pkg.name}
@@ -375,19 +387,24 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                       <div className="min-w-0">
                         <div className="text-sm font-bold text-[#09090B]">{pkg.name}</div>
                         <div className="text-xs text-zinc-600 line-clamp-2">{pkg.description}</div>
+                        {(pkgServices.length > 0 || pkgFeatures.length > 0) && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {pkgServices.map((s: any) => (
+                              <span key={s.id} className="rounded bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                                {s.name}
+                              </span>
+                            ))}
+                            {pkgFeatures.slice(0, 2).map((ft) => (
+                              <span key={ft} className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                ✓ {ft}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-                      {pPrice && (
-                        <div className="text-right">
-                          <div className="mono-num text-sm font-black text-[#09090B]">{pPrice}</div>
-                          {origNum > curNum && curNum > 0 && (
-                            <div className="mono-num text-[11px] text-zinc-400 line-through">
-                              ₹{Math.round(origNum).toLocaleString('en-IN')}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                      <PriceCutDisplay price={pkg.price} discountPrice={pkg.discountPrice} originalPrice={pkg.originalPrice} align="right" size="sm" emptyLabel="Custom Quote" />
                       <button
                         type="button"
                         onClick={() =>
@@ -395,13 +412,20 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
                             serviceType: 'parlour',
                             title: pkg.name,
                             subtitle: 'Bridal & Glam Combo Package',
-                            priceLabel: pPrice || 'Custom Bridal Quote',
+                            priceLabel: pkgPricing.finalLabel || 'Custom Bridal Quote',
                             approxTime: `Approx. ${pkg.durationMinutes || 240} mins • Valid ${pkg.validityDays || 90} days`,
                             serviceMode: pkg.homeServiceAllowed ? 'Bridal Suite & Home Visit' : 'Luxury Bridal Suite',
                             productsUsed: pkg.products?.length ? pkg.products.join(', ') : 'MAC Studio Fix HD, Temptu Airbrush, O3+ Gold & Schwarzkopf',
                             details: pkg.description || 'Complete multi-session bridal preparation and wedding day artistry.',
                             imageUrl: pkg.imageUrl || '/images/promo-presenter.jpg',
-                            specs: pkg.options?.length ? pkg.options : ['Pre-Bridal Consultation & Trial', 'Draping & Jewellery Setting', 'Priority Studio Suite'],
+                            specs:
+                              pkgOpts.length > 0 || pkgServices.length > 0 || pkgFeatures.length > 0
+                                ? [
+                                    ...pkgServices.map((s: any) => `Includes: ${s.name}`),
+                                    ...pkgOpts.map((o: any) => `${o.name}${Number(o.price) > 0 ? ` — ₹${Number(o.price).toLocaleString('en-IN')}` : ''}`),
+                                    ...pkgFeatures,
+                                  ]
+                                : ['Pre-Bridal Consultation & Trial', 'Draping & Jewellery Setting', 'Priority Studio Suite'],
                           })
                         }
                         className="rounded-lg border border-[#D4CFC5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-[#09090B] hover:text-white transition"

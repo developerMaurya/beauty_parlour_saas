@@ -182,6 +182,8 @@ model Tenant {
   subServices             SubService[]
   parlourPlans            ParlourPlan[]
   packages                Package[]
+  parlourAccessories      ParlourAccessory[]
+  parlourPurchases        ParlourPurchase[]
   offers                  Offer[]
   coupons                 Coupon[]
   appointments            Appointment[]
@@ -4501,4 +4503,59 @@ model VehicleBooking {
   @@index([tenantId, customerPhone])
   @@index([tenantId, bookingNumber])
   @@map("vehicle_bookings")
+}
+
+model ParlourAccessory {
+  id                String   @id @default(cuid())
+  tenantId          String
+  name              String
+  category          String   @default("Equipment")
+  quantity          Int      @default(1)
+  basePrice         Decimal  @default(0) @db.Decimal(12, 2)
+  discountAmount    Decimal  @default(0) @db.Decimal(12, 2)
+  deliveryCharge    Decimal  @default(0) @db.Decimal(12, 2)
+  additionalExpense Decimal  @default(0) @db.Decimal(12, 2)
+  totalCost         Decimal  @default(0) @db.Decimal(12, 2)
+  purchasedFrom     String   @default("")
+  description       String   @default("")
+  imageUrl          String   @default("")
+  purchaseDate      String   @default("")
+  condition         String   @default("good")
+  status            String   @default("active")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([tenantId, condition])
+  @@map("parlour_accessories")
+}
+
+model ParlourPurchase {
+  id             String   @id @default(cuid())
+  tenantId       String
+  itemName       String
+  requestType    String   @default("NEW_PRODUCT")
+  reason         String   @default("")
+  linkedItemId   String   @default("")
+  linkedItemName String   @default("")
+  quantity       Int      @default(1)
+  vendorName     String   @default("")
+  estimatedCost  Decimal  @default(0) @db.Decimal(12, 2)
+  actualCost     Decimal  @default(0) @db.Decimal(12, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(12, 2)
+  extraCharge    Decimal  @default(0) @db.Decimal(12, 2)
+  priority       String   @default("MEDIUM")
+  targetDate     String   @default("")
+  notes          String   @default("")
+  status         String   @default("PENDING")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([tenantId, requestType])
+  @@map("parlour_purchases")
 }

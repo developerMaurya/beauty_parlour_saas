@@ -252,4 +252,54 @@ export class AdminController {
   async deleteParlourGalleryItem(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
     return { success: true, data: await this.adminService.deleteParlourGalleryItem(tenantId, id) };
   }
+
+  // ── 9. Parlour Accessories & Equipment Expense CRUD ───────────────────────
+  @Get('parlour/accessories')
+  async listAccessories(@CurrentTenantId() tenantId: string) {
+    return { success: true, data: await this.adminService.listAccessories(tenantId) };
+  }
+
+  @Post('parlour/accessories')
+  async createAccessory(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.adminService.createAccessory(tenantId, body) };
+  }
+
+  @Patch('parlour/accessories/:id')
+  async updateAccessory(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return { success: true, data: await this.adminService.updateAccessory(tenantId, id, body) };
+  }
+
+  @Delete('parlour/accessories/:id')
+  async deleteAccessory(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    return { success: true, data: await this.adminService.deleteAccessory(tenantId, id) };
+  }
+
+  // ── 10. Parlour Purchase Needs & Maintenance Tracker CRUD ─────────────────
+  @Get('parlour/purchases')
+  async listPurchases(@CurrentTenantId() tenantId: string) {
+    return { success: true, data: await this.adminService.listPurchases(tenantId) };
+  }
+
+  @Post('parlour/purchases')
+  async createPurchase(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    return { success: true, data: await this.adminService.createPurchase(tenantId, body) };
+  }
+
+  @Patch('parlour/purchases/:id')
+  async updatePurchase(
+    @CurrentTenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: Record<string, any>,
+  ) {
+    return { success: true, data: await this.adminService.updatePurchase(tenantId, id, body) };
+  }
+
+  @Delete('parlour/purchases/:id')
+  async deletePurchase(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    return { success: true, data: await this.adminService.deletePurchase(tenantId, id) };
+  }
 }

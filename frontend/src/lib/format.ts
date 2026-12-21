@@ -76,3 +76,45 @@ export function formatOptionalPrice(primary: unknown, fallback?: unknown): strin
   if (f > 0) return `₹${Math.round(f).toLocaleString('en-IN')}`;
   return null;
 }
+
+/**
+ * Resolves regular MRP / Price vs Offer / Discounted Price uniformly so entered prices are always visible.
+ */
+export function resolveServicePricing(
+  priceInput: unknown,
+  discountPriceInput?: unknown,
+  originalPriceInput?: unknown,
+) {
+  const basePrice = Math.max(0, parseSafeNumber(priceInput));
+  const discPrice = Math.max(0, parseSafeNumber(discountPriceInput));
+  const origMrp = Math.max(0, parseSafeNumber(originalPriceInput));
+
+  const mrpCandidate = origMrp > 0 ? Math.max(origMrp, basePrice) : basePrice;
+  const hasRealDiscount = discPrice > 0 && mrpCandidate > 0 && discPrice < mrpCandidate;
+
+  const finalPrice = hasRealDiscount
+    ? discPrice
+    : basePrice > 0
+      ? basePrice
+      : discPrice;
+  const regularPrice = hasRealDiscount
+    ? mrpCandidate
+    : origMrp > finalPrice
+      ? origMrp
+      : 0;
+  const extraPrice = discPrice > basePrice && basePrice > 0 ? discPrice : 0;
+  const savingsAmount = regularPrice > finalPrice && finalPrice > 0 ? Math.round(regularPrice - finalPrice) : 0;
+  const savingsPercent = savingsAmount > 0 && regularPrice > 0 ? Math.round((savingsAmount / regularPrice) * 100) : 0;
+
+  return {
+    finalPrice,
+    regularPrice,
+    extraPrice,
+    savingsAmount,
+    savingsPercent,
+    hasDiscount: savingsAmount > 0,
+    finalLabel: finalPrice > 0 ? `₹${Math.round(finalPrice).toLocaleString('en-IN')}` : null,
+    regularLabel: regularPrice > 0 ? `₹${Math.round(regularPrice).toLocaleString('en-IN')}` : null,
+    extraLabel: extraPrice > 0 ? `₹${Math.round(extraPrice).toLocaleString('en-IN')}` : null,
+  };
+}

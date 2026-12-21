@@ -303,6 +303,24 @@ export const adminService = {
   deleteParlourGalleryItem: (id: string) =>
     apiRequest(`/admin/parlour/gallery/${id}`, { method: 'DELETE' }),
 
+  // Parlour Accessories & Equipment Expense CRUD
+  getParlourAccessories: () => apiRequest<any[]>('/admin/parlour/accessories'),
+  createParlourAccessory: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/parlour/accessories', { method: 'POST', body: JSON.stringify(payload) }),
+  updateParlourAccessory: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/parlour/accessories/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteParlourAccessory: (id: string) =>
+    apiRequest(`/admin/parlour/accessories/${id}`, { method: 'DELETE' }),
+
+  // Parlour Purchase Plan & Maintenance Tracker CRUD
+  getParlourPurchases: () => apiRequest<any[]>('/admin/parlour/purchases'),
+  createParlourPurchase: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/admin/parlour/purchases', { method: 'POST', body: JSON.stringify(payload) }),
+  updateParlourPurchase: (id: string, payload: Record<string, unknown>) =>
+    apiRequest<any>(`/admin/parlour/purchases/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteParlourPurchase: (id: string) =>
+    apiRequest(`/admin/parlour/purchases/${id}`, { method: 'DELETE' }),
+
   // Cloudinary Media Upload
   uploadMultipleMediaFiles: async (files: FileList | File[]) => {
     const formData = new FormData();

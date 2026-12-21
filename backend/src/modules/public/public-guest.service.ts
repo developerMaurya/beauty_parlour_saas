@@ -52,7 +52,7 @@ export class PublicGuestService {
         branches: { where: { status: 'active' } },
         services: {
           where: { status: 'active' },
-          include: { category: true },
+          include: { category: true, options: { orderBy: { createdAt: 'asc' } } },
           orderBy: { createdAt: 'desc' },
         },
         packages: {
@@ -109,6 +109,7 @@ export class PublicGuestService {
         price: Number(s.price || 0),
         discountPrice: Number(s.discountPrice || 0),
         taxRate: Number(s.taxRate || 0),
+        options: (s.options || []).map((o) => ({ ...o, price: Number(o.price || 0) })),
       })),
       packages: t.packages.map((p) => {
         const parsedOptions = (Array.isArray(p.options) ? p.options : [])
@@ -177,6 +178,7 @@ export class PublicGuestService {
       price: Number(s.price || 0),
       discountPrice: Number(s.discountPrice || 0),
       taxRate: Number(s.taxRate || 0),
+      options: (s.options || []).map((o) => ({ ...o, price: Number(o.price || 0) })),
     }));
   }
 
