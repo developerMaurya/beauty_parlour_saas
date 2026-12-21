@@ -26,6 +26,7 @@ import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceReq
 import { ModernModal } from '@/components/shell/ModernModal';
 import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaGalleryShowcase';
 import { formatOptionalPrice, KASHI_HQ, parseSafeNumber } from '@/lib/format';
+import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
 import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 import { verticalsService } from '@/services/apiServices';
 import type { ColonyRecord, EventCatalogRecord, RentalFloorRecord, SoftwareProjectRecord } from '@/types';
@@ -65,8 +66,9 @@ const EVENT_GALLERY = [
 
 export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: EventCatalogRecord[]; eventMedia?: any[] }) {
   const [target, setTarget] = useState<RequestTarget | null>(null);
-  const packages = catalog.filter((i) => i.itemType === 'PACKAGE');
-  const services = catalog.filter((i) => i.itemType !== 'PACKAGE');
+  const activeCatalog = catalog.filter((i) => String(i.status || 'ACTIVE').toUpperCase() === 'ACTIVE');
+  const packages = activeCatalog.filter((i) => i.itemType === 'PACKAGE');
+  const services = activeCatalog.filter((i) => i.itemType !== 'PACKAGE');
   const mediaGalleryItems: MediaGalleryItem[] =
     eventMedia.length > 0
       ? eventMedia.map((m) => ({
@@ -266,13 +268,25 @@ export function EventsWebsiteClient({ catalog, eventMedia = [] }: { catalog: Eve
                 <div className="p-5 pb-0">
                   <h3 className="text-base font-extrabold text-[#09090B] m-0">{srv.name}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-600">{srv.description}</p>
+                  {Array.isArray(srv.features) && srv.features.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1">
+                      {srv.features.slice(0, 3).map((ft: string) => (
+                        <span key={ft} className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">
+                          ✓ {ft}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="mx-5 mb-5 mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
-                {formatOptionalPrice(srv.finalPrice, srv.rate) ? (
-                  <span className="mono-num text-base font-extrabold text-[#09090B]">
-                    {formatOptionalPrice(srv.finalPrice, srv.rate)}
-                  </span>
+                {srv.showPrice !== false && (Number(srv.finalPrice || 0) > 0 || Number(srv.rate || 0) > 0) ? (
+                  <PriceCutDisplay
+                    price={srv.rate}
+                    discountPrice={Number(srv.finalPrice) > 0 && Number(srv.finalPrice) < Number(srv.rate) ? srv.finalPrice : 0}
+                    align="left"
+                    size="sm"
+                  />
                 ) : (
                   <span className="text-xs font-semibold text-zinc-500">Custom Package Quote</span>
                 )}

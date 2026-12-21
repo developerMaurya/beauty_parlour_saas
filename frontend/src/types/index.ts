@@ -215,10 +215,13 @@ export interface EventCatalogRecord {
   rate: number;
   discount: number;
   finalPrice: number;
+  showPrice?: boolean;
   setupTime?: string;
   crewSize?: string;
   advanceRequired?: string;
   imageUrl?: string;
+  includedServiceIds?: string[];
+  includedServices?: any[];
   status: string;
 }
 

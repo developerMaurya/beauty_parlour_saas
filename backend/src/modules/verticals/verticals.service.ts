@@ -26,13 +26,18 @@ export class VerticalsService {
     const mapped = items.map((item) => ({
       ...item,
       _id: item.id,
+      rate: Number(item.rate || 0),
+      discount: Number(item.discount || 0),
+      finalPrice: Number(item.finalPrice || 0),
+      includedServiceIds: item.packageItems.map((pi) => pi.service.id),
       includedServices: item.packageItems.map((pi) => ({
         id: pi.service.id,
         _id: pi.service.id,
         name: pi.service.name,
         categoryName: pi.service.categoryName,
-        rate: pi.service.rate,
-        finalPrice: pi.service.finalPrice,
+        rate: Number(pi.service.rate || 0),
+        discount: Number(pi.service.discount || 0),
+        finalPrice: Number(pi.service.finalPrice || 0),
         description: pi.service.description,
       })),
     }));
@@ -83,7 +88,13 @@ export class VerticalsService {
     });
 
     await this.invalidateEventCatalogCache(tenantId);
-    return { ...created, _id: created.id };
+    return {
+      ...created,
+      _id: created.id,
+      rate: Number(created.rate || 0),
+      discount: Number(created.discount || 0),
+      finalPrice: Number(created.finalPrice || 0),
+    };
   }
 
   async invalidateEventCatalogCache(tenantId: string) {
@@ -115,6 +126,7 @@ export class VerticalsService {
       const item = await tx.eventCatalogItem.update({
         where: { id: existing.id },
         data: {
+          ...(body.itemType !== undefined ? { itemType: String(body.itemType).toUpperCase() } : {}),
           ...(body.name !== undefined ? { name: body.name } : {}),
           ...(body.category !== undefined ? { category: body.category } : {}),
           ...(body.categoryName !== undefined ? { categoryName: body.categoryName } : {}),
@@ -123,10 +135,12 @@ export class VerticalsService {
           ...(body.rate !== undefined || body.price !== undefined ? { rate: Number(body.rate ?? body.price) } : {}),
           ...(body.discount !== undefined ? { discount: Number(body.discount) } : {}),
           ...(body.finalPrice !== undefined ? { finalPrice: Number(body.finalPrice) } : {}),
+          ...(body.showPrice !== undefined ? { showPrice: Boolean(body.showPrice) } : {}),
           ...(body.imageUrl !== undefined ? { imageUrl: body.imageUrl } : {}),
           ...(body.status !== undefined ? { status: String(body.status).toUpperCase() } : {}),
           ...(body.setupTime !== undefined ? { setupTime: body.setupTime } : {}),
           ...(body.crewSize !== undefined ? { crewSize: body.crewSize } : {}),
+          ...(body.advanceRequired !== undefined ? { advanceRequired: body.advanceRequired } : {}),
         },
       });
 
@@ -143,7 +157,13 @@ export class VerticalsService {
     });
 
     await this.invalidateEventCatalogCache(updated.tenantId);
-    return { ...updated, _id: updated.id };
+    return {
+      ...updated,
+      _id: updated.id,
+      rate: Number(updated.rate || 0),
+      discount: Number(updated.discount || 0),
+      finalPrice: Number(updated.finalPrice || 0),
+    };
   }
 
   async createEventBooking(tenantId: string, body: Record<string, any>) {

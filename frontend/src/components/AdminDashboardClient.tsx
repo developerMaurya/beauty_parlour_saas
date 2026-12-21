@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Armchair,
+  Calendar,
   ChevronDown,
   ChevronRight,
   ClipboardList,
@@ -28,12 +29,13 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { adminService } from '@/services/apiServices';
+import { adminService, verticalsService } from '@/services/apiServices';
 import { invalidateApiCache } from '@/lib/api';
 import { useAuth } from '@/components/Providers';
 import { AdminParlourWorkspace, type ParlourTabKey } from '@/components/admin/AdminParlourWorkspace';
+import { AdminEventsWorkspace, type EventTabKey } from '@/components/admin/AdminEventsWorkspace';
 
-type AdminTab = 'overview' | ParlourTabKey;
+type AdminTab = 'overview' | ParlourTabKey | EventTabKey;
 
 const VALID_ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -50,6 +52,11 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'parlour-gallery',
   'parlour-accessories',
   'parlour-purchases',
+  'events-dashboard',
+  'events-catalog',
+  'events-packages',
+  'events-bookings',
+  'events-gallery',
 ];
 
 export function AdminDashboardClient() {
@@ -61,6 +68,7 @@ export function AdminDashboardClient() {
   const [refreshing, setRefreshing] = useState(false);
   const [msg, setMsg] = useState('');
   const [openParlourMenu, setOpenParlourMenu] = useState(true);
+  const [openEventsMenu, setOpenEventsMenu] = useState(true);
 
   const [overview, setOverview] = useState<any>(null);
   const [parlourDash, setParlourDash] = useState<any>(null);
@@ -75,6 +83,11 @@ export function AdminDashboardClient() {
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
   const [accessories, setAccessories] = useState<any[]>([]);
   const [purchases, setPurchases] = useState<any[]>([]);
+
+  const [eventCatalog, setEventCatalog] = useState<any[]>([]);
+  const [eventBookings, setEventBookings] = useState<any[]>([]);
+  const [eventProductions, setEventProductions] = useState<any[]>([]);
+  const [eventMedia, setEventMedia] = useState<any[]>([]);
 
   const isAdminSession =
     Boolean(user) &&
@@ -120,6 +133,7 @@ export function AdminDashboardClient() {
   async function loadAll() {
     try {
       invalidateApiCache('/admin');
+      invalidateApiCache('/events');
       const results = await Promise.allSettled([
         adminService.getOverview(),
         adminService.getParlourDashboard(),
@@ -134,6 +148,10 @@ export function AdminDashboardClient() {
         adminService.getParlourGallery(),
         adminService.getParlourAccessories(),
         adminService.getParlourPurchases(),
+        verticalsService.getEventCatalog(),
+        verticalsService.getEventBookings(),
+        verticalsService.getEventProductions(),
+        verticalsService.getEventMedia(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -161,6 +179,10 @@ export function AdminDashboardClient() {
       setGalleryItems(Array.isArray(val(10)) ? val(10) : []);
       setAccessories(Array.isArray(val(11)) ? val(11) : []);
       setPurchases(Array.isArray(val(12)) ? val(12) : []);
+      setEventCatalog(Array.isArray(val(13)) ? val(13) : []);
+      setEventBookings(Array.isArray(val(14)) ? val(14) : []);
+      setEventProductions(Array.isArray(val(15)) ? val(15) : []);
+      setEventMedia(Array.isArray(val(16)) ? val(16) : []);
     } catch {
       // handled gracefully
     }
@@ -208,10 +230,20 @@ export function AdminDashboardClient() {
     { key: 'parlour-gallery', label: 'Gallery', icon: ImageIcon },
   ];
 
+  const eventNavItems: Array<{ key: EventTabKey; label: string; icon: React.ElementType }> = [
+    { key: 'events-dashboard', label: 'Events Dashboard', icon: Sparkles },
+    { key: 'events-catalog', label: 'Create & Manage Events', icon: Tag },
+    { key: 'events-packages', label: 'Event Packages', icon: Layers },
+    { key: 'events-bookings', label: 'Event Bookings', icon: Calendar },
+    { key: 'events-gallery', label: 'Event Gallery', icon: ImageIcon },
+  ];
+
   const pageTitle =
     tab === 'overview'
       ? 'Master Admin Dashboard'
-      : parlourNavItems.find((i) => i.key === tab)?.label || 'Beauty Parlour';
+      : parlourNavItems.find((i) => i.key === tab)?.label ||
+        eventNavItems.find((i) => i.key === tab)?.label ||
+        'Kashi Admin';
 
   return (
     <div
@@ -291,7 +323,7 @@ export function AdminDashboardClient() {
                   padding: '9px 11px',
                   borderRadius: '10px',
                   border: '1px solid rgba(255,255,255,0.08)',
-                  background: tab !== 'overview' ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  background: tab.startsWith('parlour-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
                   color: '#FFFFFF',
                   fontSize: '12.5px',
                   fontWeight: 600,
@@ -307,6 +339,65 @@ export function AdminDashboardClient() {
               {openParlourMenu && (
                 <div className="mt-1.5 flex flex-col gap-1 pl-2">
                   {parlourNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => navigateTab(item.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#4F46E5' : 'transparent',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          fontSize: '12px',
+                          fontWeight: active ? 600 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Icon size={14} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setOpenEventsMenu((p) => !p)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 11px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: tab.startsWith('events-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  color: '#FFFFFF',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Folder size={14} color="#FBBF24" /> Jay Gurudev Events
+                </span>
+                {openEventsMenu ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+              </button>
+
+              {openEventsMenu && (
+                <div className="mt-1.5 flex flex-col gap-1 pl-2">
+                  {eventNavItems.map((item) => {
                     const Icon = item.icon;
                     const active = tab === item.key;
                     return (
@@ -405,13 +496,13 @@ export function AdminDashboardClient() {
             </button>
 
             <a
-              href="/golden-beauty"
+              href={tab.startsWith('events-') ? '/events' : '/golden-beauty'}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold no-underline whitespace-nowrap"
               style={{ borderColor: headerBorder, background: cardBg, color: textPrimary }}
             >
-              <span>Parlour Site</span>
+              <span>{tab.startsWith('events-') ? 'Events Site' : 'Parlour Site'}</span>
               <ExternalLink size={12} />
             </a>
 
@@ -444,9 +535,10 @@ export function AdminDashboardClient() {
                   { label: 'Categories', value: stats.categoriesCount ?? categories.length, tab: 'parlour-categories' as AdminTab },
                   { label: 'Packages', value: stats.packagesCount ?? packages.length, tab: 'parlour-packages' as AdminTab },
                   { label: 'Services', value: stats.servicesCount ?? services.length, tab: 'parlour-services' as AdminTab },
-                  { label: 'Active Offers', value: stats.activeOffersCount ?? offers.length, tab: 'parlour-offers' as AdminTab },
                   { label: 'Products', value: stats.productsCount ?? products.length, tab: 'parlour-products' as AdminTab },
                   { label: 'Total Collected', value: `₹${Number(stats.totalCollected || 0).toLocaleString('en-IN')}`, tab: 'parlour-bills' as AdminTab },
+                  { label: 'Jay Gurudev Events', value: eventCatalog.length, tab: 'events-catalog' as AdminTab },
+                  { label: 'Event Bookings', value: eventBookings.length, tab: 'events-bookings' as AdminTab },
                 ].map((k) => (
                   <button
                     key={k.label}
@@ -462,7 +554,7 @@ export function AdminDashboardClient() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {parlourNavItems.slice(1).map((item) => {
+                {[...parlourNavItems.slice(1), ...eventNavItems].map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -484,9 +576,20 @@ export function AdminDashboardClient() {
                 })}
               </div>
             </div>
+          ) : tab.startsWith('events-') ? (
+            <AdminEventsWorkspace
+              activeTab={tab as EventTabKey}
+              onSelectTab={(next) => navigateTab(next)}
+              catalog={eventCatalog}
+              bookings={eventBookings}
+              productions={eventProductions}
+              eventMedia={eventMedia}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           ) : (
             <AdminParlourWorkspace
-              activeTab={tab}
+              activeTab={tab as ParlourTabKey}
               onSelectTab={(next) => navigateTab(next)}
               parlourDash={parlourDash}
               categories={categories}
