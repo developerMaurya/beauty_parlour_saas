@@ -16,8 +16,14 @@ export interface DeleteTarget {
 export function useCrudRunner(setMsg: (msg: string) => void, onRefresh: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleteTarget, setDeleteTargetRaw] = useState<DeleteTarget | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+
+  const setDeleteTarget = useCallback((target: DeleteTarget | null) => {
+    setDeleteError('');
+    setDeleteTargetRaw(target);
+  }, []);
 
   const runAction = useCallback(
     async (fn: () => Promise<string | void>, closeModal?: () => void) => {
@@ -42,13 +48,15 @@ export function useCrudRunner(setMsg: (msg: string) => void, onRefresh: () => Pr
   const confirmDelete = useCallback(async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError('');
     try {
       await deleteTarget.onConfirm();
-      setDeleteTarget(null);
+      setDeleteTargetRaw(null);
       await onRefresh();
     } catch (err: any) {
-      setMsg(err?.message || 'Delete failed.');
-      setDeleteTarget(null);
+      const m = err?.message || 'Delete failed. Please try again.';
+      setDeleteError(m);
+      setMsg(m);
     } finally {
       setDeleting(false);
     }
@@ -61,6 +69,7 @@ export function useCrudRunner(setMsg: (msg: string) => void, onRefresh: () => Pr
     runAction,
     deleteTarget,
     setDeleteTarget,
+    deleteError,
     deleting,
     confirmDelete,
   };
@@ -78,11 +87,13 @@ export function FormErrorBanner({ message }: { message: string }) {
 export function AdminConfirmModal({
   target,
   loading,
+  error,
   onConfirm,
   onClose,
 }: {
   target: DeleteTarget | null;
   loading: boolean;
+  error?: string;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -96,6 +107,7 @@ export function AdminConfirmModal({
       maxWidth="max-w-md"
     >
       <div className="space-y-4 text-xs">
+        {error && <FormErrorBanner message={error} />}
         <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-rose-900">
           <AlertTriangle size={18} className="shrink-0 text-rose-600 mt-0.5" />
           <p className="m-0 leading-relaxed font-medium">{target?.description}</p>

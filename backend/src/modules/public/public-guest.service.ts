@@ -144,15 +144,13 @@ export class PublicGuestService {
           includedServices,
         };
       }),
-      offers: t.offers
-        .filter((o) => !o.validUntil || new Date(o.validUntil) >= new Date())
-        .map((o) => ({
-          ...o,
-          _id: o.id,
-          discountValue: Number(o.discountValue || 0),
-          minimumAmount: Number(o.minimumAmount || 0),
-          maximumDiscount: Number(o.maximumDiscount || 0),
-        })),
+      offers: (() => {
+        const now = Date.now();
+        const serviceMap = new Map(t.services.map((s) => [s.id, s]));
+        return t.offers
+          .filter((o) => !o.validUntil || new Date(o.validUntil).getTime() > now)
+          .map((o) => this.serializePublicOffer(o, serviceMap));
+      })(),
       coupons: t.coupons.map((c) => ({ ...c, _id: c.id })),
       staff: t.staff.map((st) => ({ ...st, _id: st.id })),
       courses: t.courses.map((c) => ({
@@ -216,16 +214,83 @@ export class PublicGuestService {
     }));
   }
 
+  private serializePublicOffer(o: any, serviceMap: Map<string, any>) {
+    const serviceIds: string[] = Array.isArray(o.serviceIds) ? o.serviceIds.map(String).filter(Boolean) : [];
+    const includedServices = serviceIds
+      .map((sid) => serviceMap.get(sid))
+      .filter(Boolean)
+      .map((srv: any) => {
+        const regularPrice = Number(srv.price || 0);
+        const discPrice = Number(srv.discountPrice || 0);
+        const effectivePrice =
+          discPrice > 0 && (regularPrice <= 0 || discPrice < regularPrice) ? discPrice : regularPrice;
+        return {
+          id: srv.id,
+          name: srv.name,
+          imageUrl: srv.imageUrl || '',
+          durationMinutes: Number(srv.durationMinutes || 45),
+          categoryName: srv.category?.name || '',
+          price: regularPrice,
+          discountPrice: discPrice,
+          effectivePrice,
+        };
+      });
+
+    const computedTotal = includedServices.reduce((sum, s) => sum + s.effectivePrice, 0);
+    const totalOriginalPrice = computedTotal > 0 ? computedTotal : Number(o.minimumAmount || 0);
+    const discountType = String(o.discountType || 'optional');
+    const discountValue = Number(o.discountValue || 0);
+
+    let discountAmount = 0;
+    let finalOfferPrice = totalOriginalPrice;
+    if (discountType === 'fixed_price' && discountValue > 0) {
+      finalOfferPrice = discountValue;
+      discountAmount = totalOriginalPrice > 0 ? Math.max(0, totalOriginalPrice - finalOfferPrice) : 0;
+    } else if (discountType === 'percentage' && discountValue > 0) {
+      discountAmount = totalOriginalPrice > 0 ? Math.round((totalOriginalPrice * Math.min(100, discountValue)) / 100) : 0;
+      finalOfferPrice = Math.max(0, totalOriginalPrice - discountAmount);
+    } else if (discountType === 'flat' && discountValue > 0) {
+      discountAmount = discountValue;
+      finalOfferPrice = totalOriginalPrice > 0 ? Math.max(0, totalOriginalPrice - discountAmount) : 0;
+    }
+
+    const discountPercent =
+      totalOriginalPrice > 0 && discountAmount > 0
+        ? Math.min(99, Math.round((discountAmount / totalOriginalPrice) * 100))
+        : discountType === 'percentage'
+          ? Math.min(99, Math.round(discountValue))
+          : 0;
+
+    return {
+      ...o,
+      _id: o.id,
+      discountValue,
+      minimumAmount: totalOriginalPrice,
+      maximumDiscount: Number(o.maximumDiscount || 0),
+      includedServices,
+      servicesCount: includedServices.length,
+      totalOriginalPrice,
+      discountAmount,
+      finalOfferPrice,
+      discountPercent,
+    };
+  }
+
   async getOffers(tenantId: string) {
-    const now = new Date();
-    const [offers, coupons] = await Promise.all([
+    const now = Date.now();
+    const [offers, coupons, services] = await Promise.all([
       this.prisma.offer.findMany({ where: { tenantId, status: 'active' } }),
       this.prisma.coupon.findMany({ where: { tenantId, status: 'active' } }),
+      this.prisma.service.findMany({
+        where: { tenantId, status: 'active' },
+        include: { category: { select: { name: true } } },
+      }),
     ]);
+    const serviceMap = new Map(services.map((s) => [s.id, s]));
     return {
       offers: offers
-        .filter((o) => !o.validUntil || new Date(o.validUntil) >= now)
-        .map((o) => ({ ...o, _id: o.id })),
+        .filter((o) => !o.validUntil || new Date(o.validUntil).getTime() > now)
+        .map((o) => this.serializePublicOffer(o, serviceMap)),
       coupons: coupons.map((c) => ({ ...c, _id: c.id })),
     };
   }

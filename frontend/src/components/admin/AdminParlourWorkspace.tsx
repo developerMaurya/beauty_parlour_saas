@@ -5,10 +5,13 @@ import {
   Armchair,
   Check,
   ClipboardList,
+  Clock,
   Edit3,
   Eye,
+  FileDown,
   Film,
   FolderTree,
+  Gift,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -18,11 +21,14 @@ import {
   Scissors,
   Search,
   ShoppingBag,
+  Tag,
   Trash2,
   Upload,
   UserPlus,
+  Wallet,
   Wrench,
   Youtube,
+  ArrowLeft,
 } from 'lucide-react';
 import { adminService } from '@/services/apiServices';
 import { formatOptionalPrice, resolveServicePricing } from '@/lib/format';
@@ -30,9 +36,20 @@ import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { AdminConfirmModal, useCrudRunner } from '@/components/shell/AdminConfirmModal';
 import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
-import { BillReceiptModal } from '@/components/admin/BillReceiptModal';
+import { OfferCountdown } from '@/components/shell/OfferCountdown';
+import { BillReceiptModal, triggerInvoicePdfPrint } from '@/components/admin/BillReceiptModal';
+import { ParlourDashboardView } from '@/components/admin/ParlourDashboardView';
 import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
 import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
+import {
+  collectAvailableYears,
+  getCurrentMonthInput,
+  getCurrentYearInput,
+  getPeriodLabel,
+  matchesPeriod,
+  sumBillProductsQty,
+  type ParlourPeriodMode,
+} from '@/lib/parlourAnalytics';
 
 export type ParlourTabKey =
   | 'parlour-dashboard'
@@ -91,6 +108,14 @@ function formatDateShort(d?: string | Date | null): string {
   return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function toDateTimeLocal(d?: string | Date | null): string {
+  if (!d) return '';
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+
 function toYoutubeEmbed(url: string): string | null {
   try {
     const u = new URL(url.trim());
@@ -134,10 +159,28 @@ export function AdminParlourWorkspace({
   const stats = parlourDash?.stats || {};
   const [savingForm, setSavingForm] = useState(false);
   const [formError, setFormError] = useState('');
-  const { deleteTarget, setDeleteTarget, deleting, confirmDelete, runAction } = useCrudRunner(
+  const { deleteTarget, setDeleteTarget, deleteError, deleting, confirmDelete, runAction } = useCrudRunner(
     setMsg,
     onRefresh,
   );
+
+  function promptBulkDelete<T extends { id: string }>(
+    label: string,
+    selectedRows: T[],
+    clearSelection: () => void,
+    deleteOne: (id: string) => Promise<unknown>,
+  ) {
+    if (selectedRows.length === 0) return;
+    setDeleteTarget({
+      title: `Delete ${selectedRows.length} Selected ${label}?`,
+      description: `This will permanently delete all ${selectedRows.length} selected ${label.toLowerCase()} from your database.`,
+      onConfirm: async () => {
+        await Promise.all(selectedRows.map((row) => deleteOne(row.id)));
+        clearSelection();
+        setMsg(`Deleted ${selectedRows.length} ${label.toLowerCase()}.`);
+      },
+    });
+  }
 
   // ── 0. DYNAMIC CATEGORIES STATE (NO HARDCODED LIST) ────────────────────────
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -199,6 +242,9 @@ export function AdminParlourWorkspace({
   // ── 1. SERVICES STATE ──────────────────────────────────────────────────────
   const [viewService, setViewService] = useState<any | null>(null);
   const [viewPackage, setViewPackage] = useState<any | null>(null);
+  const [viewOffer, setViewOffer] = useState<any | null>(null);
+  const [viewAccessory, setViewAccessory] = useState<any | null>(null);
+  const [viewPurchase, setViewPurchase] = useState<any | null>(null);
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
   const [serviceForm, setServiceForm] = useState<{
     id: string;
@@ -451,31 +497,79 @@ export function AdminParlourWorkspace({
 
   // ── 3. OFFERS STATE ────────────────────────────────────────────────────────
   const [offerModalOpen, setOfferModalOpen] = useState(false);
-  const [offerForm, setOfferForm] = useState({
+  const [offerForm, setOfferForm] = useState<{
+    id: string;
+    name: string;
+    serviceIds: string[];
+    serviceName: string;
+    discountType: string;
+    discountValue: string;
+    minimumAmount: string;
+    validFrom: string;
+    validUntil: string;
+    description: string;
+    status: string;
+  }>({
     id: '',
     name: '',
-    serviceId: '',
+    serviceIds: [],
     serviceName: '',
-    discountType: 'optional',
+    discountType: 'fixed_price',
     discountValue: '',
     minimumAmount: '',
-    validFrom: new Date().toISOString().split('T')[0],
+    validFrom: toDateTimeLocal(new Date()),
     validUntil: '',
     description: '',
     status: 'active',
   });
+
+  const offerSelectedServices = useMemo(
+    () =>
+      offerForm.serviceIds
+        .map((sid) => services.find((s) => s.id === sid))
+        .filter(Boolean) as any[],
+    [offerForm.serviceIds, services],
+  );
+
+  const offerServicesTotal = useMemo(
+    () =>
+      offerSelectedServices.reduce((sum, s) => {
+        const { finalPrice } = resolveServicePricing(s.price, s.discountPrice);
+        return sum + finalPrice;
+      }, 0),
+    [offerSelectedServices],
+  );
+
+  const offerFormPreview = useMemo(() => {
+    const orig = offerServicesTotal > 0 ? offerServicesTotal : Math.max(0, Number(offerForm.minimumAmount || 0));
+    const val = Math.max(0, Number(offerForm.discountValue || 0));
+    let finalPrice = orig;
+    let saved = 0;
+    if (offerForm.discountType === 'fixed_price' && val > 0) {
+      finalPrice = val;
+      saved = orig > 0 ? Math.max(0, orig - finalPrice) : 0;
+    } else if (offerForm.discountType === 'percentage' && val > 0) {
+      saved = orig > 0 ? Math.round((orig * Math.min(100, val)) / 100) : 0;
+      finalPrice = Math.max(0, orig - saved);
+    } else if (offerForm.discountType === 'flat' && val > 0) {
+      saved = val;
+      finalPrice = orig > 0 ? Math.max(0, orig - saved) : 0;
+    }
+    const percent = orig > 0 && saved > 0 ? Math.min(99, Math.round((saved / orig) * 100)) : 0;
+    return { orig, finalPrice, saved, percent };
+  }, [offerServicesTotal, offerForm.minimumAmount, offerForm.discountType, offerForm.discountValue]);
 
   function openNewOfferModal() {
     setFormError('');
     setOfferForm({
       id: '',
       name: '',
-      serviceId: '',
+      serviceIds: [],
       serviceName: '',
-      discountType: 'optional',
+      discountType: 'fixed_price',
       discountValue: '',
       minimumAmount: '',
-      validFrom: new Date().toISOString().split('T')[0],
+      validFrom: toDateTimeLocal(new Date()),
       validUntil: '',
       description: '',
       status: 'active',
@@ -488,13 +582,13 @@ export function AdminParlourWorkspace({
     setOfferForm({
       id: o.id,
       name: o.name || '',
-      serviceId: Array.isArray(o.serviceIds) && o.serviceIds[0] ? String(o.serviceIds[0]) : '',
+      serviceIds: Array.isArray(o.serviceIds) ? o.serviceIds.map(String).filter(Boolean) : [],
       serviceName: o.serviceName || '',
-      discountType: o.discountType || 'optional',
+      discountType: o.discountType || 'fixed_price',
       discountValue: Number(o.discountValue || 0) > 0 ? String(Number(o.discountValue)) : '',
-      minimumAmount: Number(o.minimumAmount || 0) > 0 ? String(Number(o.minimumAmount)) : '',
-      validFrom: o.validFrom ? String(o.validFrom).slice(0, 10) : new Date().toISOString().split('T')[0],
-      validUntil: o.validUntil ? String(o.validUntil).slice(0, 10) : '',
+      minimumAmount: Number(o.totalOriginalPrice || o.minimumAmount || 0) > 0 ? String(Number(o.totalOriginalPrice || o.minimumAmount)) : '',
+      validFrom: toDateTimeLocal(o.validFrom || new Date()),
+      validUntil: toDateTimeLocal(o.validUntil),
       description: o.description || '',
       status: o.status || 'active',
     });
@@ -506,15 +600,15 @@ export function AdminParlourWorkspace({
     setFormError('');
     setSavingForm(true);
     try {
-      const matchedService = services.find((s) => s.id === offerForm.serviceId);
+      const selectedNames = offerSelectedServices.map((s) => s.name).join(', ');
       const payload = {
         name: offerForm.name.trim(),
-        serviceIds: offerForm.serviceId ? [offerForm.serviceId] : [],
-        serviceName: offerForm.serviceName.trim() || matchedService?.name || 'All Parlour Services',
+        serviceIds: offerForm.serviceIds,
+        serviceName: offerForm.serviceName.trim() || selectedNames || 'All Parlour Services',
         discountType: offerForm.discountType,
         discountValue: offerForm.discountValue ? Number(offerForm.discountValue) : 0,
-        minimumAmount: offerForm.minimumAmount ? Number(offerForm.minimumAmount) : 0,
-        validFrom: offerForm.validFrom || new Date().toISOString().split('T')[0],
+        minimumAmount: offerServicesTotal > 0 ? offerServicesTotal : offerForm.minimumAmount ? Number(offerForm.minimumAmount) : 0,
+        validFrom: offerForm.validFrom || new Date().toISOString(),
         validUntil: offerForm.validUntil || null,
         description: offerForm.description,
         status: offerForm.status,
@@ -556,18 +650,119 @@ export function AdminParlourWorkspace({
   });
 
   const [sellCart, setSellCart] = useState<
-    Array<{ key: string; itemType: 'product' | 'service' | 'package'; itemId: string; name: string; unitPrice: number; quantity: number }>
+    Array<{ key: string; itemType: 'product' | 'service' | 'package' | 'offer'; itemId: string; name: string; unitPrice: number; quantity: number; raw?: any }>
   >([]);
+  const [sellStep, setSellStep] = useState<'bill' | 'catalog'>('bill');
+  const [sellMultiSelectMode, setSellMultiSelectMode] = useState(false);
+  const [viewSellItem, setViewSellItem] = useState<{ itemType: 'product' | 'service' | 'package' | 'offer'; data: any; key: string; name: string; unitPrice: number; origPrice: number } | null>(null);
   const [sellSearch, setSellSearch] = useState('');
-  const [sellCatalogTab, setSellCatalogTab] = useState<'ALL' | 'PRODUCT' | 'PACKAGE' | 'SERVICE'>('ALL');
+  const [sellCatalogTab, setSellCatalogTab] = useState<'ALL' | 'PRODUCT' | 'PACKAGE' | 'SERVICE' | 'OFFER'>('PRODUCT');
   const [sellCustomerMode, setSellCustomerMode] = useState<'existing' | 'new'>('existing');
   const [sellCustomerId, setSellCustomerId] = useState('');
   const [sellNewCustomer, setSellNewCustomer] = useState({ name: '', phone: '', email: '' });
   const [sellDiscount, setSellDiscount] = useState('0');
   const [sellPaidAmount, setSellPaidAmount] = useState('');
+  const [sellPaidDate, setSellPaidDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [sellPaymentMethod, setSellPaymentMethod] = useState('Cash');
   const [sellNotes, setSellNotes] = useState('');
   const [selling, setSelling] = useState(false);
+
+  const sellCatalogItems = useMemo(() => {
+    const q = sellSearch.trim().toLowerCase();
+    const list: Array<{
+      key: string;
+      itemType: 'product' | 'package' | 'service' | 'offer';
+      itemId: string;
+      name: string;
+      subtitle: string;
+      imageUrl: string;
+      metaPill: string;
+      origPrice: number;
+      finalPrice: number;
+      raw: any;
+    }> = [];
+
+    if (sellCatalogTab === 'ALL' || sellCatalogTab === 'PRODUCT') {
+      products.forEach((p) => {
+        const stockQty = Number(p.stockQuantity || 0);
+        list.push({
+          key: `product:${p.id}`,
+          itemType: 'product',
+          itemId: p.id,
+          name: p.name,
+          subtitle: [p.brand, p.category].filter(Boolean).join(' • ') || 'Product',
+          imageUrl: p.imageUrl || '',
+          metaPill: `${stockQty} ${p.unit || 'pcs'}`,
+          origPrice: Number(p.costPrice || 0) > Number(p.sellingPrice || 0) ? 0 : Number(p.sellingPrice || 0),
+          finalPrice: Number(p.sellingPrice || 0),
+          raw: p,
+        });
+      });
+    }
+
+    if (sellCatalogTab === 'ALL' || sellCatalogTab === 'PACKAGE') {
+      packages.forEach((p) => {
+        const pricing = resolveServicePricing(p.price, p.discountPrice, p.originalPrice);
+        list.push({
+          key: `package:${p.id}`,
+          itemType: 'package',
+          itemId: p.id,
+          name: p.name,
+          subtitle:
+            Array.isArray(p.includedServices) && p.includedServices.length > 0
+              ? `${p.includedServices.length} Services`
+              : 'Package',
+          imageUrl: p.imageUrl || '',
+          metaPill: `${p.durationMinutes || 120}m`,
+          origPrice: pricing.regularPrice,
+          finalPrice: pricing.finalPrice,
+          raw: p,
+        });
+      });
+    }
+
+    if (sellCatalogTab === 'ALL' || sellCatalogTab === 'SERVICE') {
+      services.forEach((s) => {
+        const pricing = resolveServicePricing(s.price, s.discountPrice);
+        list.push({
+          key: `service:${s.id}`,
+          itemType: 'service',
+          itemId: s.id,
+          name: s.name,
+          subtitle: s.category?.name || 'Service',
+          imageUrl: s.imageUrl || '',
+          metaPill: `${s.durationMinutes || 45}m`,
+          origPrice: pricing.regularPrice,
+          finalPrice: pricing.finalPrice,
+          raw: s,
+        });
+      });
+    }
+
+    if (sellCatalogTab === 'ALL' || sellCatalogTab === 'OFFER') {
+      offers
+        .filter((o) => !o.isExpired && String(o.status || 'active').toLowerCase() === 'active')
+        .forEach((o) => {
+          const orig = Number(o.totalOriginalPrice || 0);
+          const finalP = Number(o.finalOfferPrice || o.discountValue || 0);
+          list.push({
+            key: `offer:${o.id}`,
+            itemType: 'offer',
+            itemId: o.id,
+            name: o.name,
+            subtitle: o.servicesCount ? `${o.servicesCount} Services Offer` : o.serviceName || 'Offer',
+            imageUrl: '',
+            metaPill: o.discountPercent ? `${o.discountPercent}% OFF` : 'OFFER',
+            origPrice: orig > finalP ? orig : finalP,
+            finalPrice: finalP,
+            raw: o,
+          });
+        });
+    }
+
+    if (!q) return list;
+    return list.filter((it) => `${it.name} ${it.subtitle}`.toLowerCase().includes(q));
+  }, [products, packages, services, offers, sellCatalogTab, sellSearch]);
 
   const cartSubtotal = sellCart.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
   const cartDiscountNum = Math.max(0, Math.min(cartSubtotal, Number(sellDiscount || 0)));
@@ -576,18 +771,23 @@ export function AdminParlourWorkspace({
     sellPaidAmount !== '' ? Math.max(0, Math.min(cartGrandTotal, Number(sellPaidAmount))) : cartGrandTotal;
   const cartBalanceDue = Math.max(0, cartGrandTotal - cartPaidNum);
 
-  function addToSellCart(item: {
-    key: string;
-    itemType: 'product' | 'service' | 'package';
-    itemId: string;
-    name: string;
-    unitPrice: number;
-  }) {
+  function addToSellCart(
+    item: {
+      key: string;
+      itemType: 'product' | 'service' | 'package' | 'offer';
+      itemId: string;
+      name: string;
+      unitPrice: number;
+      raw?: any;
+    },
+    returnToBill = false,
+  ) {
     setSellCart((prev) => {
       const idx = prev.findIndex((x) => x.key === item.key);
       if (idx >= 0) return prev.map((x, i) => (i === idx ? { ...x, quantity: x.quantity + 1 } : x));
       return [...prev, { ...item, quantity: 1 }];
     });
+    if (returnToBill) setSellStep('bill');
   }
 
   async function handleCompleteSale(e: React.FormEvent) {
@@ -614,6 +814,7 @@ export function AdminParlourWorkspace({
         })),
         discountTotal: cartDiscountNum,
         paidAmount: cartPaidNum,
+        paidDate: sellPaidDate || undefined,
         paymentMethod: sellPaymentMethod,
         notes: sellNotes,
       });
@@ -623,6 +824,7 @@ export function AdminParlourWorkspace({
       setSellCustomerMode('existing');
       setSellDiscount('0');
       setSellPaidAmount('');
+      setSellPaidDate(new Date().toISOString().slice(0, 10));
       setSellNotes('');
       setMsg(`Bill ${res?.data?.billNumber || ''} generated.`);
       if (res?.data) setViewBill(res.data);
@@ -777,11 +979,32 @@ export function AdminParlourWorkspace({
   }
 
   // ── 6. BILLS & INQUIRIES MODALS ────────────────────────────────────────────
+  const [billPeriod, setBillPeriod] = useState<ParlourPeriodMode>('today');
+  const [billMonth, setBillMonth] = useState<string>(() => getCurrentMonthInput());
+  const [billYear, setBillYear] = useState<string>(() => getCurrentYearInput());
   const [collectBill, setCollectBill] = useState<any | null>(null);
   const [collectAmount, setCollectAmount] = useState('');
   const [collectMethod, setCollectMethod] = useState('Cash');
+  const [collectPaidDate, setCollectPaidDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [collectNotes, setCollectNotes] = useState('');
   const [viewBill, setViewBill] = useState<any | null>(null);
+
+  const billAvailableYears = useMemo(() => collectAvailableYears(bills, inquiries), [bills, inquiries]);
+  const filteredBills = useMemo(() => {
+    if (billPeriod === 'udhar_all') {
+      return bills.filter((b) => Number(b.balanceAmount || 0) > 0);
+    }
+    return bills.filter((b) => matchesPeriod(b.createdAt, billPeriod, billMonth, billYear));
+  }, [bills, billPeriod, billMonth, billYear]);
+  const billPeriodProductsQty = useMemo(() => sumBillProductsQty(filteredBills), [filteredBills]);
+  const allTimeUdharTotal = useMemo(
+    () => bills.reduce((s, b) => s + Number(b.balanceAmount || 0), 0),
+    [bills],
+  );
+  const allTimeUdharBillsCount = useMemo(
+    () => bills.filter((b) => Number(b.balanceAmount || 0) > 0).length,
+    [bills],
+  );
 
   async function handleCollectBillPayment(e: React.FormEvent) {
     e.preventDefault();
@@ -789,13 +1012,17 @@ export function AdminParlourWorkspace({
     setFormError('');
     setSavingForm(true);
     try {
-      await adminService.updateParlourBillPayment(collectBill.id, {
+      const res = await adminService.updateParlourBillPayment(collectBill.id, {
         addAmount: Number(collectAmount || 0),
         paymentMethod: collectMethod,
+        paidDate: collectPaidDate || undefined,
         notes: collectNotes,
       });
       setMsg(`Payment updated for ${collectBill.billNumber}.`);
       setCollectBill(null);
+      if (viewBill && viewBill.id === collectBill.id && res?.data) {
+        setViewBill(res.data);
+      }
       await onRefresh();
     } catch (err: any) {
       const m = err?.message || 'Unable to update payment';
@@ -1176,148 +1403,34 @@ export function AdminParlourWorkspace({
     <div className="space-y-4">
       {/* 1. PARLOUR DASHBOARD */}
       {activeTab === 'parlour-dashboard' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {[
-              { label: 'Categories', value: stats.categoriesCount ?? categories.length, sub: 'Dynamic DB groups', tab: 'parlour-categories' as ParlourTabKey },
-              { label: 'Packages', value: stats.packagesCount ?? packages.length, sub: `${packages.filter((p) => p.status === 'active').length} active plans`, tab: 'parlour-packages' as ParlourTabKey },
-              { label: 'Services', value: stats.servicesCount ?? services.length, sub: `${stats.activeServicesCount ?? services.filter((s) => s.status === 'active').length} active`, tab: 'parlour-services' as ParlourTabKey },
-              { label: 'Offers', value: stats.activeOffersCount ?? offers.length, sub: `${stats.expiredOffersCount ?? 0} expired`, tab: 'parlour-offers' as ParlourTabKey },
-              { label: 'Products', value: stats.productsCount ?? products.length, sub: `${stats.lowStockCount ?? 0} low stock`, tab: 'parlour-products' as ParlourTabKey },
-              { label: 'Collected', value: `₹${Number(stats.totalCollected || 0).toLocaleString('en-IN')}`, sub: `Due ₹${Number(stats.totalBalanceDue || 0).toLocaleString('en-IN')}`, tab: 'parlour-bills' as ParlourTabKey },
-            ].map((k) => (
-              <button
-                key={k.label}
-                type="button"
-                onClick={() => onSelectTab(k.tab)}
-                className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left cursor-pointer hover:border-indigo-400 transition"
-              >
-                <span className="text-[10.5px] font-bold uppercase text-slate-500">{k.label}</span>
-                <p className="mono-num mt-1 text-xl font-bold text-[#0F172A] m-0">{k.value}</p>
-                <span className="mt-0.5 block text-[11px] text-slate-500">{k.sub}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Parlour Home: Live Services & Packages Showcase with Full Price & Discount */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] m-0">Active Services &amp; Pricing</h3>
-                <button type="button" onClick={() => onSelectTab('parlour-services')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
-                  Manage All ({services.length}) →
-                </button>
-              </div>
-              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
-                {services.length === 0 ? (
-                  <p className="text-xs text-slate-500">No services added yet.</p>
-                ) : (
-                  services.slice(0, 6).map((s) => (
-                    <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
-                      <div className="min-w-0 pr-2">
-                        <p className="font-bold text-[#0F172A] m-0 truncate">{s.name}</p>
-                        <p className="text-[11px] text-slate-500 m-0 truncate">
-                          {s.category?.name || 'Service'} • {s.durationMinutes || 45}m
-                          {Array.isArray(s.options) && s.options.length > 0 ? ` • ${s.options.length} options` : ''}
-                        </p>
-                      </div>
-                      <div className="shrink-0">
-                        <PriceCutDisplay price={s.price} discountPrice={s.discountPrice} align="right" size="xs" />
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] m-0">Active Packages &amp; Plans</h3>
-                <button type="button" onClick={() => onSelectTab('parlour-packages')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
-                  Manage All ({packages.length}) →
-                </button>
-              </div>
-              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
-                {packages.length === 0 ? (
-                  <p className="text-xs text-slate-500">No packages created yet.</p>
-                ) : (
-                  packages.slice(0, 6).map((p) => (
-                    <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200/70 bg-indigo-50/40 px-3 py-2.5 text-xs">
-                      <div className="min-w-0 pr-2">
-                        <p className="font-bold text-[#0F172A] m-0 truncate">{p.name}</p>
-                        <p className="text-[11px] text-slate-500 m-0 truncate">
-                          {(p.includedServices || []).length} services • {p.validityDays || 90}d valid
-                        </p>
-                      </div>
-                      <div className="shrink-0">
-                        <PriceCutDisplay price={p.price} discountPrice={p.discountPrice} originalPrice={p.originalPrice} align="right" size="xs" />
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] m-0">Recent Bills</h3>
-                <button type="button" onClick={() => onSelectTab('parlour-bills')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
-                  View All →
-                </button>
-              </div>
-              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
-                {bills.length === 0 ? (
-                  <p className="text-xs text-slate-500">No bills recorded yet.</p>
-                ) : (
-                  bills.slice(0, 6).map((b) => (
-                    <div key={b.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
-                      <div>
-                        <p className="font-bold text-[#0F172A] m-0">{b.billNumber} • {b.customerName}</p>
-                        <p className="text-[11px] text-slate-500 m-0">{b.paymentMethod} • {formatDateShort(b.createdAt)}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="mono-num font-bold text-emerald-700 m-0">₹{Number(b.paidAmount || 0).toLocaleString('en-IN')}</p>
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                          b.paymentStatus === 'paid' ? 'bg-emerald-100 text-emerald-800' : b.paymentStatus === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
-                        }`}>
-                          {b.paymentStatus}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] m-0">Recent Inquiries</h3>
-                <button type="button" onClick={() => onSelectTab('parlour-inquiries')} className="border-0 bg-transparent text-xs font-bold text-indigo-600 cursor-pointer">
-                  View All →
-                </button>
-              </div>
-              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
-                {inquiries.length === 0 ? (
-                  <p className="text-xs text-slate-500">No inquiries yet.</p>
-                ) : (
-                  inquiries.slice(0, 6).map((iq) => (
-                    <div key={iq.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
-                      <div className="min-w-0 pr-2">
-                        <p className="font-bold text-[#0F172A] m-0 truncate">{iq.customerName} ({iq.customerPhone || 'No phone'})</p>
-                        <p className="text-[11px] text-slate-500 m-0 truncate">{iq.serviceName}</p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-indigo-800">
-                        {iq.status || 'NEW'}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <ParlourDashboardView
+          categoriesCount={stats.categoriesCount ?? categories.length}
+          services={services}
+          packages={packages}
+          offers={offers}
+          products={products}
+          customersCount={customers.length}
+          bills={bills}
+          inquiries={inquiries}
+          accessories={accessories}
+          purchases={purchases}
+          onSelectTab={(next) => onSelectTab(next)}
+          onQuickOrderProduct={(prod) => {
+            openNewPurchaseModal({
+              requestType: 'NEW_PRODUCT',
+              linkedItemId: prod.id,
+              linkedItemName: prod.name,
+              itemName: `Restock ${prod.name}`,
+              reason: `Low Stock (${Number(prod.stockQuantity || 0)} ${prod.unit || 'pcs'} left)`,
+              priority: Number(prod.stockQuantity || 0) <= 0 ? 'URGENT' : 'HIGH',
+            });
+          }}
+          onQuickAddOrder={(reqType) => {
+            openNewPurchaseModal({
+              requestType: reqType || 'BUY_ACCESSORY',
+            });
+          }}
+        />
       )}
 
       {/* 1b. DYNAMIC CATEGORIES LIST */}
@@ -1326,6 +1439,7 @@ export function AdminParlourWorkspace({
           title="Service Categories"
           rows={categories}
           getRowId={(c) => c.id}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Categories', rows, clear, adminService.deleteParlourCategory)}
           searchKeys={(c) => `${c.name} ${c.slug || ''} ${c.description || ''}`}
           filterOptions={[
             { value: 'active', label: 'Active' },
@@ -1430,6 +1544,7 @@ export function AdminParlourWorkspace({
           rows={packages}
           getRowId={(p) => p.id}
           onViewRow={(p) => setViewPackage(p)}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Packages', rows, clear, adminService.deleteParlourPackage)}
           searchKeys={(p) =>
             `${p.name} ${p.description || ''} ${(p.includedServices || []).map((srv: any) => srv.name).join(' ')} ${(p.features || []).join(' ')}`
           }
@@ -1553,6 +1668,7 @@ export function AdminParlourWorkspace({
           rows={services}
           getRowId={(s) => s.id}
           onViewRow={(s) => setViewService(s)}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Services', rows, clear, adminService.deleteParlourService)}
           searchKeys={(s) => `${s.name} ${s.category?.name || ''} ${s.description || ''} ${(s.features || []).join(' ')}`}
           filterOptions={[
             { value: 'active', label: 'Active' },
@@ -1665,16 +1781,20 @@ export function AdminParlourWorkspace({
         />
       )}
 
-      {/* 4. OFFERS LIST */}
+      {/* 4. OFFERS LIST (MULTI-SERVICE VALUE, OFFER SAVINGS, LIVE COUNTDOWN + AUTO-CLOSE) */}
       {activeTab === 'parlour-offers' && (
         <ModernDataList
           title="Offers"
           rows={offers}
           getRowId={(o) => o.id}
-          searchKeys={(o) => `${o.name} ${o.serviceName || ''} ${o.description || ''}`}
+          onViewRow={(o) => setViewOffer(o)}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Offers', rows, clear, adminService.deleteParlourOffer)}
+          searchKeys={(o) =>
+            `${o.name} ${o.serviceName || ''} ${o.description || ''} ${(o.includedServices || []).map((s: any) => s.name).join(' ')}`
+          }
           filterOptions={[
             { value: 'active', label: 'Active' },
-            { value: 'expired', label: 'Expired' },
+            { value: 'expired', label: 'Expired / Closed' },
             { value: 'scheduled', label: 'Scheduled' },
             { value: 'inactive', label: 'Inactive' },
           ]}
@@ -1687,20 +1807,47 @@ export function AdminParlourWorkspace({
           columns={[
             {
               key: 'name',
-              label: 'Offer & Service Name',
+              label: 'Offer & Services',
               sortValue: (o) => o.name,
-              render: (o) => (
-                <div>
-                  <p className="font-bold text-[#09090B] m-0">{o.name}</p>
-                  <p className="text-[11px] text-indigo-700 font-semibold m-0 mt-0.5">{o.serviceName || 'All Services'}</p>
-                </div>
-              ),
+              render: (o) => {
+                const count = Array.isArray(o.includedServices) ? o.includedServices.length : 0;
+                return (
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#09090B]">{o.name}</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-indigo-700">
+                      {count > 0 ? `${count} Service${count === 1 ? '' : 's'} Included` : o.serviceName || 'All Parlour Services'}
+                    </div>
+                  </div>
+                );
+              },
             },
             {
               key: 'price',
-              label: 'Price Option',
+              label: 'Total → Offer Price',
+              align: 'right',
+              sortValue: (o) => Number(o.finalOfferPrice || o.discountValue || 0),
               render: (o) => {
+                const totalOrig = Number(o.totalOriginalPrice || 0);
+                const finalPrice = Number(o.finalOfferPrice || 0);
+                const saved = Number(o.discountAmount || 0);
                 const v = Number(o.discountValue || 0);
+                if (totalOrig > 0 && saved > 0 && finalPrice >= 0) {
+                  return (
+                    <PriceCutDisplay
+                      price={totalOrig}
+                      discountPrice={finalPrice}
+                      align="right"
+                      size="sm"
+                    />
+                  );
+                }
+                if (totalOrig > 0 && finalPrice > 0) {
+                  return (
+                    <div className="text-right">
+                      <span className="mono-num font-bold text-[#09090B]">₹{finalPrice.toLocaleString('en-IN')}</span>
+                    </div>
+                  );
+                }
                 if (o.discountType === 'optional' || v <= 0) {
                   return <span className="text-[11px] font-semibold text-zinc-500">Optional</span>;
                 }
@@ -1715,10 +1862,19 @@ export function AdminParlourWorkspace({
             },
             {
               key: 'dates',
-              label: 'From → To',
+              label: 'Validity & Countdown',
               render: (o) => (
-                <div className="text-[11px] text-zinc-600">
-                  {formatDateShort(o.validFrom)} → {o.validUntil ? formatDateShort(o.validUntil) : 'Open'}
+                <div className="space-y-1">
+                  <div className="text-[11px] text-zinc-600 whitespace-nowrap">
+                    {formatDateShort(o.validFrom)} → {o.validUntil ? formatDateShort(o.validUntil) : 'Open'}
+                  </div>
+                  <OfferCountdown
+                    validFrom={o.validFrom}
+                    validUntil={o.validUntil}
+                    status={o.status}
+                    compact
+                    onExpire={() => void onRefresh()}
+                  />
                 </div>
               ),
             },
@@ -1739,11 +1895,8 @@ export function AdminParlourWorkspace({
                     className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
                   >
                     <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
+                    <option value="inactive">Closed / Inactive</option>
                   </select>
-                  {o.isExpired && (
-                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700">Expired</span>
-                  )}
                 </div>
               ),
             },
@@ -1753,7 +1906,7 @@ export function AdminParlourWorkspace({
               align: 'right',
               render: (o) => (
                 <div className="inline-flex items-center gap-1.5">
-                  <button type="button" onClick={() => openEditOfferModal(o)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer">
+                  <button type="button" onClick={() => openEditOfferModal(o)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100">
                     <Edit3 size={11} /> Edit
                   </button>
                   <button
@@ -1769,6 +1922,7 @@ export function AdminParlourWorkspace({
                       })
                     }
                     className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                    title="Delete Offer"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -1785,6 +1939,7 @@ export function AdminParlourWorkspace({
           title="Products"
           rows={products}
           getRowId={(p) => p.id}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Products', rows, clear, adminService.deleteParlourProduct)}
           searchKeys={(p) => `${p.name} ${p.sku || ''} ${p.brand || ''} ${p.category || ''}`}
           filterOptions={[
             { value: 'IN_STOCK', label: 'In Stock' },
@@ -1915,83 +2070,165 @@ export function AdminParlourWorkspace({
         />
       )}
 
-      {/* 6. DEDICATED SELL TAB (MULTI-SELECT PRODUCTS, PACKAGES & SERVICES + FULL BILL) */}
+      {/* 6. DEDICATED SELL FLOW (CLEAN SELL BILL ↔ FULL-PAGE GRID CATALOG PICKER) */}
       {activeTab === 'parlour-sell' && (
-        <div className="grid gap-4 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-                <input
-                  value={sellSearch}
-                  onChange={(e) => setSellSearch(e.target.value)}
-                  placeholder="Search products, packages or services..."
-                  className={`${inputCls} pl-8`}
-                />
-              </div>
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
-                {(['ALL', 'PRODUCT', 'PACKAGE', 'SERVICE'] as const).map((t) => (
+        <div className="space-y-4">
+          {sellStep === 'catalog' ? (
+            /* ── CATALOG GRID VIEW (SELECT PRODUCTS / PACKAGES / SERVICES / OFFERS) ── */
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={t}
                     type="button"
-                    onClick={() => setSellCatalogTab(t)}
-                    className={`rounded-lg px-2.5 py-1.5 font-bold border-0 cursor-pointer ${
-                      sellCatalogTab === t ? 'bg-[#09090B] text-white' : 'bg-transparent text-slate-600'
+                    onClick={() => setSellStep('bill')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                  >
+                    <ArrowLeft size={14} /> Back to Bill
+                  </button>
+                  <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+                    {(['PRODUCT', 'PACKAGE', 'SERVICE', 'OFFER', 'ALL'] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setSellCatalogTab(t)}
+                        className={`rounded-lg px-2.5 py-1.5 font-bold border-0 cursor-pointer ${
+                          sellCatalogTab === t ? 'bg-[#09090B] text-white' : 'bg-transparent text-slate-600'
+                        }`}
+                      >
+                        {t === 'PRODUCT'
+                          ? `Products (${products.length})`
+                          : t === 'PACKAGE'
+                            ? `Packages (${packages.length})`
+                            : t === 'SERVICE'
+                              ? `Services (${services.length})`
+                              : t === 'OFFER'
+                                ? `Offers (${offers.filter((o) => !o.isExpired && o.status === 'active').length})`
+                                : 'All'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+                  <div className="relative min-w-[200px] flex-1 max-w-xs">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+                    <input
+                      value={sellSearch}
+                      onChange={(e) => setSellSearch(e.target.value)}
+                      placeholder="Search by name..."
+                      className={`${inputCls} pl-8`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSellMultiSelectMode((v) => !v)}
+                    className={`rounded-xl border px-3 py-2 text-[11px] font-bold cursor-pointer ${
+                      sellMultiSelectMode
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-600'
                     }`}
                   >
-                    {t === 'ALL' ? 'All' : t === 'PRODUCT' ? `Products (${products.length})` : t === 'PACKAGE' ? `Packages (${packages.length})` : `Services (${services.length})`}
+                    {sellMultiSelectMode ? '✓ Multi-Select On' : 'Single-Tap Select'}
                   </button>
-                ))}
-              </div>
-            </div>
-
-            {(sellCatalogTab === 'ALL' || sellCatalogTab === 'PRODUCT') && (
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-[#0F172A] m-0">Select Products (Multi-Select)</h3>
-                  <span className="text-[11px] font-semibold text-slate-500">{products.length} items</span>
+                  {sellCart.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSellStep('bill')}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-indigo-700"
+                    >
+                      <Receipt size={13} /> Go to Bill ({sellCart.reduce((s, it) => s + it.quantity, 0)} • ₹{cartGrandTotal.toLocaleString('en-IN')})
+                    </button>
+                  )}
                 </div>
-                <div className="grid gap-2.5 sm:grid-cols-2 max-h-[310px] overflow-y-auto pr-1">
-                  {products
-                    .filter((p) => {
-                      const q = sellSearch.trim().toLowerCase();
-                      if (!q) return true;
-                      return `${p.name} ${p.brand || ''} ${p.category || ''} ${p.sku || ''}`.toLowerCase().includes(q);
-                    })
-                    .map((p) => {
-                      const cartItem = sellCart.find((c) => c.key === `product:${p.id}`);
-                      const isSelected = Boolean(cartItem);
-                      return (
-                        <div
-                          key={p.id}
-                          className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs transition ${
-                            isSelected ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-slate-50'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {p.imageUrl ? (
-                              <img src={p.imageUrl} alt={p.name} className="h-10 w-10 rounded-lg object-cover shrink-0 border border-slate-200" />
+              </div>
+
+              {sellCatalogItems.length === 0 ? (
+                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-xs font-semibold text-zinc-500">
+                  No matching items found.
+                </div>
+              ) : (
+                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {sellCatalogItems.map((item) => {
+                    const cartItem = sellCart.find((c) => c.key === item.key);
+                    const isSelected = Boolean(cartItem);
+                    const typeBadgeCls =
+                      item.itemType === 'product'
+                        ? 'bg-zinc-900 text-white'
+                        : item.itemType === 'package'
+                          ? 'bg-indigo-100 text-indigo-800'
+                          : item.itemType === 'offer'
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-rose-100 text-rose-800';
+
+                    return (
+                      <div
+                        key={item.key}
+                        className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white transition ${
+                          isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm' : 'border-[#E2E8F0] hover:border-zinc-300'
+                        }`}
+                      >
+                        <div>
+                          <div className="relative h-32 w-full bg-zinc-100 overflow-hidden">
+                            {item.imageUrl ? (
+                              <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" />
                             ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500">
-                                <ShoppingBag size={15} />
+                              <div className="flex h-full w-full items-center justify-center text-zinc-400">
+                                {item.itemType === 'package' ? (
+                                  <Layers size={28} />
+                                ) : item.itemType === 'service' ? (
+                                  <Scissors size={28} />
+                                ) : item.itemType === 'offer' ? (
+                                  <Gift size={28} />
+                                ) : (
+                                  <ShoppingBag size={28} />
+                                )}
                               </div>
                             )}
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1">
-                                {isSelected && (
-                                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
-                                    <Check size={10} />
-                                  </span>
-                                )}
-                                <p className="font-bold text-[#09090B] m-0 truncate">{p.name}</p>
-                              </div>
-                              <p className="text-[10.5px] text-slate-500 m-0">
-                                Stock: {Number(p.stockQuantity || 0)} • ₹{Number(p.sellingPrice || 0).toLocaleString('en-IN')}
-                              </p>
+                            <span className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase ${typeBadgeCls}`}>
+                              {item.itemType}
+                            </span>
+                            {item.metaPill && (
+                              <span className="mono-num absolute top-2 right-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#09090B] border border-zinc-200">
+                                {item.metaPill}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="p-3.5 space-y-1.5">
+                            <div className="text-[11px] font-semibold text-zinc-500 truncate">{item.subtitle}</div>
+                            <h4 className="m-0 font-bold text-[13px] text-[#09090B] leading-snug line-clamp-2 min-h-[2.2rem]">
+                              {item.name}
+                            </h4>
+                            <div className="pt-0.5">
+                              {item.finalPrice > 0 ? (
+                                <PriceCutDisplay price={item.origPrice} discountPrice={item.finalPrice} align="left" size="sm" />
+                              ) : (
+                                <span className="text-xs font-bold text-zinc-500">Custom Price</span>
+                              )}
                             </div>
                           </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50/80 px-3.5 py-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setViewSellItem({
+                                itemType: item.itemType,
+                                data: item.raw,
+                                key: item.key,
+                                name: item.name,
+                                unitPrice: item.finalPrice,
+                                origPrice: item.origPrice,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                          >
+                            <Eye size={12} /> View
+                          </button>
+
                           {isSelected && cartItem ? (
-                            <div className="inline-flex items-center gap-1 shrink-0 rounded-lg bg-white border border-indigo-200 px-1 py-0.5">
+                            <div className="inline-flex items-center gap-1 rounded-xl bg-white border border-indigo-200 px-1.5 py-1">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1999,11 +2236,11 @@ export function AdminParlourWorkspace({
                                     prev.map((x) => (x.key === cartItem.key ? { ...x, quantity: x.quantity - 1 } : x)).filter((x) => x.quantity > 0),
                                   )
                                 }
-                                className="h-5 w-5 rounded border-0 bg-slate-100 font-bold text-[#09090B] cursor-pointer"
+                                className="h-5 w-5 rounded border-0 bg-zinc-100 font-bold text-[#09090B] cursor-pointer"
                               >
                                 -
                               </button>
-                              <span className="mono-num w-4 text-center font-bold text-indigo-700">{cartItem.quantity}</span>
+                              <span className="mono-num w-5 text-center text-xs font-bold text-indigo-700">{cartItem.quantity}</span>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -2020,298 +2257,342 @@ export function AdminParlourWorkspace({
                             <button
                               type="button"
                               onClick={() =>
-                                addToSellCart({
-                                  key: `product:${p.id}`,
-                                  itemType: 'product',
-                                  itemId: p.id,
-                                  name: p.name,
-                                  unitPrice: Number(p.sellingPrice || 0),
-                                })
+                                addToSellCart(
+                                  {
+                                    key: item.key,
+                                    itemType: item.itemType,
+                                    itemId: item.itemId,
+                                    name: item.name,
+                                    unitPrice: item.finalPrice,
+                                    raw: item.raw,
+                                  },
+                                  !sellMultiSelectMode,
+                                )
                               }
-                              className="shrink-0 rounded-lg bg-[#09090B] border-0 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer hover:bg-zinc-800"
+                              className="inline-flex items-center gap-1 rounded-xl bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer hover:bg-zinc-800"
                             >
-                              + Select
+                              <Plus size={12} /> Select
                             </button>
                           )}
                         </div>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-
-            {(sellCatalogTab === 'ALL' || sellCatalogTab === 'PACKAGE') && (
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-[#0F172A] m-0">Select Packages / Plans (Multi-Select)</h3>
-                  <span className="text-[11px] font-semibold text-slate-500">{packages.length} plans</span>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2 max-h-[210px] overflow-y-auto pr-1">
-                  {packages
-                    .filter((p) => !sellSearch.trim() || `${p.name} ${p.description || ''}`.toLowerCase().includes(sellSearch.trim().toLowerCase()))
-                    .map((p) => {
-                      const cartItem = sellCart.find((c) => c.key === `package:${p.id}`);
-                      const isSelected = Boolean(cartItem);
-                      return (
-                        <div
-                          key={p.id}
-                          className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
-                            isSelected ? 'border-indigo-500 bg-indigo-50' : 'border-indigo-200/70 bg-indigo-50/35'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="font-bold text-[#09090B] m-0 truncate">{p.name}</p>
-                            <p className="text-[10.5px] text-slate-500 m-0">
-                              {formatOptionalPrice(p.discountPrice, p.price) || 'Custom Price'}
-                              {Array.isArray(p.includedServices) && p.includedServices.length > 0
-                                ? ` • ${p.includedServices.length} services`
-                                : ''}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              addToSellCart({
-                                key: `package:${p.id}`,
-                                itemType: 'package',
-                                itemId: p.id,
-                                name: p.name,
-                                unitPrice: Number(p.discountPrice || p.price || 0),
-                              })
-                            }
-                            className={`shrink-0 rounded-lg border-0 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer ${
-                              isSelected ? 'bg-indigo-700' : 'bg-indigo-600'
-                            }`}
-                          >
-                            {isSelected && cartItem ? `Selected (${cartItem.quantity}) +` : '+ Select'}
-                          </button>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-
-            {(sellCatalogTab === 'ALL' || sellCatalogTab === 'SERVICE') && (
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-[#0F172A] m-0">Select Services (Multi-Select)</h3>
-                  <span className="text-[11px] font-semibold text-slate-500">{services.length} services</span>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2 max-h-[220px] overflow-y-auto pr-1">
-                  {services
-                    .filter((s) => !sellSearch.trim() || `${s.name} ${s.category?.name || ''}`.toLowerCase().includes(sellSearch.trim().toLowerCase()))
-                    .map((s) => {
-                      const cartItem = sellCart.find((c) => c.key === `service:${s.id}`);
-                      const isSelected = Boolean(cartItem);
-                      return (
-                        <div
-                          key={s.id}
-                          className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
-                            isSelected ? 'border-rose-500 bg-rose-50' : 'border-slate-200 bg-rose-50/35'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="font-bold text-[#09090B] m-0 truncate">{s.name}</p>
-                            <p className="text-[10.5px] text-slate-500 m-0">
-                              {formatOptionalPrice(s.discountPrice, s.price) || 'Custom Price'}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              addToSellCart({
-                                key: `service:${s.id}`,
-                                itemType: 'service',
-                                itemId: s.id,
-                                name: s.name,
-                                unitPrice: Number(s.discountPrice || s.price || 0),
-                              })
-                            }
-                            className={`shrink-0 rounded-lg border-0 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer ${
-                              isSelected ? 'bg-rose-700' : 'bg-rose-600'
-                            }`}
-                          >
-                            {isSelected && cartItem ? `Selected (${cartItem.quantity}) +` : '+ Select'}
-                          </button>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <form onSubmit={handleCompleteSale} className="lg:col-span-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#0F172A] m-0 flex items-center gap-1.5">
-                <Receipt size={15} /> Sell Bill ({sellCart.reduce((s, it) => s + it.quantity, 0)} items)
-              </h3>
-              <div className="inline-flex rounded-lg border border-slate-200 p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setSellCustomerMode('existing')}
-                  className={`rounded-md px-2 py-1 font-bold border-0 cursor-pointer ${
-                    sellCustomerMode === 'existing' ? 'bg-[#09090B] text-white' : 'bg-transparent text-slate-600'
-                  }`}
-                >
-                  Choose Customer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSellCustomerMode('new')}
-                  className={`rounded-md px-2 py-1 font-bold border-0 cursor-pointer inline-flex items-center gap-1 ${
-                    sellCustomerMode === 'new' ? 'bg-indigo-600 text-white' : 'bg-transparent text-slate-600'
-                  }`}
-                >
-                  <UserPlus size={11} /> Create Customer
-                </button>
-              </div>
-            </div>
-
-            {sellCustomerMode === 'existing' ? (
-              <select value={sellCustomerId} onChange={(e) => setSellCustomerId(e.target.value)} className={inputCls}>
-                <option value="">Walk-in Customer (or pick customer)</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.phone})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">
-                <input
-                  required
-                  placeholder="Customer Name *"
-                  value={sellNewCustomer.name}
-                  onChange={(e) => setSellNewCustomer({ ...sellNewCustomer, name: e.target.value })}
-                  className={inputCls}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    required
-                    placeholder="Phone *"
-                    value={sellNewCustomer.phone}
-                    onChange={(e) => setSellNewCustomer({ ...sellNewCustomer, phone: e.target.value })}
-                    className={inputCls}
-                  />
-                  <input
-                    type="email"
-                    placeholder="Email (Optional)"
-                    value={sellNewCustomer.email}
-                    onChange={(e) => setSellNewCustomer({ ...sellNewCustomer, email: e.target.value })}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 max-h-[220px] overflow-y-auto">
-              {sellCart.length === 0 ? (
-                <p className="text-center text-xs text-slate-500 m-0 py-4">Add items from the left to bill.</p>
-              ) : (
-                sellCart.map((it) => (
-                  <div key={it.key} className="flex items-center justify-between gap-2 rounded-lg bg-white p-2 border border-slate-200 text-xs">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-[#09090B] truncate">{it.name}</div>
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <span className="text-[10px] text-slate-500">Rate ₹</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={it.unitPrice}
-                          onChange={(e) =>
-                            setSellCart((prev) =>
-                              prev.map((x) => (x.key === it.key ? { ...x, unitPrice: Math.max(0, Number(e.target.value || 0)) } : x)),
-                            )
-                          }
-                          className="w-16 rounded border border-zinc-300 px-1.5 py-0.5 text-[11px] font-bold"
-                        />
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* ── CLEAN SELL BILL VIEW (DEFAULT) ── */
+            <form onSubmit={handleCompleteSale} className="grid gap-4 lg:grid-cols-12 items-start">
+              {/* Left: Selected Items + Quick Catalog Launcher */}
+              <div className="lg:col-span-7 rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-[#0F172A] m-0 flex items-center gap-1.5">
+                      <Receipt size={16} /> Sell Bill
+                    </h3>
+                    <span className="mono-num rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-bold text-[#09090B]">
+                      {sellCart.reduce((s, it) => s + it.quantity, 0)} items
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSellStep('catalog')}
+                    className={btnPrimaryCls}
+                  >
+                    <Plus size={14} /> Add More Items
+                  </button>
+                </div>
+
+                {/* Quick Pick Buttons by Category */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {([
+                    { tab: 'PRODUCT' as const, label: 'Products', icon: ShoppingBag },
+                    { tab: 'PACKAGE' as const, label: 'Packages', icon: Layers },
+                    { tab: 'SERVICE' as const, label: 'Services', icon: Scissors },
+                    { tab: 'OFFER' as const, label: 'Offers', icon: Gift },
+                  ]).map((btn) => {
+                    const Icon = btn.icon;
+                    return (
+                      <button
+                        key={btn.tab}
+                        type="button"
+                        onClick={() => {
+                          setSellCatalogTab(btn.tab);
+                          setSellStep('catalog');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                      >
+                        <Icon size={13} /> + {btn.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Cart Items List */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 min-h-[180px]">
+                  {sellCart.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-center space-y-3">
+                      <p className="text-xs font-semibold text-zinc-500 m-0">No items selected yet.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSellCatalogTab('PRODUCT');
+                          setSellStep('catalog');
+                        }}
+                        className={btnPrimaryCls}
+                      >
+                        <Plus size={14} /> Select Products / Services
+                      </button>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSellCart((prev) =>
-                            prev.map((x) => (x.key === it.key ? { ...x, quantity: x.quantity - 1 } : x)).filter((x) => x.quantity > 0),
-                          )
-                        }
-                        className="h-6 w-6 rounded border border-zinc-300 bg-zinc-50 font-bold cursor-pointer"
-                      >
-                        -
-                      </button>
-                      <span className="mono-num w-5 text-center font-bold">{it.quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSellCart((prev) => prev.map((x) => (x.key === it.key ? { ...x, quantity: x.quantity + 1 } : x)))
-                        }
-                        className="h-6 w-6 rounded border border-zinc-300 bg-zinc-50 font-bold cursor-pointer"
-                      >
-                        +
-                      </button>
-                      <span className="mono-num w-14 text-right font-bold">₹{(it.unitPrice * it.quantity).toLocaleString('en-IN')}</span>
+                  ) : (
+                    sellCart.map((it) => (
+                      <div key={it.key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 border border-slate-200 text-xs">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            <span className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold uppercase ${
+                              it.itemType === 'product'
+                                ? 'bg-zinc-900 text-white'
+                                : it.itemType === 'package'
+                                  ? 'bg-indigo-100 text-indigo-800'
+                                  : it.itemType === 'offer'
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : 'bg-rose-100 text-rose-800'
+                            }`}>
+                              {it.itemType}
+                            </span>
+                            <span className="font-bold text-[#09090B] text-[13px]">{it.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1.5">
+                            <span className="text-[10.5px] text-slate-500">Rate ₹</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={it.unitPrice}
+                              onChange={(e) =>
+                                setSellCart((prev) =>
+                                  prev.map((x) => (x.key === it.key ? { ...x, unitPrice: Math.max(0, Number(e.target.value || 0)) } : x)),
+                                )
+                              }
+                              className="w-20 rounded-lg border border-zinc-300 px-2 py-1 text-xs font-bold"
+                            />
+                            {it.raw && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setViewSellItem({
+                                    itemType: it.itemType,
+                                    data: it.raw,
+                                    key: it.key,
+                                    name: it.name,
+                                    unitPrice: it.unitPrice,
+                                    origPrice: it.unitPrice,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-[10.5px] font-bold text-zinc-700 cursor-pointer hover:bg-zinc-100"
+                              >
+                                <Eye size={11} /> View
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSellCart((prev) =>
+                                  prev.map((x) => (x.key === it.key ? { ...x, quantity: x.quantity - 1 } : x)).filter((x) => x.quantity > 0),
+                                )
+                              }
+                              className="h-6 w-6 rounded border-0 bg-white font-bold cursor-pointer"
+                            >
+                              -
+                            </button>
+                            <span className="mono-num w-6 text-center font-bold">{it.quantity}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSellCart((prev) => prev.map((x) => (x.key === it.key ? { ...x, quantity: x.quantity + 1 } : x)))
+                              }
+                              className="h-6 w-6 rounded border-0 bg-white font-bold cursor-pointer"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <span className="mono-num w-16 text-right font-extrabold text-sm text-[#09090B]">
+                            ₹{(it.unitPrice * it.quantity).toLocaleString('en-IN')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSellCart((prev) => prev.filter((x) => x.key !== it.key))}
+                            className="border-0 bg-transparent text-rose-500 cursor-pointer p-1"
+                            title="Remove"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Right: Customer & Payment / Udhar Checkout */}
+              <div className="lg:col-span-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">Customer &amp; Payment</span>
+                  <div className="inline-flex rounded-lg border border-slate-200 p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setSellCustomerMode('existing')}
+                      className={`rounded-md px-2 py-1 font-bold border-0 cursor-pointer ${
+                        sellCustomerMode === 'existing' ? 'bg-[#09090B] text-white' : 'bg-transparent text-slate-600'
+                      }`}
+                    >
+                      Existing
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSellCustomerMode('new')}
+                      className={`rounded-md px-2 py-1 font-bold border-0 cursor-pointer inline-flex items-center gap-1 ${
+                        sellCustomerMode === 'new' ? 'bg-indigo-600 text-white' : 'bg-transparent text-slate-600'
+                      }`}
+                    >
+                      <UserPlus size={11} /> New
+                    </button>
+                  </div>
+                </div>
+
+                {sellCustomerMode === 'existing' ? (
+                  <select value={sellCustomerId} onChange={(e) => setSellCustomerId(e.target.value)} className={inputCls}>
+                    <option value="">Walk-in Customer</option>
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.phone})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">
+                    <input
+                      required
+                      placeholder="Customer Name *"
+                      value={sellNewCustomer.name}
+                      onChange={(e) => setSellNewCustomer({ ...sellNewCustomer, name: e.target.value })}
+                      className={inputCls}
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Phone *"
+                        value={sellNewCustomer.phone}
+                        onChange={(e) => setSellNewCustomer({ ...sellNewCustomer, phone: e.target.value })}
+                        className={inputCls}
+                      />
+                      <input
+                        type="email"
+                        placeholder="Email"
+                        value={sellNewCustomer.email}
+                        onChange={(e) => setSellNewCustomer({ ...sellNewCustomer, email: e.target.value })}
+                        className={inputCls}
+                      />
                     </div>
                   </div>
-                ))
-              )}
-            </div>
+                )}
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Discount ₹</label>
-                <input type="number" min={0} value={sellDiscount} onChange={(e) => setSellDiscount(e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Payment Mode</label>
-                <select value={sellPaymentMethod} onChange={(e) => setSellPaymentMethod(e.target.value)} className={inputCls}>
-                  {['Cash', 'UPI', 'Card', 'Bank', 'Credit/Due'].map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Paid Amount ₹</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={cartGrandTotal}
-                  placeholder={String(cartGrandTotal)}
-                  value={sellPaidAmount}
-                  onChange={(e) => setSellPaidAmount(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Note</label>
-                <input placeholder="Optional" value={sellNotes} onChange={(e) => setSellNotes(e.target.value)} className={inputCls} />
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[#09090B] p-3 text-white text-xs space-y-1">
-              <div className="flex justify-between">
-                <span>Grand Total:</span>
-                <strong className="mono-num">₹{cartGrandTotal.toLocaleString('en-IN')}</strong>
-              </div>
-              <div className="flex justify-between text-emerald-300">
-                <span>Paying Now:</span>
-                <strong className="mono-num">₹{cartPaidNum.toLocaleString('en-IN')}</strong>
-              </div>
-              {cartBalanceDue > 0 && (
-                <div className="flex justify-between text-amber-300">
-                  <span>Balance Due:</span>
-                  <strong className="mono-num">₹{cartBalanceDue.toLocaleString('en-IN')}</strong>
+                <div className="grid grid-cols-3 gap-1.5 text-[10.5px]">
+                  <button
+                    type="button"
+                    onClick={() => setSellPaidAmount('')}
+                    className={`rounded-lg border py-1.5 font-bold cursor-pointer ${
+                      cartBalanceDue <= 0 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-zinc-700 border-zinc-200'
+                    }`}
+                  >
+                    Full Paid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSellPaidAmount(String(Math.round(cartGrandTotal / 2)))}
+                    className={`rounded-lg border py-1.5 font-bold cursor-pointer ${
+                      cartPaidNum > 0 && cartBalanceDue > 0 ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-zinc-700 border-zinc-200'
+                    }`}
+                  >
+                    Partial (Udhar)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSellPaidAmount('0');
+                      setSellPaymentMethod('Credit/Due');
+                    }}
+                    className={`rounded-lg border py-1.5 font-bold cursor-pointer ${
+                      cartGrandTotal > 0 && cartPaidNum === 0 ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-zinc-700 border-zinc-200'
+                    }`}
+                  >
+                    Full Udhar
+                  </button>
                 </div>
-              )}
-            </div>
 
-            <button type="submit" disabled={selling || sellCart.length === 0} className="w-full rounded-xl bg-indigo-600 border-0 py-2.5 text-xs font-bold text-white cursor-pointer hover:bg-indigo-700 disabled:opacity-50">
-              {selling ? 'Saving Bill...' : 'Complete Sell'}
-            </button>
-          </form>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Discount ₹</label>
+                    <input type="number" min={0} value={sellDiscount} onChange={(e) => setSellDiscount(e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Mode</label>
+                    <select value={sellPaymentMethod} onChange={(e) => setSellPaymentMethod(e.target.value)} className={inputCls}>
+                      {['Cash', 'UPI', 'Card', 'Bank', 'Credit/Due'].map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Paid Today ₹</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={cartGrandTotal}
+                      placeholder={String(cartGrandTotal)}
+                      value={sellPaidAmount}
+                      onChange={(e) => setSellPaidAmount(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Date</label>
+                    <input type="date" value={sellPaidDate} onChange={(e) => setSellPaidDate(e.target.value)} className={inputCls} />
+                  </div>
+                  <div className="col-span-2">
+                    <input placeholder="Note (Optional)" value={sellNotes} onChange={(e) => setSellNotes(e.target.value)} className={inputCls} />
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#09090B] p-3 text-white text-xs space-y-1">
+                  <div className="flex justify-between">
+                    <span>Grand Total:</span>
+                    <strong className="mono-num">₹{cartGrandTotal.toLocaleString('en-IN')}</strong>
+                  </div>
+                  <div className="flex justify-between text-emerald-300">
+                    <span>Paid Today:</span>
+                    <strong className="mono-num">₹{cartPaidNum.toLocaleString('en-IN')}</strong>
+                  </div>
+                  {cartBalanceDue > 0 && (
+                    <div className="flex justify-between rounded bg-amber-500/20 px-2 py-1 text-amber-300">
+                      <span>Udhar Due:</span>
+                      <strong className="mono-num">₹{cartBalanceDue.toLocaleString('en-IN')}</strong>
+                    </div>
+                  )}
+                </div>
+
+                <button type="submit" disabled={selling || sellCart.length === 0} className="w-full rounded-xl bg-indigo-600 border-0 py-2.5 text-xs font-bold text-white cursor-pointer hover:bg-indigo-700 disabled:opacity-50">
+                  {selling ? 'Saving Bill...' : cartBalanceDue > 0 ? 'Save Bill & Log Udhar' : 'Generate PDF Bill'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
 
@@ -2321,6 +2602,7 @@ export function AdminParlourWorkspace({
           title="Customers"
           rows={customers}
           getRowId={(c) => c.id}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Customers', rows, clear, adminService.deleteParlourCustomer)}
           searchKeys={(c) => `${c.name} ${c.phone} ${c.email || ''} ${formatAddressText(c.address)}`}
           filterOptions={[
             { value: 'active', label: 'Active' },
@@ -2422,124 +2704,234 @@ export function AdminParlourWorkspace({
         />
       )}
 
-      {/* 8. BILLS & PAYMENTS */}
+      {/* 8. BILLS, PDF INVOICES & UDHAR KHATA (DEFAULT TODAY + MONTHLY / YEARLY / ALL UDHAR) */}
       {activeTab === 'parlour-bills' && (
-        <ModernDataList
-          title="Bills & Payments"
-          rows={bills}
-          getRowId={(b) => b.id}
-          searchKeys={(b) => `${b.billNumber} ${b.customerName} ${b.customerPhone || ''} ${b.paymentMethod} ${b.paymentStatus}`}
-          filterOptions={[
-            { value: 'paid', label: 'Paid' },
-            { value: 'partial', label: 'Partial Paid' },
-            { value: 'unpaid', label: 'Unpaid / Due' },
-          ]}
-          getFilterValue={(b) => String(b.paymentStatus || 'unpaid').toLowerCase()}
-          columns={[
-            {
-              key: 'bill',
-              label: 'Invoice & Items',
-              render: (b) => {
-                const items: any[] = Array.isArray(b.items) ? b.items : [];
-                return (
-                  <div>
-                    <p className="font-bold text-[#09090B] m-0">{b.billNumber} • {b.customerName}</p>
-                    <p className="text-[11px] text-zinc-500 m-0">
-                      {items.map((it) => `${it.name} ×${it.quantity}`).join(', ') || b.billType} • {b.paymentMethod}
-                    </p>
-                  </div>
-                );
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
+                Period:
+              </span>
+              <div className="inline-flex flex-wrap rounded-xl border border-zinc-200 bg-zinc-50 p-0.5 text-[11px]">
+                {([
+                  { id: 'today', label: 'Today (Default)' },
+                  { id: 'month', label: 'Monthly' },
+                  { id: 'year', label: 'Yearly' },
+                  { id: 'all', label: 'All Time' },
+                  { id: 'udhar_all', label: `All Udhar Due (${allTimeUdharBillsCount})` },
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setBillPeriod(tab.id)}
+                    className={`rounded-lg px-2.5 py-1.5 font-bold border-0 cursor-pointer transition ${
+                      billPeriod === tab.id ? 'bg-[#09090B] text-white' : 'bg-transparent text-zinc-600 hover:text-[#09090B]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {billPeriod === 'month' && (
+                <input
+                  type="month"
+                  value={billMonth}
+                  onChange={(e) => setBillMonth(e.target.value)}
+                  className="rounded-xl border border-zinc-300 bg-white px-2.5 py-1 text-xs font-bold text-[#09090B]"
+                />
+              )}
+              {billPeriod === 'year' && (
+                <select
+                  value={billYear}
+                  onChange={(e) => setBillYear(e.target.value)}
+                  className="rounded-xl border border-zinc-300 bg-white px-2.5 py-1 text-xs font-bold text-[#09090B]"
+                >
+                  {billAvailableYears.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <span className="text-[11px] font-bold text-zinc-500">
+              Showing: <strong className="text-[#09090B]">{getPeriodLabel(billPeriod, billMonth, billYear)}</strong> ({filteredBills.length} bills)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">{getPeriodLabel(billPeriod, billMonth, billYear)} Volume</span>
+              <p className="mono-num mt-1 text-lg font-bold text-[#0F172A] m-0">
+                ₹{filteredBills.reduce((s, b) => s + Number(b.grandTotal || 0), 0).toLocaleString('en-IN')}
+              </p>
+              <span className="text-[11px] text-slate-500">{filteredBills.length} bills • {billPeriodProductsQty} products sold</span>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Collected (Jama)</span>
+              <p className="mono-num mt-1 text-lg font-bold text-emerald-700 m-0">
+                ₹{filteredBills.reduce((s, b) => s + Number(b.paidAmount || 0), 0).toLocaleString('en-IN')}
+              </p>
+              <span className="text-[11px] text-slate-500">All-Time Jama: ₹{bills.reduce((s, b) => s + Number(b.paidAmount || 0), 0).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-amber-800">Udhar Due ({getPeriodLabel(billPeriod, billMonth, billYear)})</span>
+              <p className="mono-num mt-1 text-lg font-bold text-rose-700 m-0">
+                ₹{filteredBills.reduce((s, b) => s + Number(b.balanceAmount || 0), 0).toLocaleString('en-IN')}
+              </p>
+              <span className="text-[11px] font-semibold text-amber-800">
+                All-Time Pending Udhar: ₹{allTimeUdharTotal.toLocaleString('en-IN')}
+              </span>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <span className="text-[10.5px] font-bold uppercase text-slate-500">Settled Invoices</span>
+              <p className="mono-num mt-1 text-lg font-bold text-indigo-700 m-0">
+                {filteredBills.filter((b) => Number(b.balanceAmount || 0) <= 0).length}
+              </p>
+              <span className="text-[11px] text-slate-500">
+                {filteredBills.filter((b) => Number(b.balanceAmount || 0) > 0).length} pending in period
+              </span>
+            </div>
+          </div>
+
+          <ModernDataList
+            title={`Bills & Payments — ${getPeriodLabel(billPeriod, billMonth, billYear)}`}
+            rows={filteredBills}
+            getRowId={(b) => b.id}
+            onViewRow={(b) => setViewBill(b)}
+            onBulkDelete={(rows, clear) => promptBulkDelete('Bills', rows, clear, adminService.deleteParlourBill)}
+            searchKeys={(b) => `${b.billNumber} ${b.customerName} ${b.customerPhone || ''} ${b.paymentMethod} ${b.paymentStatus} ${b.notes || ''}`}
+            filterOptions={[
+              { value: 'partial', label: 'Partial Paid (Udhar)' },
+              { value: 'unpaid', label: 'Unpaid (Udhar)' },
+              { value: 'paid', label: 'Paid in Full' },
+            ]}
+            getFilterValue={(b) => String(b.paymentStatus || 'unpaid').toLowerCase()}
+            columns={[
+              {
+                key: 'bill',
+                label: 'Bill & Customer',
+                sortValue: (b) => b.billNumber,
+                render: (b) => {
+                  const items: any[] = Array.isArray(b.items) ? b.items : [];
+                  return (
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#09090B]">
+                        {b.billNumber} • {b.customerName}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 mt-0.5 line-clamp-1">
+                        {formatDateShort(b.createdAt)} • {items.map((it) => `${it.name} ×${it.quantity}`).join(', ') || b.billType}
+                      </div>
+                    </div>
+                  );
+                },
               },
-            },
-            {
-              key: 'status',
-              label: 'Payment Status',
-              render: (b) => {
-                const st = String(b.paymentStatus || 'unpaid').toLowerCase();
-                const cls = st === 'paid' ? 'bg-emerald-100 text-emerald-800' : st === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
-                return <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${cls}`}>{st}</span>;
+              {
+                key: 'status',
+                label: 'Status',
+                render: (b) => {
+                  const st = String(b.paymentStatus || 'unpaid').toLowerCase();
+                  const cls = st === 'paid' ? 'bg-emerald-100 text-emerald-800' : st === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+                  return (
+                    <div className="space-y-0.5">
+                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap ${cls}`}>
+                        {st === 'paid' ? 'PAID' : st === 'partial' ? 'PARTIAL UDHAR' : 'UDHAR DUE'}
+                      </span>
+                      <div className="text-[10px] text-zinc-500">
+                        {(b.payments || []).length} payment{(b.payments || []).length === 1 ? '' : 's'}
+                      </div>
+                    </div>
+                  );
+                },
               },
-            },
-            {
-              key: 'amt',
-              label: 'Paid / Total',
-              align: 'right',
-              sortValue: (b) => Number(b.grandTotal || 0),
-              render: (b) => (
-                <div className="text-right">
-                  <div className="mono-num font-bold text-[#09090B]">
-                    ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')} / ₹{Number(b.grandTotal || 0).toLocaleString('en-IN')}
+              {
+                key: 'amt',
+                label: 'Jama / Udhar Due',
+                align: 'right',
+                sortValue: (b) => Number(b.balanceAmount || 0),
+                render: (b) => (
+                  <div className="text-right">
+                    <div className="mono-num font-bold text-[#09090B]">
+                      Paid ₹{Number(b.paidAmount || 0).toLocaleString('en-IN')} / ₹{Number(b.grandTotal || 0).toLocaleString('en-IN')}
+                    </div>
+                    {Number(b.balanceAmount || 0) > 0 ? (
+                      <div className="mono-num text-[10.5px] font-extrabold text-rose-600">
+                        Udhar Due: ₹{Number(b.balanceAmount).toLocaleString('en-IN')}
+                      </div>
+                    ) : (
+                      <div className="text-[10.5px] font-bold text-emerald-700">Settled</div>
+                    )}
                   </div>
-                  {Number(b.balanceAmount || 0) > 0 && (
-                    <div className="text-[10.5px] font-bold text-rose-600">Due: ₹{Number(b.balanceAmount).toLocaleString('en-IN')}</div>
-                  )}
-                </div>
-              ),
-            },
-            {
-              key: 'actions',
-              label: 'Manage',
-              align: 'right',
-              render: (b) => {
-                const phone = String(b.customerPhone || b.customer?.phone || '').replace(/\D/g, '');
-                const waText = encodeURIComponent(
-                  `Hello ${b.customerName || 'Customer'}, Invoice ${b.billNumber}: Total ₹${Number(b.grandTotal || 0).toLocaleString('en-IN')}, Paid ₹${Number(b.paidAmount || 0).toLocaleString('en-IN')}${Number(b.balanceAmount || 0) > 0 ? `, Due ₹${Number(b.balanceAmount).toLocaleString('en-IN')}` : ' (PAID)'}.`,
-                );
-                return (
-                  <div className="inline-flex items-center gap-1.5">
-                    {Number(b.balanceAmount || 0) > 0 && (
+                ),
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (b) => {
+                  const phone = String(b.customerPhone || b.customer?.phone || '').replace(/\D/g, '');
+                  const waText = encodeURIComponent(
+                    `Hello ${b.customerName || 'Customer'}, Invoice ${b.billNumber}: Total ₹${Number(b.grandTotal || 0).toLocaleString('en-IN')}, Paid ₹${Number(b.paidAmount || 0).toLocaleString('en-IN')}${Number(b.balanceAmount || 0) > 0 ? `, Udhar Due ₹${Number(b.balanceAmount).toLocaleString('en-IN')}` : ' (PAID IN FULL)'}.`,
+                  );
+                  return (
+                    <div className="inline-flex items-center gap-1.5">
+                      {Number(b.balanceAmount || 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCollectBill(b);
+                            setCollectAmount(String(Number(b.balanceAmount || 0)));
+                            setCollectMethod(b.paymentMethod || 'Cash');
+                            setCollectPaidDate(new Date().toISOString().slice(0, 10));
+                            setCollectNotes('');
+                          }}
+                          className="rounded-lg bg-emerald-600 border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer hover:bg-emerald-700 whitespace-nowrap"
+                        >
+                          Collect ₹
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => {
-                          setCollectBill(b);
-                          setCollectAmount(String(Number(b.balanceAmount || 0)));
-                          setCollectMethod(b.paymentMethod || 'Cash');
-                          setCollectNotes('');
-                        }}
-                        className="rounded-lg bg-emerald-600 border-0 px-2.5 py-1 text-[10.5px] font-bold text-white cursor-pointer"
+                        onClick={() => triggerInvoicePdfPrint(b)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                        title="Save PDF / Print Invoice"
                       >
-                        Collect ₹
+                        <FileDown size={11} /> PDF
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setViewBill(b)}
-                      className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
-                    >
-                      <Eye size={11} />
-                    </button>
-                    {phone.length >= 10 && (
-                      <a
-                        href={`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${waText}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 no-underline"
+                      {phone.length >= 10 && (
+                        <a
+                          href={`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${waText}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 no-underline"
+                        >
+                          WA
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            title: `Delete Bill ${b.billNumber}?`,
+                            description: `Remove invoice ${b.billNumber} (₹${Number(b.grandTotal || 0).toLocaleString('en-IN')}) permanently?`,
+                            onConfirm: async () => {
+                              await adminService.deleteParlourBill(b.id);
+                              setMsg(`Deleted bill ${b.billNumber}`);
+                            },
+                          })
+                        }
+                        className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                        title="Delete Bill"
                       >
-                        WA
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteTarget({
-                          title: `Delete Bill ${b.billNumber}?`,
-                          description: `Remove invoice ${b.billNumber} (₹${Number(b.grandTotal || 0).toLocaleString('en-IN')}) permanently?`,
-                          onConfirm: async () => {
-                            await adminService.deleteParlourBill(b.id);
-                            setMsg(`Deleted bill ${b.billNumber}`);
-                          },
-                        })
-                      }
-                      className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                );
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  );
+                },
               },
-            },
-          ]}
-        />
+            ]}
+          />
+        </div>
       )}
 
       {/* 9. INQUIRIES */}
@@ -2548,6 +2940,7 @@ export function AdminParlourWorkspace({
           title="Inquiries"
           rows={inquiries}
           getRowId={(i) => i.id}
+          onBulkDelete={(rows, clear) => promptBulkDelete('Inquiries', rows, clear, adminService.deleteParlourInquiry)}
           searchKeys={(i) => `${i.inquiryNumber || ''} ${i.customerName} ${i.customerPhone || ''} ${i.serviceName || ''} ${i.notes || ''}`}
           filterOptions={[
             { value: 'NEW', label: 'New' },
@@ -2796,6 +3189,8 @@ export function AdminParlourWorkspace({
             title="Parlour Accessories & Equipment"
             rows={accessories}
             getRowId={(a) => a.id}
+            onViewRow={(a) => setViewAccessory(a)}
+            onBulkDelete={(rows, clear) => promptBulkDelete('Accessories', rows, clear, adminService.deleteParlourAccessory)}
             searchKeys={(a) => `${a.name} ${a.category || ''} ${a.purchasedFrom || ''} ${a.description || ''}`}
             filterOptions={[
               { value: 'good', label: 'Good' },
@@ -2805,60 +3200,64 @@ export function AdminParlourWorkspace({
             ]}
             getFilterValue={(a) => String(a.condition || 'good').toLowerCase()}
             headerRight={
-              <button type="button" onClick={openNewAccessoryModal} className={btnPrimaryCls}>
-                <Plus size={14} /> Add Accessory
-              </button>
+              <div className="inline-flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openNewPurchaseModal({ requestType: 'BUY_ACCESSORY' })}
+                  className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer hover:bg-amber-100"
+                >
+                  <ClipboardList size={13} /> + Mangwana (To-Order)
+                </button>
+                <button type="button" onClick={openNewAccessoryModal} className={btnPrimaryCls}>
+                  <Plus size={14} /> Add Accessory
+                </button>
+              </div>
             }
             columns={[
               {
+                key: 'image',
+                label: 'Image',
+                render: (a) =>
+                  a.imageUrl ? (
+                    <img src={a.imageUrl} alt={a.name} className="h-11 w-11 rounded-xl border border-zinc-200 object-cover shrink-0" />
+                  ) : (
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
+                      <Armchair size={17} />
+                    </div>
+                  ),
+              },
+              {
                 key: 'name',
-                label: 'Accessory & Vendor',
+                label: 'Accessory Name',
                 sortValue: (a) => a.name,
                 render: (a) => (
-                  <div className="flex items-start gap-2.5">
-                    {a.imageUrl ? (
-                      <img src={a.imageUrl} alt={a.name} className="h-10 w-10 rounded-xl border border-zinc-200 object-cover shrink-0" />
-                    ) : (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-indigo-50 text-indigo-700">
-                        <Armchair size={16} />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-bold text-[#09090B]">{a.name}</span>
-                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
-                          ×{a.quantity || 1} • {a.category || 'Equipment'}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-zinc-600 m-0 mt-0.5">
-                        {a.purchasedFrom ? `Shop: ${a.purchasedFrom} • ` : ''}
-                        {a.purchaseDate || formatDateShort(a.createdAt)}
-                      </p>
-                      {a.description && <p className="text-[11px] text-zinc-500 m-0 mt-0.5 line-clamp-2">{a.description}</p>}
-                    </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#09090B]">{a.name}</div>
+                    <span className="mt-0.5 inline-block text-[11px] font-semibold text-zinc-500">
+                      Qty: ×{a.quantity || 1}
+                    </span>
                   </div>
                 ),
               },
               {
+                key: 'category',
+                label: 'Category',
+                sortValue: (a) => a.category || 'Equipment',
+                render: (a) => (
+                  <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2.5 py-0.5 text-[10.5px] font-bold text-zinc-700 whitespace-nowrap">
+                    {a.category || 'Equipment'}
+                  </span>
+                ),
+              },
+              {
                 key: 'cost',
-                label: 'Cost Breakdown (Hisab)',
+                label: 'Net Cost',
                 align: 'right',
                 sortValue: (a) => Number(a.totalCost || 0),
                 render: (a) => (
-                  <div className="text-right space-y-0.5">
-                    <div className="mono-num font-extrabold text-[#09090B]">
-                      Net ₹{Number(a.totalCost || 0).toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-[10.5px] text-zinc-500 mono-num">
-                      Base ₹{Number(a.basePrice || 0).toLocaleString('en-IN')}
-                      {Number(a.discountAmount || 0) > 0 ? ` • -₹${Number(a.discountAmount).toLocaleString('en-IN')} off` : ''}
-                    </div>
-                    {(Number(a.deliveryCharge || 0) > 0 || Number(a.additionalExpense || 0) > 0) && (
-                      <div className="text-[10.5px] text-amber-700 font-semibold mono-num">
-                        Laane ₹{Number(a.deliveryCharge || 0).toLocaleString('en-IN')} + Extra ₹{Number(a.additionalExpense || 0).toLocaleString('en-IN')}
-                      </div>
-                    )}
-                  </div>
+                  <span className="mono-num font-extrabold text-[#09090B]">
+                    ₹{Number(a.totalCost || 0).toLocaleString('en-IN')}
+                  </span>
                 ),
               },
               {
@@ -2892,26 +3291,10 @@ export function AdminParlourWorkspace({
                   <div className="inline-flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        openNewPurchaseModal({
-                          requestType: 'MAINTENANCE',
-                          linkedItemId: a.id,
-                          linkedItemName: a.name,
-                          itemName: `${a.name} — Repair / Replacement`,
-                          reason: a.condition === 'damaged' ? 'Damaged / Kharab — needs repair or replacement' : 'Maintenance check',
-                        });
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10.5px] font-bold text-amber-800 cursor-pointer"
-                      title="Log Maintenance or Replacement Purchase"
-                    >
-                      <Wrench size={11} /> Log Buy/Fix
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => openEditAccessoryModal(a)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
                     >
-                      <Edit3 size={11} />
+                      <Edit3 size={11} /> Edit
                     </button>
                     <button
                       type="button"
@@ -2926,6 +3309,7 @@ export function AdminParlourWorkspace({
                         })
                       }
                       className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                      title="Delete Accessory"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -2971,6 +3355,8 @@ export function AdminParlourWorkspace({
             title="Purchase List & Maintenance Hisab"
             rows={purchases}
             getRowId={(p) => p.id}
+            onViewRow={(p) => setViewPurchase(p)}
+            onBulkDelete={(rows, clear) => promptBulkDelete('Purchase Entries', rows, clear, adminService.deleteParlourPurchase)}
             searchKeys={(p) => `${p.itemName} ${p.reason || ''} ${p.vendorName || ''} ${p.notes || ''} ${p.requestType}`}
             filterOptions={[
               { value: 'NEW_PRODUCT', label: 'Buy New Product' },
@@ -2986,8 +3372,21 @@ export function AdminParlourWorkspace({
             columns={[
               {
                 key: 'itemName',
-                label: 'Item, Type & Damage / Buy Reason',
+                label: 'Item Name',
                 sortValue: (p) => p.itemName,
+                render: (p) => (
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#09090B]">{p.itemName}</div>
+                    <span className="mt-0.5 inline-block text-[11px] font-semibold text-zinc-500">
+                      Qty: ×{p.quantity || 1}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                key: 'requestType',
+                label: 'Type',
+                sortValue: (p) => p.requestType,
                 render: (p) => {
                   const typeLabel =
                     p.requestType === 'BUY_ACCESSORY'
@@ -3001,47 +3400,38 @@ export function AdminParlourWorkspace({
                       : p.requestType === 'BUY_ACCESSORY'
                         ? 'bg-indigo-100 text-indigo-800'
                         : 'bg-emerald-100 text-emerald-800';
-                  return (
-                    <div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-bold text-[#09090B]">{p.itemName}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${typeCls}`}>{typeLabel}</span>
-                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-700">
-                          ×{p.quantity || 1} • {p.priority || 'MEDIUM'}
-                        </span>
-                      </div>
-                      {p.reason && <p className="text-[11px] font-semibold text-amber-800 m-0 mt-0.5">Reason: {p.reason}</p>}
-                      {(p.vendorName || p.notes) && (
-                        <p className="text-[11px] text-zinc-500 m-0 mt-0.5">
-                          {p.vendorName ? `Vendor: ${p.vendorName} • ` : ''}
-                          {p.notes}
-                        </p>
-                      )}
-                    </div>
-                  );
+                  return <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${typeCls}`}>{typeLabel}</span>;
+                },
+              },
+              {
+                key: 'priority',
+                label: 'Priority',
+                align: 'center',
+                sortValue: (p) => p.priority || 'MEDIUM',
+                render: (p) => {
+                  const pr = String(p.priority || 'MEDIUM').toUpperCase();
+                  const prCls =
+                    pr === 'URGENT'
+                      ? 'bg-rose-100 text-rose-800'
+                      : pr === 'HIGH'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-zinc-100 text-zinc-700';
+                  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${prCls}`}>{pr}</span>;
                 },
               },
               {
                 key: 'cost',
-                label: 'Cost Hisab',
+                label: 'Cost',
                 align: 'right',
                 sortValue: (p) => Number(p.actualCost || p.estimatedCost || 0),
                 render: (p) => (
-                  <div className="text-right mono-num">
-                    <div className="font-bold text-[#09090B]">
-                      {Number(p.actualCost || 0) > 0
-                        ? `Paid ₹${Number(p.actualCost).toLocaleString('en-IN')}`
-                        : Number(p.estimatedCost || 0) > 0
-                          ? `Est ₹${Number(p.estimatedCost).toLocaleString('en-IN')}`
-                          : 'Budget TBD'}
-                    </div>
-                    {(Number(p.discountAmount || 0) > 0 || Number(p.extraCharge || 0) > 0) && (
-                      <div className="text-[10.5px] text-zinc-500">
-                        {Number(p.discountAmount || 0) > 0 ? `-₹${Number(p.discountAmount)} off` : ''}
-                        {Number(p.extraCharge || 0) > 0 ? ` +₹${Number(p.extraCharge)} extra` : ''}
-                      </div>
-                    )}
-                  </div>
+                  <span className="mono-num font-bold text-[#09090B] whitespace-nowrap">
+                    {Number(p.actualCost || 0) > 0
+                      ? `Paid ₹${Number(p.actualCost).toLocaleString('en-IN')}`
+                      : Number(p.estimatedCost || 0) > 0
+                        ? `Est ₹${Number(p.estimatedCost).toLocaleString('en-IN')}`
+                        : 'TBD'}
+                  </span>
                 ),
               },
               {
@@ -3077,7 +3467,7 @@ export function AdminParlourWorkspace({
                     <button
                       type="button"
                       onClick={() => openEditPurchaseModal(p)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
                     >
                       <Edit3 size={11} /> Edit
                     </button>
@@ -3094,6 +3484,7 @@ export function AdminParlourWorkspace({
                         })
                       }
                       className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                      title="Delete Entry"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -3606,57 +3997,167 @@ export function AdminParlourWorkspace({
         </form>
       </ModernModal>
 
-      {/* Add/Edit Offer Modal */}
+      {/* Add/Edit Offer Modal (Multi-Service Picker + Live Value & Countdown) */}
       <ModernModal
         open={offerModalOpen}
         onClose={() => setOfferModalOpen(false)}
         title={offerForm.id ? `Edit Offer: ${offerForm.name}` : 'Create Offer'}
-        maxWidth="max-w-lg"
+        subtitle="Select 1 or more services, set offer price / discount, and schedule start–end time (auto-closes on expiry)"
+        maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSaveOffer} className="space-y-3">
           {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
-          <input required placeholder="Offer Name *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className={inputCls} />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <select
-              value={offerForm.serviceId}
-              onChange={(e) => {
-                const chosen = services.find((s) => s.id === e.target.value);
-                setOfferForm({ ...offerForm, serviceId: e.target.value, serviceName: chosen ? chosen.name : offerForm.serviceName });
-              }}
-              className={inputCls}
-            >
-              <option value="">All / Custom Service Name</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <input placeholder="Service Name" value={offerForm.serviceName} onChange={(e) => setOfferForm({ ...offerForm, serviceName: e.target.value })} className={inputCls} />
+          <input required placeholder="Offer Name (e.g. Bridal Glow Combo Offer) *" value={offerForm.name} onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })} className={inputCls} />
+
+          {/* Multi-Service Selector */}
+          <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-indigo-950">
+                Included Services ({offerForm.serviceIds.length})
+                {offerServicesTotal > 0 ? ` • Total Value ₹${offerServicesTotal.toLocaleString('en-IN')}` : ''}
+              </span>
+              <select
+                value=""
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (!id) return;
+                  setOfferForm((prev) => ({
+                    ...prev,
+                    serviceIds: prev.serviceIds.includes(id) ? prev.serviceIds : [...prev.serviceIds, id],
+                  }));
+                }}
+                className={`${inputCls} w-auto bg-white py-1`}
+              >
+                <option value="">+ Add Service to Offer...</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                    {resolveServicePricing(s.price, s.discountPrice).finalPrice > 0
+                      ? ` • ₹${resolveServicePricing(s.price, s.discountPrice).finalPrice.toLocaleString('en-IN')}`
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {offerSelectedServices.length === 0 ? (
+              <p className="text-[11px] text-zinc-500 m-0">
+                Optional: Select specific services so customers see exact regular total vs savings in View. Or enter a custom label below.
+              </p>
+            ) : (
+              <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                {offerSelectedServices.map((srv) => {
+                  const srvPrice = resolveServicePricing(srv.price, srv.discountPrice).finalPrice;
+                  return (
+                    <div key={srv.id} className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-[11px]">
+                      <div className="min-w-0">
+                        <span className="font-bold text-[#09090B]">{srv.name}</span>
+                        {srv.category?.name && <span className="ml-1.5 text-zinc-500">• {srv.category.name}</span>}
+                        {srvPrice > 0 && <span className="ml-1.5 font-bold text-indigo-700">• ₹{srvPrice.toLocaleString('en-IN')}</span>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOfferForm((prev) => ({
+                            ...prev,
+                            serviceIds: prev.serviceIds.filter((x) => x !== srv.id),
+                          }))
+                        }
+                        className="border-0 bg-transparent text-rose-600 font-bold cursor-pointer p-0 shrink-0"
+                      >
+                        × Remove
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <input
+              placeholder="Offer Display Label (Optional, auto-filled from selected services)"
+              value={offerForm.serviceName}
+              onChange={(e) => setOfferForm({ ...offerForm, serviceName: e.target.value })}
+              className={`${inputCls} bg-white`}
+            />
           </div>
+
           <div className="grid gap-2 sm:grid-cols-3">
-            <select value={offerForm.discountType} onChange={(e) => setOfferForm({ ...offerForm, discountType: e.target.value })} className={inputCls}>
-              <option value="optional">Price Optional</option>
-              <option value="percentage">% Off</option>
-              <option value="flat">Flat ₹ Off</option>
-              <option value="fixed_price">Fixed Offer ₹</option>
-            </select>
-            <input type="number" min={0} disabled={offerForm.discountType === 'optional'} placeholder="Value" value={offerForm.discountValue} onChange={(e) => setOfferForm({ ...offerForm, discountValue: e.target.value })} className={inputCls} />
-            <input type="number" min={0} placeholder="Min Spend ₹" value={offerForm.minimumAmount} onChange={(e) => setOfferForm({ ...offerForm, minimumAmount: e.target.value })} className={inputCls} />
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Pricing / Discount Mode</label>
+              <select value={offerForm.discountType} onChange={(e) => setOfferForm({ ...offerForm, discountType: e.target.value })} className={inputCls}>
+                <option value="fixed_price">Fixed Offer Price ₹ (Hum itne me denge)</option>
+                <option value="percentage">% Off Discount</option>
+                <option value="flat">Flat ₹ Off (Chhoot)</option>
+                <option value="optional">Price Optional</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">
+                {offerForm.discountType === 'fixed_price'
+                  ? 'Offer Price ₹'
+                  : offerForm.discountType === 'percentage'
+                    ? 'Discount %'
+                    : offerForm.discountType === 'flat'
+                      ? 'Discount ₹'
+                      : 'Optional'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={offerForm.discountType === 'optional'}
+                placeholder="0"
+                value={offerForm.discountValue}
+                onChange={(e) => setOfferForm({ ...offerForm, discountValue: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">
+                Total Original Value ₹ {offerServicesTotal > 0 ? '(Auto)' : '(Manual)'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                disabled={offerServicesTotal > 0}
+                placeholder={offerServicesTotal > 0 ? String(offerServicesTotal) : 'e.g. 3500'}
+                value={offerServicesTotal > 0 ? String(offerServicesTotal) : offerForm.minimumAmount}
+                onChange={(e) => setOfferForm({ ...offerForm, minimumAmount: e.target.value })}
+                className={inputCls}
+              />
+            </div>
           </div>
+
+          {(offerFormPreview.orig > 0 || offerFormPreview.finalPrice > 0) && (
+            <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5 text-white text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                {offerFormPreview.orig > 0 && (
+                  <span>
+                    Total Services Value: <strong className="mono-num line-through text-zinc-400">₹{offerFormPreview.orig.toLocaleString('en-IN')}</strong>
+                  </span>
+                )}
+                {offerFormPreview.saved > 0 && (
+                  <span className="text-emerald-300 font-bold">
+                    Chhoot: -₹{offerFormPreview.saved.toLocaleString('en-IN')} {offerFormPreview.percent > 0 ? `(${offerFormPreview.percent}% OFF)` : ''}
+                  </span>
+                )}
+              </div>
+              <span className="text-amber-300 font-extrabold">
+                Offer Price: ₹{offerFormPreview.finalPrice.toLocaleString('en-IN')}
+              </span>
+            </div>
+          )}
+
           <div className="grid gap-2 sm:grid-cols-2">
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">From Date *</label>
-              <input required type="date" value={offerForm.validFrom} onChange={(e) => setOfferForm({ ...offerForm, validFrom: e.target.value })} className={inputCls} />
+              <label className="block text-[10.5px] font-bold text-zinc-500 mb-0.5">Start Date &amp; Time *</label>
+              <input required type="datetime-local" value={offerForm.validFrom} onChange={(e) => setOfferForm({ ...offerForm, validFrom: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">End Date (Auto Expires)</label>
-              <input type="date" value={offerForm.validUntil} onChange={(e) => setOfferForm({ ...offerForm, validUntil: e.target.value })} className={inputCls} />
+              <label className="block text-[10.5px] font-bold text-zinc-500 mb-0.5">End Date &amp; Time (Auto-Closes on Expiry)</label>
+              <input type="datetime-local" value={offerForm.validUntil} onChange={(e) => setOfferForm({ ...offerForm, validUntil: e.target.value })} className={inputCls} />
             </div>
           </div>
-          <textarea rows={2} placeholder="Offer notes..." value={offerForm.description} onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })} className={inputCls} />
-          <button type="submit" className={`${btnPrimaryCls} w-full py-2.5`}>
-            {offerForm.id ? 'Update Offer' : 'Save Offer'}
+          <textarea rows={2} placeholder="Offer notes / conditions..." value={offerForm.description} onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })} className={inputCls} />
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 disabled:opacity-50`}>
+            {savingForm ? 'Saving...' : offerForm.id ? 'Update Offer' : 'Save Offer'}
           </button>
         </form>
       </ModernModal>
@@ -3741,30 +4242,88 @@ export function AdminParlourWorkspace({
         )}
       </ModernModal>
 
-      {/* Collect Payment Modal */}
+      {/* Collect Payment / Udhar Settlement Modal */}
       <ModernModal
         open={Boolean(collectBill)}
         onClose={() => setCollectBill(null)}
-        title={`Collect Payment — ${collectBill?.billNumber || ''}`}
-        subtitle={`Due: ₹${Number(collectBill?.balanceAmount || 0).toLocaleString('en-IN')}`}
+        title={`Collect Udhar Payment — ${collectBill?.billNumber || ''}`}
+        subtitle={`${collectBill?.customerName || 'Customer'} • Remaining Due: ₹${Number(collectBill?.balanceAmount || 0).toLocaleString('en-IN')}`}
+        maxWidth="max-w-lg"
       >
-        <form onSubmit={handleCollectBillPayment} className="space-y-3">
-          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
-          <div className="grid grid-cols-2 gap-2">
-            <input required type="number" min={1} max={Number(collectBill?.balanceAmount || 999999)} value={collectAmount} onChange={(e) => setCollectAmount(e.target.value)} className={inputCls} />
-            <select value={collectMethod} onChange={(e) => setCollectMethod(e.target.value)} className={inputCls}>
-              {['Cash', 'UPI', 'Card', 'Bank'].map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
+        {collectBill && (
+          <form onSubmit={handleCollectBillPayment} className="space-y-3 text-xs">
+            {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Grand Total</div>
+                <div className="mono-num font-extrabold text-[#09090B] mt-0.5">₹{Number(collectBill.grandTotal || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-emerald-700">Paid (Jama)</div>
+                <div className="mono-num font-extrabold text-emerald-700 mt-0.5">₹{Number(collectBill.paidAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-rose-700">Udhar Due</div>
+                <div className="mono-num font-extrabold text-rose-700 mt-0.5">₹{Number(collectBill.balanceAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+            </div>
+
+            {Array.isArray(collectBill.payments) && collectBill.payments.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 p-2.5 space-y-1 max-h-28 overflow-y-auto bg-zinc-50/70">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Previous Installments</div>
+                {collectBill.payments.map((pm: any) => (
+                  <div key={pm.id} className="flex justify-between text-[11px] text-zinc-700">
+                    <span>{formatDateShort(pm.paidAt)} • {pm.paymentMethod}</span>
+                    <strong className="mono-num text-emerald-700">+₹{Number(pm.amount || 0).toLocaleString('en-IN')}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5">
+              {[
+                { label: '25%', val: Math.round(Number(collectBill.balanceAmount || 0) * 0.25) },
+                { label: '50%', val: Math.round(Number(collectBill.balanceAmount || 0) * 0.5) },
+                { label: `Full Due (₹${Number(collectBill.balanceAmount || 0).toLocaleString('en-IN')})`, val: Number(collectBill.balanceAmount || 0) },
+              ].map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => setCollectAmount(String(Math.max(1, q.val)))}
+                  className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                >
+                  {q.label}
+                </button>
               ))}
-            </select>
-          </div>
-          <input placeholder="Note" value={collectNotes} onChange={(e) => setCollectNotes(e.target.value)} className={inputCls} />
-          <button type="submit" className={`${btnPrimaryCls} w-full py-2.5 bg-emerald-600`}>
-            Save Payment
-          </button>
-        </form>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Collecting Now ₹ *</label>
+                <input required type="number" min={1} max={Number(collectBill?.balanceAmount || 999999)} value={collectAmount} onChange={(e) => setCollectAmount(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Payment Mode</label>
+                <select value={collectMethod} onChange={(e) => setCollectMethod(e.target.value)} className={inputCls}>
+                  {['Cash', 'UPI', 'Card', 'Bank'].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Payment Date</label>
+                <input type="date" value={collectPaidDate} onChange={(e) => setCollectPaidDate(e.target.value)} className={inputCls} />
+              </div>
+            </div>
+            <input placeholder="Installment Note (e.g. Final Udhar Settled)" value={collectNotes} onChange={(e) => setCollectNotes(e.target.value)} className={inputCls} />
+            <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5 bg-emerald-600 disabled:opacity-50`}>
+              <Wallet size={13} /> {savingForm ? 'Saving Payment...' : 'Save Payment & Update Khata'}
+            </button>
+          </form>
+        )}
       </ModernModal>
 
       {/* Service Full Details View Modal */}
@@ -3962,6 +4521,424 @@ export function AdminParlourWorkspace({
         )}
       </ModernModal>
 
+      {/* Offer Full Details View Modal (Services Breakdown, Chhoot / Savings & Live Countdown) */}
+      <ModernModal
+        open={Boolean(viewOffer)}
+        onClose={() => setViewOffer(null)}
+        title={viewOffer?.name || 'Offer Details'}
+        subtitle={`${Number(viewOffer?.servicesCount || 0) > 0 ? `${viewOffer.servicesCount} Services Included` : viewOffer?.serviceName || 'All Parlour Services'}`}
+        maxWidth="max-w-xl"
+      >
+        {viewOffer && (
+          <div className="space-y-4 text-xs">
+            <OfferCountdown
+              validFrom={viewOffer.validFrom}
+              validUntil={viewOffer.validUntil}
+              status={viewOffer.status}
+              compact={false}
+              onExpire={() => void onRefresh()}
+            />
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Total Service Value</div>
+                <div className="mono-num mt-1 text-base font-extrabold text-zinc-700 line-through">
+                  {Number(viewOffer.totalOriginalPrice || 0) > 0
+                    ? `₹${Number(viewOffer.totalOriginalPrice).toLocaleString('en-IN')}`
+                    : 'Custom'}
+                </div>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <div className="text-[10px] font-bold uppercase text-emerald-700">Chhoot (Discount)</div>
+                <div className="mono-num mt-1 text-base font-extrabold text-emerald-700">
+                  {Number(viewOffer.discountAmount || 0) > 0
+                    ? `-₹${Number(viewOffer.discountAmount).toLocaleString('en-IN')}${Number(viewOffer.discountPercent || 0) > 0 ? ` (${viewOffer.discountPercent}%)` : ''}`
+                    : viewOffer.discountType === 'percentage' && Number(viewOffer.discountValue || 0) > 0
+                      ? `${viewOffer.discountValue}% OFF`
+                      : viewOffer.discountType === 'flat' && Number(viewOffer.discountValue || 0) > 0
+                        ? `₹${Number(viewOffer.discountValue).toLocaleString('en-IN')} OFF`
+                        : 'Special Deal'}
+                </div>
+              </div>
+              <div className="rounded-xl border border-indigo-200 bg-[#09090B] p-3 text-white">
+                <div className="text-[10px] font-bold uppercase text-amber-300">Only Pay In Offer</div>
+                <div className="mono-num mt-1 text-base font-extrabold text-white">
+                  {Number(viewOffer.finalOfferPrice || 0) > 0
+                    ? `₹${Number(viewOffer.finalOfferPrice).toLocaleString('en-IN')}`
+                    : Number(viewOffer.discountValue || 0) > 0 && viewOffer.discountType === 'fixed_price'
+                      ? `₹${Number(viewOffer.discountValue).toLocaleString('en-IN')}`
+                      : 'Ask Desk'}
+                </div>
+              </div>
+            </div>
+
+            {Array.isArray(viewOffer.includedServices) && viewOffer.includedServices.length > 0 && (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-indigo-900 mb-2">
+                  Included Services ({viewOffer.includedServices.length}) — Kya-Kya Service De Rahe Hain
+                </div>
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                  {viewOffer.includedServices.map((srv: any) => (
+                    <div key={srv.id} className="flex items-center justify-between gap-2 rounded-lg bg-white border border-indigo-200/70 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {srv.imageUrl && (
+                          <img src={srv.imageUrl} alt={srv.name} className="h-9 w-9 rounded-lg object-cover border border-zinc-200 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#09090B] truncate">{srv.name}</div>
+                          <div className="text-[10.5px] text-zinc-500">
+                            {srv.categoryName ? `${srv.categoryName} • ` : ''}
+                            {srv.durationMinutes || 45} min
+                          </div>
+                        </div>
+                      </div>
+                      <PriceCutDisplay price={srv.price} discountPrice={srv.discountPrice} align="right" size="xs" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 grid grid-cols-2 gap-2">
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Valid From</div>
+                <div className="font-semibold text-[#09090B] mt-0.5">{formatDateShort(viewOffer.validFrom)}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Valid Until (Auto-Closes)</div>
+                <div className="font-semibold text-[#09090B] mt-0.5">
+                  {viewOffer.validUntil ? new Date(viewOffer.validUntil).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Open Ended'}
+                </div>
+              </div>
+            </div>
+
+            {viewOffer.description && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Offer Notes</div>
+                <p className="m-0 text-zinc-700 leading-relaxed">{viewOffer.description}</p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewOffer;
+                  setViewOffer(null);
+                  openEditOfferModal(target);
+                }}
+                className={btnPrimaryCls}
+              >
+                <Edit3 size={13} /> Edit Offer
+              </button>
+            </div>
+          </div>
+        )}
+      </ModernModal>
+
+      {/* Accessory & Equipment Full Details View Modal */}
+      <ModernModal
+        open={Boolean(viewAccessory)}
+        onClose={() => setViewAccessory(null)}
+        title={viewAccessory?.name || 'Accessory Details'}
+        subtitle={`${viewAccessory?.category || 'Equipment'} • Qty ×${viewAccessory?.quantity || 1}`}
+        maxWidth="max-w-xl"
+      >
+        {viewAccessory && (
+          <div className="space-y-4 text-xs">
+            {viewAccessory.imageUrl && (
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
+                <img src={viewAccessory.imageUrl} alt={viewAccessory.name} className="h-full w-full object-cover" />
+              </div>
+            )}
+
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Purchased From</div>
+                <div className="font-bold text-[#09090B] mt-0.5">{viewAccessory.purchasedFrom || '—'}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Purchase Date</div>
+                <div className="font-bold text-[#09090B] mt-0.5">{viewAccessory.purchaseDate || formatDateShort(viewAccessory.createdAt)}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Condition</div>
+                <div className="font-bold uppercase text-indigo-700 mt-0.5">{String(viewAccessory.condition || 'good').replace('_', ' ')}</div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 p-3.5 space-y-2">
+              <div className="text-[10.5px] font-bold uppercase text-zinc-500">Cost Breakdown (Hisab)</div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="flex justify-between rounded-lg bg-zinc-50 px-3 py-2">
+                  <span className="text-zinc-600">Base Price (×{viewAccessory.quantity || 1}):</span>
+                  <strong className="mono-num">₹{Number(viewAccessory.basePrice || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                <div className="flex justify-between rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
+                  <span>Discount Saved:</span>
+                  <strong className="mono-num">-₹{Number(viewAccessory.discountAmount || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                <div className="flex justify-between rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+                  <span>Delivery / Laane Charge:</span>
+                  <strong className="mono-num">+₹{Number(viewAccessory.deliveryCharge || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                <div className="flex justify-between rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+                  <span>Additional Expense:</span>
+                  <strong className="mono-num">+₹{Number(viewAccessory.additionalExpense || 0).toLocaleString('en-IN')}</strong>
+                </div>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-[#09090B] px-3.5 py-2.5 text-white">
+                <span className="font-semibold">Net Total Cost:</span>
+                <strong className="mono-num text-sm">₹{Number(viewAccessory.totalCost || 0).toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+
+            {viewAccessory.description && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Description / Warranty / Notes</div>
+                <p className="m-0 text-zinc-700 leading-relaxed">{viewAccessory.description}</p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const a = viewAccessory;
+                  setViewAccessory(null);
+                  openNewPurchaseModal({
+                    requestType: 'MAINTENANCE',
+                    linkedItemId: a.id,
+                    linkedItemName: a.name,
+                    itemName: `${a.name} — Repair / Replacement`,
+                    reason: a.condition === 'damaged' ? 'Damaged / Kharab — needs repair or replacement' : 'Maintenance check',
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 cursor-pointer"
+              >
+                <Wrench size={13} /> Log Buy / Fix
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewAccessory;
+                  setViewAccessory(null);
+                  openEditAccessoryModal(target);
+                }}
+                className={btnPrimaryCls}
+              >
+                <Edit3 size={13} /> Edit Accessory
+              </button>
+            </div>
+          </div>
+        )}
+      </ModernModal>
+
+      {/* Purchase & Maintenance Entry Full Details View Modal */}
+      <ModernModal
+        open={Boolean(viewPurchase)}
+        onClose={() => setViewPurchase(null)}
+        title={viewPurchase?.itemName || 'Purchase / Maintenance Details'}
+        subtitle={`Qty ×${viewPurchase?.quantity || 1} • Priority: ${viewPurchase?.priority || 'MEDIUM'}`}
+        maxWidth="max-w-xl"
+      >
+        {viewPurchase && (
+          <div className="space-y-4 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-indigo-100 px-3 py-1 text-[11px] font-bold text-indigo-800">
+                {viewPurchase.requestType === 'BUY_ACCESSORY'
+                  ? 'Buy Accessory'
+                  : viewPurchase.requestType === 'MAINTENANCE'
+                    ? 'Maintenance / Repair'
+                    : 'Buy New Product'}
+              </span>
+              <span className="rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-bold text-zinc-800">
+                Status: {String(viewPurchase.status || 'PENDING').replace('_', ' ')}
+              </span>
+              {viewPurchase.targetDate && (
+                <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold text-amber-800">
+                  Target Date: {viewPurchase.targetDate}
+                </span>
+              )}
+            </div>
+
+            {viewPurchase.reason && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-amber-800 mb-1">Reason (Why Buying / Damage)</div>
+                <p className="m-0 font-semibold text-[#09090B]">{viewPurchase.reason}</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Vendor / Shop</div>
+                <div className="font-bold text-[#09090B] mt-0.5">{viewPurchase.vendorName || '—'}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Linked Item</div>
+                <div className="font-bold text-[#09090B] mt-0.5">{viewPurchase.linkedItemName || 'Custom / Unlinked'}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Estimated Cost</div>
+                <div className="mono-num font-bold text-[#09090B] mt-0.5">₹{Number(viewPurchase.estimatedCost || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Actual Paid</div>
+                <div className="mono-num font-bold text-emerald-700 mt-0.5">₹{Number(viewPurchase.actualCost || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Discount Saved</div>
+                <div className="mono-num font-bold text-emerald-700 mt-0.5">-₹{Number(viewPurchase.discountAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Laane / Extra Charge</div>
+                <div className="mono-num font-bold text-amber-700 mt-0.5">+₹{Number(viewPurchase.extraCharge || 0).toLocaleString('en-IN')}</div>
+              </div>
+              {Number(viewPurchase.estimatedCost || 0) > Number(viewPurchase.actualCost || 0) && Number(viewPurchase.actualCost || 0) > 0 && (
+                <div className="col-span-2 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">
+                  <span className="font-bold">Vendor Remaining Udhar (Balance):</span>
+                  <strong className="mono-num">
+                    ₹{(Number(viewPurchase.estimatedCost || 0) - Number(viewPurchase.actualCost || 0)).toLocaleString('en-IN')}
+                  </strong>
+                </div>
+              )}
+            </div>
+
+            {viewPurchase.notes && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Detailed Notes</div>
+                <p className="m-0 text-zinc-700 leading-relaxed">{viewPurchase.notes}</p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewPurchase;
+                  setViewPurchase(null);
+                  openEditPurchaseModal(target);
+                }}
+                className={btnPrimaryCls}
+              >
+                <Edit3 size={13} /> Edit Entry
+              </button>
+            </div>
+          </div>
+        )}
+      </ModernModal>
+
+      {/* Sell Catalog Item Detail View Modal (Product / Package / Service / Offer) */}
+      <ModernModal
+        open={Boolean(viewSellItem)}
+        onClose={() => setViewSellItem(null)}
+        title={viewSellItem?.name || 'Item Details'}
+        subtitle={viewSellItem ? `${viewSellItem.itemType.toUpperCase()}` : undefined}
+        maxWidth="max-w-lg"
+      >
+        {viewSellItem && (
+          <div className="space-y-4 text-xs">
+            {viewSellItem.data?.imageUrl && (
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
+                <img src={viewSellItem.data.imageUrl} alt={viewSellItem.name} className="h-full w-full object-cover" />
+              </div>
+            )}
+
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                  {viewSellItem.itemType}
+                </span>
+                {viewSellItem.itemType === 'product' && (
+                  <div className="font-semibold text-zinc-700">
+                    Stock: {Number(viewSellItem.data?.stockQuantity || 0)} {viewSellItem.data?.unit || 'pcs'}
+                    {viewSellItem.data?.brand ? ` • ${viewSellItem.data.brand}` : ''}
+                  </div>
+                )}
+                {(viewSellItem.itemType === 'service' || viewSellItem.itemType === 'package') && (
+                  <div className="font-semibold text-zinc-700">
+                    Duration: {viewSellItem.data?.durationMinutes || 45} min
+                  </div>
+                )}
+              </div>
+              <PriceCutDisplay price={viewSellItem.origPrice} discountPrice={viewSellItem.unitPrice} align="right" size="lg" />
+            </div>
+
+            {viewSellItem.data?.description && (
+              <div className="rounded-xl border border-zinc-200 p-3">
+                <div className="text-[10.5px] font-bold uppercase text-zinc-500 mb-1">Details</div>
+                <p className="m-0 text-zinc-700 leading-relaxed">{viewSellItem.data.description}</p>
+              </div>
+            )}
+
+            {Array.isArray(viewSellItem.data?.includedServices) && viewSellItem.data.includedServices.length > 0 && (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-1.5">
+                <div className="text-[10.5px] font-bold uppercase text-indigo-900">Included Services</div>
+                {viewSellItem.data.includedServices.map((srv: any) => (
+                  <div key={srv.id} className="flex items-center justify-between rounded-lg bg-white border border-indigo-200/70 px-2.5 py-1.5">
+                    <span className="font-bold text-[#09090B]">{srv.name}</span>
+                    <PriceCutDisplay price={srv.price} discountPrice={srv.discountPrice} align="right" size="xs" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {Array.isArray(viewSellItem.data?.features) && viewSellItem.data.features.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {viewSellItem.data.features.map((ft: string, idx: number) => (
+                  <span key={idx} className="rounded-lg bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                    ✓ {ft}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  addToSellCart(
+                    {
+                      key: viewSellItem.key,
+                      itemType: viewSellItem.itemType,
+                      itemId: viewSellItem.data?.id || '',
+                      name: viewSellItem.name,
+                      unitPrice: viewSellItem.unitPrice,
+                      raw: viewSellItem.data,
+                    },
+                    false,
+                  );
+                  setViewSellItem(null);
+                }}
+                className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+              >
+                + Add &amp; Stay
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  addToSellCart(
+                    {
+                      key: viewSellItem.key,
+                      itemType: viewSellItem.itemType,
+                      itemId: viewSellItem.data?.id || '',
+                      name: viewSellItem.name,
+                      unitPrice: viewSellItem.unitPrice,
+                      raw: viewSellItem.data,
+                    },
+                    true,
+                  );
+                  setViewSellItem(null);
+                }}
+                className={btnPrimaryCls}
+              >
+                <Plus size={13} /> Select &amp; Go to Bill
+              </button>
+            </div>
+          </div>
+        )}
+      </ModernModal>
+
       {/* Complete Printable Invoice & Payment History Receipt */}
       <BillReceiptModal
         bill={viewBill}
@@ -3971,6 +4948,7 @@ export function AdminParlourWorkspace({
           setCollectBill(target);
           setCollectAmount(String(Number(target.balanceAmount || 0)));
           setCollectMethod(target.paymentMethod || 'Cash');
+          setCollectPaidDate(new Date().toISOString().slice(0, 10));
           setCollectNotes('');
         }}
       />
@@ -3979,6 +4957,7 @@ export function AdminParlourWorkspace({
       <AdminConfirmModal
         target={deleteTarget}
         loading={deleting}
+        error={deleteError}
         onConfirm={confirmDelete}
         onClose={() => setDeleteTarget(null)}
       />

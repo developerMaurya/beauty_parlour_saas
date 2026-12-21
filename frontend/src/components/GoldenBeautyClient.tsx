@@ -23,6 +23,7 @@ import { ServiceRequestModal, type RequestTarget } from '@/components/ServiceReq
 import { MediaGalleryShowcase, type MediaGalleryItem } from '@/components/MediaGalleryShowcase';
 import { formatOptionalPrice, KASHI_HQ, parseSafeNumber, resolveServicePricing } from '@/lib/format';
 import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
+import { OfferCountdown } from '@/components/shell/OfferCountdown';
 import { VERTICAL_THEMES } from '@/lib/verticalThemes';
 
 interface Props {
@@ -64,6 +65,7 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
   const [activeTab, setActiveTab] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [requestTarget, setRequestTarget] = useState<RequestTarget | null>(null);
+  const [expiredOfferIds, setExpiredOfferIds] = useState<string[]>([]);
 
   const dbCategories = useMemo(() => {
     const seen = new Set<string>();
@@ -447,28 +449,90 @@ export function GoldenBeautyClient({ services, packages, offers, courses, media 
               <Gift size={18} /> Seasonal Offers &amp; Academy Courses
             </h3>
             <div className="space-y-3">
-              {offers.map((offer) => (
-                <div key={offer.id} className="rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5">
-                  <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[#09090B]">
-                    <span>{offer.name}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRequestTarget({
-                          serviceType: 'parlour',
-                          title: offer.name,
-                          subtitle: 'Seasonal Offer Inquiry',
-                          details: offer.description,
-                        })
-                      }
-                      className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] border border-[#D4CFC5] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
-                    >
-                      Claim Offer
-                    </button>
-                  </div>
-                  <div className="mt-1 text-xs text-zinc-600">{offer.description}</div>
-                </div>
-              ))}
+              {offers
+                .filter((offer) => !expiredOfferIds.includes(offer.id))
+                .map((offer) => {
+                  const totalOrig = Number(offer.totalOriginalPrice || 0);
+                  const finalPrice = Number(offer.finalOfferPrice || 0);
+                  const savedAmt = Number(offer.discountAmount || 0);
+                  const incServices = Array.isArray(offer.includedServices) ? offer.includedServices : [];
+                  const offerPriceLabel =
+                    finalPrice > 0
+                      ? `₹${finalPrice.toLocaleString('en-IN')}${totalOrig > finalPrice ? ` (Regular ₹${totalOrig.toLocaleString('en-IN')})` : ''}`
+                      : offer.discountType === 'percentage' && Number(offer.discountValue || 0) > 0
+                        ? `${offer.discountValue}% OFF`
+                        : offer.discountType === 'flat' && Number(offer.discountValue || 0) > 0
+                          ? `₹${Number(offer.discountValue).toLocaleString('en-IN')} OFF`
+                          : 'Special Offer';
+                  return (
+                    <div key={offer.id} className="rounded-2xl border border-[#E6E0D5] bg-[#FAF8F5] p-3.5 space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2 text-xs font-extrabold text-[#09090B]">
+                        <div className="min-w-0">
+                          <div>{offer.name}</div>
+                          <div className="mt-1">
+                            <OfferCountdown
+                              validFrom={offer.validFrom}
+                              validUntil={offer.validUntil}
+                              status={offer.status}
+                              compact
+                              onExpire={() => setExpiredOfferIds((prev) => (prev.includes(offer.id) ? prev : [...prev, offer.id]))}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {totalOrig > 0 && finalPrice > 0 && savedAmt > 0 ? (
+                            <PriceCutDisplay price={totalOrig} discountPrice={finalPrice} align="right" size="xs" />
+                          ) : finalPrice > 0 ? (
+                            <span className="mono-num font-bold text-[#09090B]">₹{finalPrice.toLocaleString('en-IN')}</span>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRequestTarget({
+                                serviceType: 'parlour',
+                                title: offer.name,
+                                subtitle: incServices.length > 0 ? `${incServices.length} Services Included Offer` : 'Seasonal Offer Inquiry',
+                                priceLabel: offerPriceLabel,
+                                approxTime: offer.validUntil
+                                  ? `Ends ${new Date(offer.validUntil).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                                  : undefined,
+                                details: offer.description || 'Limited-time salon package offer.',
+                                metaChips:
+                                  totalOrig > 0 || savedAmt > 0
+                                    ? [
+                                        ...(totalOrig > 0 ? [{ label: 'Total Service Value', value: `₹${totalOrig.toLocaleString('en-IN')}` }] : []),
+                                        ...(savedAmt > 0 ? [{ label: 'You Save (Chhoot)', value: `₹${savedAmt.toLocaleString('en-IN')}` }] : []),
+                                        ...(finalPrice > 0 ? [{ label: 'Offer Price', value: `₹${finalPrice.toLocaleString('en-IN')}` }] : []),
+                                      ]
+                                    : undefined,
+                                specs:
+                                  incServices.length > 0
+                                    ? incServices.map(
+                                        (s) =>
+                                          `${s.name}${Number(s.effectivePrice || 0) > 0 ? ` — ₹${Number(s.effectivePrice).toLocaleString('en-IN')}` : ''}`,
+                                      )
+                                    : undefined,
+                              })
+                            }
+                            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#09090B] border border-[#D4CFC5] cursor-pointer hover:bg-[#09090B] hover:text-white transition"
+                          >
+                            Claim Offer
+                          </button>
+                        </div>
+                      </div>
+                      {incServices.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {incServices.map((s) => (
+                            <span key={s.id} className="rounded bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                              {s.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {offer.description && <div className="text-xs text-zinc-600">{offer.description}</div>}
+                    </div>
+                  );
+                })}
 
               {courses.map((crs) => {
                 const cFee = formatOptionalPrice(crs.fee);

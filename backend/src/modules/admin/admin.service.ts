@@ -647,28 +647,116 @@ export class AdminService {
   async deletePackage(tenantId: string, id: string) {
     const existing = await this.prisma.package.findFirst({ where: { id, tenantId }, select: { id: true } });
     if (!existing) throw new NotFoundException('Package not found');
-    await this.prisma.package.delete({ where: { id: existing.id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.packagePurchase.deleteMany({ where: { packageId: existing.id } });
+      await tx.packageService.deleteMany({ where: { packageId: existing.id } });
+      await tx.package.delete({ where: { id: existing.id } });
+    });
     await this.invalidatePublicCache(tenantId);
     return { deleted: true };
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 3. PARLOUR OFFERS CRUD (No Coupons • Validity From–To Date • Price Optional)
+  // 3. PARLOUR OFFERS CRUD (No Coupons • Validity From–To Date • Auto-Close)
   // ═══════════════════════════════════════════════════════════════════════════
-  private serializeOffer(o: any) {
+  private parseOfferDate(val: any, endOfDay = false): Date | null {
+    if (!val) return null;
+    const raw = String(val).trim();
+    if (!raw) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      return new Date(`${raw}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`);
+    }
+    const parsed = new Date(raw);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  private async getOfferServicesMap(tenantId: string) {
+    const rows = await this.prisma.service.findMany({
+      where: { tenantId },
+      include: { category: { select: { name: true } } },
+    });
+    return new Map(rows.map((s) => [s.id, s]));
+  }
+
+  private serializeOffer(o: any, servicesMap?: Map<string, any>) {
     const now = Date.now();
     const validUntilMs = o.validUntil ? new Date(o.validUntil).getTime() : null;
     const validFromMs = o.validFrom ? new Date(o.validFrom).getTime() : null;
-    const isExpired = Boolean(validUntilMs && validUntilMs < now);
+    const isExpired = Boolean(validUntilMs && validUntilMs <= now);
     const isScheduled = Boolean(validFromMs && validFromMs > now);
-    const effectiveStatus =
-      o.status === 'inactive' ? 'inactive' : isExpired ? 'expired' : isScheduled ? 'scheduled' : 'active';
+    const rawStatus = isExpired && String(o.status || '').toLowerCase() === 'active'
+      ? 'inactive'
+      : String(o.status || 'active').toLowerCase();
+    const effectiveStatus = isExpired
+      ? 'expired'
+      : rawStatus === 'inactive'
+        ? 'inactive'
+        : isScheduled
+          ? 'scheduled'
+          : 'active';
+
+    const serviceIds: string[] = Array.isArray(o.serviceIds) ? o.serviceIds.map(String).filter(Boolean) : [];
+    const includedServices = serviceIds
+      .map((sid) => servicesMap?.get(sid))
+      .filter(Boolean)
+      .map((srv: any) => {
+        const regularPrice = Number(srv.price || 0);
+        const discPrice = Number(srv.discountPrice || 0);
+        const effectivePrice =
+          discPrice > 0 && (regularPrice <= 0 || discPrice < regularPrice)
+            ? discPrice
+            : regularPrice;
+        return {
+          id: srv.id,
+          name: srv.name,
+          imageUrl: srv.imageUrl || '',
+          durationMinutes: Number(srv.durationMinutes || 45),
+          categoryName: srv.category?.name || '',
+          price: regularPrice,
+          discountPrice: discPrice,
+          effectivePrice,
+        };
+      });
+
+    const computedServicesTotal = includedServices.reduce((sum, s) => sum + s.effectivePrice, 0);
+    const storedMin = Number(o.minimumAmount || 0);
+    const totalOriginalPrice = computedServicesTotal > 0 ? computedServicesTotal : storedMin;
+    const discountType = String(o.discountType || 'optional');
+    const discountValue = Number(o.discountValue || 0);
+
+    let discountAmount = 0;
+    let finalOfferPrice = totalOriginalPrice;
+    if (discountType === 'fixed_price' && discountValue > 0) {
+      finalOfferPrice = discountValue;
+      discountAmount = totalOriginalPrice > 0 ? Math.max(0, totalOriginalPrice - finalOfferPrice) : 0;
+    } else if (discountType === 'percentage' && discountValue > 0) {
+      discountAmount = totalOriginalPrice > 0 ? Math.round((totalOriginalPrice * Math.min(100, discountValue)) / 100) : 0;
+      finalOfferPrice = Math.max(0, totalOriginalPrice - discountAmount);
+    } else if (discountType === 'flat' && discountValue > 0) {
+      discountAmount = discountValue;
+      finalOfferPrice = totalOriginalPrice > 0 ? Math.max(0, totalOriginalPrice - discountAmount) : 0;
+    }
+
+    const discountPercent =
+      totalOriginalPrice > 0 && discountAmount > 0
+        ? Math.min(99, Math.round((discountAmount / totalOriginalPrice) * 100))
+        : discountType === 'percentage'
+          ? Math.min(99, Math.round(discountValue))
+          : 0;
+
     return {
       ...o,
       _id: o.id,
-      discountValue: Number(o.discountValue || 0),
-      minimumAmount: Number(o.minimumAmount || 0),
+      status: rawStatus,
+      discountValue,
+      minimumAmount: totalOriginalPrice,
       maximumDiscount: Number(o.maximumDiscount || 0),
+      includedServices,
+      servicesCount: includedServices.length,
+      totalOriginalPrice,
+      discountAmount,
+      finalOfferPrice,
+      discountPercent,
       isExpired,
       isScheduled,
       effectiveStatus,
@@ -676,11 +764,28 @@ export class AdminService {
   }
 
   async listOffers(tenantId: string) {
-    const rows = await this.prisma.offer.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
-    return rows.map((o) => this.serializeOffer(o));
+    const [rows, servicesMap] = await Promise.all([
+      this.prisma.offer.findMany({
+        where: { tenantId },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.getOfferServicesMap(tenantId),
+    ]);
+
+    const now = Date.now();
+    const expiredActiveIds = rows
+      .filter((o) => String(o.status || '').toLowerCase() === 'active' && o.validUntil && new Date(o.validUntil).getTime() <= now)
+      .map((o) => o.id);
+
+    if (expiredActiveIds.length > 0) {
+      await this.prisma.offer.updateMany({
+        where: { id: { in: expiredActiveIds }, tenantId },
+        data: { status: 'inactive' },
+      });
+      await this.invalidatePublicCache(tenantId);
+    }
+
+    return rows.map((o) => this.serializeOffer(o, servicesMap));
   }
 
   async createOffer(tenantId: string, body: Record<string, any>) {
@@ -688,18 +793,18 @@ export class AdminService {
     if (!name) throw new BadRequestException('Offer title is required');
 
     const serviceIds: string[] = Array.isArray(body.serviceIds)
-      ? body.serviceIds.map((x: any) => String(x)).filter(Boolean)
+      ? Array.from(new Set(body.serviceIds.map((x: any) => String(x)).filter(Boolean)))
       : body.serviceId
         ? [String(body.serviceId)]
         : [];
 
+    const servicesMap = await this.getOfferServicesMap(tenantId);
     let serviceName = String(body.serviceName || '').trim();
-    if (!serviceName && serviceIds.length > 0) {
-      const matched = await this.prisma.service.findMany({
-        where: { id: { in: serviceIds }, tenantId },
-        select: { name: true },
-      });
-      serviceName = matched.map((m) => m.name).join(', ');
+    if (serviceIds.length > 0) {
+      const names = serviceIds.map((sid) => servicesMap.get(sid)?.name).filter(Boolean);
+      if (!serviceName || names.length > 0) {
+        serviceName = serviceName || names.join(', ');
+      }
     }
 
     const offer = await this.prisma.offer.create({
@@ -713,14 +818,14 @@ export class AdminService {
         minimumAmount: Math.max(0, Number(body.minimumAmount || 0)),
         maximumDiscount: Math.max(0, Number(body.maximumDiscount || 0)),
         serviceIds,
-        validFrom: body.validFrom ? new Date(body.validFrom) : new Date(),
-        validUntil: body.validUntil ? new Date(body.validUntil) : null,
+        validFrom: this.parseOfferDate(body.validFrom, false) || new Date(),
+        validUntil: this.parseOfferDate(body.validUntil, true),
         customerType: String(body.customerType || 'PARLOUR'),
         status: String(body.status || 'active').toLowerCase(),
       },
     });
     await this.invalidatePublicCache(tenantId);
-    return this.serializeOffer(offer);
+    return this.serializeOffer(offer, servicesMap);
   }
 
   async updateOffer(tenantId: string, id: string, body: Record<string, any>) {
@@ -728,35 +833,32 @@ export class AdminService {
     if (!existing) throw new NotFoundException('Offer not found');
 
     const serviceIds = Array.isArray(body.serviceIds)
-      ? body.serviceIds.map((x: any) => String(x)).filter(Boolean)
+      ? Array.from(new Set(body.serviceIds.map((x: any) => String(x)).filter(Boolean)))
       : undefined;
 
+    const servicesMap = await this.getOfferServicesMap(tenantId);
     let serviceName = body.serviceName !== undefined ? String(body.serviceName).trim() : undefined;
-    if (serviceName === '' && serviceIds && serviceIds.length > 0) {
-      const matched = await this.prisma.service.findMany({
-        where: { id: { in: serviceIds }, tenantId },
-        select: { name: true },
-      });
-      serviceName = matched.map((m) => m.name).join(', ');
+    if ((serviceName === undefined || serviceName === '') && serviceIds && serviceIds.length > 0) {
+      serviceName = serviceIds.map((sid) => servicesMap.get(sid)?.name).filter(Boolean).join(', ');
     }
 
     const updated = await this.prisma.offer.update({
       where: { id: existing.id },
       data: {
         ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
-        ...(serviceName !== undefined ? { serviceName } : {}),
+        ...(serviceName !== undefined ? { serviceName: serviceName || 'All Parlour Services' } : {}),
         ...(body.description !== undefined ? { description: String(body.description || '') } : {}),
         ...(body.discountType !== undefined ? { discountType: String(body.discountType) } : {}),
         ...(body.discountValue !== undefined ? { discountValue: Math.max(0, Number(body.discountValue || 0)) } : {}),
         ...(body.minimumAmount !== undefined ? { minimumAmount: Math.max(0, Number(body.minimumAmount || 0)) } : {}),
         ...(serviceIds !== undefined ? { serviceIds } : {}),
-        ...(body.validFrom !== undefined ? { validFrom: body.validFrom ? new Date(body.validFrom) : new Date() } : {}),
-        ...(body.validUntil !== undefined ? { validUntil: body.validUntil ? new Date(body.validUntil) : null } : {}),
+        ...(body.validFrom !== undefined ? { validFrom: this.parseOfferDate(body.validFrom, false) || new Date() } : {}),
+        ...(body.validUntil !== undefined ? { validUntil: this.parseOfferDate(body.validUntil, true) } : {}),
         ...(body.status !== undefined ? { status: String(body.status).toLowerCase() } : {}),
       },
     });
     await this.invalidatePublicCache(tenantId);
-    return this.serializeOffer(updated);
+    return this.serializeOffer(updated, servicesMap);
   }
 
   async deleteOffer(tenantId: string, id: string) {
@@ -967,7 +1069,17 @@ export class AdminService {
   async deleteCustomer(tenantId: string, id: string) {
     const existing = await this.prisma.customer.findFirst({ where: { id, tenantId }, select: { id: true } });
     if (!existing) throw new NotFoundException('Customer not found');
-    await this.prisma.customer.delete({ where: { id: existing.id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.appointment.deleteMany({ where: { customerId: existing.id } });
+      await tx.packagePurchase.deleteMany({ where: { customerId: existing.id } });
+      await tx.bill.updateMany({ where: { customerId: existing.id }, data: { customerId: null } });
+      await tx.payment.updateMany({ where: { customerId: existing.id }, data: { customerId: null } });
+      await tx.commission.updateMany({ where: { customerId: existing.id }, data: { customerId: null } });
+      await tx.staffFeedback.updateMany({ where: { customerId: existing.id }, data: { customerId: null } });
+      await tx.serviceUsage.updateMany({ where: { customerId: existing.id }, data: { customerId: null } });
+      await tx.customer.delete({ where: { id: existing.id } });
+    });
+    await this.invalidatePublicCache(tenantId);
     return { deleted: true };
   }
 
@@ -1103,6 +1215,8 @@ export class AdminService {
       const balanceAmount = Math.max(0, grandTotal - paidAmount);
       const paymentStatus = balanceAmount <= 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
       const paymentMethod = String(body.paymentMethod || 'Cash');
+      const paidAt = body.paidDate ? new Date(body.paidDate) : new Date();
+      const safePaidAt = Number.isNaN(paidAt.getTime()) ? new Date() : paidAt;
       const billNumber = `INV-${Date.now().toString().slice(-6)}`;
       const billType =
         hasProduct && (hasService || hasPackage)
@@ -1150,7 +1264,8 @@ export class AdminService {
             paymentMethod,
             invoiceNumber: billNumber,
             status: 'success',
-            notes: 'POS Checkout Payment',
+            paidAt: safePaidAt,
+            notes: balanceAmount > 0 ? String(body.notes || 'Advance / Partial Payment (Udhar)') : String(body.notes || 'POS Full Payment'),
           },
         });
       }
@@ -1168,7 +1283,7 @@ export class AdminService {
 
       return tx.bill.findUnique({
         where: { id: bill.id },
-        include: { items: true, payments: true, customer: true },
+        include: { items: true, payments: { orderBy: { paidAt: 'desc' } }, customer: true },
       });
     });
 
@@ -1183,6 +1298,8 @@ export class AdminService {
     const paymentMethod = String(body.paymentMethod || bill.paymentMethod || 'Cash');
     const grandTotal = Number(bill.grandTotal || 0);
     const currentPaid = Number(bill.paidAmount || 0);
+    const paidAt = body.paidDate ? new Date(body.paidDate) : new Date();
+    const safePaidAt = Number.isNaN(paidAt.getTime()) ? new Date() : paidAt;
 
     let nextPaid = currentPaid + addAmount;
     if (body.markFullPaid) nextPaid = grandTotal;
@@ -1202,11 +1319,12 @@ export class AdminService {
             customerId: bill.customerId,
             amount: deltaPaid,
             totalAmount: grandTotal,
-            paymentType: 'BALANCE_COLLECTION',
+            paymentType: nextBalance <= 0 ? 'FINAL_SETTLEMENT' : 'PARTIAL_COLLECTION',
             paymentMethod,
             invoiceNumber: bill.billNumber,
             status: 'success',
-            notes: String(body.notes || 'Due Balance Collected'),
+            paidAt: safePaidAt,
+            notes: String(body.notes || (nextBalance <= 0 ? 'Remaining Udhar Settled' : 'Partial Udhar Payment')),
           },
         });
 
@@ -1225,7 +1343,6 @@ export class AdminService {
           balanceAmount: nextBalance,
           paymentStatus: nextStatus,
           paymentMethod,
-          ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
         },
         include: { items: true, payments: { orderBy: { paidAt: 'desc' } }, customer: true },
       });
@@ -1235,9 +1352,52 @@ export class AdminService {
   }
 
   async deleteBill(tenantId: string, id: string) {
-    const existing = await this.prisma.bill.findFirst({ where: { id, tenantId }, select: { id: true } });
+    const existing = await this.prisma.bill.findFirst({
+      where: { id, tenantId },
+      include: { items: true },
+    });
     if (!existing) throw new NotFoundException('Bill not found');
-    await this.prisma.bill.delete({ where: { id: existing.id } });
+
+    await this.prisma.$transaction(async (tx) => {
+      // Restore inventory stock when a product sale bill is deleted
+      for (const it of existing.items || []) {
+        if (String(it.itemType || '').toLowerCase() === 'product' && it.itemId && Number(it.quantity || 0) > 0) {
+          const prod = await tx.product.findFirst({ where: { id: it.itemId, tenantId } });
+          if (prod) {
+            const prevStock = Number(prod.stockQuantity || 0);
+            const qty = Number(it.quantity || 0);
+            const nextStock = prevStock + qty;
+            await tx.product.update({ where: { id: prod.id }, data: { stockQuantity: nextStock } });
+            await tx.inventoryTransaction.create({
+              data: {
+                tenantId,
+                productId: prod.id,
+                branchId: existing.branchId,
+                type: 'STOCK_IN',
+                quantity: qty,
+                previousStock: prevStock,
+                currentStock: nextStock,
+                reason: `Restored after deleting bill ${existing.billNumber}`,
+              },
+            });
+          }
+        }
+      }
+
+      if (existing.customerId && Number(existing.paidAmount || 0) > 0) {
+        const cust = await tx.customer.findUnique({ where: { id: existing.customerId }, select: { totalSpend: true } });
+        if (cust) {
+          await tx.customer.update({
+            where: { id: existing.customerId },
+            data: { totalSpend: Math.max(0, Number(cust.totalSpend || 0) - Number(existing.paidAmount || 0)) },
+          });
+        }
+      }
+
+      await tx.payment.deleteMany({ where: { billId: existing.id } });
+      await tx.bill.delete({ where: { id: existing.id } });
+    });
+
     return { deleted: true };
   }
 

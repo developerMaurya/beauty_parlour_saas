@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Search, ChevronLeft, ChevronRight, SlidersHorizontal, ArrowUpDown, Eye, X, PhoneCall, Mail } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, SlidersHorizontal, ArrowUpDown, Eye, X, PhoneCall, Mail, Trash2 } from 'lucide-react';
 import { ModernModal } from '@/components/shell/ModernModal';
 
 export interface DataColumn<T> {
@@ -30,6 +30,8 @@ interface ModernDataListProps<T> {
   hideView?: boolean;
   activeRowId?: string | null;
   renderInspectActions?: (row: T, close: () => void) => React.ReactNode;
+  onBulkDelete?: (selectedRows: T[], clearSelection: () => void) => void;
+  bulkDeleteLabel?: string;
 }
 
 function formatInspectValue(val: unknown): string {
@@ -63,6 +65,8 @@ export function ModernDataList<T>({
   hideView = false,
   activeRowId,
   renderInspectActions,
+  onBulkDelete,
+  bulkDeleteLabel = 'Delete Selected',
 }: ModernDataListProps<T>) {
   const [search, setSearch] = useState('');
   const [filterVal, setFilterVal] = useState('ALL');
@@ -71,6 +75,7 @@ export function ModernDataList<T>({
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [inspectRow, setInspectRow] = useState<T | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const indexedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -106,6 +111,43 @@ export function ModernDataList<T>({
   const safePage = Math.min(page, totalPages);
   const startIdx = (safePage - 1) * effectivePageSize;
   const pagedRows = indexedRows.slice(startIdx, startIdx + effectivePageSize);
+
+  const hasBulk = Boolean(onBulkDelete);
+  const pagedIds = useMemo(
+    () => pagedRows.map((row, idx) => getRowId(row, startIdx + idx)),
+    [pagedRows, getRowId, startIdx],
+  );
+  const indexedIdMap = useMemo(() => {
+    const map = new Map<string, T>();
+    indexedRows.forEach((row, idx) => map.set(getRowId(row, idx), row));
+    return map;
+  }, [indexedRows, getRowId]);
+  const validSelectedIds = useMemo(
+    () => selectedIds.filter((id) => indexedIdMap.has(id)),
+    [selectedIds, indexedIdMap],
+  );
+  const selectedRows = useMemo(
+    () => validSelectedIds.map((id) => indexedIdMap.get(id)!).filter(Boolean),
+    [validSelectedIds, indexedIdMap],
+  );
+  const allPagedSelected =
+    hasBulk && pagedIds.length > 0 && pagedIds.every((id) => validSelectedIds.includes(id));
+
+  function toggleRowSelection(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function togglePageSelection() {
+    if (allPagedSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !pagedIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pagedIds])));
+    }
+  }
+
+  function clearSelection() {
+    setSelectedIds([]);
+  }
 
   function toggleSort(key: string) {
     if (sortCol === key) {
@@ -182,11 +224,56 @@ export function ModernDataList<T>({
         </div>
       </div>
 
+      {/* Multi-Select Bulk Action Bar */}
+      {hasBulk && validSelectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50/90 px-4 py-2.5 text-xs sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mono-num rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+              {validSelectedIds.length} Selected
+            </span>
+            {indexedRows.length > validSelectedIds.length && (
+              <button
+                type="button"
+                onClick={() => setSelectedIds(Array.from(indexedIdMap.keys()))}
+                className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-800 cursor-pointer hover:bg-rose-100"
+              >
+                Select All {indexedRows.length}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-zinc-700 cursor-pointer hover:bg-zinc-100"
+            >
+              Clear
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => onBulkDelete?.(selectedRows, clearSelection)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 border-0 px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-rose-700 shadow-xs"
+          >
+            <Trash2 size={13} /> {bulkDeleteLabel} ({validSelectedIds.length})
+          </button>
+        </div>
+      )}
+
       {/* Unified Responsive Table (Same Web Layout Across Desktop & Mobile with Horizontal Scroll) */}
       <div className="w-full overflow-x-auto">
         <table className="min-w-[660px] w-full border-collapse text-left text-[13px]">
           <thead>
             <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+              {hasBulk && (
+                <th className="w-10 px-3 py-3 text-center">
+                  <input
+                    type="checkbox"
+                    checked={allPagedSelected}
+                    onChange={togglePageSelection}
+                    aria-label="Select all rows on page"
+                    className="h-4 w-4 accent-[#09090B] cursor-pointer rounded"
+                  />
+                </th>
+              )}
               <th className="w-12 px-4 py-3 text-center">#</th>
               {columns.map((col) => (
                 <th
@@ -216,14 +303,26 @@ export function ModernDataList<T>({
             {pagedRows.map((row, idx) => {
               const rowId = getRowId(row, startIdx + idx);
               const isSelected = activeRowId === rowId;
+              const isChecked = validSelectedIds.includes(rowId);
               return (
                 <tr
                   key={rowId}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={`transition ${onRowClick ? 'cursor-pointer' : ''} ${
-                    isSelected ? 'bg-[#F4F4F5]/90' : 'hover:bg-[#F8FAFC]'
+                    isChecked ? 'bg-indigo-50/60' : isSelected ? 'bg-[#F4F4F5]/90' : 'hover:bg-[#F8FAFC]'
                   }`}
                 >
+                  {hasBulk && (
+                    <td className="px-3 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleRowSelection(rowId)}
+                        aria-label={`Select row ${startIdx + idx + 1}`}
+                        className="h-4 w-4 accent-[#09090B] cursor-pointer rounded"
+                      />
+                    </td>
+                  )}
                   <td className="mono-num px-4 py-3 text-center font-bold text-[#6B7280]">
                     {startIdx + idx + 1}
                   </td>
@@ -258,7 +357,7 @@ export function ModernDataList<T>({
             })}
             {pagedRows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + (hideView ? 1 : 2)} className="px-4 py-10 text-center text-xs font-semibold text-[#6B7280]">
+                <td colSpan={columns.length + (hideView ? 1 : 2) + (hasBulk ? 1 : 0)} className="px-4 py-10 text-center text-xs font-semibold text-[#6B7280]">
                   {emptyText}
                 </td>
               </tr>

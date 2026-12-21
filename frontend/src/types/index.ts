@@ -87,10 +87,32 @@ export interface OfferItem {
   id: string;
   _id?: string;
   name: string;
+  serviceName?: string;
   description?: string;
   discountType: string;
   discountValue: number;
   minimumAmount?: number;
+  serviceIds?: string[];
+  includedServices?: Array<{
+    id: string;
+    name: string;
+    imageUrl?: string;
+    durationMinutes?: number;
+    categoryName?: string;
+    price: number;
+    discountPrice?: number;
+    effectivePrice: number;
+  }>;
+  servicesCount?: number;
+  totalOriginalPrice?: number;
+  discountAmount?: number;
+  finalOfferPrice?: number;
+  discountPercent?: number;
+  validFrom?: string;
+  validUntil?: string | null;
+  isExpired?: boolean;
+  isScheduled?: boolean;
+  effectiveStatus?: string;
   status: string;
 }
 
