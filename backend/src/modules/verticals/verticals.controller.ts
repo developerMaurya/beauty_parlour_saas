@@ -867,7 +867,38 @@ export class VerticalsController {
 
   @Patch(['rent/leases/:id', 'platform/rent/leases/:id', 'kashi/rent/leases/:id'])
   async updateLease(@Param('id') id: string, @Body() body: Record<string, any>) {
-    return { success: true, data: await this.prisma.rentalLease.update({ where: { id }, data: body }) };
+    const existing = await this.prisma.rentalLease.findUnique({ where: { id } });
+    const data: Record<string, any> = {};
+    if (body.houseName !== undefined) data.houseName = String(body.houseName || '');
+    if (body.propertyType !== undefined) data.propertyType = String(body.propertyType || 'OFFICE');
+    if (body.location !== undefined) data.location = String(body.location || '');
+    if (body.tenantName !== undefined) data.tenantName = String(body.tenantName || '');
+    if (body.tenantPhone !== undefined) data.tenantPhone = String(body.tenantPhone || '');
+    if (body.tenantEmail !== undefined) data.tenantEmail = String(body.tenantEmail || '');
+    if (body.bookingDate !== undefined) data.bookingDate = String(body.bookingDate || '');
+    if (body.checkInDate !== undefined) data.checkInDate = String(body.checkInDate || '');
+    if (body.monthlyRent !== undefined) data.monthlyRent = Number(body.monthlyRent || 0);
+    if (body.securityDeposit !== undefined) data.securityDeposit = Number(body.securityDeposit || 0);
+    if (body.advancePaid !== undefined) data.advancePaid = Number(body.advancePaid || 0);
+    if (body.meterUnitRate !== undefined) data.meterUnitRate = Number(body.meterUnitRate || 10);
+    if (body.status !== undefined) data.status = String(body.status || 'ACTIVE').toUpperCase();
+
+    const prevCycle = ((existing?.electricityBillingCycle || {}) as Record<string, any>);
+    if (body.electricityBillingCycle && typeof body.electricityBillingCycle === 'object') {
+      data.electricityBillingCycle = { ...prevCycle, ...body.electricityBillingCycle };
+    }
+    if (body.startingReading !== undefined && body.startingReading !== '') {
+      const reading = Number(body.startingReading);
+      const baseCycle = (data.electricityBillingCycle || prevCycle) as Record<string, any>;
+      data.electricityBillingCycle = {
+        ...baseCycle,
+        previousReading: reading,
+        currentReading: reading,
+        ratePerUnit: data.meterUnitRate ?? baseCycle.ratePerUnit ?? existing?.meterUnitRate ?? 10,
+      };
+    }
+
+    return { success: true, data: await this.prisma.rentalLease.update({ where: { id }, data }) };
   }
 
   @Delete(['rent/leases/:id', 'platform/rent/leases/:id', 'kashi/rent/leases/:id'])

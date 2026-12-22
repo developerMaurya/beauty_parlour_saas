@@ -78,6 +78,7 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'rent-dashboard',
   'rent-halls',
   'rent-leases',
+  'rent-bills',
   'rent-applications',
 ];
 
@@ -336,7 +337,8 @@ export function AdminDashboardClient() {
   const rentNavItems: Array<{ key: RentTabKey; label: string; icon: React.ElementType }> = [
     { key: 'rent-dashboard', label: 'Rent Dashboard', icon: Sparkles },
     { key: 'rent-halls', label: 'Halls & Rooms', icon: Building2 },
-    { key: 'rent-leases', label: 'Tenants & Bijli Bills', icon: Receipt },
+    { key: 'rent-leases', label: 'Tenants & Leases', icon: Receipt },
+    { key: 'rent-bills', label: 'Rent & Bijli History', icon: Wallet },
     { key: 'rent-applications', label: 'Rent Inquiries', icon: MessageSquare },
   ];
 

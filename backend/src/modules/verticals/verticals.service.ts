@@ -520,10 +520,12 @@ export class VerticalsService {
     id: string,
     body: {
       month?: string;
+      date?: string;
       previousReading?: number;
       currentReading: number;
       ratePerUnit?: number;
       fixedCharge?: number;
+      meterImageUrl?: string;
       paymentStatus?: string;
       notes?: string;
     },
@@ -540,18 +542,23 @@ export class VerticalsService {
     const monthlyRent = Number(lease.monthlyRent || 0);
     const totalPayable = Number((monthlyRent + electricityBill).toFixed(2));
     const month = body.month || new Date().toISOString().slice(0, 7);
+    const date = body.date || new Date().toISOString().slice(0, 10);
     const nowIso = new Date().toISOString();
 
     const prevHistory = Array.isArray(prevCycle.history) ? prevCycle.history : [];
     const entry = {
       id: `EL-${Date.now().toString().slice(-6)}`,
       month,
+      date,
       previousReading,
       currentReading,
       unitsConsumed,
       ratePerUnit: rate,
       fixedCharge,
       electricityBill,
+      billAmount: electricityBill,
+      amount: electricityBill,
+      meterImageUrl: body.meterImageUrl || '',
       monthlyRent,
       totalPayable,
       paymentStatus: body.paymentStatus || 'UNPAID',

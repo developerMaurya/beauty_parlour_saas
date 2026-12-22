@@ -25,6 +25,7 @@ export type RentTabKey =
   | 'rent-dashboard'
   | 'rent-halls'
   | 'rent-leases'
+  | 'rent-bills'
   | 'rent-applications';
 
 interface Props {
@@ -313,7 +314,7 @@ export function AdminRentWorkspace({
       securityDeposit: String(Number(l.securityDeposit || 0)),
       advancePaid: String(Number(l.advancePaid || 0)),
       meterUnitRate: String(Number(l.meterUnitRate || cycle.ratePerUnit || 10)),
-      startingReading: String(Number(cycle.previousReading ?? cycle.currentReading ?? 0)),
+      startingReading: String(Number(cycle.currentReading ?? cycle.previousReading ?? 0)),
       status: String(l.status || 'ACTIVE').toUpperCase(),
     });
     setLeaseModalOpen(true);
@@ -371,7 +372,7 @@ export function AdminRentWorkspace({
     currentReading: '',
     ratePerUnit: '10',
     meterImageUrl: '',
-    paymentStatus: 'UNPAID',
+    paymentStatus: 'PAID',
   });
 
   function openBijliModal(l: any) {
@@ -386,7 +387,7 @@ export function AdminRentWorkspace({
       currentReading: '',
       ratePerUnit: String(Number(l.meterUnitRate ?? cycle.ratePerUnit ?? 10)),
       meterImageUrl: '',
-      paymentStatus: 'UNPAID',
+      paymentStatus: 'PAID',
     });
   }
 
@@ -425,29 +426,44 @@ export function AdminRentWorkspace({
     }
   }
 
-  // ── 4. MONTHLY RENT PAYMENT MODAL (WITH PARTIAL SUPPORT) ───────────────────
+  // ── 4. MONTHLY RENT PAYMENT MODAL (WITH PARTIAL SUPPORT + RECEIPT PHOTO) ───
   const [payLease, setPayLease] = useState<any | null>(null);
   const [rentPayForm, setRentPayForm] = useState({
     month: new Date().toISOString().slice(0, 7),
     amount: '',
     date: new Date().toISOString().slice(0, 10),
     mode: 'CASH',
+    receiptUrl: '',
     note: '',
   });
 
   async function handleRecordRentPayment(e: React.FormEvent) {
     e.preventDefault();
     if (!payLease) return;
+    const paidAmt = Number(rentPayForm.amount || 0);
+    if (paidAmt <= 0) {
+      setFormError('Enter a valid amount greater than 0.');
+      return;
+    }
     setSavingForm(true);
+    setFormError('');
     try {
+      const noteText = [
+        rentPayForm.note.trim(),
+        rentPayForm.receiptUrl ? `RECEIPT:${rentPayForm.receiptUrl}` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
       await verticalsService.recordRentalLeasePayment(payLease.id, {
         month: rentPayForm.month,
-        amount: Number(rentPayForm.amount || 0),
+        rentAmount: paidAmt,
+        electricityAmount: 0,
+        totalPaid: paidAmt,
         date: rentPayForm.date,
         mode: rentPayForm.mode,
-        note: `${rentPayForm.month} • ${rentPayForm.note}`.trim(),
+        notes: noteText,
       });
-      setMsg(`Recorded ₹${Number(rentPayForm.amount || 0).toLocaleString('en-IN')} for ${rentPayForm.month}.`);
+      setMsg(`Recorded ₹${paidAmt.toLocaleString('en-IN')} for ${rentPayForm.month} (${rentPayForm.date}).`);
       setPayLease(null);
       await onRefresh();
     } catch (err: any) {
@@ -486,21 +502,21 @@ export function AdminRentWorkspace({
   ) {
     const win = window.open('', '_blank', 'width=900,height=700');
     if (!win) return;
-    const totalRent = rentHistory.reduce((s, x) => s + Number(x.amount || 0), 0);
-    const totalElec = elecHistory.reduce((s, x) => s + Number(x.amount ?? x.billAmount ?? 0), 0);
+    const totalRent = rentHistory.reduce((s, x) => s + Number(x.totalPaid ?? x.rentAmount ?? x.amount ?? 0), 0);
+    const totalElec = elecHistory.reduce((s, x) => s + Number(x.electricityBill ?? x.billAmount ?? x.amount ?? 0), 0);
     const elecPaid = elecHistory
       .filter((x) => String(x.paymentStatus || '').toUpperCase() === 'PAID')
-      .reduce((s, x) => s + Number(x.amount ?? x.billAmount ?? 0), 0);
+      .reduce((s, x) => s + Number(x.electricityBill ?? x.billAmount ?? x.amount ?? 0), 0);
     const rentRows = rentHistory
       .map(
         (r) =>
-          `<tr><td>${r.date || '—'}</td><td>${r.month || '—'}</td><td>${r.mode || 'CASH'}</td><td style="text-align:right">₹${Number(r.amount || 0).toLocaleString('en-IN')}</td><td>${r.note || ''}</td></tr>`,
+          `<tr><td>${r.date || '—'}</td><td>${r.month || '—'}</td><td>${r.mode || 'CASH'}</td><td style="text-align:right">₹${Number(r.totalPaid ?? r.rentAmount ?? r.amount ?? 0).toLocaleString('en-IN')}</td><td>${r.notes || r.note || ''}</td></tr>`,
       )
       .join('');
     const elecRows = elecHistory
       .map(
         (e) =>
-          `<tr><td>${e.month || e.date || '—'}</td><td>${e.previousReading ?? 0} → ${e.currentReading ?? 0}</td><td>${e.unitsConsumed ?? 0} U</td><td>₹${e.ratePerUnit ?? 10}/U</td><td style="text-align:right">₹${Number(e.amount ?? e.billAmount ?? 0).toLocaleString('en-IN')}</td><td>${e.paymentStatus || 'UNPAID'}</td></tr>`,
+          `<tr><td>${e.month || e.date || '—'}</td><td>${e.previousReading ?? 0} → ${e.currentReading ?? 0}</td><td>${e.unitsConsumed ?? 0} U</td><td>₹${e.ratePerUnit ?? 10}/U</td><td style="text-align:right">₹${Number(e.electricityBill ?? e.billAmount ?? e.amount ?? 0).toLocaleString('en-IN')}</td><td>${e.paymentStatus || 'UNPAID'}</td></tr>`,
       )
       .join('');
     win.document.write(`<!doctype html><html><head><title>Rent Statement - ${lease.tenantName}</title>
@@ -528,6 +544,102 @@ export function AdminRentWorkspace({
   const occupiedHalls = useMemo(
     () => halls.filter((h) => String(h.status || '').toUpperCase() === 'OCCUPIED').length,
     [halls],
+  );
+
+  // ── 6. RENT & BIJLI HISTORY TAB FILTERS ────────────────────────────────────
+  const [histTenantId, setHistTenantId] = useState<string>('ALL');
+  const [histRange, setHistRange] = useState<'ALL' | 'TODAY' | 'MONTH' | 'YEAR' | 'CUSTOM'>('ALL');
+  const [histFrom, setHistFrom] = useState('');
+  const [histTo, setHistTo] = useState('');
+
+  function matchesHistDate(rawDate: string | undefined): boolean {
+    if (histRange === 'ALL') return true;
+    const d = String(rawDate || '').slice(0, 10);
+    if (!d) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    if (histRange === 'TODAY') return d === today;
+    if (histRange === 'MONTH') return d.slice(0, 7) === today.slice(0, 7);
+    if (histRange === 'YEAR') return d.slice(0, 4) === today.slice(0, 4);
+    if (histRange === 'CUSTOM') {
+      if (histFrom && d < histFrom) return false;
+      if (histTo && d > histTo) return false;
+      return true;
+    }
+    return true;
+  }
+
+  async function handleDeleteRentPayment(leaseId: string, entryId: string) {
+    const lease = leases.find((l) => l.id === leaseId);
+    if (!lease) return;
+    const cycle = (lease.electricityBillingCycle || {}) as Record<string, any>;
+    const existing: any[] = Array.isArray(cycle.rentPayments) ? cycle.rentPayments : [];
+    const target = existing.find((x) => x.id === entryId);
+    const nextPayments = existing.filter((x) => x.id !== entryId);
+    const refundAmt = Number(target?.totalPaid ?? target?.rentAmount ?? target?.amount ?? 0);
+    const nextAdvancePaid = Math.max(0, Number(lease.advancePaid || 0) - refundAmt);
+    await verticalsService.updateRentalLease(leaseId, {
+      advancePaid: nextAdvancePaid,
+      electricityBillingCycle: { ...cycle, rentPayments: nextPayments },
+    });
+    setMsg('Deleted rent payment from DB.');
+    await onRefresh();
+  }
+
+  async function handleDeleteBijliBill(leaseId: string, entryId: string) {
+    const lease = leases.find((l) => l.id === leaseId);
+    if (!lease) return;
+    const cycle = (lease.electricityBillingCycle || {}) as Record<string, any>;
+    const existing: any[] = Array.isArray(cycle.history)
+      ? cycle.history
+      : Array.isArray(lease.electricityHistory)
+      ? lease.electricityHistory
+      : [];
+    const nextHistory = existing.filter((x) => x.id !== entryId);
+    await verticalsService.updateRentalLease(leaseId, {
+      electricityBillingCycle: { ...cycle, history: nextHistory },
+    });
+    setMsg('Deleted electricity bill from DB.');
+    await onRefresh();
+  }
+
+  const allRentPayments = useMemo(
+    () =>
+      leases.flatMap((l) => {
+        const list: any[] = Array.isArray(l.electricityBillingCycle?.rentPayments)
+          ? l.electricityBillingCycle.rentPayments
+          : Array.isArray(l.payments)
+          ? l.payments
+          : [];
+        return list.map((r, idx) => ({
+          ...r,
+          rowKey: r.id || `${l.id}-rp-${idx}`,
+          leaseId: l.id,
+          tenantName: l.tenantName,
+          houseName: l.houseName,
+          amountValue: Number(r.totalPaid ?? r.rentAmount ?? r.amount ?? 0),
+        }));
+      }),
+    [leases],
+  );
+
+  const allBijliBills = useMemo(
+    () =>
+      leases.flatMap((l) => {
+        const list: any[] = Array.isArray(l.electricityHistory)
+          ? l.electricityHistory
+          : Array.isArray(l.electricityBillingCycle?.history)
+          ? l.electricityBillingCycle.history
+          : [];
+        return list.map((e, idx) => ({
+          ...e,
+          rowKey: e.id || `${l.id}-eb-${idx}`,
+          leaseId: l.id,
+          tenantName: l.tenantName,
+          houseName: l.houseName,
+          amountValue: Number(e.electricityBill ?? e.billAmount ?? e.amount ?? 0),
+        }));
+      }),
+    [leases],
   );
 
   return (
@@ -687,7 +799,7 @@ export function AdminRentWorkspace({
               render: (l) => (
                 <div className="inline-flex gap-1">
                   <button type="button" onClick={() => openBijliModal(l)} className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-bold text-amber-800 cursor-pointer inline-flex items-center gap-1"><Zap size={11} /> Bijli Bill</button>
-                  <button type="button" onClick={() => { setFormError(''); setRentPayForm({ month: new Date().toISOString().slice(0, 7), amount: String(Number(l.monthlyRent || 0)), date: new Date().toISOString().slice(0, 10), mode: 'CASH', note: '' }); setPayLease(l); }} className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 cursor-pointer inline-flex items-center gap-1"><IndianRupee size={11} /> Pay Rent</button>
+                  <button type="button" onClick={() => { setFormError(''); setRentPayForm({ month: new Date().toISOString().slice(0, 7), amount: String(Number(l.monthlyRent || 0)), date: new Date().toISOString().slice(0, 10), mode: 'CASH', receiptUrl: '', note: '' }); setPayLease(l); }} className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 cursor-pointer inline-flex items-center gap-1"><IndianRupee size={11} /> Pay Rent</button>
                   <button type="button" onClick={() => openEditLeaseModal(l)} className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold cursor-pointer"><Edit3 size={11} /></button>
                   <button type="button" onClick={() => setDeleteTarget({ title: `Delete lease for "${l.tenantName}"?`, description: 'Remove lease record?', onConfirm: async () => { await verticalsService.deleteRentalLease(l.id); } })} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={14} /></button>
                 </div>
@@ -697,7 +809,285 @@ export function AdminRentWorkspace({
         />
       )}
 
-      {/* 4. ONLINE RENT APPLICATIONS / INQUIRIES */}
+      {/* 4. RENT & BIJLI HISTORY (DEDICATED LEDGER TAB) */}
+      {activeTab === 'rent-bills' && (() => {
+        const filteredRent = allRentPayments.filter(
+          (r) => (histTenantId === 'ALL' || r.leaseId === histTenantId) && matchesHistDate(r.date || r.month),
+        );
+        const filteredBijli = allBijliBills.filter(
+          (e) => (histTenantId === 'ALL' || e.leaseId === histTenantId) && matchesHistDate(e.date || e.month),
+        );
+        const selectedLeaseObj =
+          histTenantId !== 'ALL' ? leases.find((l) => l.id === histTenantId) : null;
+        return (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={histTenantId}
+                  onChange={(e) => setHistTenantId(e.target.value)}
+                  className="rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-bold text-[#09090B]"
+                >
+                  <option value="ALL">All Tenants / Customers</option>
+                  {leases.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.tenantName} — {l.houseName}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex flex-wrap gap-1">
+                  {(['ALL', 'TODAY', 'MONTH', 'YEAR', 'CUSTOM'] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setHistRange(r)}
+                      className={`rounded-lg px-2.5 py-1 text-[10.5px] font-bold border cursor-pointer ${
+                        histRange === r
+                          ? 'bg-[#09090B] text-white border-[#09090B]'
+                          : 'bg-white text-zinc-700 border-zinc-300'
+                      }`}
+                    >
+                      {r === 'ALL' ? 'All' : r === 'TODAY' ? 'Today' : r === 'MONTH' ? 'This Month' : r === 'YEAR' ? 'This Year' : 'Date Range'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  printTenantStatementPdf(
+                    selectedLeaseObj || {
+                      tenantName: 'All Tenants (Combined)',
+                      tenantPhone: '—',
+                      houseName: 'All Offices / Halls',
+                      checkInDate: '—',
+                      monthlyRent: leases.reduce((s, l) => s + Number(l.monthlyRent || 0), 0),
+                      advancePaid: leases.reduce((s, l) => s + Number(l.advancePaid || 0), 0),
+                    },
+                    filteredRent,
+                    filteredBijli,
+                  )
+                }
+                className={btnPrimaryCls}
+              >
+                Generate / Print Bill PDF
+              </button>
+            </div>
+            {histRange === 'CUSTOM' && (
+              <div className="grid grid-cols-2 sm:w-96 gap-2">
+                <div><label className="block text-[10px] font-bold text-zinc-500">From Date</label><input type="date" value={histFrom} onChange={(e) => setHistFrom(e.target.value)} className={inputCls} /></div>
+                <div><label className="block text-[10px] font-bold text-zinc-500">To Date</label><input type="date" value={histTo} onChange={(e) => setHistTo(e.target.value)} className={inputCls} /></div>
+              </div>
+            )}
+          </div>
+
+          <ModernDataList
+            title={`All Monthly Rent Payments (${filteredRent.length})`}
+            rows={filteredRent}
+            getRowId={(r) => r.rowKey}
+            searchKeys={(r) => `${r.tenantName || ''} ${r.houseName || ''} ${r.month || ''} ${r.mode || ''} ${r.notes || ''}`}
+            headerRight={
+              leases.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const l = selectedLeaseObj || leases[0];
+                    setFormError('');
+                    setRentPayForm({
+                      month: new Date().toISOString().slice(0, 7),
+                      amount: String(Number(l.monthlyRent || 0)),
+                      date: new Date().toISOString().slice(0, 10),
+                      mode: 'CASH',
+                      receiptUrl: '',
+                      note: '',
+                    });
+                    setPayLease(l);
+                  }}
+                  className={btnPrimaryCls}
+                >
+                  <Plus size={14} /> Record Rent Payment
+                </button>
+              ) : undefined
+            }
+            columns={[
+              {
+                key: 'tenant',
+                label: 'Tenant & Space',
+                render: (r) => (
+                  <div>
+                    <div className="font-bold text-[#09090B]">{r.tenantName}</div>
+                    <div className="text-[11px] text-zinc-500">{r.houseName}</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'month',
+                label: 'Month / Date',
+                render: (r) => (
+                  <div className="text-xs">
+                    <strong>{r.month || '—'}</strong>
+                    <div className="text-[10.5px] text-zinc-500">{r.date || '—'}</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'mode',
+                label: 'Mode',
+                render: (r) => (
+                  <span className="rounded bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10.5px] font-bold text-zinc-700">
+                    {r.mode || 'CASH'}
+                  </span>
+                ),
+              },
+              {
+                key: 'amount',
+                label: 'Paid ₹',
+                align: 'right',
+                sortValue: (r) => r.amountValue,
+                render: (r) => (
+                  <span className="mono-num font-extrabold text-emerald-700">
+                    ₹{r.amountValue.toLocaleString('en-IN')}
+                  </span>
+                ),
+              },
+              {
+                key: 'notes',
+                label: 'Notes',
+                render: (r) => <span className="text-xs text-zinc-600">{r.notes || r.note || '—'}</span>,
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (r) => (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteTarget({
+                        title: `Delete Rent Payment ₹${r.amountValue.toLocaleString('en-IN')}?`,
+                        description: 'This will remove the payment from DB and adjust tenant totals.',
+                        onConfirm: async () => {
+                          if (r.id) await handleDeleteRentPayment(r.leaseId, r.id);
+                        },
+                      })
+                    }
+                    className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                ),
+              },
+            ]}
+          />
+
+          <ModernDataList
+            title={`All Bijli (Electricity) Bills (${filteredBijli.length})`}
+            rows={filteredBijli}
+            getRowId={(e) => e.rowKey}
+            searchKeys={(e) => `${e.tenantName || ''} ${e.houseName || ''} ${e.month || ''} ${e.paymentStatus || ''}`}
+            headerRight={
+              leases.length > 0 ? (
+                <button type="button" onClick={() => openBijliModal(selectedLeaseObj || leases[0])} className={btnPrimaryCls}>
+                  <Zap size={14} /> Record Bijli Bill
+                </button>
+              ) : undefined
+            }
+            columns={[
+              {
+                key: 'tenant',
+                label: 'Tenant & Space',
+                render: (e) => (
+                  <div>
+                    <div className="font-bold text-[#09090B]">{e.tenantName}</div>
+                    <div className="text-[11px] text-zinc-500">{e.houseName}</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'month',
+                label: 'Month / Date',
+                render: (e) => (
+                  <div className="text-xs">
+                    <strong>{e.month || e.date || '—'}</strong>
+                    <div className="text-[10.5px] text-zinc-500">{e.previousReading ?? 0} → {e.currentReading ?? 0} ({e.unitsConsumed ?? 0} U)</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'bill',
+                label: 'Bill ₹',
+                align: 'right',
+                sortValue: (e) => e.amountValue,
+                render: (e) => (
+                  <div className="text-right">
+                    <div className="mono-num font-extrabold text-amber-800">₹{e.amountValue.toLocaleString('en-IN')}</div>
+                    {e.meterImageUrl ? (
+                      <a href={e.meterImageUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-indigo-600">
+                        Meter Photo ↗
+                      </a>
+                    ) : null}
+                  </div>
+                ),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                align: 'right',
+                render: (e) => {
+                  const isPaid = String(e.paymentStatus || '').toUpperCase() === 'PAID';
+                  return (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!e.id) return;
+                          try {
+                            await verticalsService.toggleRentalElectricityPayment(
+                              e.leaseId,
+                              e.id,
+                              isPaid ? 'UNPAID' : 'PAID',
+                            );
+                            setMsg(`Marked bill ${isPaid ? 'UNPAID' : 'PAID'}.`);
+                            await onRefresh();
+                          } catch (err: any) {
+                            setMsg(err?.message || 'Unable to update bill status');
+                          }
+                        }}
+                        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border cursor-pointer ${
+                          isPaid
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-700'
+                        }`}
+                      >
+                        {isPaid ? 'PAID' : 'UNPAID'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            title: `Delete Bijli Bill ₹${e.amountValue.toLocaleString('en-IN')}?`,
+                            description: 'This will remove the electricity bill from DB.',
+                            onConfirm: async () => {
+                              if (e.id) await handleDeleteBijliBill(e.leaseId, e.id);
+                            },
+                          })
+                        }
+                        className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  );
+                },
+              },
+            ]}
+          />
+        </div>
+        );
+      })()}
+
+      {/* 5. ONLINE RENT APPLICATIONS / INQUIRIES */}
       {activeTab === 'rent-applications' && (
         <ModernDataList
           title="Rent Applications & Inquiries"
@@ -973,7 +1363,7 @@ export function AdminRentWorkspace({
 
           <div className="grid grid-cols-3 gap-2 rounded-xl border border-amber-200 bg-amber-50/50 p-3">
             <div><label className="block text-[10px] font-bold text-amber-900 mb-0.5">Security Deposit ₹</label><input type="number" min={0} value={leaseForm.securityDeposit} onChange={(e) => setLeaseForm({ ...leaseForm, securityDeposit: e.target.value })} className={`${inputCls} bg-white`} /></div>
-            <div><label className="block text-[10px] font-bold text-amber-900 mb-0.5">Starting Meter Unit</label><input type="number" min={0} value={leaseForm.startingReading} onChange={(e) => setLeaseForm({ ...leaseForm, startingReading: e.target.value })} className={`${inputCls} bg-white`} /></div>
+            <div><label className="block text-[10px] font-bold text-amber-900 mb-0.5">{leaseForm.id ? 'Current Meter Unit' : 'Starting Meter Unit'}</label><input type="number" min={0} value={leaseForm.startingReading} onChange={(e) => setLeaseForm({ ...leaseForm, startingReading: e.target.value })} className={`${inputCls} bg-white`} /></div>
             <div><label className="block text-[10px] font-bold text-amber-900 mb-0.5">Bijli Rate ₹/Unit</label><input type="number" step="0.5" min={0} value={leaseForm.meterUnitRate} onChange={(e) => setLeaseForm({ ...leaseForm, meterUnitRate: e.target.value })} className={`${inputCls} bg-white`} /></div>
           </div>
           <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5`}>{savingForm ? 'Saving...' : 'Save Hall Booking / Lease'}</button>
@@ -994,10 +1384,9 @@ export function AdminRentWorkspace({
               <div><label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Previous Unit</label><input type="number" min={0} value={bijliForm.previousReading} onChange={(e) => setBijliForm({ ...bijliForm, previousReading: e.target.value })} className={inputCls} /></div>
               <div><label className="block text-[10px] font-bold text-zinc-500 mb-0.5">New / Current Unit *</label><input required type="number" min={0} value={bijliForm.currentReading} onChange={(e) => setBijliForm({ ...bijliForm, currentReading: e.target.value })} className={inputCls} /></div>
             </div>
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 grid grid-cols-3 gap-2">
-              <div><div className="text-[10px] font-bold text-amber-800">Units Used</div><div className="mono-num text-sm font-extrabold text-amber-900">{bijliUnits} U</div></div>
-              <div><div className="text-[10px] font-bold text-amber-800">Bijli Bill</div><div className="mono-num text-sm font-extrabold text-amber-900">₹{bijliBillAmount.toLocaleString('en-IN')}</div></div>
-              <div><div className="text-[10px] font-bold text-amber-800">Rent + Bijli</div><div className="mono-num text-sm font-extrabold text-emerald-800">₹{(Number(bijliLease.monthlyRent || 0) + bijliBillAmount).toLocaleString('en-IN')}</div></div>
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 grid grid-cols-2 gap-2">
+              <div><div className="text-[10px] font-bold text-amber-800">Units Used (New − Prev)</div><div className="mono-num text-base font-extrabold text-amber-900">{bijliUnits} U</div></div>
+              <div><div className="text-[10px] font-bold text-amber-800">Bijli Bill Amount</div><div className="mono-num text-base font-extrabold text-emerald-800">₹{bijliBillAmount.toLocaleString('en-IN')}</div></div>
             </div>
             <CloudinaryImagePicker label="Meter Photo Proof (Optional)" folder="rent-meters" value={bijliForm.meterImageUrl} onChange={(url) => setBijliForm({ ...bijliForm, meterImageUrl: url })} />
             <select value={bijliForm.paymentStatus} onChange={(e) => setBijliForm({ ...bijliForm, paymentStatus: e.target.value })} className={inputCls}>
@@ -1023,6 +1412,7 @@ export function AdminRentWorkspace({
             <option value="BANK_TRANSFER">Bank Transfer</option>
             <option value="CHEQUE">Cheque</option>
           </select>
+          <CloudinaryImagePicker label="Payment Receipt Photo (Optional)" folder="rent-receipts" value={rentPayForm.receiptUrl} onChange={(url) => setRentPayForm({ ...rentPayForm, receiptUrl: url })} />
           <input placeholder="Note / Remaining Due (Optional)" value={rentPayForm.note} onChange={(e) => setRentPayForm({ ...rentPayForm, note: e.target.value })} className={inputCls} />
           <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5`}>Save Rent Payment</button>
         </form>
@@ -1036,7 +1426,9 @@ export function AdminRentWorkspace({
         maxWidth="max-w-3xl"
       >
         {stmtLease && (() => {
-          const allRentPay: any[] = Array.isArray(stmtLease.payments)
+          const allRentPay: any[] = Array.isArray(stmtLease.electricityBillingCycle?.rentPayments)
+            ? stmtLease.electricityBillingCycle.rentPayments
+            : Array.isArray(stmtLease.payments)
             ? stmtLease.payments
             : Array.isArray(stmtLease.electricityBillingCycle?.payments)
             ? stmtLease.electricityBillingCycle.payments
@@ -1048,11 +1440,11 @@ export function AdminRentWorkspace({
             : [];
           const fRent = allRentPay.filter((r) => matchesStmtDate(r.date || r.month));
           const fElec = allElec.filter((e) => matchesStmtDate(e.date || e.month));
-          const totalRentPaid = fRent.reduce((s, r) => s + Number(r.amount || 0), 0);
-          const totalElecBilled = fElec.reduce((s, e) => s + Number(e.amount ?? e.billAmount ?? 0), 0);
+          const totalRentPaid = fRent.reduce((s, r) => s + Number(r.totalPaid ?? r.rentAmount ?? r.amount ?? 0), 0);
+          const totalElecBilled = fElec.reduce((s, e) => s + Number(e.electricityBill ?? e.billAmount ?? e.amount ?? 0), 0);
           const totalElecPaid = fElec
             .filter((e) => String(e.paymentStatus || '').toUpperCase() === 'PAID')
-            .reduce((s, e) => s + Number(e.amount ?? e.billAmount ?? 0), 0);
+            .reduce((s, e) => s + Number(e.electricityBill ?? e.billAmount ?? e.amount ?? 0), 0);
 
           return (
             <div className="space-y-3 text-xs max-h-[75vh] overflow-y-auto pr-1">
@@ -1102,9 +1494,29 @@ export function AdminRentWorkspace({
                   <div className="text-zinc-500">No rent payments in selected filter.</div>
                 ) : (
                   fRent.map((r, i) => (
-                    <div key={i} className="flex items-center justify-between rounded-lg bg-emerald-50/60 border border-emerald-100 px-2.5 py-1.5">
-                      <span><strong>{r.month || r.date}</strong> • {r.mode || 'CASH'}{r.note ? ` • ${r.note}` : ''}</span>
-                      <span className="mono-num font-extrabold text-emerald-900">₹{Number(r.amount || 0).toLocaleString('en-IN')}</span>
+                    <div key={r.id || i} className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50/60 border border-emerald-100 px-2.5 py-1.5">
+                      <span className="truncate"><strong>{r.month || r.date}</strong> • {r.mode || 'CASH'}{r.notes || r.note ? ` • ${r.notes || r.note}` : ''}</span>
+                      <div className="inline-flex items-center gap-2 shrink-0">
+                        <span className="mono-num font-extrabold text-emerald-900">₹{Number(r.totalPaid ?? r.rentAmount ?? r.amount ?? 0).toLocaleString('en-IN')}</span>
+                        {r.id ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({
+                                title: `Delete Rent Payment ₹${Number(r.totalPaid ?? r.rentAmount ?? r.amount ?? 0).toLocaleString('en-IN')}?`,
+                                description: 'Remove this payment from DB?',
+                                onConfirm: async () => {
+                                  await handleDeleteRentPayment(stmtLease.id, r.id);
+                                  setStmtLease(null);
+                                },
+                              })
+                            }
+                            className="border-0 bg-transparent p-0.5 text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ))
                 )}
@@ -1115,17 +1527,60 @@ export function AdminRentWorkspace({
                 {fElec.length === 0 ? (
                   <div className="text-zinc-500">No electricity bills in selected filter.</div>
                 ) : (
-                  fElec.map((e, i) => (
-                    <div key={i} className="flex items-center justify-between rounded-lg bg-amber-50/60 border border-amber-100 px-2.5 py-1.5">
-                      <span>
-                        <strong>{e.month || e.date}</strong> • {e.previousReading ?? 0} → {e.currentReading ?? 0} ({e.unitsConsumed ?? 0} U)
-                        {e.meterImageUrl ? <a href={e.meterImageUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 ml-1">Photo ↗</a> : null}
-                      </span>
-                      <span className="mono-num font-extrabold text-amber-900">
-                        ₹{Number(e.amount ?? e.billAmount ?? 0).toLocaleString('en-IN')} • {e.paymentStatus || 'UNPAID'}
-                      </span>
-                    </div>
-                  ))
+                  fElec.map((e, i) => {
+                    const isPaid = String(e.paymentStatus || '').toUpperCase() === 'PAID';
+                    return (
+                      <div key={e.id || i} className="flex items-center justify-between gap-2 rounded-lg bg-amber-50/60 border border-amber-100 px-2.5 py-1.5">
+                        <span className="truncate">
+                          <strong>{e.month || e.date}</strong> • {e.previousReading ?? 0} → {e.currentReading ?? 0} ({e.unitsConsumed ?? 0} U)
+                          {e.meterImageUrl ? <a href={e.meterImageUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 ml-1">Photo ↗</a> : null}
+                        </span>
+                        <div className="inline-flex items-center gap-1.5 shrink-0">
+                          <span className="mono-num font-extrabold text-amber-900">
+                            ₹{Number(e.electricityBill ?? e.billAmount ?? e.amount ?? 0).toLocaleString('en-IN')}
+                          </span>
+                          {e.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await verticalsService.toggleRentalElectricityPayment(
+                                    stmtLease.id,
+                                    e.id,
+                                    isPaid ? 'UNPAID' : 'PAID',
+                                  );
+                                  setMsg(`Marked bill ${isPaid ? 'UNPAID' : 'PAID'}.`);
+                                  await onRefresh();
+                                  setStmtLease(null);
+                                }}
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold border cursor-pointer ${
+                                  isPaid ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'
+                                }`}
+                              >
+                                {isPaid ? 'PAID' : 'UNPAID'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    title: `Delete Bijli Bill ₹${Number(e.electricityBill ?? e.billAmount ?? e.amount ?? 0).toLocaleString('en-IN')}?`,
+                                    description: 'Remove this electricity bill from DB?',
+                                    onConfirm: async () => {
+                                      await handleDeleteBijliBill(stmtLease.id, e.id);
+                                      setStmtLease(null);
+                                    },
+                                  })
+                                }
+                                className="border-0 bg-transparent p-0.5 text-rose-600 cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
