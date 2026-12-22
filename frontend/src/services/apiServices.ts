@@ -129,6 +129,13 @@ export const verticalsService = {
   deleteEventMedia: (id: string) =>
     apiRequest(`/events/media/${id}`, { method: 'DELETE' }),
 
+  getDynamicSites: (slug?: string) =>
+    apiRequest<any[]>(slug ? `/sites?slug=${encodeURIComponent(slug)}` : '/sites'),
+  saveDynamicSite: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/sites', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteDynamicSite: (id: string) =>
+    apiRequest(`/sites/${id}`, { method: 'DELETE' }),
+
   getColonies: () => apiRequest<ColonyRecord[]>('/plotting/colonies'),
   getPlottingMasters: () =>
     apiRequest<{

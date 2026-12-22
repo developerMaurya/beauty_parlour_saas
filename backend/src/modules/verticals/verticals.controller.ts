@@ -332,6 +332,56 @@ export class VerticalsController {
   // 2. REAL ESTATE PLOTTING / KASHIPLOT
   // =========================================================================
   @Public()
+  @Get(['sites', 'platform/sites', 'kashi/sites'])
+  async listDynamicSites(@CurrentTenantId() tenantId: string, @Query('slug') slug?: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.dynamicWebsites) ? extra.dynamicWebsites : [];
+    const data = slug ? list.filter((s) => s.slug === slug) : list;
+    return { success: true, data };
+  }
+
+  @Post(['sites', 'platform/sites', 'kashi/sites'])
+  async saveDynamicSite(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.dynamicWebsites) ? extra.dynamicWebsites : [];
+    const slug = String(body.slug || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const id = body.id ? String(body.id) : `site-${Date.now()}`;
+    const entry = {
+      ...body,
+      id,
+      slug,
+      status: String(body.status || 'ACTIVE').toUpperCase(),
+      updatedAt: new Date().toISOString(),
+    };
+    const existsIdx = list.findIndex((s) => s.id === id);
+    const nextList = existsIdx >= 0 ? list.map((s, i) => (i === existsIdx ? entry : s)) : [entry, ...list];
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, dynamicWebsites: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { dynamicWebsites: nextList } },
+    });
+    return { success: true, data: entry };
+  }
+
+  @Delete(['sites/:id', 'platform/sites/:id', 'kashi/sites/:id'])
+  async deleteDynamicSite(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.dynamicWebsites) ? extra.dynamicWebsites : [];
+    const nextList = list.filter((s) => s.id !== id);
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, dynamicWebsites: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { dynamicWebsites: nextList } },
+    });
+    return { success: true };
+  }
+  @Public()
   @Get(['plotting/masters', 'platform/plotting/masters', 'kashi/plotting/masters'])
   async getPlottingMasters(@CurrentTenantId() tenantId: string) {
     const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });

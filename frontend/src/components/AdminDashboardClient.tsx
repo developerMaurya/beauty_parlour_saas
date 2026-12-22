@@ -41,8 +41,9 @@ import { AdminSoftwareWorkspace, type SoftwareTabKey } from '@/components/admin/
 import { AdminPlottingWorkspace, type PlottingTabKey } from '@/components/admin/AdminPlottingWorkspace';
 import { AdminRentWorkspace, type RentTabKey } from '@/components/admin/AdminRentWorkspace';
 import { AdminOtherWorkspace, type OtherTabKey } from '@/components/admin/AdminOtherWorkspace';
+import { AdminBuildingWorkspace, type BuildingTabKey } from '@/components/admin/AdminBuildingWorkspace';
 
-type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey | RentTabKey | OtherTabKey;
+type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey | RentTabKey | OtherTabKey | BuildingTabKey;
 
 const VALID_ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -83,6 +84,11 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'rent-applications',
   'other-inquiries',
   'other-customers',
+  'other-websites',
+  'building-items',
+  'building-rentals',
+  'building-customers',
+  'building-inquiries',
 ];
 
 export function AdminDashboardClient() {
@@ -99,6 +105,7 @@ export function AdminDashboardClient() {
   const [openPlottingMenu, setOpenPlottingMenu] = useState(true);
   const [openRentMenu, setOpenRentMenu] = useState(true);
   const [openOtherMenu, setOpenOtherMenu] = useState(true);
+  const [openBuildingMenu, setOpenBuildingMenu] = useState(true);
 
   const [rentHalls, setRentHalls] = useState<any[]>([]);
   const [rentLeases, setRentLeases] = useState<any[]>([]);
@@ -349,6 +356,14 @@ export function AdminDashboardClient() {
   const otherNavItems: Array<{ key: OtherTabKey; label: string; icon: React.ElementType }> = [
     { key: 'other-inquiries', label: 'Other Inquiries', icon: MessageSquare },
     { key: 'other-customers', label: 'Other Customers', icon: Users },
+    { key: 'other-websites', label: 'Website Builder', icon: Layers },
+  ];
+
+  const buildingNavItems: Array<{ key: BuildingTabKey; label: string; icon: React.ElementType }> = [
+    { key: 'building-items', label: 'Items (Patra/Balli/Ply)', icon: ClipboardList },
+    { key: 'building-rentals', label: 'Rent Out & Returns', icon: Receipt },
+    { key: 'building-customers', label: 'Customers', icon: Users },
+    { key: 'building-inquiries', label: 'Consultation Inquiries', icon: MessageSquare },
   ];
 
   const pageTitle =
@@ -360,6 +375,7 @@ export function AdminDashboardClient() {
         plottingNavItems.find((i) => i.key === tab)?.label ||
         rentNavItems.find((i) => i.key === tab)?.label ||
         otherNavItems.find((i) => i.key === tab)?.label ||
+        buildingNavItems.find((i) => i.key === tab)?.label ||
         'Kashi Admin';
 
   return (
@@ -783,6 +799,66 @@ export function AdminDashboardClient() {
                 </div>
               )}
             </div>
+
+            {/* Collapsible Building Accessories & Consultation Folder */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setOpenBuildingMenu((v) => !v)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 11px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: tab.startsWith('building-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  color: '#FFFFFF',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Folder size={14} color="#FB923C" /> Building Accessories
+                </span>
+                {openBuildingMenu ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+              </button>
+
+              {openBuildingMenu && (
+                <div className="mt-1.5 flex flex-col gap-1 pl-2">
+                  {buildingNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => navigateTab(item.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#4F46E5' : 'transparent',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          fontSize: '12px',
+                          fontWeight: active ? 600 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Icon size={14} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -931,6 +1007,14 @@ export function AdminDashboardClient() {
                 })}
               </div>
             </div>
+          ) : tab.startsWith('building-') ? (
+            <AdminBuildingWorkspace
+              activeTab={tab as BuildingTabKey}
+              customers={customers}
+              inquiries={inquiries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           ) : tab.startsWith('other-') ? (
             <AdminOtherWorkspace
               activeTab={tab as OtherTabKey}

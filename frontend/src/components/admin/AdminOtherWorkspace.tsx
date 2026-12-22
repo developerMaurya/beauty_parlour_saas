@@ -1,13 +1,34 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Edit3, Plus, Trash2, UserPlus } from 'lucide-react';
-import { adminService } from '@/services/apiServices';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Edit3, ExternalLink, Eye, Plus, Trash2, UserPlus, Youtube } from 'lucide-react';
+import { adminService, verticalsService } from '@/services/apiServices';
 import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { AdminConfirmModal, useCrudRunner } from '@/components/shell/AdminConfirmModal';
+import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
 
-export type OtherTabKey = 'other-inquiries' | 'other-customers';
+export type OtherTabKey = 'other-inquiries' | 'other-customers' | 'other-websites';
+
+type DynamicSite = {
+  id: string;
+  businessName: string;
+  slug: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  primaryColor: string;
+  fontFamily: string;
+  logoUrl: string;
+  heroImageUrl: string;
+  aboutImageUrl: string;
+  galleryImages: string[];
+  phone: string;
+  email: string;
+  address: string;
+  homeContent: string;
+  aboutContent: string;
+  contactContent: string;
+  youtubeLinks: string[];
+};
 
 interface Props {
   activeTab: OtherTabKey;
@@ -146,6 +167,116 @@ export function AdminOtherWorkspace({
 
   // ── Customer Modal ─────────────────────────────────────────────────────────
   const [custModalOpen, setCustModalOpen] = useState(false);
+
+  // ── Dynamic Website Builder State (Connected to /sites DB API) ─────────────
+  const [sites, setSites] = useState<DynamicSite[]>([]);
+  const [siteModalOpen, setSiteModalOpen] = useState(false);
+  const [previewSite, setPreviewSite] = useState<DynamicSite | null>(null);
+  const [newYt, setNewYt] = useState('');
+  const [galleryPickerUrl, setGalleryPickerUrl] = useState('');
+  const [siteForm, setSiteForm] = useState<DynamicSite>({
+    id: '',
+    businessName: '',
+    slug: '',
+    status: 'ACTIVE',
+    primaryColor: '#4F46E5',
+    fontFamily: 'Inter',
+    logoUrl: '',
+    heroImageUrl: '',
+    aboutImageUrl: '',
+    galleryImages: [],
+    phone: '',
+    email: '',
+    address: '',
+    homeContent: '',
+    aboutContent: '',
+    contactContent: '',
+    youtubeLinks: [],
+  });
+
+  async function loadSites() {
+    try {
+      const res = await verticalsService.getDynamicSites();
+      if (Array.isArray(res?.data)) setSites(res.data);
+    } catch {
+      // handled silently
+    }
+  }
+
+  useEffect(() => {
+    void loadSites();
+  }, []);
+
+  function persistSites(next: DynamicSite[]) {
+    setSites(next);
+  }
+
+  function slugify(val: string) {
+    return val
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  const slugTaken = sites.some(
+    (s) => s.slug.toLowerCase() === siteForm.slug.trim().toLowerCase() && s.id !== siteForm.id,
+  );
+
+  function openNewSite() {
+    setFormError('');
+    setNewYt('');
+    setGalleryPickerUrl('');
+    setSiteForm({
+      id: '',
+      businessName: '',
+      slug: '',
+      status: 'ACTIVE',
+      primaryColor: '#4F46E5',
+      fontFamily: 'Inter',
+      logoUrl: '',
+      heroImageUrl: '',
+      aboutImageUrl: '',
+      galleryImages: [],
+      phone: '',
+      email: '',
+      address: '',
+      homeContent: '',
+      aboutContent: '',
+      contactContent: '',
+      youtubeLinks: [],
+    });
+    setSiteModalOpen(true);
+  }
+
+  async function handleSaveSite(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanSlug = slugify(siteForm.slug || siteForm.businessName);
+    if (!siteForm.businessName.trim() || !cleanSlug) {
+      setFormError('Business Name and URL slug are required.');
+      return;
+    }
+    if (sites.some((s) => s.slug === cleanSlug && s.id !== siteForm.id)) {
+      setFormError(`Endpoint "/sites/${cleanSlug}" is already taken.`);
+      return;
+    }
+    setSavingForm(true);
+    setFormError('');
+    try {
+      const entry: DynamicSite = {
+        ...siteForm,
+        id: siteForm.id || `site-${Date.now()}`,
+        slug: cleanSlug,
+      };
+      await verticalsService.saveDynamicSite(entry);
+      await loadSites();
+      setSiteModalOpen(false);
+      setMsg(`Saved website "${entry.businessName}" (/sites/${entry.slug}) to DB.`);
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to save website');
+    } finally {
+      setSavingForm(false);
+    }
+  }
   const [custForm, setCustForm] = useState({
     id: '',
     name: '',
@@ -363,6 +494,249 @@ export function AdminOtherWorkspace({
           ]}
         />
       )}
+
+      {/* 3. DYNAMIC WEBSITE BUILDER */}
+      {activeTab === 'other-websites' && (
+        <ModernDataList
+          title="Dynamic Shop / Business Websites"
+          rows={sites}
+          getRowId={(s) => s.id}
+          searchKeys={(s) => `${s.businessName} ${s.slug} ${s.phone}`}
+          headerRight={
+            <button type="button" onClick={openNewSite} className={btnPrimaryCls}>
+              <Plus size={14} /> Create Website
+            </button>
+          }
+          columns={[
+            {
+              key: 'name',
+              label: 'Business & Endpoint',
+              render: (s) => (
+                <div className="flex items-center gap-2">
+                  {s.logoUrl ? <img src={s.logoUrl} alt="" className="h-7 w-7 rounded object-cover border border-zinc-200" /> : null}
+                  <div>
+                    <div className="font-bold text-[#09090B]">{s.businessName}</div>
+                    <div className="text-[11px] text-indigo-600 font-semibold">/sites/{s.slug}</div>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: 'style',
+              label: 'Theme',
+              render: (s) => (
+                <div className="inline-flex items-center gap-1.5 text-xs">
+                  <span className="h-3.5 w-3.5 rounded-full border border-zinc-300" style={{ background: s.primaryColor }} />
+                  <span>{s.fontFamily}</span>
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (s) => (
+                <button
+                  type="button"
+                  onClick={() =>
+                    persistSites(
+                      sites.map((x) =>
+                        x.id === s.id ? { ...x, status: x.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' } : x,
+                      ),
+                    )
+                  }
+                  className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border cursor-pointer ${
+                    s.status === 'ACTIVE'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-zinc-100 border-zinc-300 text-zinc-600'
+                  }`}
+                >
+                  {s.status}
+                </button>
+              ),
+            },
+            {
+              key: 'actions',
+              label: 'Manage',
+              align: 'right',
+              render: (s) => (
+                <div className="inline-flex gap-1">
+                  <button type="button" onClick={() => setPreviewSite(s)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-800 cursor-pointer inline-flex items-center gap-1"><Eye size={11} /> Preview</button>
+                  <button type="button" onClick={() => { setFormError(''); setSiteForm(s); setSiteModalOpen(true); }} className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold cursor-pointer"><Edit3 size={11} /></button>
+                  <button type="button" onClick={() => persistSites(sites.filter((x) => x.id !== s.id))} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={14} /></button>
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
+
+      {/* Website Builder Form Modal */}
+      <ModernModal open={siteModalOpen} onClose={() => setSiteModalOpen(false)} title={siteForm.id ? 'Edit Dynamic Website' : 'Create Dynamic Website'} maxWidth="max-w-3xl">
+        <form onSubmit={handleSaveSite} className="max-h-[75vh] overflow-y-auto pr-1 space-y-3 text-xs">
+          {formError && <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Business / Shop Name *</label>
+              <input
+                required
+                placeholder="e.g. Kashi Solar & AC"
+                value={siteForm.businessName}
+                onChange={(e) =>
+                  setSiteForm((prev) => ({
+                    ...prev,
+                    businessName: e.target.value,
+                    slug: prev.id ? prev.slug : slugify(e.target.value),
+                  }))
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">
+                URL Endpoint Slug *{' '}
+                {siteForm.slug ? (
+                  <span className={slugTaken ? 'text-rose-600' : 'text-emerald-700'}>
+                    ({slugTaken ? 'Taken' : 'Available'})
+                  </span>
+                ) : null}
+              </label>
+              <input
+                required
+                placeholder="kashi-solar-ac"
+                value={siteForm.slug}
+                onChange={(e) => setSiteForm({ ...siteForm, slug: slugify(e.target.value) })}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Brand Color</label>
+              <input type="color" value={siteForm.primaryColor} onChange={(e) => setSiteForm({ ...siteForm, primaryColor: e.target.value })} className="w-full h-9 rounded-xl border border-zinc-300 cursor-pointer" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Font Style</label>
+              <select value={siteForm.fontFamily} onChange={(e) => setSiteForm({ ...siteForm, fontFamily: e.target.value })} className={inputCls}>
+                <option value="Inter">Inter (Modern)</option>
+                <option value="Poppins">Poppins (Clean)</option>
+                <option value="Playfair Display">Playfair Display (Luxury)</option>
+                <option value="Montserrat">Montserrat (Bold)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Status</label>
+              <select value={siteForm.status} onChange={(e) => setSiteForm({ ...siteForm, status: e.target.value as 'ACTIVE' | 'INACTIVE' })} className={inputCls}>
+                <option value="ACTIVE">ACTIVE (Live)</option>
+                <option value="INACTIVE">INACTIVE (Draft)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <CloudinaryImagePicker label="Logo Image" folder="dynamic-sites" value={siteForm.logoUrl} onChange={(url) => setSiteForm({ ...siteForm, logoUrl: url })} />
+            <CloudinaryImagePicker label="Home Hero Banner" folder="dynamic-sites" value={siteForm.heroImageUrl} onChange={(url) => setSiteForm({ ...siteForm, heroImageUrl: url })} />
+          </div>
+
+          <textarea rows={2} placeholder="Home Page Matter / Tagline..." value={siteForm.homeContent} onChange={(e) => setSiteForm({ ...siteForm, homeContent: e.target.value })} className={inputCls} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <CloudinaryImagePicker label="About Section Image" folder="dynamic-sites" value={siteForm.aboutImageUrl} onChange={(url) => setSiteForm({ ...siteForm, aboutImageUrl: url })} />
+            <textarea rows={3} placeholder="About Us Matter..." value={siteForm.aboutContent} onChange={(e) => setSiteForm({ ...siteForm, aboutContent: e.target.value })} className={inputCls} />
+          </div>
+
+          {/* Multiple Gallery Images */}
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 space-y-2">
+            <div className="font-bold text-[#09090B]">Gallery Photos (Multiple) — {(siteForm.galleryImages || []).length} added</div>
+            <CloudinaryImagePicker
+              label="Upload Gallery Photo"
+              folder="dynamic-sites-gallery"
+              value={galleryPickerUrl}
+              onChange={(url) => {
+                if (!url) return;
+                setSiteForm((prev) => ({
+                  ...prev,
+                  galleryImages: [...(prev.galleryImages || []), url],
+                }));
+                setGalleryPickerUrl('');
+              }}
+            />
+            {(siteForm.galleryImages || []).length > 0 && (
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
+                {(siteForm.galleryImages || []).map((img, i) => (
+                  <div key={i} className="relative rounded-lg overflow-hidden border border-zinc-200 bg-white">
+                    <img src={img} alt="" className="w-full h-14 object-cover" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSiteForm((prev) => ({
+                          ...prev,
+                          galleryImages: (prev.galleryImages || []).filter((_, idx) => idx !== i),
+                        }))
+                      }
+                      className="absolute top-0.5 right-0.5 h-4 w-4 rounded-full bg-rose-600 text-white border-0 text-[10px] font-bold cursor-pointer leading-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input placeholder="Phone / WhatsApp" value={siteForm.phone} onChange={(e) => setSiteForm({ ...siteForm, phone: e.target.value })} className={inputCls} />
+            <input placeholder="Email" value={siteForm.email} onChange={(e) => setSiteForm({ ...siteForm, email: e.target.value })} className={inputCls} />
+            <input placeholder="Full Address" value={siteForm.address} onChange={(e) => setSiteForm({ ...siteForm, address: e.target.value })} className={inputCls} />
+          </div>
+
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 space-y-2">
+            <div className="font-bold inline-flex items-center gap-1.5"><Youtube size={13} className="text-rose-600" /> YouTube Video Links</div>
+            <div className="flex gap-2">
+              <input placeholder="Paste YouTube URL..." value={newYt} onChange={(e) => setNewYt(e.target.value)} className={`${inputCls} bg-white`} />
+              <button type="button" onClick={() => { if (!newYt.trim()) return; setSiteForm((p) => ({ ...p, youtubeLinks: [...p.youtubeLinks, newYt.trim()] })); setNewYt(''); }} className={btnPrimaryCls}>+ Add</button>
+            </div>
+            {siteForm.youtubeLinks.map((y, i) => (
+              <div key={i} className="flex items-center justify-between bg-white border border-zinc-200 rounded-lg px-2 py-1">
+                <a href={y} target="_blank" rel="noopener noreferrer" className="text-indigo-600 truncate">{y} <ExternalLink size={10} className="inline" /></a>
+                <button type="button" onClick={() => setSiteForm((p) => ({ ...p, youtubeLinks: p.youtubeLinks.filter((_, idx) => idx !== i) }))} className="border-0 bg-transparent text-rose-600 cursor-pointer font-bold">×</button>
+              </div>
+            ))}
+          </div>
+
+          <button type="submit" disabled={slugTaken} className={`${btnPrimaryCls} w-full py-2.5`}>Save Dynamic Website</button>
+        </form>
+      </ModernModal>
+
+      {/* Website Live Preview Modal */}
+      <ModernModal open={Boolean(previewSite)} onClose={() => setPreviewSite(null)} title={`Preview: /sites/${previewSite?.slug || ''}`} maxWidth="max-w-2xl">
+        {previewSite && (
+          <div className="rounded-xl border border-zinc-200 overflow-hidden text-xs" style={{ fontFamily: previewSite.fontFamily }}>
+            <div className="p-4 text-white flex items-center gap-3" style={{ background: previewSite.primaryColor }}>
+              {previewSite.logoUrl ? <img src={previewSite.logoUrl} alt="" className="h-10 w-10 rounded-lg bg-white p-0.5 object-cover" /> : null}
+              <div>
+                <div className="text-base font-extrabold">{previewSite.businessName}</div>
+                <div className="text-[11px] opacity-90">{previewSite.status} • /sites/{previewSite.slug}</div>
+              </div>
+            </div>
+            {previewSite.heroImageUrl ? <img src={previewSite.heroImageUrl} alt="" className="w-full h-44 object-cover" /> : null}
+            <div className="p-4 space-y-3 bg-white">
+              {previewSite.homeContent ? <p className="m-0 text-sm font-semibold text-zinc-800">{previewSite.homeContent}</p> : null}
+              {previewSite.aboutContent ? (
+                <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-3">
+                  <div className="text-[10px] font-bold uppercase text-zinc-500 mb-1">About Us</div>
+                  <p className="m-0 text-zinc-700">{previewSite.aboutContent}</p>
+                </div>
+              ) : null}
+              <div className="rounded-lg bg-zinc-50 border border-zinc-200 p-3 space-y-1">
+                <div className="text-[10px] font-bold uppercase text-zinc-500">Contact</div>
+                <div>{previewSite.phone} {previewSite.email ? `• ${previewSite.email}` : ''}</div>
+                <div className="text-zinc-600">{previewSite.address}</div>
+              </div>
+            </div>
+          </div>
+        )}
+      </ModernModal>
 
       {/* Inquiry Modal */}
       <ModernModal open={inqModalOpen} onClose={() => setInqModalOpen(false)} title={inqForm.id ? 'Edit Inquiry' : 'Add Service Inquiry'}>
