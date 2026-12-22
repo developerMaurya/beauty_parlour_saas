@@ -39,8 +39,9 @@ import { AdminParlourWorkspace, type ParlourTabKey } from '@/components/admin/Ad
 import { AdminEventsWorkspace, type EventTabKey } from '@/components/admin/AdminEventsWorkspace';
 import { AdminSoftwareWorkspace, type SoftwareTabKey } from '@/components/admin/AdminSoftwareWorkspace';
 import { AdminPlottingWorkspace, type PlottingTabKey } from '@/components/admin/AdminPlottingWorkspace';
+import { AdminRentWorkspace, type RentTabKey } from '@/components/admin/AdminRentWorkspace';
 
-type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey;
+type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey | RentTabKey;
 
 const VALID_ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -74,6 +75,10 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'plotting-masters',
   'plotting-customers',
   'plotting-inquiries',
+  'rent-dashboard',
+  'rent-halls',
+  'rent-leases',
+  'rent-applications',
 ];
 
 export function AdminDashboardClient() {
@@ -88,6 +93,11 @@ export function AdminDashboardClient() {
   const [openEventsMenu, setOpenEventsMenu] = useState(true);
   const [openSoftwareMenu, setOpenSoftwareMenu] = useState(true);
   const [openPlottingMenu, setOpenPlottingMenu] = useState(true);
+  const [openRentMenu, setOpenRentMenu] = useState(true);
+
+  const [rentHalls, setRentHalls] = useState<any[]>([]);
+  const [rentLeases, setRentLeases] = useState<any[]>([]);
+  const [rentApplications, setRentApplications] = useState<any[]>([]);
 
   const [overview, setOverview] = useState<any>(null);
   const [parlourDash, setParlourDash] = useState<any>(null);
@@ -207,6 +217,9 @@ export function AdminDashboardClient() {
         verticalsService.getColonies(),
         verticalsService.getPlotBookings(),
         verticalsService.getPlottingMasters(),
+        verticalsService.getRentalHalls(),
+        verticalsService.getRentalLeases(),
+        verticalsService.getRentApplications(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -243,6 +256,10 @@ export function AdminDashboardClient() {
       setPlottingColonies(Array.isArray(val(19)) ? val(19) : []);
       setPlottingBookings(Array.isArray(val(20)) ? val(20) : []);
       if (val(21)) setPlottingMasters(val(21));
+      setRentHalls(Array.isArray(val(22)) ? val(22) : []);
+      const leaseRes = val(23);
+      setRentLeases(Array.isArray(leaseRes) ? leaseRes : Array.isArray(leaseRes?.leases) ? leaseRes.leases : []);
+      setRentApplications(Array.isArray(val(24)) ? val(24) : []);
     } catch {
       // handled gracefully
     }
@@ -316,6 +333,13 @@ export function AdminDashboardClient() {
     { key: 'plotting-inquiries', label: 'Inquiries', icon: MessageSquare },
   ];
 
+  const rentNavItems: Array<{ key: RentTabKey; label: string; icon: React.ElementType }> = [
+    { key: 'rent-dashboard', label: 'Rent Dashboard', icon: Sparkles },
+    { key: 'rent-halls', label: 'Halls & Rooms', icon: Building2 },
+    { key: 'rent-leases', label: 'Tenants & Bijli Bills', icon: Receipt },
+    { key: 'rent-applications', label: 'Rent Inquiries', icon: MessageSquare },
+  ];
+
   const pageTitle =
     tab === 'overview'
       ? 'Master Admin Dashboard'
@@ -323,6 +347,7 @@ export function AdminDashboardClient() {
         eventNavItems.find((i) => i.key === tab)?.label ||
         softwareNavItems.find((i) => i.key === tab)?.label ||
         plottingNavItems.find((i) => i.key === tab)?.label ||
+        rentNavItems.find((i) => i.key === tab)?.label ||
         'Kashi Admin';
 
   return (
@@ -626,6 +651,66 @@ export function AdminDashboardClient() {
                 </div>
               )}
             </div>
+
+            {/* Collapsible Office Rent & Bijli Folder */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setOpenRentMenu((v) => !v)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 11px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: tab.startsWith('rent-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  color: '#FFFFFF',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Folder size={14} color="#34D399" /> Office Rent &amp; Bijli
+                </span>
+                {openRentMenu ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+              </button>
+
+              {openRentMenu && (
+                <div className="mt-1.5 flex flex-col gap-1 pl-2">
+                  {rentNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => navigateTab(item.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#4F46E5' : 'transparent',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          fontSize: '12px',
+                          fontWeight: active ? 600 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Icon size={14} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -774,6 +859,16 @@ export function AdminDashboardClient() {
                 })}
               </div>
             </div>
+          ) : tab.startsWith('rent-') ? (
+            <AdminRentWorkspace
+              activeTab={tab as RentTabKey}
+              onSelectTab={(next) => navigateTab(next)}
+              halls={rentHalls}
+              leases={rentLeases}
+              applications={rentApplications}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           ) : tab.startsWith('plotting-') ? (
             <AdminPlottingWorkspace
               activeTab={tab as PlottingTabKey}
