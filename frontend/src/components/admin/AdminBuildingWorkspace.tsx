@@ -701,13 +701,17 @@ export function AdminBuildingWorkspace({
         );
       })()}
 
-      {/* 3. CUSTOMERS */}
-      {activeTab === 'building-customers' && (
+      {/* 3. CUSTOMERS (Building-Only Filter) */}
+      {activeTab === 'building-customers' && (() => {
+        const buildingCustomers = customers.filter((c) =>
+          /build|constr|patra|balli|ply|shutter|consult/i.test(String(c.notes || '')),
+        );
+        return (
         <ModernDataList
-          title="Building Customers"
-          rows={customers}
+          title={`Building Customers (${buildingCustomers.length})`}
+          rows={buildingCustomers}
           getRowId={(c) => c.id}
-          searchKeys={(c) => `${c.name} ${c.phone}`}
+          searchKeys={(c) => `${c.name} ${c.phone} ${c.notes || ''}`}
           headerRight={<button type="button" onClick={() => { setCustForm({ id: '', name: '', phone: '', address: '', notes: '[Building]' }); setCustModalOpen(true); }} className={btnPrimaryCls}><UserPlus size={14} /> Add Customer</button>}
           columns={[
             { key: 'name', label: 'Customer', render: (c) => <div className="font-bold text-[#09090B]">{c.name}</div> },
@@ -720,7 +724,8 @@ export function AdminBuildingWorkspace({
             )},
           ]}
         />
-      )}
+        );
+      })()}
 
       {/* 4. CONSULTATION INQUIRIES */}
       {activeTab === 'building-inquiries' && (

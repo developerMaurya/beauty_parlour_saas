@@ -959,17 +959,20 @@ export function AdminDashboardClient() {
             </div>
           )}
 
-          {tab === 'overview' ? (
+          {tab === 'overview' ? (() => {
+            const newInqCount = inquiries.filter((i) => String(i.status || 'NEW').toUpperCase() === 'NEW').length;
+            const totalBookings = eventBookings.length + plottingBookings.length + rentLeases.length;
+            const recentInq = inquiries.slice(0, 10);
+            return (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {[
-                  { label: 'Categories', value: stats.categoriesCount ?? categories.length, tab: 'parlour-categories' as AdminTab },
-                  { label: 'Packages', value: stats.packagesCount ?? packages.length, tab: 'parlour-packages' as AdminTab },
-                  { label: 'Services', value: stats.servicesCount ?? services.length, tab: 'parlour-services' as AdminTab },
-                  { label: 'Products', value: stats.productsCount ?? products.length, tab: 'parlour-products' as AdminTab },
-                  { label: 'Total Collected', value: `₹${Number(stats.totalCollected || 0).toLocaleString('en-IN')}`, tab: 'parlour-bills' as AdminTab },
-                  { label: 'Jay Gurudev Events', value: eventCatalog.length, tab: 'events-catalog' as AdminTab },
-                  { label: 'Event Bookings', value: eventBookings.length, tab: 'events-bookings' as AdminTab },
+                  { label: 'Total Inquiries', value: inquiries.length, sub: `${newInqCount} New`, tab: 'other-inquiries' as AdminTab },
+                  { label: 'Total Customers', value: customers.length, sub: 'All Verticals', tab: 'other-customers' as AdminTab },
+                  { label: 'Total Bookings', value: totalBookings, sub: `${eventBookings.length}E • ${plottingBookings.length}P • ${rentLeases.length}R`, tab: 'events-bookings' as AdminTab },
+                  { label: 'Office Leases', value: rentLeases.length, sub: `${rentHalls.length} Halls`, tab: 'rent-leases' as AdminTab },
+                  { label: 'Software Projects', value: softwareProjects.length, sub: `${softwareInquiries.length} Inquiries`, tab: 'software-projects' as AdminTab },
+                  { label: 'Parlour Collected', value: `₹${Number(stats.totalCollected || 0).toLocaleString('en-IN')}`, sub: 'Total Paid', tab: 'parlour-bills' as AdminTab },
                 ].map((k) => (
                   <button
                     key={k.label}
@@ -980,34 +983,90 @@ export function AdminDashboardClient() {
                   >
                     <span className="text-[10.5px] font-bold uppercase" style={{ color: textSecondary }}>{k.label}</span>
                     <div className="mono-num mt-1 text-xl font-bold" style={{ color: textPrimary }}>{k.value}</div>
+                    <div className="mt-0.5 text-[10.5px] font-semibold text-indigo-600">{k.sub}</div>
                   </button>
                 ))}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[...parlourNavItems.slice(1), ...eventNavItems].map((item) => {
-                  const Icon = item.icon;
+              {/* Vertical Activity Bar Chart */}
+              <div className="rounded-2xl p-4 space-y-3" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+                <div>
+                  <h3 className="m-0 text-sm font-extrabold" style={{ color: textPrimary }}>Vertical-Wise Activity Breakdown</h3>
+                  <div className="text-[11px]" style={{ color: textSecondary }}>Live count of bookings, projects, halls &amp; inquiries per business vertical</div>
+                </div>
+                {(() => {
+                  const bars = [
+                    { label: 'Parlour Bills', count: bills.length, color: '#EC4899', tab: 'parlour-bills' as AdminTab },
+                    { label: 'Event Bookings', count: eventBookings.length, color: '#8B5CF6', tab: 'events-bookings' as AdminTab },
+                    { label: 'Plot / Bayana Bookings', count: plottingBookings.length, color: '#F59E0B', tab: 'plotting-bookings' as AdminTab },
+                    { label: 'Office Rent Leases', count: rentLeases.length, color: '#10B981', tab: 'rent-leases' as AdminTab },
+                    { label: 'Software Projects', count: softwareProjects.length, color: '#3B82F6', tab: 'software-projects' as AdminTab },
+                    { label: 'All Inquiries', count: inquiries.length, color: '#6366F1', tab: 'other-inquiries' as AdminTab },
+                  ];
+                  const maxVal = Math.max(1, ...bars.map((b) => b.count));
                   return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => navigateTab(item.key)}
-                      className="rounded-2xl p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-indigo-400 transition"
-                      style={{ background: cardBg, border: `1px solid ${cardBorder}` }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                          <Icon size={18} />
-                        </div>
-                        <div className="text-sm font-bold" style={{ color: textPrimary }}>{item.label}</div>
-                      </div>
-                      <ChevronRight size={16} color="#94A3B8" />
-                    </button>
+                    <div className="space-y-2.5">
+                      {bars.map((b) => {
+                        const pct = Math.max(b.count > 0 ? 6 : 0, Math.round((b.count / maxVal) * 100));
+                        return (
+                          <button
+                            key={b.label}
+                            type="button"
+                            onClick={() => navigateTab(b.tab)}
+                            className="w-full text-left border-0 bg-transparent p-0 cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between text-xs mb-1">
+                              <span className="font-bold" style={{ color: textPrimary }}>{b.label}</span>
+                              <span className="mono-num font-extrabold" style={{ color: textSecondary }}>{b.count}</span>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ background: darkTheme ? '#334155' : '#E2E8F0' }}>
+                              <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: b.color }} />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   );
-                })}
+                })()}
+              </div>
+
+              <div className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+                <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: cardBorder }}>
+                  <div>
+                    <h3 className="m-0 text-sm font-extrabold" style={{ color: textPrimary }}>Recent Inquiries ({inquiries.length})</h3>
+                    <div className="text-[11px]" style={{ color: textSecondary }}>Quick view of new &amp; pending requests across all services</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('other-inquiries')}
+                    className="rounded-lg bg-[#09090B] border-0 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    Manage All
+                  </button>
+                </div>
+                {recentInq.length === 0 ? (
+                  <div className="p-6 text-center text-xs" style={{ color: textSecondary }}>No inquiries yet.</div>
+                ) : (
+                  <div className="divide-y" style={{ borderColor: cardBorder }}>
+                    {recentInq.map((iq) => (
+                      <div key={iq.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-bold truncate" style={{ color: textPrimary }}>{iq.customerName}</div>
+                          <div className="text-[11px] truncate" style={{ color: textSecondary }}>
+                            {iq.customerPhone} • {iq.serviceType || iq.serviceName || 'Inquiry'}
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10.5px] font-bold text-indigo-800">
+                          {iq.status || 'NEW'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          ) : tab.startsWith('building-') ? (
+            );
+          })() : tab.startsWith('building-') ? (
             <AdminBuildingWorkspace
               activeTab={tab as BuildingTabKey}
               customers={customers}
