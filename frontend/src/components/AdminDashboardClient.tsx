@@ -40,8 +40,9 @@ import { AdminEventsWorkspace, type EventTabKey } from '@/components/admin/Admin
 import { AdminSoftwareWorkspace, type SoftwareTabKey } from '@/components/admin/AdminSoftwareWorkspace';
 import { AdminPlottingWorkspace, type PlottingTabKey } from '@/components/admin/AdminPlottingWorkspace';
 import { AdminRentWorkspace, type RentTabKey } from '@/components/admin/AdminRentWorkspace';
+import { AdminOtherWorkspace, type OtherTabKey } from '@/components/admin/AdminOtherWorkspace';
 
-type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey | RentTabKey;
+type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey | RentTabKey | OtherTabKey;
 
 const VALID_ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -80,6 +81,8 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'rent-leases',
   'rent-bills',
   'rent-applications',
+  'other-inquiries',
+  'other-customers',
 ];
 
 export function AdminDashboardClient() {
@@ -95,6 +98,7 @@ export function AdminDashboardClient() {
   const [openSoftwareMenu, setOpenSoftwareMenu] = useState(true);
   const [openPlottingMenu, setOpenPlottingMenu] = useState(true);
   const [openRentMenu, setOpenRentMenu] = useState(true);
+  const [openOtherMenu, setOpenOtherMenu] = useState(true);
 
   const [rentHalls, setRentHalls] = useState<any[]>([]);
   const [rentLeases, setRentLeases] = useState<any[]>([]);
@@ -342,6 +346,11 @@ export function AdminDashboardClient() {
     { key: 'rent-applications', label: 'Rent Inquiries', icon: MessageSquare },
   ];
 
+  const otherNavItems: Array<{ key: OtherTabKey; label: string; icon: React.ElementType }> = [
+    { key: 'other-inquiries', label: 'Other Inquiries', icon: MessageSquare },
+    { key: 'other-customers', label: 'Other Customers', icon: Users },
+  ];
+
   const pageTitle =
     tab === 'overview'
       ? 'Master Admin Dashboard'
@@ -350,6 +359,7 @@ export function AdminDashboardClient() {
         softwareNavItems.find((i) => i.key === tab)?.label ||
         plottingNavItems.find((i) => i.key === tab)?.label ||
         rentNavItems.find((i) => i.key === tab)?.label ||
+        otherNavItems.find((i) => i.key === tab)?.label ||
         'Kashi Admin';
 
   return (
@@ -713,6 +723,66 @@ export function AdminDashboardClient() {
                 </div>
               )}
             </div>
+
+            {/* Collapsible Other Services Folder */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setOpenOtherMenu((v) => !v)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 11px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: tab.startsWith('other-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  color: '#FFFFFF',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Folder size={14} color="#A78BFA" /> Other Services
+                </span>
+                {openOtherMenu ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+              </button>
+
+              {openOtherMenu && (
+                <div className="mt-1.5 flex flex-col gap-1 pl-2">
+                  {otherNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => navigateTab(item.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#4F46E5' : 'transparent',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          fontSize: '12px',
+                          fontWeight: active ? 600 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Icon size={14} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -861,6 +931,14 @@ export function AdminDashboardClient() {
                 })}
               </div>
             </div>
+          ) : tab.startsWith('other-') ? (
+            <AdminOtherWorkspace
+              activeTab={tab as OtherTabKey}
+              inquiries={inquiries}
+              customers={customers}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           ) : tab.startsWith('rent-') ? (
             <AdminRentWorkspace
               activeTab={tab as RentTabKey}
