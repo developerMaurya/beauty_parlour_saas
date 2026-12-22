@@ -39,6 +39,12 @@ interface Props {
 }
 
 const SERVICE_OPTIONS = [
+  'Parlour',
+  'Events',
+  'Plotting',
+  'Office Rent',
+  'Software',
+  'Building',
   'Car Booking',
   'Electronics',
   'Solar',
@@ -463,8 +469,23 @@ export function AdminOtherWorkspace({
             },
             {
               key: 'service',
-              label: 'Service / Notes',
-              render: (c) => <span className="text-xs text-zinc-700">{c.notes || '—'}</span>,
+              label: 'Role / Vertical',
+              render: (c) => {
+                const raw = String(c.notes || '');
+                const tag = SERVICE_OPTIONS.find((s) =>
+                  raw.toLowerCase().includes(s.toLowerCase().split(' ')[0]),
+                );
+                return (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {tag ? (
+                      <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10.5px] font-bold text-indigo-800">
+                        {tag}
+                      </span>
+                    ) : null}
+                    <span className="text-xs text-zinc-600">{raw.replace(/\[[^\]]+\]\s*/, '') || '—'}</span>
+                  </div>
+                );
+              },
             },
             {
               key: 'actions',
@@ -767,7 +788,7 @@ export function AdminOtherWorkspace({
         <form onSubmit={handleSaveCustomer} className="space-y-3 text-xs">
           {formError && <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
           <div>
-            <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Service For *</label>
+            <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">Customer Role / Vertical *</label>
             <select value={custForm.serviceFor} onChange={(e) => setCustForm({ ...custForm, serviceFor: e.target.value })} className={inputCls}>
               {SERVICE_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
