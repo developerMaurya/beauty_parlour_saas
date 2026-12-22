@@ -57,6 +57,7 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'events-packages',
   'events-customers',
   'events-bookings',
+  'events-inquiries',
   'events-gallery',
 ];
 
@@ -237,6 +238,7 @@ export function AdminDashboardClient() {
     { key: 'events-packages', label: 'Event Packages', icon: Layers },
     { key: 'events-customers', label: 'Event Customers', icon: Users },
     { key: 'events-bookings', label: 'Bookings & Spend', icon: Calendar },
+    { key: 'events-inquiries', label: 'Event Inquiries', icon: MessageSquare },
     { key: 'events-gallery', label: 'Event Gallery', icon: ImageIcon },
   ];
 
@@ -587,6 +589,7 @@ export function AdminDashboardClient() {
               productions={eventProductions}
               eventMedia={eventMedia}
               customers={customers}
+              inquiries={inquiries}
               onRefresh={loadAll}
               setMsg={setMsg}
             />

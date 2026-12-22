@@ -36,6 +36,7 @@ export type EventTabKey =
   | 'events-packages'
   | 'events-customers'
   | 'events-bookings'
+  | 'events-inquiries'
   | 'events-gallery';
 
 interface Props {
@@ -46,6 +47,7 @@ interface Props {
   productions: any[];
   eventMedia: any[];
   customers: any[];
+  inquiries: any[];
   onRefresh: () => Promise<void>;
   setMsg: (m: string) => void;
 }
@@ -122,6 +124,7 @@ export function AdminEventsWorkspace({
   productions,
   eventMedia,
   customers,
+  inquiries,
   onRefresh,
   setMsg,
 }: Props) {
@@ -709,6 +712,84 @@ export function AdminEventsWorkspace({
       await onRefresh();
     } catch (err: any) {
       setFormError(err?.message || 'Unable to save expenses');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  // ── 3b. EVENT INQUIRIES CRUD ───────────────────────────────────────────────
+  const eventInquiries = useMemo(
+    () => inquiries.filter((i) => String(i.serviceType || '').toLowerCase().includes('event')),
+    [inquiries],
+  );
+  const [inqModalOpen, setInqModalOpen] = useState(false);
+  const [inqForm, setInqForm] = useState({
+    id: '',
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    customerAddress: '',
+    serviceName: '',
+    preferredDate: '',
+    budget: '',
+    status: 'NEW',
+    notes: '',
+  });
+
+  function openNewEventInqModal() {
+    setFormError('');
+    setInqForm({
+      id: '',
+      customerName: '',
+      customerPhone: '',
+      customerEmail: '',
+      customerAddress: '',
+      serviceName: catalog[0]?.name || 'Wedding / Event Decor',
+      preferredDate: '',
+      budget: '',
+      status: 'NEW',
+      notes: '',
+    });
+    setInqModalOpen(true);
+  }
+
+  function openEditEventInqModal(iq: any) {
+    setFormError('');
+    setInqForm({
+      id: iq.id,
+      customerName: iq.customerName || '',
+      customerPhone: iq.customerPhone || '',
+      customerEmail: iq.customerEmail || '',
+      customerAddress: iq.customerAddress || '',
+      serviceName: iq.serviceName || '',
+      preferredDate: iq.preferredDate || '',
+      budget: iq.budget || '',
+      status: iq.status || 'NEW',
+      notes: iq.notes || '',
+    });
+    setInqModalOpen(true);
+  }
+
+  async function handleSaveEventInquiry(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError('');
+    setSavingForm(true);
+    try {
+      const payload = {
+        ...inqForm,
+        serviceType: 'events',
+      };
+      if (inqForm.id) {
+        await adminService.updateParlourInquiry(inqForm.id, payload);
+        setMsg(`Updated inquiry for ${inqForm.customerName}.`);
+      } else {
+        await adminService.createParlourInquiry(payload);
+        setMsg(`Created event inquiry for ${inqForm.customerName}.`);
+      }
+      setInqModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to save inquiry');
     } finally {
       setSavingForm(false);
     }
@@ -1585,6 +1666,122 @@ export function AdminEventsWorkspace({
         </div>
       )}
 
+      {/* 5b. EVENT INQUIRIES CRUD */}
+      {activeTab === 'events-inquiries' && (
+        <div className="w-full min-w-0">
+          <ModernDataList
+            title="Event Inquiries"
+            rows={eventInquiries}
+            getRowId={(iq) => iq.id}
+            onBulkDelete={(selected, clear) => promptBulkDelete('Event Inquiries', selected, clear, adminService.deleteParlourInquiry)}
+            searchKeys={(iq) => `${iq.inquiryNumber || ''} ${iq.customerName} ${iq.customerPhone || ''} ${iq.serviceName || ''} ${iq.notes || ''}`}
+            filterOptions={[
+              { value: 'NEW', label: 'New' },
+              { value: 'CONTACTED', label: 'Contacted' },
+              { value: 'CONVERTED', label: 'Converted' },
+              { value: 'CLOSED', label: 'Closed' },
+            ]}
+            getFilterValue={(iq) => String(iq.status || 'NEW').toUpperCase()}
+            headerRight={
+              <button type="button" onClick={openNewEventInqModal} className={btnPrimaryCls}>
+                <Plus size={14} /> Add Inquiry
+              </button>
+            }
+            columns={[
+              {
+                key: 'customer',
+                label: 'Client & Event',
+                sortValue: (iq) => iq.customerName,
+                render: (iq) => (
+                  <div className="min-w-[180px]">
+                    <div className="font-bold text-[#09090B]">{iq.customerName}</div>
+                    <div className="text-[11px] text-zinc-500">{iq.customerPhone || '—'} • {iq.serviceName}</div>
+                  </div>
+                ),
+              },
+              {
+                key: 'date',
+                label: 'Preferred Date / Budget',
+                render: (iq) => (
+                  <div className="text-xs">
+                    <div className="font-semibold text-[#09090B]">{iq.preferredDate || 'Flexible'}</div>
+                    {iq.budget && <div className="text-[11px] text-indigo-700 font-bold">₹{iq.budget}</div>}
+                  </div>
+                ),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (iq) => (
+                  <select
+                    value={String(iq.status || 'NEW').toUpperCase()}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      void runAction(async () => {
+                        await adminService.updateParlourInquiry(iq.id, { status: nextStatus });
+                        return `Inquiry marked ${nextStatus}.`;
+                      });
+                    }}
+                    className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                  >
+                    <option value="NEW">NEW</option>
+                    <option value="CONTACTED">CONTACTED</option>
+                    <option value="CONVERTED">CONVERTED</option>
+                    <option value="CLOSED">CLOSED</option>
+                  </select>
+                ),
+              },
+              {
+                key: 'actions',
+                label: 'Manage',
+                align: 'right',
+                render: (iq) => (
+                  <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    {String(iq.status || '').toUpperCase() !== 'CONVERTED' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void runAction(async () => {
+                            await adminService.convertParlourInquiry(iq.id);
+                            return `${iq.customerName} converted to Customer.`;
+                          })
+                        }
+                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-800 cursor-pointer"
+                      >
+                        Convert
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEditEventInqModal(iq)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#09090B] cursor-pointer"
+                    >
+                      <Edit3 size={11} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteTarget({
+                          title: `Delete Inquiry "${iq.customerName}"?`,
+                          description: 'Remove this event inquiry permanently?',
+                          onConfirm: async () => {
+                            await adminService.deleteParlourInquiry(iq.id);
+                            setMsg(`Deleted inquiry for ${iq.customerName}.`);
+                          },
+                        })
+                      }
+                      className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
       {/* 6. EVENT GALLERY */}
       {activeTab === 'events-gallery' && (
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
@@ -2216,6 +2413,34 @@ export function AdminEventsWorkspace({
           )}
           <input required placeholder={mediaForm.mediaType === 'YOUTUBE' ? 'YouTube URL...' : 'Photo URL...'} value={mediaForm.url} onChange={(e) => setMediaForm({ ...mediaForm, url: e.target.value })} className={inputCls} />
           <button type="submit" disabled={uploadingMedia || savingForm || !mediaForm.url} className={`${btnPrimaryCls} w-full py-2.5`}>{savingForm ? 'Saving...' : 'Save'}</button>
+        </form>
+      </ModernModal>
+
+      {/* Add / Edit Event Inquiry Modal */}
+      <ModernModal
+        open={inqModalOpen}
+        onClose={() => setInqModalOpen(false)}
+        title={inqForm.id ? `Edit Event Inquiry` : 'Add Event Inquiry'}
+      >
+        <form onSubmit={handleSaveEventInquiry} className="space-y-3">
+          {formError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{formError}</div>}
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Client Name *" value={inqForm.customerName} onChange={(e) => setInqForm({ ...inqForm, customerName: e.target.value })} className={inputCls} />
+            <input required placeholder="Phone *" value={inqForm.customerPhone} onChange={(e) => setInqForm({ ...inqForm, customerPhone: e.target.value })} className={inputCls} />
+          </div>
+          <input placeholder="Event / Package Interested In" value={inqForm.serviceName} onChange={(e) => setInqForm({ ...inqForm, serviceName: e.target.value })} className={inputCls} />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="date" value={inqForm.preferredDate} onChange={(e) => setInqForm({ ...inqForm, preferredDate: e.target.value })} className={inputCls} />
+            <input placeholder="Budget (₹)" value={inqForm.budget} onChange={(e) => setInqForm({ ...inqForm, budget: e.target.value })} className={inputCls} />
+          </div>
+          <select value={inqForm.status} onChange={(e) => setInqForm({ ...inqForm, status: e.target.value })} className={inputCls}>
+            <option value="NEW">NEW</option>
+            <option value="CONTACTED">CONTACTED</option>
+            <option value="CONVERTED">CONVERTED</option>
+            <option value="CLOSED">CLOSED</option>
+          </select>
+          <textarea rows={2} placeholder="Venue / notes..." value={inqForm.notes} onChange={(e) => setInqForm({ ...inqForm, notes: e.target.value })} className={inputCls} />
+          <button type="submit" disabled={savingForm} className={`${btnPrimaryCls} w-full py-2.5`}>{savingForm ? 'Saving...' : 'Save Inquiry'}</button>
         </form>
       </ModernModal>
 

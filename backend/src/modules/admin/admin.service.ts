@@ -1422,7 +1422,7 @@ export class AdminService {
         customerPhone: String(body.customerPhone || ''),
         customerEmail: String(body.customerEmail || ''),
         customerAddress: String(body.customerAddress || ''),
-        serviceType: 'parlour',
+        serviceType: String(body.serviceType || 'parlour').toLowerCase(),
         serviceName: String(body.serviceName || 'Parlour Service Inquiry'),
         preferredDate: String(body.preferredDate || ''),
         preferredTime: String(body.preferredTime || ''),
