@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Calendar,
   Edit3,
+  FileDown,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -24,6 +25,8 @@ import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { AdminConfirmModal, useCrudRunner } from '@/components/shell/AdminConfirmModal';
 import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
+import { PhotoZoomLightbox, type LightboxPhoto } from '@/components/shell/PhotoZoomLightbox';
+import { EventBillReceiptModal } from '@/components/admin/EventBillReceiptModal';
 import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker';
 import { MultiFeatureInput } from '@/components/admin/MultiFeatureInput';
 
@@ -475,6 +478,7 @@ export function AdminEventsWorkspace({
 
   // Dedicated Full-Page Sub-Views for Pay Ledger & Spend Kharcha Ledger
   const [subPage, setSubPage] = useState<{ mode: 'pay' | 'spend'; bookingId: string } | null>(null);
+  const [billBooking, setBillBooking] = useState<any | null>(null);
   const [showAddPayForm, setShowAddPayForm] = useState(false);
   const [showAddSpendForm, setShowAddSpendForm] = useState(false);
   const [newSpendForm, setNewSpendForm] = useState({
@@ -711,6 +715,7 @@ export function AdminEventsWorkspace({
   }
 
   // ── 4. EVENT GALLERY STATE ─────────────────────────────────────────────────
+  const [zoomPhoto, setZoomPhoto] = useState<LightboxPhoto | null>(null);
   const [mediaModalOpen, setMediaModalOpen] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaForm, setMediaForm] = useState({
@@ -1108,23 +1113,32 @@ export function AdminEventsWorkspace({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormError('');
-                  setPayForm({
-                    amount: String(Math.max(0, Number(b.balanceAmount || 0))),
-                    date: new Date().toISOString().slice(0, 10),
-                    mode: b.paymentMode || 'CASH',
-                    paidBy: b.customerName || '',
-                    note: '',
-                  });
-                  setShowAddPayForm((v) => !v);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700"
-              >
-                <Plus size={14} /> {showAddPayForm ? 'Close Form' : 'Add Payment'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBillBooking(b)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100"
+                >
+                  <FileDown size={14} /> Bill / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormError('');
+                    setPayForm({
+                      amount: String(Math.max(0, Number(b.balanceAmount || 0))),
+                      date: new Date().toISOString().slice(0, 10),
+                      mode: b.paymentMode || 'CASH',
+                      paidBy: b.customerName || '',
+                      note: '',
+                    });
+                    setShowAddPayForm((v) => !v);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 border-0 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700"
+                >
+                  <Plus size={14} /> {showAddPayForm ? 'Close Form' : 'Add Payment'}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1601,7 +1615,13 @@ export function AdminEventsWorkspace({
                     {embed ? (
                       <iframe src={embed} title={m.title} className="w-full h-full border-0" allowFullScreen />
                     ) : (
-                      <img src={m.url} alt={m.title} className="w-full h-full object-cover" />
+                      <img
+                        src={m.url}
+                        alt={m.title}
+                        onClick={() => setZoomPhoto({ url: m.url, title: m.title, category: m.category || 'Stage Setup' })}
+                        className="w-full h-full object-cover cursor-zoom-in hover:scale-105 transition-transform duration-200"
+                        title="Click to View & Zoom"
+                      />
                     )}
                   </div>
                   <div className="p-3 flex items-center justify-between gap-2 bg-white">
@@ -2145,6 +2165,9 @@ export function AdminEventsWorkspace({
               </div>
 
               <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); setBillBooking(b); }} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-bold text-[#09090B] cursor-pointer hover:bg-zinc-100">
+                  <FileDown size={13} /> Bill / PDF
+                </button>
                 <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openPayPage(b); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 border-0 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700">
                   <Wallet size={13} /> Pay Ledger
                 </button>
@@ -2196,6 +2219,15 @@ export function AdminEventsWorkspace({
         </form>
       </ModernModal>
 
+      <EventBillReceiptModal
+        booking={billBooking}
+        onClose={() => setBillBooking(null)}
+        onAddPayment={(target) => {
+          setBillBooking(null);
+          openPayPage(target);
+        }}
+      />
+      <PhotoZoomLightbox photo={zoomPhoto} onClose={() => setZoomPhoto(null)} />
       <AdminConfirmModal target={deleteTarget} loading={deleting} error={deleteError} onConfirm={confirmDelete} onClose={() => setDeleteTarget(null)} />
     </div>
   );

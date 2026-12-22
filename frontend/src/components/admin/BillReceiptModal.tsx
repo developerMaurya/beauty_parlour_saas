@@ -87,7 +87,7 @@ export function buildPrintableInvoiceHtml(bill: any): string {
     <div class="head">
       <div>
         <div style="font-size:19px;font-weight:800;">Golden Beauty Parlour &amp; Kashi Service</div>
-        <div style="font-size:12px;color:#d4d4d8;margin-top:4px;">Nai Bazzar, Sarnath, Varanasi • +91 7651972973</div>
+        <div style="font-size:12px;color:#d4d4d8;margin-top:4px;">kashiservice.com • Nai Bazzar, Sarnath, Varanasi • +91 7651972973</div>
         <div style="font-size:11px;color:#a1a1aa;margin-top:2px;">Billed By: ${escapeHtml(bill?.billedByName || 'Kashi Parlour Admin')}</div>
       </div>
       <div style="text-align:right;">
@@ -157,7 +157,7 @@ export function buildPrintableInvoiceHtml(bill: any): string {
 
       ${bill?.notes ? `<div style="margin-top:14px;padding:10px 12px;border-radius:8px;background:#eef2ff;color:#1e1b4b;font-size:11.5px;"><strong>Bill Note:</strong> ${escapeHtml(bill.notes)}</div>` : ''}
       <div style="margin-top:20px;border-top:1px dashed #d4d4d8;padding-top:10px;text-align:center;font-size:11px;color:#71717a;">
-        Thank you for visiting Golden Beauty Parlour &amp; Kashi Service! For inquiries call +91 7651972973.
+        Thank you for visiting Golden Beauty Parlour &amp; Kashi Service (kashiservice.com)! For inquiries call +91 7651972973.
       </div>
     </div>
   </div>
@@ -220,6 +220,7 @@ export function BillReceiptModal({
       .join('\n');
     const txt = [
       `*Golden Beauty Parlour & Kashi Service*`,
+      `_kashiservice.com • +91 7651972973_`,
       `Invoice: *${bill.billNumber}* (${formatBillDateTime(bill.createdAt)})`,
       `Customer: ${bill.customerName || 'Walk-in Client'}`,
       ``,

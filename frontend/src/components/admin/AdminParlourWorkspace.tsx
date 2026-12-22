@@ -36,6 +36,7 @@ import { ModernDataList } from '@/components/shell/ModernDataList';
 import { ModernModal } from '@/components/shell/ModernModal';
 import { AdminConfirmModal, useCrudRunner } from '@/components/shell/AdminConfirmModal';
 import { PriceCutDisplay } from '@/components/shell/PriceCutDisplay';
+import { PhotoZoomLightbox, type LightboxPhoto } from '@/components/shell/PhotoZoomLightbox';
 import { OfferCountdown } from '@/components/shell/OfferCountdown';
 import { BillReceiptModal, triggerInvoicePdfPrint } from '@/components/admin/BillReceiptModal';
 import { ParlourDashboardView } from '@/components/admin/ParlourDashboardView';
@@ -1117,6 +1118,7 @@ export function AdminParlourWorkspace({
   }
 
   // ── 7. GALLERY STATE (Photos & Videos via Cloud) ───────────────────────────
+  const [zoomPhoto, setZoomPhoto] = useState<LightboxPhoto | null>(null);
   const [galleryFilter, setGalleryFilter] = useState<'ALL' | 'PHOTO' | 'VIDEO' | 'YOUTUBE_VIDEO'>('ALL');
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
@@ -3101,7 +3103,13 @@ export function AdminParlourWorkspace({
                   <div key={g.id} className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden flex flex-col justify-between shadow-2xs">
                     <div className="aspect-video w-full bg-zinc-100 overflow-hidden relative">
                       {g.mediaType === 'PHOTO' ? (
-                        <img src={g.url} alt={g.title} className="h-full w-full object-cover" />
+                        <img
+                          src={g.url}
+                          alt={g.title}
+                          onClick={() => setZoomPhoto({ url: g.url, title: g.title, category: g.category })}
+                          className="h-full w-full object-cover cursor-zoom-in hover:scale-105 transition-transform duration-200"
+                          title="Click to View & Zoom"
+                        />
                       ) : ytEmbed ? (
                         <iframe src={ytEmbed} title={g.title} className="h-full w-full border-0" allowFullScreen />
                       ) : (
@@ -4954,6 +4962,7 @@ export function AdminParlourWorkspace({
       />
 
       {/* Unified Delete Confirmation Popup */}
+      <PhotoZoomLightbox photo={zoomPhoto} onClose={() => setZoomPhoto(null)} />
       <AdminConfirmModal
         target={deleteTarget}
         loading={deleting}
