@@ -332,6 +332,65 @@ export class VerticalsController {
   // 2. REAL ESTATE PLOTTING / KASHIPLOT
   // =========================================================================
   @Public()
+  @Get(['plotting/masters', 'platform/plotting/masters', 'kashi/plotting/masters'])
+  async getPlottingMasters(@CurrentTenantId() tenantId: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const saved = extra.plottingMasters || {};
+    return {
+      success: true,
+      data: {
+        categories: Array.isArray(saved.categories) && saved.categories.length > 0
+          ? saved.categories
+          : ['Plot', 'Makan', 'Resale Plot', 'Duplex', 'Commercial Plot'],
+        locations: Array.isArray(saved.locations) && saved.locations.length > 0
+          ? saved.locations
+          : ['Nai Bazzar', 'Sarnath', 'Harhua'],
+        districts: Array.isArray(saved.districts) && saved.districts.length > 0
+          ? saved.districts
+          : ['Varanasi'],
+        states: Array.isArray(saved.states) && saved.states.length > 0
+          ? saved.states
+          : ['Uttar Pradesh'],
+        areaTypes: Array.isArray(saved.areaTypes) && saved.areaTypes.length > 0
+          ? saved.areaTypes
+          : ['Colony', 'City / Shahar', 'Village / Gaon', 'Mixup (Shahar + Gaon)'],
+        amenities: Array.isArray(saved.amenities) && saved.amenities.length > 0
+          ? saved.amenities
+          : [
+              'Road Available',
+              'Bijli / Electricity',
+              'Residential Area',
+              'Near Market',
+              'Commercial Plot',
+              'Boundary Wall',
+              'Price Negotiable',
+            ],
+      },
+    };
+  }
+
+  @Put(['plotting/masters', 'platform/plotting/masters', 'kashi/plotting/masters'])
+  async savePlottingMasters(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const next = {
+      categories: Array.isArray(body.categories) ? body.categories : [],
+      locations: Array.isArray(body.locations) ? body.locations : [],
+      districts: Array.isArray(body.districts) ? body.districts : [],
+      states: Array.isArray(body.states) ? body.states : [],
+      areaTypes: Array.isArray(body.areaTypes) ? body.areaTypes : [],
+      amenities: Array.isArray(body.amenities) ? body.amenities : [],
+    };
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, plottingMasters: next } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { plottingMasters: next } },
+    });
+    return { success: true, data: next };
+  }
+
+  @Public()
   @Get(['plotting/colonies', 'platform/plotting/colonies', 'kashi/plotting/colonies'])
   async listColonies(@CurrentTenantId() tenantId: string) {
     return { success: true, data: await this.verticals.listColoniesWithPlots(tenantId) };
@@ -382,18 +441,31 @@ export class VerticalsController {
 
   @Post(['plotting/plots', 'platform/plotting/plots', 'kashi/plotting/plots'])
   async createPlot(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
-    const colony = body.colonyId
+    let colony = body.colonyId
       ? await this.prisma.colony.findUnique({ where: { id: body.colonyId } })
       : await this.prisma.colony.findFirst({ where: { tenantId } });
+    if (!colony) {
+      colony = await this.prisma.colony.create({
+        data: {
+          tenantId,
+          name: 'Default Plotting Site',
+          location: body.location || 'Varanasi',
+        },
+      });
+    }
+    const autoNumber =
+      typeof body.number === 'string' && body.number.trim()
+        ? body.number.trim()
+        : `${String(body.category || 'PROP').replace(/\s+/g, '-').toUpperCase()}-${Date.now().toString().slice(-4)}`;
     const plot = await this.prisma.plot.create({
       data: {
         tenantId,
-        colonyId: colony?.id || body.colonyId,
-        number: body.number,
-        colonyName: colony?.name || body.colonyName || '',
-        location: colony?.location || body.location || '',
+        colonyId: colony.id,
+        number: autoNumber,
+        colonyName: colony.name || body.colonyName || '',
+        location: body.location ?? '',
         biswa: Number(body.biswa || 1),
-        sizeSqFt: Number(body.sizeSqFt || 1000),
+        sizeSqFt: Number(body.sizeSqFt ?? body.areaSqFt ?? 1000),
         ratePerBiswa: Number(body.ratePerBiswa || 0),
         grossPrice: Number(body.grossPrice || body.price || 0),
         discount: Number(body.discount || 0),
@@ -403,11 +475,12 @@ export class VerticalsController {
         frontFt: Number(body.frontFt || 0),
         depthFt: Number(body.depthFt || 0),
         facing: body.facing || 'East',
-        landmark: body.landmark || '',
-        familyZone: body.familyZone || '',
-        amenities: body.amenities || [],
-        images: body.images || [],
-        tokenAmount: Number(body.tokenAmount || 51000),
+        landmark: body.landmark ?? body.description ?? '',
+        familyZone: body.familyZone ?? body.category ?? '',
+        amenities: Array.isArray(body.amenities) ? body.amenities : [],
+        images: Array.isArray(body.images) ? body.images : [],
+        status: typeof body.status === 'string' && body.status ? body.status.toUpperCase() : 'AVAILABLE',
+        tokenAmount: Number(body.tokenAmount || 0),
       },
     });
     await this.verticals.syncColonyCounts(tenantId, plot.colonyId);
@@ -415,10 +488,43 @@ export class VerticalsController {
   }
 
   @Put(['plotting/plots/:id', 'platform/plotting/plots/:id', 'kashi/plotting/plots/:id'])
+  async updatePlotPut(@Param('id') id: string, @Body() body: Record<string, any>) {
+    return this.updatePlot(id, body);
+  }
+
   @Patch(['plotting/plots/:id', 'platform/plotting/plots/:id', 'kashi/plotting/plots/:id'])
   async updatePlot(@Param('id') id: string, @Body() body: Record<string, any>) {
-    const { id: _i, _id: _mi, colony: _c, bookings: _b, ...safe } = body;
-    const updated = await this.prisma.plot.update({ where: { id }, data: safe });
+    const data: Record<string, any> = {};
+    if (body.colonyId !== undefined && body.colonyId) data.colonyId = String(body.colonyId);
+    if (body.number !== undefined && String(body.number).trim()) data.number = String(body.number).trim();
+    if (body.colonyName !== undefined) data.colonyName = String(body.colonyName || '');
+    if (body.location !== undefined) data.location = String(body.location || '');
+    if (body.biswa !== undefined) data.biswa = Number(body.biswa || 0);
+    if (body.sizeSqFt !== undefined || body.areaSqFt !== undefined) {
+      data.sizeSqFt = Number(body.sizeSqFt ?? body.areaSqFt ?? 0);
+    }
+    if (body.ratePerBiswa !== undefined) data.ratePerBiswa = Number(body.ratePerBiswa || 0);
+    if (body.grossPrice !== undefined) data.grossPrice = Number(body.grossPrice || 0);
+    if (body.discount !== undefined) data.discount = Number(body.discount || 0);
+    if (body.price !== undefined) data.price = Number(body.price || 0);
+    if (body.roadWidth !== undefined) data.roadWidth = String(body.roadWidth || '');
+    if (body.dimensions !== undefined) data.dimensions = String(body.dimensions || '');
+    if (body.frontFt !== undefined) data.frontFt = Number(body.frontFt || 0);
+    if (body.depthFt !== undefined) data.depthFt = Number(body.depthFt || 0);
+    if (body.facing !== undefined) data.facing = String(body.facing || 'East');
+    if (body.landmark !== undefined || body.description !== undefined) {
+      data.landmark = String(body.landmark ?? body.description ?? '');
+    }
+    if (body.familyZone !== undefined || body.category !== undefined) {
+      data.familyZone = String(body.familyZone ?? body.category ?? '');
+    }
+    if (Array.isArray(body.amenities)) data.amenities = body.amenities;
+    if (Array.isArray(body.images)) data.images = body.images;
+    if (body.status !== undefined) data.status = String(body.status || 'AVAILABLE').toUpperCase();
+    if (body.buyerName !== undefined) data.buyerName = String(body.buyerName || '');
+    if (body.tokenAmount !== undefined) data.tokenAmount = Number(body.tokenAmount || 0);
+
+    const updated = await this.prisma.plot.update({ where: { id }, data });
     await this.verticals.syncColonyCounts(updated.tenantId, updated.colonyId);
     return { success: true, data: updated };
   }

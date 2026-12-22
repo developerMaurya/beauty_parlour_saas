@@ -130,6 +130,23 @@ export const verticalsService = {
     apiRequest(`/events/media/${id}`, { method: 'DELETE' }),
 
   getColonies: () => apiRequest<ColonyRecord[]>('/plotting/colonies'),
+  getPlottingMasters: () =>
+    apiRequest<{
+      categories: string[];
+      locations: string[];
+      districts: string[];
+      states: string[];
+      areaTypes?: string[];
+      amenities?: string[];
+    }>('/plotting/masters'),
+  savePlottingMasters: (payload: {
+    categories: string[];
+    locations: string[];
+    districts: string[];
+    states: string[];
+    areaTypes?: string[];
+    amenities?: string[];
+  }) => apiRequest('/plotting/masters', { method: 'PUT', body: JSON.stringify(payload) }),
   createColony: (payload: Record<string, unknown>) =>
     apiRequest<ColonyRecord>('/plotting/colonies', { method: 'POST', body: JSON.stringify(payload) }),
   updateColony: (id: string, payload: Record<string, unknown>) =>

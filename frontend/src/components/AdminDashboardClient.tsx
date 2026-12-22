@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Armchair,
+  Building2,
   Calendar,
   ChevronDown,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   ExternalLink,
   Folder,
   FolderTree,
+  Home,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
@@ -36,8 +38,9 @@ import { useAuth } from '@/components/Providers';
 import { AdminParlourWorkspace, type ParlourTabKey } from '@/components/admin/AdminParlourWorkspace';
 import { AdminEventsWorkspace, type EventTabKey } from '@/components/admin/AdminEventsWorkspace';
 import { AdminSoftwareWorkspace, type SoftwareTabKey } from '@/components/admin/AdminSoftwareWorkspace';
+import { AdminPlottingWorkspace, type PlottingTabKey } from '@/components/admin/AdminPlottingWorkspace';
 
-type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey;
+type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey | PlottingTabKey;
 
 const VALID_ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -65,6 +68,12 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'software-projects',
   'software-customers',
   'software-inquiries',
+  'plotting-dashboard',
+  'plotting-plots',
+  'plotting-bookings',
+  'plotting-masters',
+  'plotting-customers',
+  'plotting-inquiries',
 ];
 
 export function AdminDashboardClient() {
@@ -78,6 +87,7 @@ export function AdminDashboardClient() {
   const [openParlourMenu, setOpenParlourMenu] = useState(true);
   const [openEventsMenu, setOpenEventsMenu] = useState(true);
   const [openSoftwareMenu, setOpenSoftwareMenu] = useState(true);
+  const [openPlottingMenu, setOpenPlottingMenu] = useState(true);
 
   const [overview, setOverview] = useState<any>(null);
   const [parlourDash, setParlourDash] = useState<any>(null);
@@ -100,6 +110,32 @@ export function AdminDashboardClient() {
 
   const [softwareProjects, setSoftwareProjects] = useState<any[]>([]);
   const [softwareInquiries, setSoftwareInquiries] = useState<any[]>([]);
+
+  const [plottingColonies, setPlottingColonies] = useState<any[]>([]);
+  const [plottingBookings, setPlottingBookings] = useState<any[]>([]);
+  const [plottingMasters, setPlottingMasters] = useState<{
+    categories: string[];
+    locations: string[];
+    districts: string[];
+    states: string[];
+    areaTypes: string[];
+    amenities: string[];
+  }>({
+    categories: ['Plot', 'Makan', 'Resale Plot', 'Duplex', 'Commercial Plot'],
+    locations: ['Nai Bazzar', 'Sarnath', 'Harhua'],
+    districts: ['Varanasi'],
+    states: ['Uttar Pradesh'],
+    areaTypes: ['Colony', 'City / Shahar', 'Village / Gaon', 'Mixup (Shahar + Gaon)'],
+    amenities: [
+      'Road Available',
+      'Bijli / Electricity',
+      'Residential Area',
+      'Near Market',
+      'Commercial Plot',
+      'Boundary Wall',
+      'Price Negotiable',
+    ],
+  });
 
   const isAdminSession =
     Boolean(user) &&
@@ -147,6 +183,7 @@ export function AdminDashboardClient() {
       invalidateApiCache('/admin');
       invalidateApiCache('/events');
       invalidateApiCache('/software');
+      invalidateApiCache('/plotting');
       const results = await Promise.allSettled([
         adminService.getOverview(),
         adminService.getParlourDashboard(),
@@ -167,6 +204,9 @@ export function AdminDashboardClient() {
         verticalsService.getEventMedia(),
         verticalsService.getSoftwareProjects(),
         verticalsService.getSoftwareInquiries(),
+        verticalsService.getColonies(),
+        verticalsService.getPlotBookings(),
+        verticalsService.getPlottingMasters(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -200,6 +240,9 @@ export function AdminDashboardClient() {
       setEventMedia(Array.isArray(val(16)) ? val(16) : []);
       setSoftwareProjects(Array.isArray(val(17)) ? val(17) : []);
       setSoftwareInquiries(Array.isArray(val(18)) ? val(18) : []);
+      setPlottingColonies(Array.isArray(val(19)) ? val(19) : []);
+      setPlottingBookings(Array.isArray(val(20)) ? val(20) : []);
+      if (val(21)) setPlottingMasters(val(21));
     } catch {
       // handled gracefully
     }
@@ -264,12 +307,22 @@ export function AdminDashboardClient() {
     { key: 'software-inquiries', label: 'Software Inquiries', icon: MessageSquare },
   ];
 
+  const plottingNavItems: Array<{ key: PlottingTabKey; label: string; icon: React.ElementType }> = [
+    { key: 'plotting-dashboard', label: 'Plotting Dashboard', icon: Sparkles },
+    { key: 'plotting-plots', label: 'Plots & Makan', icon: Home },
+    { key: 'plotting-bookings', label: 'Bayana & Registry', icon: Receipt },
+    { key: 'plotting-masters', label: 'Master Entries', icon: FolderTree },
+    { key: 'plotting-customers', label: 'Customers', icon: Users },
+    { key: 'plotting-inquiries', label: 'Inquiries', icon: MessageSquare },
+  ];
+
   const pageTitle =
     tab === 'overview'
       ? 'Master Admin Dashboard'
       : parlourNavItems.find((i) => i.key === tab)?.label ||
         eventNavItems.find((i) => i.key === tab)?.label ||
         softwareNavItems.find((i) => i.key === tab)?.label ||
+        plottingNavItems.find((i) => i.key === tab)?.label ||
         'Kashi Admin';
 
   return (
@@ -514,6 +567,65 @@ export function AdminDashboardClient() {
                 </div>
               )}
             </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setOpenPlottingMenu((p) => !p)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 11px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: tab.startsWith('plotting-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  color: '#FFFFFF',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Folder size={14} color="#F59E0B" /> Plotting &amp; Lands
+                </span>
+                {openPlottingMenu ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+              </button>
+
+              {openPlottingMenu && (
+                <div className="mt-1.5 flex flex-col gap-1 pl-2">
+                  {plottingNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => navigateTab(item.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#4F46E5' : 'transparent',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          fontSize: '12px',
+                          fontWeight: active ? 600 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Icon size={14} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -662,6 +774,18 @@ export function AdminDashboardClient() {
                 })}
               </div>
             </div>
+          ) : tab.startsWith('plotting-') ? (
+            <AdminPlottingWorkspace
+              activeTab={tab as PlottingTabKey}
+              onSelectTab={(next) => navigateTab(next)}
+              colonies={plottingColonies}
+              bookings={plottingBookings}
+              masters={plottingMasters}
+              customers={customers}
+              inquiries={inquiries}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           ) : tab.startsWith('software-') ? (
             <AdminSoftwareWorkspace
               activeTab={tab as SoftwareTabKey}
