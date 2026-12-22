@@ -964,6 +964,10 @@ export class VerticalsController {
   }
 
   @Put(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])
+  async updateSoftwareProjectPut(@Param('id') id: string, @Body() body: Record<string, any>) {
+    return this.updateSoftwareProject(id, body);
+  }
+
   @Patch(['software/projects/:id', 'platform/software/projects/:id', 'kashi/software/projects/:id'])
   async updateSoftwareProject(@Param('id') id: string, @Body() body: Record<string, any>) {
     const { id: _id, _id: _mi, category: _c, tenant: _t, tenantId: _tid, ...rest } = body;
@@ -1013,11 +1017,29 @@ export class VerticalsController {
   }
 
   @Patch(['software/inquiries/:id', 'platform/software/inquiries/:id', 'kashi/software/inquiries/:id'])
-  async updateSoftwareInquiry(@Param('id') id: string, @Body() body: { status?: string }) {
+  async updateSoftwareInquiry(@Param('id') id: string, @Body() body: Record<string, any>) {
     return {
       success: true,
-      data: await this.prisma.softwareInquiry.update({ where: { id }, data: { status: body.status } }),
+      data: await this.prisma.softwareInquiry.update({
+        where: { id },
+        data: {
+          ...(body.clientName !== undefined ? { clientName: String(body.clientName) } : {}),
+          ...(body.phone !== undefined ? { phone: String(body.phone) } : {}),
+          ...(body.email !== undefined ? { email: String(body.email) } : {}),
+          ...(body.address !== undefined ? { address: String(body.address) } : {}),
+          ...(body.projectType !== undefined ? { projectType: String(body.projectType) } : {}),
+          ...(body.budget !== undefined ? { budget: String(body.budget) } : {}),
+          ...(body.details !== undefined ? { details: String(body.details) } : {}),
+          ...(body.status !== undefined ? { status: String(body.status) } : {}),
+        },
+      }),
     };
+  }
+
+  @Delete(['software/inquiries/:id', 'platform/software/inquiries/:id', 'kashi/software/inquiries/:id'])
+  async deleteSoftwareInquiry(@Param('id') id: string) {
+    await this.prisma.softwareInquiry.delete({ where: { id } });
+    return { success: true };
   }
 
   @Public()

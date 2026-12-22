@@ -208,8 +208,13 @@ export const verticalsService = {
   deleteSoftwareProject: (id: string) =>
     apiRequest(`/software/projects/${id}`, { method: 'DELETE' }),
   getSoftwareInquiries: () => apiRequest<any[]>('/software/inquiries'),
-  updateSoftwareInquiry: (id: string, status: string) =>
-    apiRequest(`/software/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  updateSoftwareInquiry: (id: string, payloadOrStatus: string | Record<string, unknown>) =>
+    apiRequest(`/software/inquiries/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(typeof payloadOrStatus === 'string' ? { status: payloadOrStatus } : payloadOrStatus),
+    }),
+  deleteSoftwareInquiry: (id: string) =>
+    apiRequest(`/software/inquiries/${id}`, { method: 'DELETE' }),
   submitSoftwareInquiry: (payload: Record<string, unknown>) =>
     apiRequest('/software/inquiries', { method: 'POST', body: JSON.stringify(payload) }),
   getSoftwareInternships: () => apiRequest<any[]>('/software/internships'),

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Code2,
   ExternalLink,
   Folder,
   FolderTree,
@@ -34,8 +35,9 @@ import { invalidateApiCache } from '@/lib/api';
 import { useAuth } from '@/components/Providers';
 import { AdminParlourWorkspace, type ParlourTabKey } from '@/components/admin/AdminParlourWorkspace';
 import { AdminEventsWorkspace, type EventTabKey } from '@/components/admin/AdminEventsWorkspace';
+import { AdminSoftwareWorkspace, type SoftwareTabKey } from '@/components/admin/AdminSoftwareWorkspace';
 
-type AdminTab = 'overview' | ParlourTabKey | EventTabKey;
+type AdminTab = 'overview' | ParlourTabKey | EventTabKey | SoftwareTabKey;
 
 const VALID_ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -59,6 +61,10 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   'events-bookings',
   'events-inquiries',
   'events-gallery',
+  'software-dashboard',
+  'software-projects',
+  'software-customers',
+  'software-inquiries',
 ];
 
 export function AdminDashboardClient() {
@@ -71,6 +77,7 @@ export function AdminDashboardClient() {
   const [msg, setMsg] = useState('');
   const [openParlourMenu, setOpenParlourMenu] = useState(true);
   const [openEventsMenu, setOpenEventsMenu] = useState(true);
+  const [openSoftwareMenu, setOpenSoftwareMenu] = useState(true);
 
   const [overview, setOverview] = useState<any>(null);
   const [parlourDash, setParlourDash] = useState<any>(null);
@@ -90,6 +97,9 @@ export function AdminDashboardClient() {
   const [eventBookings, setEventBookings] = useState<any[]>([]);
   const [eventProductions, setEventProductions] = useState<any[]>([]);
   const [eventMedia, setEventMedia] = useState<any[]>([]);
+
+  const [softwareProjects, setSoftwareProjects] = useState<any[]>([]);
+  const [softwareInquiries, setSoftwareInquiries] = useState<any[]>([]);
 
   const isAdminSession =
     Boolean(user) &&
@@ -136,6 +146,7 @@ export function AdminDashboardClient() {
     try {
       invalidateApiCache('/admin');
       invalidateApiCache('/events');
+      invalidateApiCache('/software');
       const results = await Promise.allSettled([
         adminService.getOverview(),
         adminService.getParlourDashboard(),
@@ -154,6 +165,8 @@ export function AdminDashboardClient() {
         verticalsService.getEventBookings(),
         verticalsService.getEventProductions(),
         verticalsService.getEventMedia(),
+        verticalsService.getSoftwareProjects(),
+        verticalsService.getSoftwareInquiries(),
       ]);
 
       if (results[0].status === 'rejected') {
@@ -185,6 +198,8 @@ export function AdminDashboardClient() {
       setEventBookings(Array.isArray(val(14)) ? val(14) : []);
       setEventProductions(Array.isArray(val(15)) ? val(15) : []);
       setEventMedia(Array.isArray(val(16)) ? val(16) : []);
+      setSoftwareProjects(Array.isArray(val(17)) ? val(17) : []);
+      setSoftwareInquiries(Array.isArray(val(18)) ? val(18) : []);
     } catch {
       // handled gracefully
     }
@@ -242,11 +257,19 @@ export function AdminDashboardClient() {
     { key: 'events-gallery', label: 'Event Gallery', icon: ImageIcon },
   ];
 
+  const softwareNavItems: Array<{ key: SoftwareTabKey; label: string; icon: React.ElementType }> = [
+    { key: 'software-dashboard', label: 'Software Dashboard', icon: Sparkles },
+    { key: 'software-projects', label: 'Projects & SaaS', icon: Code2 },
+    { key: 'software-customers', label: 'Software Customers', icon: Users },
+    { key: 'software-inquiries', label: 'Software Inquiries', icon: MessageSquare },
+  ];
+
   const pageTitle =
     tab === 'overview'
       ? 'Master Admin Dashboard'
       : parlourNavItems.find((i) => i.key === tab)?.label ||
         eventNavItems.find((i) => i.key === tab)?.label ||
+        softwareNavItems.find((i) => i.key === tab)?.label ||
         'Kashi Admin';
 
   return (
@@ -432,6 +455,65 @@ export function AdminDashboardClient() {
                 </div>
               )}
             </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setOpenSoftwareMenu((p) => !p)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 11px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: tab.startsWith('software-') ? 'rgba(79, 70, 229, 0.2)' : 'rgba(255,255,255,0.06)',
+                  color: '#FFFFFF',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Folder size={14} color="#34D399" /> RB Software &amp; Tech
+                </span>
+                {openSoftwareMenu ? <ChevronDown size={14} color="#94A3B8" /> : <ChevronRight size={14} color="#94A3B8" />}
+              </button>
+
+              {openSoftwareMenu && (
+                <div className="mt-1.5 flex flex-col gap-1 pl-2">
+                  {softwareNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => navigateTab(item.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#4F46E5' : 'transparent',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          fontSize: '12px',
+                          fontWeight: active ? 600 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Icon size={14} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -580,6 +662,16 @@ export function AdminDashboardClient() {
                 })}
               </div>
             </div>
+          ) : tab.startsWith('software-') ? (
+            <AdminSoftwareWorkspace
+              activeTab={tab as SoftwareTabKey}
+              onSelectTab={(next) => navigateTab(next)}
+              projects={softwareProjects}
+              inquiries={softwareInquiries}
+              customers={customers}
+              onRefresh={loadAll}
+              setMsg={setMsg}
+            />
           ) : tab.startsWith('events-') ? (
             <AdminEventsWorkspace
               activeTab={tab as EventTabKey}
