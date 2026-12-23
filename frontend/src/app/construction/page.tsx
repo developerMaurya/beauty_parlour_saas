@@ -1,5 +1,5 @@
-import { NewVerticalPublicClient } from '@/components/NewVerticalPublicClient';
+import { ConstructionClient } from '@/components/ConstructionClient';
 
 export default function ConstructionPage() {
-  return <NewVerticalPublicClient vertical="construction" />;
+  return <ConstructionClient />;
 }
