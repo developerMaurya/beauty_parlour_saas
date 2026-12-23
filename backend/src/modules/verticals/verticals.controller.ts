@@ -381,6 +381,60 @@ export class VerticalsController {
     });
     return { success: true };
   }
+
+  // Building Accessories & Shuttering Items (Patra, Balli, Ply, Channel)
+  @Public()
+  @Get(['building/items', 'platform/building/items', 'kashi/building/items'])
+  async listBuildingItems(@CurrentTenantId() tenantId: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    return {
+      success: true,
+      data: Array.isArray(extra.buildingItems) ? extra.buildingItems : [],
+    };
+  }
+
+  @Post(['building/items', 'platform/building/items', 'kashi/building/items'])
+  async saveBuildingItem(@CurrentTenantId() tenantId: string, @Body() body: Record<string, any>) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.buildingItems) ? extra.buildingItems : [];
+    const id = body.id ? String(body.id) : `bld-${Date.now()}`;
+    const totalQty = Number(body.totalQty || 0);
+    const entry = {
+      id,
+      name: String(body.name || '').trim(),
+      size: String(body.size || '').trim(),
+      totalQty,
+      availableQty: body.availableQty !== undefined ? Number(body.availableQty) : totalQty,
+      ratePerDay: Number(body.ratePerDay || 1),
+      totalValue: Number(body.totalValue || 0),
+      description: String(body.description || '').trim(),
+      createdDate: body.createdDate || new Date().toISOString().slice(0, 10),
+    };
+    const idx = list.findIndex((x) => x.id === id);
+    const nextList = idx >= 0 ? list.map((x, i) => (i === idx ? entry : x)) : [entry, ...list];
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, buildingItems: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { buildingItems: nextList } },
+    });
+    return { success: true, data: entry };
+  }
+
+  @Delete(['building/items/:id', 'platform/building/items/:id', 'kashi/building/items/:id'])
+  async deleteBuildingItem(@CurrentTenantId() tenantId: string, @Param('id') id: string) {
+    const cfg = await this.prisma.websiteConfig.findUnique({ where: { tenantId } });
+    const extra = (cfg?.extra || {}) as Record<string, any>;
+    const list: any[] = Array.isArray(extra.buildingItems) ? extra.buildingItems : [];
+    const nextList = list.filter((x) => x.id !== id);
+    await this.prisma.websiteConfig.upsert({
+      where: { tenantId },
+      update: { extra: { ...extra, buildingItems: nextList } },
+      create: { tenantId, businessName: 'Kashi Service', extra: { buildingItems: nextList } },
+    });
+    return { success: true };
+  }
   @Public()
   @Get(['plotting/masters', 'platform/plotting/masters', 'kashi/plotting/masters'])
   async getPlottingMasters(@CurrentTenantId() tenantId: string) {

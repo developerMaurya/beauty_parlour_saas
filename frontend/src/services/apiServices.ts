@@ -136,6 +136,12 @@ export const verticalsService = {
   deleteDynamicSite: (id: string) =>
     apiRequest(`/sites/${id}`, { method: 'DELETE' }),
 
+  getBuildingItems: () => apiRequest<any[]>('/building/items'),
+  saveBuildingItem: (payload: Record<string, unknown>) =>
+    apiRequest<any>('/building/items', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteBuildingItem: (id: string) =>
+    apiRequest(`/building/items/${id}`, { method: 'DELETE' }),
+
   getColonies: () => apiRequest<ColonyRecord[]>('/plotting/colonies'),
   getPlottingMasters: () =>
     apiRequest<{
