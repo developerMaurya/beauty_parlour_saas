@@ -10,6 +10,12 @@ import { CloudinaryImagePicker } from '@/components/admin/CloudinaryImagePicker'
 
 export type OtherTabKey = 'other-inquiries' | 'other-customers' | 'other-websites';
 
+type DynamicSiteService = {
+  title: string;
+  price?: string;
+  description?: string;
+};
+
 type DynamicSite = {
   id: string;
   businessName: string;
@@ -21,6 +27,7 @@ type DynamicSite = {
   heroImageUrl: string;
   aboutImageUrl: string;
   galleryImages: string[];
+  services?: DynamicSiteService[];
   phone: string;
   email: string;
   address: string;
@@ -180,6 +187,7 @@ export function AdminOtherWorkspace({
   const [previewSite, setPreviewSite] = useState<DynamicSite | null>(null);
   const [newYt, setNewYt] = useState('');
   const [galleryPickerUrl, setGalleryPickerUrl] = useState('');
+  const [newServiceItem, setNewServiceItem] = useState<DynamicSiteService>({ title: '', price: '', description: '' });
   const [siteForm, setSiteForm] = useState<DynamicSite>({
     id: '',
     businessName: '',
@@ -191,6 +199,7 @@ export function AdminOtherWorkspace({
     heroImageUrl: '',
     aboutImageUrl: '',
     galleryImages: [],
+    services: [],
     phone: '',
     email: '',
     address: '',
@@ -582,6 +591,7 @@ export function AdminOtherWorkspace({
               render: (s) => (
                 <div className="inline-flex gap-1">
                   <button type="button" onClick={() => setPreviewSite(s)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-800 cursor-pointer inline-flex items-center gap-1"><Eye size={11} /> Preview</button>
+                  <a href={`/sites/${s.slug}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800 no-underline inline-flex items-center gap-1"><ExternalLink size={11} /> Open</a>
                   <button type="button" onClick={() => { setFormError(''); setSiteForm(s); setSiteModalOpen(true); }} className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold cursor-pointer"><Edit3 size={11} /></button>
                   <button type="button" onClick={() => persistSites(sites.filter((x) => x.id !== s.id))} className="border-0 bg-transparent p-1 text-rose-600 cursor-pointer"><Trash2 size={14} /></button>
                 </div>
@@ -660,6 +670,36 @@ export function AdminOtherWorkspace({
           </div>
 
           <textarea rows={2} placeholder="Home Page Matter / Tagline..." value={siteForm.homeContent} onChange={(e) => setSiteForm({ ...siteForm, homeContent: e.target.value })} className={inputCls} />
+
+          {/* Multiple Services for this Website */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+            <div className="font-bold text-indigo-900">Services / Products ({(siteForm.services || []).length} added)</div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+              <input placeholder="Service Name *" value={newServiceItem.title} onChange={(e) => setNewServiceItem({ ...newServiceItem, title: e.target.value })} className={`${inputCls} sm:col-span-4 bg-white`} />
+              <input placeholder="Price (Optional)" value={newServiceItem.price || ''} onChange={(e) => setNewServiceItem({ ...newServiceItem, price: e.target.value })} className={`${inputCls} sm:col-span-3 bg-white`} />
+              <input placeholder="Short description" value={newServiceItem.description || ''} onChange={(e) => setNewServiceItem({ ...newServiceItem, description: e.target.value })} className={`${inputCls} sm:col-span-4 bg-white`} />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newServiceItem.title.trim()) return;
+                  setSiteForm((p) => ({
+                    ...p,
+                    services: [...(p.services || []), { ...newServiceItem, title: newServiceItem.title.trim() }],
+                  }));
+                  setNewServiceItem({ title: '', price: '', description: '' });
+                }}
+                className="sm:col-span-1 rounded-xl bg-indigo-600 border-0 py-2 text-white font-bold cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+            {(siteForm.services || []).map((sv, idx) => (
+              <div key={idx} className="flex items-center justify-between rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5">
+                <span className="truncate"><strong>{sv.title}</strong>{sv.price ? ` • ${sv.price}` : ''}{sv.description ? ` — ${sv.description}` : ''}</span>
+                <button type="button" onClick={() => setSiteForm((p) => ({ ...p, services: (p.services || []).filter((_, i) => i !== idx) }))} className="border-0 bg-transparent text-rose-600 font-bold cursor-pointer">×</button>
+              </div>
+            ))}
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <CloudinaryImagePicker label="About Section Image" folder="dynamic-sites" value={siteForm.aboutImageUrl} onChange={(url) => setSiteForm({ ...siteForm, aboutImageUrl: url })} />

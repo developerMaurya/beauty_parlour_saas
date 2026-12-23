@@ -112,40 +112,13 @@ export function PlatformHubClient({
       imageUrl: CLOUDFLARE_VERTICAL_IMAGES.SOFTWARE,
     },
     {
-      id: 'ELECTRONICS',
-      tag: 'AC • Solar • POS',
-      title: 'Electronics & Solar',
-      subtitle: 'Appliances, inverters, repairs & PM Surya Ghar solar.',
-      href: '/electronics',
-      icon: Zap,
-      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.ELECTRONICS,
-    },
-    {
       id: 'CONSTRUCTION',
-      tag: 'Vastu & BOQ',
-      title: 'Building Construction',
-      subtitle: '2D/3D house plans, material rates & site inspections.',
+      tag: 'Shuttering & Vastu',
+      title: 'Building Accessories & Construction',
+      subtitle: 'Patra, Balli, Ply rentals, 2D/3D house plans & site consultation.',
       href: '/construction',
       icon: HardHat,
       imageUrl: CLOUDFLARE_VERTICAL_IMAGES.CONSTRUCTION,
-    },
-    {
-      id: 'VIDEOGRAPHY',
-      tag: '4K Cinema',
-      title: 'Photo & Videography',
-      subtitle: 'Candid shaadi shoots, drone cinema & Canvera albums.',
-      href: '/videography',
-      icon: Camera,
-      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.VIDEOGRAPHY,
-    },
-    {
-      id: 'CAR_BOOKING',
-      tag: 'Royal Fleet',
-      title: 'Car & Fleet Booking',
-      subtitle: 'Dulha luxury cars, Baraat SUV convoys & pickup carriers.',
-      href: '/car-booking',
-      icon: Car,
-      imageUrl: CLOUDFLARE_VERTICAL_IMAGES.CAR_BOOKING,
     },
   ];
 
@@ -403,14 +376,17 @@ export function PlatformHubClient({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {otherCompanies.map((comp) => (
+                  {otherCompanies.map((comp: any) => {
+                    const cardImg = comp.photos?.[0] || comp.bannerUrl || comp.logoUrl || '';
+                    const locationText = [comp.roadAndVillage || comp.address, comp.state].filter(Boolean).join(', ');
+                    return (
                     <Link
                       key={comp.id}
-                      href={`/company/${comp.slug}`}
+                      href={comp.linkUrl || `/sites/${comp.slug}`}
                       className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E0D5] bg-white shadow-xs transition hover:-translate-y-1 hover:border-[#09090B] no-underline"
                     >
-                      {comp.photos?.[0] && (
-                        <img src={comp.photos[0]} alt={comp.companyName} className="h-40 w-full object-cover" />
+                      {cardImg && (
+                        <img src={cardImg} alt={comp.companyName} className="h-40 w-full object-cover" />
                       )}
                       <div className="p-5 flex-1 flex flex-col justify-between">
                         <div>
@@ -419,17 +395,20 @@ export function PlatformHubClient({
                           </span>
                           <h3 className="mt-2.5 text-base font-extrabold text-[#09090B] m-0">{comp.companyName}</h3>
                           <p className="mt-1 text-xs text-zinc-600 line-clamp-2 m-0">{comp.description}</p>
-                          <p className="mt-2 text-[11px] text-zinc-500 flex items-center gap-1 m-0">
-                            <MapPin size={11} /> {comp.roadAndVillage || comp.address}, {comp.state}
-                          </p>
+                          {locationText && (
+                            <p className="mt-2 text-[11px] text-zinc-500 flex items-center gap-1 m-0">
+                              <MapPin size={11} /> {locationText}
+                            </p>
+                          )}
                         </div>
                         <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs font-bold text-[#09090B]">
-                          <span>Open Details &amp; Photos</span>
+                          <span>Open Website</span>
                           <ArrowRight size={14} />
                         </div>
                       </div>
                     </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

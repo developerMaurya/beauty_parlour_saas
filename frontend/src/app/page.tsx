@@ -12,10 +12,30 @@ export const metadata: Metadata = {
 };
 
 export default async function PlatformHubPage() {
-  const site = await ssrFetch<PlatformWebsiteData>('/public/website', {});
+  const [site, dynamicSites] = await Promise.all([
+    ssrFetch<PlatformWebsiteData>('/public/website', {}),
+    ssrFetch<any[]>('/sites', []),
+  ]);
   const servicesCount = site?.services?.length ?? 5;
   const packagesCount = site?.packages?.length ?? 3;
-  const otherCompanies = site?.otherCompanies || [];
+  const mappedSites = (Array.isArray(dynamicSites) ? dynamicSites : [])
+    .filter((s) => String(s?.status || '').toUpperCase() === 'ACTIVE')
+    .map((s) => ({
+      id: s.id,
+      slug: s.slug,
+      companyName: s.businessName,
+      name: s.businessName,
+      category: 'Dynamic Website',
+      description: s.homeContent || s.aboutContent || 'Visit our official website for details & inquiries.',
+      linkUrl: `/sites/${s.slug}`,
+      address: s.address || 'Nai Bazzar, Sarnath, Varanasi',
+      state: 'UP',
+      logoUrl: s.logoUrl || '',
+      bannerUrl: s.heroImageUrl || '',
+      photos: s.heroImageUrl ? [s.heroImageUrl] : [],
+      showInDefaultServices: false,
+    }));
+  const otherCompanies = [...(site?.otherCompanies || []), ...mappedSites];
 
   return (
     <PlatformHubClient
